@@ -3,9 +3,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   LOAN_ACCOUNT_TYPES,
+  LOAN_TYPES,
   type Account,
   type CreateLoanInput,
   type Loan,
+  type LoanType,
   type UpdateLoanInput,
 } from '@kbuddy/types';
 import { Alert, Button, buttonClasses, Card, Dialog, SelectField, useToast } from '@kbuddy/ui-web';
@@ -13,7 +15,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Landmark, Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { EmptyState } from '@/components/common/empty-state';
 import { Form } from '@/components/common/forms/form';
@@ -23,10 +25,23 @@ import { usePortal } from '@/components/portal-shell';
 import { api, errorMessage, queryKeys } from '@/lib/api';
 import { formatMinor, minorToInput, parseMinor } from '@/lib/money';
 
+const LOAN_TYPE_LABELS: Record<LoanType, string> = {
+  home_loan: 'Home loan',
+  car_loan: 'Car loan',
+  personal_loan: 'Personal loan',
+  education_loan: 'Education loan',
+  business_loan: 'Business loan',
+  other: 'Other',
+};
+
 const loanFormSchema = z
   .object({
     accountId: z.string().uuid('Pick an account'),
     name: z.string().trim().min(1, 'Name is required').max(120),
+    loanType: z.enum(LOAN_TYPES).or(z.literal('')),
+    lenderName: z.string().trim().max(120),
+    notes: z.string().max(2000),
+    defaultPaidFromAccountId: z.string(),
     principal: z.string().trim().min(1, 'Principal is required'),
     rate: z.string().trim().min(1, 'Interest rate is required'),
     termMonths: z.string().trim().min(1, 'Term is required'),
@@ -64,6 +79,10 @@ const inputToBps = (value: string) => Math.round(Number(value) * 100);
 const toFormValues = (loan: Loan | null): LoanFormValues => ({
   accountId: loan?.accountId ?? '',
   name: loan?.name ?? '',
+  loanType: loan?.loanType ?? '',
+  lenderName: loan?.lenderName ?? '',
+  notes: loan?.notes ?? '',
+  defaultPaidFromAccountId: loan?.defaultPaidFromAccountId ?? '',
   principal: loan ? minorToInput(loan.principalMinor) : '',
   rate: loan ? bpsToInput(loan.interestRateBps) : '',
   termMonths: loan ? String(loan.termMonths) : '',
@@ -92,12 +111,17 @@ function LoanForm({
     resolver: zodResolver(loanFormSchema),
     defaultValues: toFormValues(loan),
   });
+  const accountId = useWatch({ control: form.control, name: 'accountId' });
 
   const save = useMutation({
     mutationFn: (values: LoanFormValues) => {
       const shared = {
         accountId: values.accountId,
         name: values.name,
+        loanType: (values.loanType || null) as LoanType | null,
+        lenderName: values.lenderName || null,
+        notes: values.notes || null,
+        defaultPaidFromAccountId: values.defaultPaidFromAccountId || null,
         principalMinor: parseMinor(values.principal)!,
         interestRateBps: inputToBps(values.rate),
         termMonths: Number(values.termMonths),
@@ -146,6 +170,55 @@ function LoanForm({
         )}
       />
       <FormTextField<LoanFormValues> label="Name" name="name" required />
+      <div className="grid grid-cols-2 gap-3">
+        <Controller
+          control={form.control}
+          name="loanType"
+          render={({ field, fieldState }) => (
+            <SelectField
+              label="Loan type"
+              placeholder="Select type"
+              value={field.value}
+              onValueChange={field.onChange}
+              error={fieldState.error?.message}
+              options={[
+                { value: '', label: 'Select type' },
+                ...LOAN_TYPES.map((t) => ({ value: t, label: LOAN_TYPE_LABELS[t] })),
+              ]}
+            />
+          )}
+        />
+        <FormTextField<LoanFormValues>
+          label="Lender"
+          name="lenderName"
+          placeholder="e.g. HDFC, SoFi"
+        />
+      </div>
+      <Controller
+        control={form.control}
+        name="defaultPaidFromAccountId"
+        render={({ field, fieldState }) => (
+          <SelectField
+            label="Default pay-from account"
+            placeholder="Pick an account"
+            value={field.value}
+            onValueChange={field.onChange}
+            error={fieldState.error?.message}
+            options={[
+              { value: '', label: 'Pick an account' },
+              ...accounts
+                .filter(
+                  (a) =>
+                    a.isActive &&
+                    a.id !== accountId &&
+                    !LOAN_ACCOUNT_TYPES.includes(a.type as (typeof LOAN_ACCOUNT_TYPES)[number]),
+                )
+                .map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` })),
+            ]}
+          />
+        )}
+      />
+      <FormTextField<LoanFormValues> label="Notes" name="notes" />
       <div className="grid grid-cols-2 gap-3">
         <FormTextField<LoanFormValues>
           label="Principal"
@@ -211,7 +284,7 @@ function ScheduleDialog({
   const fundingAccounts = accounts.filter(
     (a) => a.isActive && a.currency === loan.currency && a.id !== loan.accountId,
   );
-  const [payFromId, setPayFromId] = useState('');
+  const [payFromId, setPayFromId] = useState(loan.defaultPaidFromAccountId ?? '');
   // Fall back to the first eligible account when accounts load after the dialog opens.
   const effectivePayFrom = payFromId || fundingAccounts[0]?.id || '';
   const accountName = (id: string | null) =>
@@ -427,7 +500,9 @@ export function LoansSection() {
                 <div className="min-w-0">
                   <h3 className="truncate text-sm font-semibold">{loan.name}</h3>
                   <p className="text-xs text-slate-500">
-                    {accountName(loan.accountId)} · {loan.termMonths} months ·{' '}
+                    {accountName(loan.accountId)}
+                    {loan.loanType ? ` · ${LOAN_TYPE_LABELS[loan.loanType]}` : ''}
+                    {loan.lenderName ? ` · ${loan.lenderName}` : ''} · {loan.termMonths} months ·{' '}
                     {(loan.interestRateBps / 100).toFixed(2)}%
                   </p>
                 </div>

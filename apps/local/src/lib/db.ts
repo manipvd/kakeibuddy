@@ -189,6 +189,13 @@ export function toAccount(row: AccountRow): Account {
     excludeFromStats: row.exclude_from_stats === 1,
     isActive: row.is_active === 1,
     sortOrder: row.sort_order,
+    // The local schema doesn't store these cloud-only account details.
+    accountNumber: null,
+    isJoint: false,
+    totalLoanAmountMinor: null,
+    paymentDueDay: null,
+    maturityDate: null,
+    monthlyContributionMinor: null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -257,6 +264,8 @@ export function toTransaction(row: TransactionRow, splits: TransactionSplit[]): 
     payee: row.payee,
     notes: row.notes,
     origin: row.origin,
+    labels: [],
+    goalId: null,
     splits,
     createdBy: 'local',
     createdAt: row.created_at,

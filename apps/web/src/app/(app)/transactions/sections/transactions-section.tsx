@@ -6,6 +6,7 @@ import {
   type Account,
   type Category,
   type CreateTransactionInput,
+  type Goal,
   type Transaction,
   type TransactionType,
   type UpdateTransactionInput,
@@ -44,6 +45,8 @@ const transactionFormSchema = z
     occurredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date'),
     payee: z.string().trim().max(200),
     notes: z.string().max(4000),
+    labels: z.string().max(1000),
+    goalId: z.string(),
     splits: z.array(
       z.object({
         categoryId: z.string(),
@@ -129,6 +132,8 @@ const toFormValues = (tx: Transaction | null): TransactionFormValues => ({
   occurredOn: tx?.occurredOn ?? today(),
   payee: tx?.payee ?? '',
   notes: tx?.notes ?? '',
+  labels: tx?.labels?.join(', ') ?? '',
+  goalId: tx?.goalId ?? '',
   splits: (tx?.splits ?? []).map((split) => ({
     categoryId: split.categoryId,
     amount: minorToInput(split.amountMinor),
@@ -142,6 +147,7 @@ function TransactionForm({
   workspaceId,
   accounts,
   categories,
+  goals,
   onDone,
 }: {
   transaction: Transaction | null;
@@ -149,6 +155,7 @@ function TransactionForm({
   workspaceId: string;
   accounts: Account[];
   categories: Category[];
+  goals: Goal[];
   onDone: () => void;
 }) {
   const toast = useToast();
@@ -183,11 +190,18 @@ function TransactionForm({
               notes: split.notes || null,
             }))
           : undefined;
+      const labels = values.labels
+        .split(',')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .slice(0, 20);
       const shared = {
         amountMinor,
         occurredOn: values.occurredOn,
         payee: values.payee || null,
         notes: values.notes || null,
+        labels,
+        goalId: values.type === 'transfer' ? null : values.goalId || null,
         categoryId: splitInputs ? null : values.categoryId || null,
         ...(values.type !== 'transfer' && { currency, splits: splitInputs ?? [] }),
       };
@@ -222,7 +236,7 @@ function TransactionForm({
   });
 
   const select = (
-    name: 'type' | 'accountId' | 'transferAccountId' | 'categoryId',
+    name: 'type' | 'accountId' | 'transferAccountId' | 'categoryId' | 'goalId',
     label: string,
     options: { value: string; label: string }[],
     placeholder?: string,
@@ -357,6 +371,27 @@ function TransactionForm({
         <FormTextField<TransactionFormValues> label="Date" name="occurredOn" type="date" required />
       </div>
       <FormTextField<TransactionFormValues> label="Payee" name="payee" placeholder="Who was it?" />
+      {type !== 'transfer' && (
+        <div className="grid grid-cols-2 gap-3">
+          <FormTextField<TransactionFormValues>
+            label="Labels"
+            name="labels"
+            placeholder="reimbursable, business"
+          />
+          {select(
+            'goalId',
+            'Goal',
+            [
+              { value: '', label: 'None' },
+              ...goals
+                .filter((g) => g.status === 'active')
+                .map((g) => ({ value: g.id, label: g.name })),
+            ],
+            'None',
+            false,
+          )}
+        </div>
+      )}
       <FormTextField<TransactionFormValues> label="Notes" name="notes" />
       <div className="flex justify-end gap-3">
         <Button type="button" variant="ghost" onClick={onDone}>
@@ -394,6 +429,11 @@ export function TransactionsSection() {
   const categories = useQuery({
     queryKey: queryKeys.finance.categories(organizationId, workspaceId),
     queryFn: () => api.finance.categories(organizationId, workspaceId),
+    enabled: !!organizationId && !!workspaceId,
+  });
+  const goals = useQuery({
+    queryKey: queryKeys.budget.goals(organizationId, workspaceId),
+    queryFn: () => api.budget.goals(organizationId, workspaceId),
     enabled: !!organizationId && !!workspaceId,
   });
   const transactions = useInfiniteQuery({
@@ -569,6 +609,10 @@ export function TransactionsSection() {
                       ? ` · ${accountName(tx.accountId)} → ${accountName(tx.transferAccountId ?? '')}`
                       : ` · ${accountName(tx.accountId)}`}
                     {tx.splits.length > 0 ? ` · ${tx.splits.length} splits` : ''}
+                    {tx.labels.length > 0 ? ` · ${tx.labels.join(', ')}` : ''}
+                    {tx.goalId
+                      ? ` · → ${goals.data?.find((g) => g.id === tx.goalId)?.name ?? 'goal'}`
+                      : ''}
                     {tx.origin !== 'manual' ? ` · via ${tx.origin}` : ''}
                   </p>
                 </div>
@@ -621,6 +665,7 @@ export function TransactionsSection() {
             workspaceId={workspaceId}
             accounts={accounts.data ?? []}
             categories={categories.data ?? []}
+            goals={goals.data ?? []}
             onDone={() => setDialog({ open: false, transaction: null })}
           />
         )}

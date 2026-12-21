@@ -56,10 +56,13 @@ export class BudgetDto implements Budget {
   workspaceId!: string;
   month!: string;
   scope!: Budget['scope'];
+  name!: string | null;
   categoryId!: string | null;
   kakeiboPillar!: Budget['kakeiboPillar'];
   limitMinor!: number;
   currency!: string;
+  color!: string;
+  alertThresholdPct!: number | null;
   createdAt!: string;
   updatedAt!: string;
 }
@@ -108,6 +111,7 @@ export class GoalDto implements Goal {
   status!: Goal['status'];
   color!: string;
   icon!: string;
+  notes!: string | null;
   createdAt!: string;
   updatedAt!: string;
 }
@@ -115,7 +119,9 @@ export class GoalDto implements Goal {
 export class RecurringRuleDto implements RecurringRule {
   id!: string;
   workspaceId!: string;
+  name!: string | null;
   accountId!: string;
+  transferAccountId!: string | null;
   categoryId!: string | null;
   type!: RecurringRule['type'];
   amountMinor!: number;
@@ -126,6 +132,8 @@ export class RecurringRuleDto implements RecurringRule {
   nextRunOn!: string;
   endsOn!: string | null;
   isActive!: boolean;
+  autopay!: boolean;
+  weekdaysOnly!: boolean;
   createdAt!: string;
   updatedAt!: string;
 }
@@ -146,6 +154,14 @@ export class UpsertBudgetDto implements UpsertBudgetInput {
   @IsIn(BUDGET_SCOPES)
   scope!: UpsertBudgetInput['scope'];
 
+  @ApiPropertyOptional({ minLength: 1, maxLength: 120, nullable: true })
+  @IsOptional()
+  @Transform(trim)
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(120)
+  name?: string | null;
+
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsUUID()
@@ -165,6 +181,22 @@ export class UpsertBudgetDto implements UpsertBudgetInput {
   @IsOptional()
   @Matches(CURRENCY)
   currency?: string;
+
+  @ApiPropertyOptional({ example: '#0f766e' })
+  @IsOptional()
+  @Matches(COLOR)
+  color?: string;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Warn when spend passes this % of the limit',
+  })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  alertThresholdPct?: number | null;
 }
 
 export class DeleteBudgetQueryDto {
@@ -227,6 +259,14 @@ export class CreateGoalDto implements CreateGoalInput {
   @IsString()
   @MaxLength(60)
   icon!: string;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 2000 })
+  @IsOptional()
+  @Transform(trim)
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(2000)
+  notes?: string | null;
 }
 
 export class UpdateGoalDto implements UpdateGoalInput {
@@ -283,21 +323,44 @@ export class UpdateGoalDto implements UpdateGoalInput {
   @IsOptional()
   @IsIn(GOAL_STATUSES)
   status?: Goal['status'];
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 2000 })
+  @IsOptional()
+  @Transform(trim)
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(2000)
+  notes?: string | null;
 }
 
 // --------------------------------------------------------------- recurring
 
+const RECURRING_TYPES = ['expense', 'income', 'transfer'] as const;
+
 export class CreateRecurringRuleDto implements CreateRecurringRuleInput {
+  @ApiPropertyOptional({ minLength: 1, maxLength: 120, nullable: true })
+  @IsOptional()
+  @Transform(trim)
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(120)
+  name?: string | null;
+
   @IsUUID()
   accountId!: string;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Required when type is transfer' })
+  @IsOptional()
+  @IsUUID()
+  transferAccountId?: string | null;
 
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsUUID()
   categoryId?: string | null;
 
-  @ApiProperty({ enum: ['expense', 'income'] })
-  @IsIn(['expense', 'income'])
+  @ApiProperty({ enum: RECURRING_TYPES })
+  @IsIn(RECURRING_TYPES)
   type!: CreateRecurringRuleInput['type'];
 
   @ApiProperty({ description: 'Amount in minor units' })
@@ -336,13 +399,36 @@ export class CreateRecurringRuleDto implements CreateRecurringRuleInput {
   @IsOptional()
   @Matches(DATE)
   endsOn?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  autopay!: boolean;
+
+  @ApiPropertyOptional({ description: 'Post weekend occurrences on the following Monday' })
+  @IsOptional()
+  @IsBoolean()
+  weekdaysOnly!: boolean;
 }
 
 export class UpdateRecurringRuleDto implements UpdateRecurringRuleInput {
+  @ApiPropertyOptional({ minLength: 1, maxLength: 120, nullable: true })
+  @IsOptional()
+  @Transform(trim)
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(120)
+  name?: string | null;
+
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsUUID()
   accountId?: string;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Required when type is transfer' })
+  @IsOptional()
+  @IsUUID()
+  transferAccountId?: string | null;
 
   @ApiPropertyOptional({ example: 'USD' })
   @IsOptional()
@@ -354,9 +440,9 @@ export class UpdateRecurringRuleDto implements UpdateRecurringRuleInput {
   @IsUUID()
   categoryId?: string | null;
 
-  @ApiPropertyOptional({ enum: ['expense', 'income'] })
+  @ApiPropertyOptional({ enum: RECURRING_TYPES })
   @IsOptional()
-  @IsIn(['expense', 'income'])
+  @IsIn(RECURRING_TYPES)
   type?: CreateRecurringRuleInput['type'];
 
   @ApiPropertyOptional()
@@ -399,6 +485,16 @@ export class UpdateRecurringRuleDto implements UpdateRecurringRuleInput {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  autopay?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  weekdaysOnly?: boolean;
 }
 
 export class InsightsQueryDto {

@@ -44,10 +44,13 @@ const toBudget = (row: BudgetRow): Budget => ({
   workspaceId: row.workspaceId,
   month: row.month,
   scope: row.scope as Budget['scope'],
+  name: row.name,
   categoryId: row.categoryId,
   kakeiboPillar: (row.kakeiboPillar as Budget['kakeiboPillar']) ?? null,
   limitMinor: num(row.limitMinor),
   currency: row.currency,
+  color: row.color,
+  alertThresholdPct: row.alertThresholdPct,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });
@@ -64,6 +67,7 @@ const toGoal = (row: GoalRow): Goal => ({
   status: row.status as Goal['status'],
   color: row.color,
   icon: row.icon,
+  notes: row.notes,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });
@@ -71,7 +75,9 @@ const toGoal = (row: GoalRow): Goal => ({
 const toRecurring = (row: RecurringRow, pii: PiiService | null): RecurringRule => ({
   id: row.id,
   workspaceId: row.workspaceId,
+  name: row.name,
   accountId: row.accountId,
+  transferAccountId: row.transferAccountId,
   categoryId: row.categoryId,
   type: row.type as RecurringRule['type'],
   amountMinor: num(row.amountMinor),
@@ -82,6 +88,8 @@ const toRecurring = (row: RecurringRow, pii: PiiService | null): RecurringRule =
   nextRunOn: day(row.nextRunOn)!,
   endsOn: day(row.endsOn),
   isActive: row.isActive,
+  autopay: row.autopay,
+  weekdaysOnly: row.weekdaysOnly,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });
@@ -228,15 +236,23 @@ export class BudgetService {
         workspaceId,
         month: input.month,
         scope: input.scope,
+        name: emptyToNull(input.name),
         scopeKey: key,
         categoryId: input.scope === 'category' ? (input.categoryId ?? null) : null,
         kakeiboPillar: input.scope === 'pillar' ? (input.kakeiboPillar ?? null) : null,
         limitMinor: BigInt(input.limitMinor),
         currency: input.currency ?? 'USD',
+        color: input.color ?? '#0f766e',
+        alertThresholdPct: input.alertThresholdPct ?? null,
       },
       update: {
         limitMinor: BigInt(input.limitMinor),
         ...(input.currency !== undefined && { currency: input.currency }),
+        ...(input.name !== undefined && { name: emptyToNull(input.name) }),
+        ...(input.color !== undefined && { color: input.color }),
+        ...(input.alertThresholdPct !== undefined && {
+          alertThresholdPct: input.alertThresholdPct,
+        }),
       },
     });
     return toBudget(row);
@@ -501,8 +517,9 @@ export class BudgetService {
         currency: input.currency ?? 'USD',
         targetDate: input.targetDate ? new Date(`${input.targetDate}T00:00:00.000Z`) : null,
         linkedAccountId: input.linkedAccountId ?? null,
-        color: input.color ?? '#0ea5e9',
+        color: input.color ?? '#0f766e',
         icon: input.icon ?? 'target',
+        notes: emptyToNull(input.notes),
       },
     });
     return toGoal(row);
@@ -547,6 +564,7 @@ export class BudgetService {
         }),
         ...(input.color !== undefined && { color: input.color }),
         ...(input.icon !== undefined && { icon: input.icon }),
+        ...(input.notes !== undefined && { notes: emptyToNull(input.notes) }),
         ...(input.currency !== undefined && { currency: input.currency }),
         status: status as GoalRow['status'],
       },
@@ -618,7 +636,7 @@ export class BudgetService {
     workspaceId: string,
     accessToken: string,
     categoryId: string | null | undefined,
-    type: 'expense' | 'income',
+    type: 'expense' | 'income' | 'transfer',
   ) {
     if (!categoryId) return;
     const categories = await this.finance.categories(orgId, workspaceId, accessToken);
@@ -632,6 +650,32 @@ export class BudgetService {
     }
   }
 
+  /** Validates a transfer counterpart: exists, differs from source, same currency. */
+  private async requireTransferAccount(
+    orgId: string,
+    workspaceId: string,
+    accessToken: string,
+    source: Account,
+    transferAccountId: string,
+  ): Promise<Account> {
+    const accounts = await this.finance.accounts(orgId, workspaceId, accessToken);
+    const target = accounts.find((a) => a.id === transferAccountId && a.isActive);
+    if (!target) throw AppError.notFound('Transfer account');
+    if (target.id === source.id) {
+      throw AppError.badRequest(
+        ERROR_CODES.VALIDATION_FAILED,
+        'Transfer destination must differ from the source account',
+      );
+    }
+    if (target.currency !== source.currency) {
+      throw AppError.badRequest(
+        ERROR_CODES.VALIDATION_FAILED,
+        'Transfer accounts must share a currency',
+      );
+    }
+    return target;
+  }
+
   async createRecurring(
     orgId: string,
     workspaceId: string,
@@ -641,19 +685,36 @@ export class BudgetService {
   ): Promise<RecurringRule> {
     await this.requireWorkspace(orgId, workspaceId, accessToken);
     const account = await this.validateRecurringAccount(orgId, workspaceId, accessToken, input);
+    if (input.type === 'transfer') {
+      if (!input.transferAccountId) {
+        throw AppError.badRequest(
+          ERROR_CODES.VALIDATION_FAILED,
+          'Transfer rules require a destination account',
+        );
+      }
+      await this.requireTransferAccount(
+        orgId,
+        workspaceId,
+        accessToken,
+        account,
+        input.transferAccountId,
+      );
+    }
     await this.requireRecurringCategory(
       orgId,
       workspaceId,
       accessToken,
-      input.categoryId,
+      input.type === 'transfer' ? null : input.categoryId,
       input.type,
     );
     const row = await this.prisma.recurringRule.create({
       data: {
         workspaceId,
         createdBy,
+        name: emptyToNull(input.name),
         accountId: input.accountId,
-        categoryId: input.categoryId ?? null,
+        transferAccountId: input.type === 'transfer' ? (input.transferAccountId ?? null) : null,
+        categoryId: input.type === 'transfer' ? null : (input.categoryId ?? null),
         type: input.type,
         amountMinor: BigInt(input.amountMinor),
         currency: input.currency ?? account.currency,
@@ -662,6 +723,8 @@ export class BudgetService {
         frequency: input.frequency,
         nextRunOn: new Date(`${input.nextRunOn}T00:00:00.000Z`),
         endsOn: input.endsOn ? new Date(`${input.endsOn}T00:00:00.000Z`) : null,
+        autopay: input.autopay ?? false,
+        weekdaysOnly: input.weekdaysOnly ?? false,
       },
     });
     return toRecurring(row, this.pii);
@@ -681,19 +744,48 @@ export class BudgetService {
     if (!existing) throw AppError.notFound('Recurring rule');
 
     const accountId = input.accountId ?? existing.accountId;
-    const type = input.type ?? (existing.type as 'expense' | 'income');
+    const type = input.type ?? (existing.type as RecurringRule['type']);
     const categoryId = input.categoryId !== undefined ? input.categoryId : existing.categoryId;
     const account = await this.validateRecurringAccount(orgId, workspaceId, accessToken, {
       accountId,
       currency: input.currency,
     });
-    await this.requireRecurringCategory(orgId, workspaceId, accessToken, categoryId, type);
+    const transferAccountId =
+      input.transferAccountId !== undefined ? input.transferAccountId : existing.transferAccountId;
+    if (type === 'transfer') {
+      if (!transferAccountId) {
+        throw AppError.badRequest(
+          ERROR_CODES.VALIDATION_FAILED,
+          'Transfer rules require a destination account',
+        );
+      }
+      await this.requireTransferAccount(
+        orgId,
+        workspaceId,
+        accessToken,
+        account,
+        transferAccountId,
+      );
+    }
+    await this.requireRecurringCategory(
+      orgId,
+      workspaceId,
+      accessToken,
+      type === 'transfer' ? null : categoryId,
+      type,
+    );
 
     const row = await this.prisma.recurringRule.update({
       where: { id: ruleId },
       data: {
+        ...(input.name !== undefined && { name: emptyToNull(input.name) }),
         ...(input.accountId !== undefined && { accountId }),
-        ...(input.categoryId !== undefined && { categoryId }),
+        ...(input.transferAccountId !== undefined || input.type !== undefined
+          ? { transferAccountId: type === 'transfer' ? transferAccountId : null }
+          : {}),
+        ...(input.categoryId !== undefined || type === 'transfer'
+          ? { categoryId: type === 'transfer' ? null : input.categoryId }
+          : {}),
         ...(input.type !== undefined && { type: input.type }),
         ...(input.amountMinor !== undefined && { amountMinor: BigInt(input.amountMinor) }),
         currency: input.currency ?? account.currency,
@@ -711,6 +803,8 @@ export class BudgetService {
           endsOn: input.endsOn ? new Date(`${input.endsOn}T00:00:00.000Z`) : null,
         }),
         ...(input.isActive !== undefined && { isActive: input.isActive }),
+        ...(input.autopay !== undefined && { autopay: input.autopay }),
+        ...(input.weekdaysOnly !== undefined && { weekdaysOnly: input.weekdaysOnly }),
       },
     });
     return toRecurring(row, this.pii);
@@ -772,11 +866,23 @@ export class BudgetService {
           nextRunOn = rule.endsOn;
           break;
         }
+        // weekdaysOnly: defer weekend occurrences to the following Monday so a
+        // daily rule posts once on Monday rather than three times.
+        if (rule.weekdaysOnly) {
+          const dow = nextRunOn.getUTCDay();
+          if (dow === 0 || dow === 6) {
+            const shifted = new Date(nextRunOn);
+            shifted.setUTCDate(shifted.getUTCDate() + (dow === 0 ? 1 : 2));
+            nextRunOn = shifted;
+            continue;
+          }
+        }
         const occurredOn = nextRunOn.toISOString().slice(0, 10);
         const input: CreateTransactionInput = {
           accountId: rule.accountId,
-          categoryId: rule.categoryId,
-          type: rule.type as 'expense' | 'income',
+          transferAccountId: rule.type === 'transfer' ? rule.transferAccountId : null,
+          categoryId: rule.type === 'transfer' ? null : rule.categoryId,
+          type: rule.type as CreateTransactionInput['type'],
           amountMinor: num(rule.amountMinor),
           currency: rule.currency,
           occurredOn,

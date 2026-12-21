@@ -24,6 +24,11 @@ enum AccountType {
   loan
   credit_line
   mortgage
+  real_estate
+  provident_fund
+  bnpl
+  foreign_currency
+  joint
   business
   other
 
@@ -84,6 +89,17 @@ model Account {
   excludeFromStats Boolean     @default(false) @map("exclude_from_stats")
   isActive         Boolean     @default(true) @map("is_active")
   sortOrder        Int         @default(0) @map("sort_order")
+  /// PII-encrypted account number (enc:v1 envelope).
+  accountNumber    String?     @map("account_number")
+  isJoint          Boolean     @default(false) @map("is_joint")
+  /// Loan accounts: total sanctioned/borrowed amount in minor units.
+  totalLoanAmountMinor BigInt? @map("total_loan_amount_minor")
+  /// Day of month (1-31) a card/loan payment is due.
+  paymentDueDay    Int?        @map("payment_due_day")
+  /// FD/RD maturity date.
+  maturityDate     DateTime?   @map("maturity_date") @db.Date
+  /// RD/recurring-investment monthly contribution in minor units.
+  monthlyContributionMinor BigInt? @map("monthly_contribution_minor")
   createdAt        DateTime    @default(now()) @map("created_at")
   updatedAt        DateTime    @updatedAt @map("updated_at")
 
@@ -136,6 +152,10 @@ model Transaction {
   payee             String?
   notes             String?
   origin            TransactionOrigin @default(manual)
+  /// Free-form labels for filtering/grouping.
+  labels            String[]          @default([])
+  /// Budget-service goal this transaction contributes to (no FK — cross-service).
+  goalId            String?           @map("goal_id")
   createdBy         String            @map("created_by")
   createdAt         DateTime          @default(now()) @map("created_at")
   updatedAt         DateTime          @updatedAt @map("updated_at")

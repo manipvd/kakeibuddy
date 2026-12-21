@@ -46,8 +46,20 @@ enum RecurrenceFrequency {
 enum RecurringType {
   expense
   income
+  transfer
 
   @@map("recurring_type")
+}
+
+enum LoanType {
+  home_loan
+  car_loan
+  personal_loan
+  education_loan
+  business_loan
+  other
+
+  @@map("loan_type")
 }
 
 model Budget {
@@ -56,6 +68,8 @@ model Budget {
   /// YYYY-MM the budget applies to.
   month        String
   scope        BudgetScope
+  /// Optional display name.
+  name         String?
   /// Denormalized uniqueness key: 'overall', 'pillar:<name>' or 'category:<uuid>'.
   scopeKey     String       @map("scope_key")
   categoryId   String?      @map("category_id")
@@ -64,6 +78,9 @@ model Budget {
   limitMinor   BigInt       @map("limit_minor")
   /// ISO 4217 currency code.
   currency     String       @default("USD")
+  color        String       @default("#0f766e")
+  /// Warn when spend passes this percent of the limit (1-100).
+  alertThresholdPct Int?    @map("alert_threshold_pct")
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
 
@@ -84,8 +101,9 @@ model Goal {
   targetDate       DateTime?  @map("target_date") @db.Date
   linkedAccountId  String?    @map("linked_account_id")
   status           GoalStatus @default(active)
-  color            String     @default("#0ea5e9")
+  color            String     @default("#0f766e")
   icon             String     @default("target")
+  notes            String?
   createdAt        DateTime   @default(now()) @map("created_at")
   updatedAt        DateTime   @updatedAt @map("updated_at")
 
@@ -98,6 +116,9 @@ model Loan {
   workspaceId     String   @map("workspace_id")
   accountId       String   @map("account_id")
   name            String
+  loanType        LoanType? @map("loan_type")
+  lenderName      String?   @map("lender_name")
+  notes           String?
   /// Minor units (cents).
   principalMinor  BigInt   @map("principal_minor")
   /// Annual rate in basis points.
@@ -108,6 +129,8 @@ model Loan {
   startDate       DateTime @map("start_date") @db.Date
   /// ISO 4217 currency code.
   currency        String   @default("USD")
+  /// Preferred funding account for installment payments.
+  defaultPaidFromAccountId String? @map("default_paid_from_account_id")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
   entries         LoanScheduleEntry[]
@@ -138,7 +161,10 @@ model LoanScheduleEntry {
 model RecurringRule {
   id           String              @id @default(uuid())
   workspaceId  String              @map("workspace_id")
+  name         String?
   accountId    String              @map("account_id")
+  /// For transfer rules: the counterpart account.
+  transferAccountId String?        @map("transfer_account_id")
   categoryId   String?             @map("category_id")
   type         RecurringType
   /// Minor units (cents).
@@ -152,6 +178,10 @@ model RecurringRule {
   nextRunOn    DateTime            @map("next_run_on") @db.Date
   endsOn       DateTime?           @map("ends_on") @db.Date
   isActive     Boolean             @default(true) @map("is_active")
+  /// Marks the rule as autopay (informational; posting is identical).
+  autopay      Boolean             @default(false)
+  /// When set, weekend occurrences move to the following Monday.
+  weekdaysOnly Boolean             @default(false) @map("weekdays_only")
   /// OIDC subject of the member who created the rule; attributed on scheduled runs.
   createdBy    String?             @map("created_by")
   createdAt    DateTime            @default(now()) @map("created_at")

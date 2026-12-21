@@ -7,6 +7,9 @@ import { PrismaService } from '../prisma.service.js';
 import type { Loan as LoanRow, LoanScheduleEntry as EntryRow } from '../generated/prisma/client.js';
 import type { CreateLoanDto, UpdateLoanDto } from './loans.dto.js';
 
+const emptyToNull = (value: string | null | undefined) =>
+  typeof value === 'string' && value.trim() === '' ? null : (value ?? null);
+
 const num = (value: bigint | number | null | undefined): number => Number(value ?? 0);
 const day = (value: Date | null | undefined): string | null =>
   value ? value.toISOString().slice(0, 10) : null;
@@ -90,12 +93,16 @@ const toLoan = (row: LoanRow & { entries: EntryRow[] }): Loan => ({
   workspaceId: row.workspaceId,
   accountId: row.accountId,
   name: row.name,
+  loanType: (row.loanType as Loan['loanType']) ?? null,
+  lenderName: row.lenderName,
+  notes: row.notes,
   principalMinor: num(row.principalMinor),
   interestRateBps: row.interestRateBps,
   termMonths: row.termMonths,
   emiMinor: num(row.emiMinor),
   startDate: day(row.startDate)!,
   currency: row.currency,
+  defaultPaidFromAccountId: row.defaultPaidFromAccountId,
   schedule: row.entries
     .slice()
     .sort((a, b) => a.installmentNo - b.installmentNo)
@@ -172,12 +179,16 @@ export class LoansService {
         workspaceId,
         accountId: account.id,
         name: input.name,
+        loanType: input.loanType ?? null,
+        lenderName: emptyToNull(input.lenderName),
+        notes: emptyToNull(input.notes),
         principalMinor: BigInt(input.principalMinor),
         interestRateBps: input.interestRateBps,
         termMonths: input.termMonths,
         emiMinor: BigInt(emiMinor),
         startDate: new Date(`${input.startDate}T00:00:00.000Z`),
         currency: account.currency,
+        defaultPaidFromAccountId: input.defaultPaidFromAccountId ?? null,
         entries: {
           create: entries.map((entry) => ({
             installmentNo: entry.installmentNo,
@@ -261,6 +272,12 @@ export class LoansService {
           accountId,
           currency,
           ...(input.name !== undefined && { name: input.name }),
+          ...(input.loanType !== undefined && { loanType: input.loanType }),
+          ...(input.lenderName !== undefined && { lenderName: emptyToNull(input.lenderName) }),
+          ...(input.notes !== undefined && { notes: emptyToNull(input.notes) }),
+          ...(input.defaultPaidFromAccountId !== undefined && {
+            defaultPaidFromAccountId: input.defaultPaidFromAccountId,
+          }),
           ...(scheduleChanged && {
             principalMinor: BigInt(principalMinor),
             interestRateBps,

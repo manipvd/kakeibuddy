@@ -299,6 +299,101 @@ describe('budget service', () => {
     await api('delete', `/recurring/${created.body.id}`).expect(200);
   });
 
+  it('supports transfer rules and weekdays-only scheduling', async () => {
+    // Transfer rules require a distinct destination account.
+    await api('post', '/recurring')
+      .send({
+        accountId: TEST_ACCOUNT_ID,
+        type: 'transfer',
+        amountMinor: 1_000,
+        frequency: 'monthly',
+        nextRunOn: '2099-01-01',
+      })
+      .expect(400);
+    await api('post', '/recurring')
+      .send({
+        accountId: TEST_ACCOUNT_ID,
+        transferAccountId: TEST_ACCOUNT_ID,
+        type: 'transfer',
+        amountMinor: 1_000,
+        frequency: 'monthly',
+        nextRunOn: '2099-01-01',
+      })
+      .expect(400);
+
+    const transfer = await api('post', '/recurring')
+      .send({
+        name: 'Sweep to loan',
+        accountId: TEST_ACCOUNT_ID,
+        transferAccountId: TEST_LOAN_ACCOUNT_ID,
+        type: 'transfer',
+        amountMinor: 5_000,
+        frequency: 'daily',
+        nextRunOn: yesterday(),
+      })
+      .expect(201);
+    expect(transfer.body).toMatchObject({
+      name: 'Sweep to loan',
+      type: 'transfer',
+      transferAccountId: TEST_LOAN_ACCOUNT_ID,
+      categoryId: null,
+    });
+
+    const before = t.createdTransactions.length;
+    const run = await api('post', '/recurring/run').expect(201);
+    expect(run.body.generated).toBe(2);
+    expect(t.createdTransactions.slice(before)).toEqual([
+      expect.objectContaining({
+        type: 'transfer',
+        transferAccountId: TEST_LOAN_ACCOUNT_ID,
+        categoryId: null,
+        amountMinor: 5_000,
+        origin: 'recurring',
+      }),
+      expect.objectContaining({
+        type: 'transfer',
+        occurredOn: new Date().toISOString().slice(0, 10),
+      }),
+    ]);
+    await api('delete', `/recurring/${transfer.body.id}`).expect(200);
+
+    // weekdaysOnly: a daily rule anchored on a past Saturday collapses the
+    // weekend occurrences into weekday posts — no Saturday/Sunday dates and
+    // no duplicate Mondays.
+    const sat = new Date();
+    let daysBack = (sat.getUTCDay() + 1) % 7; // days since Saturday (Sat → 0)
+    if (daysBack === 0) daysBack = 7; // keep the anchor strictly in the past
+    sat.setUTCDate(sat.getUTCDate() - daysBack);
+    const saturday = sat.toISOString().slice(0, 10);
+    const rule = await api('post', '/recurring')
+      .send({
+        accountId: TEST_ACCOUNT_ID,
+        categoryId: TEST_CATEGORY_ID,
+        type: 'expense',
+        amountMinor: 700,
+        frequency: 'daily',
+        nextRunOn: saturday,
+        weekdaysOnly: true,
+      })
+      .expect(201);
+
+    const mark = t.createdTransactions.length;
+    await api('post', '/recurring/run').expect(201);
+    const posted = (
+      t.createdTransactions.slice(mark) as { amountMinor: number; occurredOn: string }[]
+    ).filter((tx) => tx.amountMinor === 700);
+    expect(posted.length).toBeGreaterThan(0);
+    const dates = posted.map((tx) => tx.occurredOn);
+    expect(new Set(dates).size).toBe(dates.length);
+    for (const date of dates) {
+      const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
+      expect(dow).toBeGreaterThanOrEqual(1);
+      expect(dow).toBeLessThanOrEqual(5);
+    }
+
+    await api('delete', `/recurring/${rule.body.id}`).expect(200);
+  });
+
   it('builds an amortizing loan schedule', async () => {
     // Rejects a non-loan account.
     await api('post', '/loans')

@@ -55,6 +55,7 @@ const categoryFormSchema = z.object({
   kakeiboPillar: z.enum(KAKEIBO_PILLARS).or(z.literal('')),
   color: z.string(),
   icon: z.string(),
+  sortOrder: z.string().trim(),
   isActive: z.boolean(),
 });
 type CategoryFormValues = z.infer<typeof categoryFormSchema>;
@@ -66,6 +67,7 @@ const toFormValues = (category: Category | null): CategoryFormValues => ({
   kakeiboPillar: category?.kakeiboPillar ?? '',
   color: category?.color ?? '#0f766e',
   icon: category?.icon ?? 'tag',
+  sortOrder: category?.sortOrder ? String(category.sortOrder) : '',
   isActive: category?.isActive ?? true,
 });
 
@@ -110,6 +112,7 @@ function CategoryForm({
           values.type === 'expense' && values.kakeiboPillar ? values.kakeiboPillar : null,
         color: values.color,
         icon: values.icon,
+        sortOrder: values.sortOrder ? Number(values.sortOrder) : 0,
       };
       if (category) {
         return api.finance.updateCategory(orgId, workspaceId, category.id, {
@@ -205,6 +208,12 @@ function CategoryForm({
           )}
         />
       </div>
+      <FormTextField<CategoryFormValues>
+        label="Sort order"
+        name="sortOrder"
+        inputMode="numeric"
+        placeholder="0"
+      />
       {category && (
         <Controller
           control={form.control}

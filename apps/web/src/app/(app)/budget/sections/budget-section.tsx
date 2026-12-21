@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { EmptyState } from '@/components/common/empty-state';
+import { ColorField } from '@/components/common/forms/color-field';
 import { Form } from '@/components/common/forms/form';
 import { FormTextField } from '@/components/common/forms/form-text-field';
 import { PageHeading } from '@/components/common/page-heading';
@@ -64,10 +65,13 @@ const monthLabel = (month: string) => {
 const budgetFormSchema = z
   .object({
     scope: z.enum(BUDGET_SCOPES),
+    name: z.string().trim().max(120),
     kakeiboPillar: z.enum(KAKEIBO_PILLARS).or(z.literal('')),
     categoryId: z.string(),
     amount: z.string().trim().min(1, 'Amount is required'),
     currency: z.string().trim(),
+    color: z.string(),
+    alertThresholdPct: z.string().trim(),
   })
   .superRefine((values, ctx) => {
     if (!parseMinor(values.amount)) {
@@ -96,6 +100,19 @@ const budgetFormSchema = z
         code: 'custom',
         path: ['currency'],
         message: 'Use a 3-letter code like USD',
+      });
+    }
+    if (values.alertThresholdPct && !/^\d{1,3}$/.test(values.alertThresholdPct)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['alertThresholdPct'],
+        message: 'Whole percent 1–100',
+      });
+    } else if (values.alertThresholdPct && Number(values.alertThresholdPct) > 100) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['alertThresholdPct'],
+        message: 'Must be 100 or less',
       });
     }
   });
@@ -132,10 +149,15 @@ function BudgetForm({
     resolver: zodResolver(budgetFormSchema),
     defaultValues: {
       scope: budget?.budget.scope ?? 'overall',
+      name: budget?.budget.name ?? '',
       kakeiboPillar: budget?.budget.kakeiboPillar ?? '',
       categoryId: budget?.budget.categoryId ?? '',
       amount: budget ? String(budget.budget.limitMinor / 100) : '',
       currency: budget?.budget.currency ?? fallbackCurrency,
+      color: budget?.budget.color ?? '#0f766e',
+      alertThresholdPct: budget?.budget.alertThresholdPct
+        ? String(budget.budget.alertThresholdPct)
+        : '',
     },
   });
   const scope = useWatch({ control: form.control, name: 'scope' });
@@ -147,10 +169,13 @@ function BudgetForm({
       const input: UpsertBudgetInput = {
         month,
         scope: values.scope as BudgetScope,
+        name: values.name || null,
         categoryId: values.scope === 'category' ? values.categoryId : null,
         kakeiboPillar: values.scope === 'pillar' ? (values.kakeiboPillar as KakeiboPillar) : null,
         limitMinor: parseMinor(values.amount)!,
         ...(values.currency.trim() && { currency: values.currency.trim().toUpperCase() }),
+        color: values.color,
+        alertThresholdPct: values.alertThresholdPct ? Number(values.alertThresholdPct) : null,
       };
       return api.budget.upsert(orgId, workspaceId, input);
     },
@@ -226,6 +251,11 @@ function BudgetForm({
           )}
         />
       )}
+      <FormTextField<BudgetFormValues>
+        label="Name (optional)"
+        name="name"
+        placeholder="e.g. Weekly groceries"
+      />
       <div className="grid grid-cols-2 gap-3">
         <FormTextField<BudgetFormValues>
           label={`Limit (${currency})`}
@@ -239,6 +269,26 @@ function BudgetForm({
           name="currency"
           maxLength={3}
           placeholder="USD"
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Controller
+          control={form.control}
+          name="color"
+          render={({ field, fieldState }) => (
+            <ColorField
+              label="Color"
+              value={field.value}
+              onValueChange={field.onChange}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
+        <FormTextField<BudgetFormValues>
+          label="Alert at % of limit"
+          name="alertThresholdPct"
+          inputMode="numeric"
+          placeholder="Optional"
         />
       </div>
       <div className="flex justify-end gap-3">
@@ -422,7 +472,7 @@ export function BudgetSection() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="truncate text-sm font-semibold">
-                    {budgetLabel(row.budget, cats)}
+                    {row.budget.name ?? budgetLabel(row.budget, cats)}
                   </h3>
                   <p className="text-xs text-slate-500">
                     {formatMinor(row.spentMinor, row.budget.currency)} of{' '}
@@ -430,6 +480,9 @@ export function BudgetSection() {
                     {over
                       ? ` · over by ${formatMinor(-row.remainingMinor, row.budget.currency)}`
                       : ` · ${formatMinor(row.remainingMinor, row.budget.currency)} left`}
+                    {row.budget.alertThresholdPct != null
+                      ? ` · alerts at ${row.budget.alertThresholdPct}%`
+                      : ''}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1">
@@ -454,8 +507,11 @@ export function BudgetSection() {
               </div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
                 <div
-                  className={`h-full rounded-full ${over ? 'bg-rose-500' : 'bg-emerald-500'}`}
-                  style={{ width: `${pct}%` }}
+                  className={`h-full rounded-full ${over ? 'bg-rose-500' : ''}`}
+                  style={{
+                    width: `${pct}%`,
+                    ...(over ? {} : { backgroundColor: row.budget.color }),
+                  }}
                 />
               </div>
             </Card>

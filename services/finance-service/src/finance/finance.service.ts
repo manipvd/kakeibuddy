@@ -35,7 +35,7 @@ const emptyToNull = (value: string | null | undefined) =>
 const minor = (value: bigint | number | null | undefined): number | null =>
   value == null ? null : Number(value);
 
-const toAccount = (row: AccountRow): Account => ({
+const toAccount = (row: AccountRow, pii: PiiService | null): Account => ({
   id: row.id,
   workspaceId: row.workspaceId,
   name: row.name,
@@ -52,6 +52,12 @@ const toAccount = (row: AccountRow): Account => ({
   excludeFromStats: row.excludeFromStats,
   isActive: row.isActive,
   sortOrder: row.sortOrder,
+  accountNumber: pii ? pii.decryptOrNull(row.accountNumber) : row.accountNumber,
+  isJoint: row.isJoint,
+  totalLoanAmountMinor: minor(row.totalLoanAmountMinor),
+  paymentDueDay: row.paymentDueDay,
+  maturityDate: row.maturityDate ? row.maturityDate.toISOString().slice(0, 10) : null,
+  monthlyContributionMinor: minor(row.monthlyContributionMinor),
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });
@@ -87,6 +93,8 @@ const toTransaction = (row: TransactionWithSplits, pii: PiiService | null): Tran
   payee: pii ? pii.decryptOrNull(row.payee) : row.payee,
   notes: pii ? pii.decryptOrNull(row.notes) : row.notes,
   origin: row.origin as Transaction['origin'],
+  labels: row.labels ?? [],
+  goalId: row.goalId,
   splits: (row.splits ?? []).map((split) => ({
     id: split.id,
     transactionId: split.transactionId,
@@ -197,7 +205,7 @@ export class FinanceService implements OnApplicationBootstrap {
       where: { workspaceId },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     });
-    return rows.map(toAccount);
+    return rows.map((row) => toAccount(row, this.pii));
   }
 
   async createAccount(
@@ -222,9 +230,18 @@ export class FinanceService implements OnApplicationBootstrap {
         notes: emptyToNull(input.notes),
         includeInNetWorth: input.includeInNetWorth ?? true,
         excludeFromStats: input.excludeFromStats ?? false,
+        sortOrder: input.sortOrder ?? 0,
+        accountNumber: this.pii?.encryptOrNull(emptyToNull(input.accountNumber)) ?? null,
+        isJoint: input.isJoint ?? false,
+        totalLoanAmountMinor:
+          input.totalLoanAmountMinor == null ? null : BigInt(input.totalLoanAmountMinor),
+        paymentDueDay: input.paymentDueDay ?? null,
+        maturityDate: input.maturityDate ? new Date(`${input.maturityDate}T00:00:00.000Z`) : null,
+        monthlyContributionMinor:
+          input.monthlyContributionMinor == null ? null : BigInt(input.monthlyContributionMinor),
       },
     });
-    return toAccount(row);
+    return toAccount(row, this.pii);
   }
 
   async updateAccount(
@@ -253,9 +270,31 @@ export class FinanceService implements OnApplicationBootstrap {
               ? null
               : BigInt(input.creditLimitMinor)
             : undefined,
+        accountNumber:
+          input.accountNumber !== undefined
+            ? (this.pii?.encryptOrNull(emptyToNull(input.accountNumber)) ?? null)
+            : undefined,
+        totalLoanAmountMinor:
+          input.totalLoanAmountMinor !== undefined
+            ? input.totalLoanAmountMinor == null
+              ? null
+              : BigInt(input.totalLoanAmountMinor)
+            : undefined,
+        maturityDate:
+          input.maturityDate !== undefined
+            ? input.maturityDate
+              ? new Date(`${input.maturityDate}T00:00:00.000Z`)
+              : null
+            : undefined,
+        monthlyContributionMinor:
+          input.monthlyContributionMinor !== undefined
+            ? input.monthlyContributionMinor == null
+              ? null
+              : BigInt(input.monthlyContributionMinor)
+            : undefined,
       },
     });
-    return toAccount(row);
+    return toAccount(row, this.pii);
   }
 
   async deleteAccount(orgId: string, workspaceId: string, accountId: string, accessToken: string) {
@@ -308,6 +347,7 @@ export class FinanceService implements OnApplicationBootstrap {
         icon: input.icon ?? 'tag',
         color: input.color ?? '#64748b',
         kakeiboPillar: input.kakeiboPillar ?? null,
+        sortOrder: input.sortOrder ?? 0,
       },
     });
     return toCategory(row);
@@ -532,6 +572,8 @@ export class FinanceService implements OnApplicationBootstrap {
           notes: this.pii?.encryptOrNull(emptyToNull(input.notes)) ?? emptyToNull(input.notes),
           createdBy,
           origin: input.origin ?? 'manual',
+          labels: input.labels ?? [],
+          goalId: input.goalId ?? null,
           splits: input.splits?.length
             ? {
                 create: input.splits.map((split) => ({
@@ -634,6 +676,8 @@ export class FinanceService implements OnApplicationBootstrap {
           ...(input.notes !== undefined && {
             notes: this.pii?.encryptOrNull(emptyToNull(input.notes)) ?? emptyToNull(input.notes),
           }),
+          ...(input.labels !== undefined && { labels: input.labels }),
+          ...(input.goalId !== undefined && { goalId: input.goalId }),
           ...(input.splits?.length
             ? {
                 splits: {

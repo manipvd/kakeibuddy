@@ -43,6 +43,7 @@ const goalFormSchema = z
     status: z.enum(GOAL_STATUSES),
     color: z.string(),
     icon: z.string(),
+    notes: z.string().max(2000),
   })
   .superRefine((values, ctx) => {
     if (!parseMinor(values.target)) {
@@ -79,6 +80,7 @@ const toFormValues = (goal: Goal | null, fallbackCurrency: string): GoalFormValu
   status: goal?.status ?? 'active',
   color: goal?.color ?? '#0f766e',
   icon: goal?.icon ?? 'target',
+  notes: goal?.notes ?? '',
 });
 
 function GoalForm({
@@ -115,6 +117,7 @@ function GoalForm({
         linkedAccountId: values.linkedAccountId || null,
         color: values.color,
         icon: values.icon,
+        notes: values.notes || null,
         ...(savedMinor !== undefined && { savedMinor }),
       };
       if (goal) {
@@ -223,6 +226,7 @@ function GoalForm({
           )}
         />
       </div>
+      <FormTextField<GoalFormValues> label="Notes" name="notes" />
       <div className="flex justify-end gap-3">
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel

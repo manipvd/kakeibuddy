@@ -17,6 +17,11 @@ export const ACCOUNT_TYPES = [
   'loan',
   'credit_line',
   'mortgage',
+  'real_estate',
+  'provident_fund',
+  'bnpl',
+  'foreign_currency',
+  'joint',
   'business',
   'other',
 ] as const;
@@ -50,6 +55,17 @@ export interface Account {
   excludeFromStats: boolean;
   isActive: boolean;
   sortOrder: number;
+  /** Account number; stored encrypted at rest, decrypted on read. */
+  accountNumber: string | null;
+  isJoint: boolean;
+  /** Loan accounts: total sanctioned/borrowed amount in minor units. */
+  totalLoanAmountMinor: number | null;
+  /** Day of month (1-31) a card/loan payment is due. */
+  paymentDueDay: number | null;
+  /** FD/RD maturity date (ISO YYYY-MM-DD). */
+  maturityDate: string | null;
+  /** RD/recurring-investment monthly contribution in minor units. */
+  monthlyContributionMinor: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -88,6 +104,10 @@ export interface Transaction {
   notes: string | null;
   /** Set when created by capture (OCR/SMS import) rather than a user. */
   origin: 'manual' | 'capture' | 'recurring' | 'import';
+  /** Free-form labels for filtering/grouping (e.g. "reimbursable", "business"). */
+  labels: string[];
+  /** Budget-service goal this transaction contributes to, when set. */
+  goalId: string | null;
   /** Category-level breakdown for split transactions; empty otherwise. */
   splits: TransactionSplit[];
   createdBy: string;
@@ -154,6 +174,16 @@ export const createAccountSchema = z.object({
   notes: z.string().max(2000).nullish(),
   includeInNetWorth: z.boolean().default(true),
   excludeFromStats: z.boolean().default(false),
+  sortOrder: z.number().int().default(0),
+  accountNumber: z.string().trim().max(60).nullish(),
+  isJoint: z.boolean().default(false),
+  totalLoanAmountMinor: z.number().int().nonnegative().nullish(),
+  paymentDueDay: z.number().int().min(1).max(31).nullish(),
+  maturityDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullish(),
+  monthlyContributionMinor: z.number().int().nonnegative().nullish(),
 });
 export type CreateAccountInput = z.infer<typeof createAccountSchema>;
 
@@ -172,6 +202,7 @@ export const createCategorySchema = z.object({
     .regex(/^#[0-9a-fA-F]{6}$/)
     .default('#64748b'),
   kakeiboPillar: z.enum(KAKEIBO_PILLARS).nullish(),
+  sortOrder: z.number().int().default(0),
 });
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
 
@@ -195,6 +226,8 @@ const transactionFields = z.object({
   notes: z.string().max(4000).nullish(),
   /** Defaults to 'manual'; 'capture'/'recurring'/'import' mark pipeline-created rows. */
   origin: z.enum(['manual', 'recurring', 'import', 'capture']).optional(),
+  labels: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
+  goalId: z.string().uuid().nullish(),
   splits: z
     .array(
       z.object({

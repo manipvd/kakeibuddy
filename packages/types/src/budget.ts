@@ -12,12 +12,17 @@ export interface Budget {
   /** YYYY-MM the budget applies to. */
   month: string;
   scope: BudgetScope;
+  /** Optional display name, e.g. "Weekly groceries". */
+  name: string | null;
   /** Set when scope = 'category'. */
   categoryId: string | null;
   /** Set when scope = 'pillar'. */
   kakeiboPillar: (typeof KAKEIBO_PILLARS)[number] | null;
   limitMinor: number;
   currency: string;
+  color: string;
+  /** Warn when spend passes this percent of the limit (1-100). */
+  alertThresholdPct: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -58,6 +63,7 @@ export interface Goal {
   status: GoalStatus;
   color: string;
   icon: string;
+  notes: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -75,9 +81,12 @@ export type RecurrenceFrequency = (typeof RECURRENCE_FREQUENCIES)[number];
 export interface RecurringRule {
   id: string;
   workspaceId: string;
+  name: string | null;
   accountId: string;
+  /** For transfer rules: the counterpart account. */
+  transferAccountId: string | null;
   categoryId: string | null;
-  type: 'expense' | 'income';
+  type: 'expense' | 'income' | 'transfer';
   amountMinor: number;
   currency: string;
   payee: string | null;
@@ -87,6 +96,10 @@ export interface RecurringRule {
   nextRunOn: string;
   endsOn: string | null;
   isActive: boolean;
+  /** Marks the rule as autopay (informational; posting is identical). */
+  autopay: boolean;
+  /** When set, occurrences landing on Sat/Sun move to the following Monday. */
+  weekdaysOnly: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -108,11 +121,24 @@ export interface LoanScheduleEntry {
 export const LOAN_ACCOUNT_TYPES = ['loan', 'credit_line', 'mortgage'] as const;
 export type LoanAccountType = (typeof LOAN_ACCOUNT_TYPES)[number];
 
+export const LOAN_TYPES = [
+  'home_loan',
+  'car_loan',
+  'personal_loan',
+  'education_loan',
+  'business_loan',
+  'other',
+] as const;
+export type LoanType = (typeof LOAN_TYPES)[number];
+
 export interface Loan {
   id: string;
   workspaceId: string;
   accountId: string;
   name: string;
+  loanType: LoanType | null;
+  lenderName: string | null;
+  notes: string | null;
   principalMinor: number;
   /** Annual rate in basis points (1299 = 12.99%). */
   interestRateBps: number;
@@ -121,6 +147,8 @@ export interface Loan {
   /** ISO date of the first installment. */
   startDate: string;
   currency: string;
+  /** Preferred funding account preselected in the schedule pay-from picker. */
+  defaultPaidFromAccountId: string | null;
   schedule: LoanScheduleEntry[];
   createdAt: string;
   updatedAt: string;
@@ -129,10 +157,14 @@ export interface Loan {
 export const createLoanSchema = z.object({
   accountId: z.string().uuid(),
   name: z.string().trim().min(1).max(120),
+  loanType: z.enum(LOAN_TYPES).nullish(),
+  lenderName: z.string().trim().max(120).nullish(),
+  notes: z.string().max(2000).nullish(),
   principalMinor: z.number().int().positive(),
   interestRateBps: z.number().int().nonnegative().max(100_000),
   termMonths: z.number().int().min(1).max(600),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  defaultPaidFromAccountId: z.string().uuid().nullish(),
 });
 export type CreateLoanInput = z.infer<typeof createLoanSchema>;
 
@@ -155,6 +187,7 @@ export const upsertBudgetSchema = z
   .object({
     month,
     scope: z.enum(BUDGET_SCOPES),
+    name: z.string().trim().max(120).nullish(),
     categoryId: z.string().uuid().nullish(),
     kakeiboPillar: z.enum(KAKEIBO_PILLARS).nullish(),
     limitMinor: z.number().int().positive(),
@@ -162,6 +195,11 @@ export const upsertBudgetSchema = z
       .string()
       .regex(/^[A-Z]{3}$/)
       .optional(),
+    color: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/)
+      .optional(),
+    alertThresholdPct: z.number().int().min(1).max(100).nullish(),
   })
   .refine((b) => (b.scope === 'category') === !!b.categoryId, {
     message: 'categoryId is required exactly when scope is category',
@@ -201,8 +239,9 @@ export const createGoalSchema = z.object({
   color: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
-    .default('#0ea5e9'),
+    .default('#0f766e'),
   icon: z.string().trim().min(1).max(60).default('target'),
+  notes: z.string().max(2000).nullish(),
 });
 export type CreateGoalInput = z.infer<typeof createGoalSchema>;
 
@@ -214,9 +253,11 @@ export const updateGoalSchema = createGoalSchema.partial().extend({
 export type UpdateGoalInput = z.infer<typeof updateGoalSchema>;
 
 export const createRecurringRuleSchema = z.object({
+  name: z.string().trim().max(120).nullish(),
   accountId: z.string().uuid(),
+  transferAccountId: z.string().uuid().nullish(),
   categoryId: z.string().uuid().nullish(),
-  type: z.enum(['expense', 'income']),
+  type: z.enum(['expense', 'income', 'transfer']),
   amountMinor: z.number().int().positive(),
   currency: z
     .string()
@@ -230,6 +271,8 @@ export const createRecurringRuleSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .nullish(),
+  autopay: z.boolean().default(false),
+  weekdaysOnly: z.boolean().default(false),
 });
 export type CreateRecurringRuleInput = z.infer<typeof createRecurringRuleSchema>;
 

@@ -27,11 +27,14 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   MinLength,
   ValidateNested,
 } from 'class-validator';
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const emptyToNull = ({ value }: { value: unknown }) =>
@@ -56,6 +59,12 @@ export class AccountDto implements Account {
   excludeFromStats!: boolean;
   isActive!: boolean;
   sortOrder!: number;
+  accountNumber!: string | null;
+  isJoint!: boolean;
+  totalLoanAmountMinor!: number | null;
+  paymentDueDay!: number | null;
+  maturityDate!: string | null;
+  monthlyContributionMinor!: number | null;
   createdAt!: string;
   updatedAt!: string;
 }
@@ -112,6 +121,8 @@ export class TransactionDto implements Transaction {
   payee!: string | null;
   notes!: string | null;
   origin!: Transaction['origin'];
+  labels!: string[];
+  goalId!: string | null;
   splits!: TransactionSplitDto[];
   createdBy!: string;
   createdAt!: string;
@@ -196,6 +207,51 @@ export class CreateAccountDto implements CreateAccountInput {
   @IsOptional()
   @IsBoolean()
   excludeFromStats!: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  sortOrder!: number;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 60 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(60)
+  accountNumber?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isJoint!: boolean;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(0)
+  totalLoanAmountMinor?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, minimum: 1, maximum: 31 })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  paymentDueDay?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '2030-12-31' })
+  @IsOptional()
+  @Matches(DATE)
+  maturityDate?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(0)
+  monthlyContributionMinor?: number | null;
 }
 
 export class UpdateAccountDto implements UpdateAccountInput {
@@ -278,6 +334,51 @@ export class UpdateAccountDto implements UpdateAccountInput {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  sortOrder?: number;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 60 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(60)
+  accountNumber?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isJoint?: boolean;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(0)
+  totalLoanAmountMinor?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, minimum: 1, maximum: 31 })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  paymentDueDay?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '2030-12-31' })
+  @IsOptional()
+  @Matches(DATE)
+  maturityDate?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(0)
+  monthlyContributionMinor?: number | null;
 }
 
 export class CreateCategoryDto implements CreateCategoryInput {
@@ -313,6 +414,12 @@ export class CreateCategoryDto implements CreateCategoryInput {
   @IsOptional()
   @IsIn([...KAKEIBO_PILLARS, null])
   kakeiboPillar?: CreateCategoryInput['kakeiboPillar'];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  sortOrder!: number;
 }
 
 export class UpdateCategoryDto implements UpdateCategoryInput {
@@ -355,6 +462,12 @@ export class UpdateCategoryDto implements UpdateCategoryInput {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  sortOrder?: number;
 }
 
 export class CreateTransactionDto implements CreateTransactionInput {
@@ -413,6 +526,18 @@ export class CreateTransactionDto implements CreateTransactionInput {
   @IsIn(['manual', 'recurring', 'import', 'capture'])
   origin?: 'manual' | 'recurring' | 'import' | 'capture';
 
+  @ApiPropertyOptional({ type: [String], maxItems: 20 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  labels?: string[];
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  goalId?: string | null;
+
   @ApiPropertyOptional({ type: [TransactionSplitInputDto] })
   @IsOptional()
   @IsArray()
@@ -459,6 +584,18 @@ export class UpdateTransactionDto implements UpdateTransactionInput {
   @IsString()
   @MaxLength(4000)
   notes?: string | null;
+
+  @ApiPropertyOptional({ type: [String], maxItems: 20 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  labels?: string[];
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  goalId?: string | null;
 
   @ApiPropertyOptional({ type: [TransactionSplitInputDto] })
   @IsOptional()

@@ -46,8 +46,35 @@ export interface LocalState {
   transactions: Transaction[];
 }
 
-export type LocalAccountInput = Omit<CreateAccountInput, 'color' | 'icon' | 'excludeFromStats'> &
-  Partial<Pick<CreateAccountInput, 'color' | 'icon' | 'excludeFromStats'>>;
+// Fields the on-device schema doesn't persist yet are omitted from the input.
+export type LocalAccountInput = Omit<
+  CreateAccountInput,
+  | 'color'
+  | 'icon'
+  | 'excludeFromStats'
+  | 'accountNumber'
+  | 'isJoint'
+  | 'totalLoanAmountMinor'
+  | 'paymentDueDay'
+  | 'maturityDate'
+  | 'monthlyContributionMinor'
+  | 'sortOrder'
+> &
+  Partial<
+    Pick<
+      CreateAccountInput,
+      | 'color'
+      | 'icon'
+      | 'excludeFromStats'
+      | 'accountNumber'
+      | 'isJoint'
+      | 'totalLoanAmountMinor'
+      | 'paymentDueDay'
+      | 'maturityDate'
+      | 'monthlyContributionMinor'
+      | 'sortOrder'
+    >
+  >;
 
 interface Store extends LocalState {
   refresh: () => Promise<void>;

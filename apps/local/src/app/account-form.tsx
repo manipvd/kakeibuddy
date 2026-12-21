@@ -25,6 +25,11 @@ const TYPE_LABELS: Record<AccountType, string> = {
   loan: 'Loan',
   credit_line: 'Credit line',
   mortgage: 'Mortgage',
+  real_estate: 'Real estate',
+  provident_fund: 'Provident fund',
+  bnpl: 'BNPL',
+  foreign_currency: 'Foreign currency',
+  joint: 'Joint',
   business: 'Business',
   other: 'Other',
 };

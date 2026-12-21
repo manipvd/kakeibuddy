@@ -10,7 +10,16 @@ import {
   type RecurringRule,
   type UpdateRecurringRuleInput,
 } from '@kbuddy/types';
-import { Alert, Button, buttonClasses, Card, Dialog, SelectField, useToast } from '@kbuddy/ui-web';
+import {
+  Alert,
+  Button,
+  buttonClasses,
+  Card,
+  CheckboxField,
+  Dialog,
+  SelectField,
+  useToast,
+} from '@kbuddy/ui-web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pause, Pencil, Play, Plus, Repeat } from 'lucide-react';
 import Link from 'next/link';
@@ -34,15 +43,26 @@ const FREQUENCY_LABELS: Record<RecurrenceFrequency, string> = {
   yearly: 'Yearly',
 };
 
+const RECURRING_TYPES = ['expense', 'income', 'transfer'] as const;
+const TYPE_LABELS: Record<(typeof RECURRING_TYPES)[number], string> = {
+  expense: 'Expense',
+  income: 'Income',
+  transfer: 'Transfer',
+};
+
 const recurringFormSchema = z
   .object({
+    name: z.string().trim().max(120),
     accountId: z.string().uuid('Pick an account'),
+    transferAccountId: z.string(),
     categoryId: z.string(),
-    type: z.enum(['expense', 'income']),
+    type: z.enum(RECURRING_TYPES),
     amount: z.string().trim().min(1, 'Amount is required'),
     frequency: z.enum(RECURRENCE_FREQUENCIES),
     nextRunOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date'),
     endsOn: z.string(),
+    autopay: z.boolean(),
+    weekdaysOnly: z.boolean(),
     payee: z.string().trim().max(200),
     notes: z.string().max(4000),
   })
@@ -61,19 +81,38 @@ const recurringFormSchema = z
         message: 'Use a valid date',
       });
     }
+    if (values.type === 'transfer') {
+      if (!values.transferAccountId) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['transferAccountId'],
+          message: 'Pick the destination account',
+        });
+      } else if (values.transferAccountId === values.accountId) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['transferAccountId'],
+          message: 'Destination must differ from the source',
+        });
+      }
+    }
   });
 type RecurringFormValues = z.infer<typeof recurringFormSchema>;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
 const toFormValues = (rule: RecurringRule | null): RecurringFormValues => ({
+  name: rule?.name ?? '',
   accountId: rule?.accountId ?? '',
+  transferAccountId: rule?.transferAccountId ?? '',
   categoryId: rule?.categoryId ?? '',
   type: rule?.type ?? 'expense',
   amount: rule ? minorToInput(rule.amountMinor) : '',
   frequency: rule?.frequency ?? 'monthly',
   nextRunOn: rule?.nextRunOn ?? today(),
   endsOn: rule?.endsOn ?? '',
+  autopay: rule?.autopay ?? false,
+  weekdaysOnly: rule?.weekdaysOnly ?? false,
   payee: rule?.payee ?? '',
   notes: rule?.notes ?? '',
 });
@@ -110,16 +149,20 @@ function RecurringForm({
   const save = useMutation({
     mutationFn: (values: RecurringFormValues) => {
       const shared = {
+        name: values.name || null,
         accountId: values.accountId,
-        categoryId: values.categoryId || null,
+        transferAccountId: values.type === 'transfer' ? values.transferAccountId || null : null,
+        categoryId: values.type === 'transfer' ? null : values.categoryId || null,
         type: values.type,
         amountMinor: parseMinor(values.amount)!,
         currency,
-        payee: values.payee || null,
+        payee: values.type === 'transfer' ? null : values.payee || null,
         notes: values.notes || null,
         frequency: values.frequency,
         nextRunOn: values.nextRunOn,
         endsOn: values.endsOn || null,
+        autopay: values.autopay,
+        weekdaysOnly: values.weekdaysOnly,
       };
       return rule
         ? api.budget.updateRecurring(orgId, workspaceId, rule.id, {
@@ -140,7 +183,7 @@ function RecurringForm({
   });
 
   const select = (
-    name: 'accountId' | 'categoryId' | 'type' | 'frequency',
+    name: 'accountId' | 'transferAccountId' | 'categoryId' | 'type' | 'frequency',
     label: string,
     options: { value: string; label: string }[],
     placeholder?: string,
@@ -166,9 +209,14 @@ function RecurringForm({
 
   return (
     <Form form={form} className="flex flex-col gap-4" onSubmit={(v) => save.mutate(v)}>
+      <FormTextField<RecurringFormValues>
+        label="Name (optional)"
+        name="name"
+        placeholder="e.g. Monthly rent"
+      />
       {select(
         'accountId',
-        'Account',
+        type === 'transfer' ? 'From account' : 'Account',
         accounts
           .filter((a) => a.isActive)
           .map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` })),
@@ -177,12 +225,19 @@ function RecurringForm({
       {select(
         'type',
         'Type',
-        (['expense', 'income'] as const).map((t) => ({
-          value: t,
-          label: t === 'expense' ? 'Expense' : 'Income',
-        })),
+        RECURRING_TYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] })),
       )}
-      {select('categoryId', 'Category', categoryOptions, 'Uncategorized', false)}
+      {type === 'transfer' &&
+        select(
+          'transferAccountId',
+          'To account',
+          accounts
+            .filter((a) => a.isActive && a.id !== accountId)
+            .map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` })),
+          'Pick destination',
+        )}
+      {type !== 'transfer' &&
+        select('categoryId', 'Category', categoryOptions, 'Uncategorized', false)}
       <div className="grid grid-cols-2 gap-3">
         <FormTextField<RecurringFormValues>
           label={`Amount (${currency})`}
@@ -206,12 +261,40 @@ function RecurringForm({
         />
         <FormTextField<RecurringFormValues> label="Ends on (optional)" name="endsOn" type="date" />
       </div>
-      <FormTextField<RecurringFormValues>
-        label="Payee"
-        name="payee"
-        placeholder="e.g. Landlord, Salary"
-      />
+      {type !== 'transfer' && (
+        <FormTextField<RecurringFormValues>
+          label="Payee"
+          name="payee"
+          placeholder="e.g. Landlord, Salary"
+        />
+      )}
       <FormTextField<RecurringFormValues> label="Notes" name="notes" />
+      <div className="flex flex-col gap-2">
+        <Controller
+          control={form.control}
+          name="autopay"
+          render={({ field }) => (
+            <CheckboxField
+              label="Autopay"
+              hint="Marks this rule as an automatic payment."
+              checked={field.value}
+              onChange={field.onChange}
+            />
+          )}
+        />
+        <Controller
+          control={form.control}
+          name="weekdaysOnly"
+          render={({ field }) => (
+            <CheckboxField
+              label="Weekdays only"
+              hint="Weekend occurrences post on the following Monday."
+              checked={field.value}
+              onChange={field.onChange}
+            />
+          )}
+        />
+      </div>
       <div className="flex justify-end gap-3">
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
@@ -314,7 +397,8 @@ export function RecurringSection() {
     );
   }
 
-  const accountName = (id: string) => accounts.data?.find((a) => a.id === id)?.name ?? 'Account';
+  const accountName = (id: string | null) =>
+    id ? (accounts.data?.find((a) => a.id === id)?.name ?? 'Account') : '—';
   const categoryName = (id: string | null) =>
     id ? (categories.data?.find((c) => c.id === id)?.name ?? 'Category') : null;
 
@@ -358,21 +442,29 @@ export function RecurringSection() {
       <div className="flex flex-col gap-3">
         {rules.data?.map((rule) => {
           const income = rule.type === 'income';
+          const transfer = rule.type === 'transfer';
           return (
             <Card key={rule.id} className={rule.isActive ? '' : 'opacity-60'}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="truncate text-sm font-semibold">
-                    {rule.payee || categoryName(rule.categoryId) || accountName(rule.accountId)}
+                    {rule.name ||
+                      rule.payee ||
+                      categoryName(rule.categoryId) ||
+                      accountName(rule.accountId)}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    {FREQUENCY_LABELS[rule.frequency]} · next {rule.nextRunOn}
+                    {TYPE_LABELS[rule.type]} · {FREQUENCY_LABELS[rule.frequency]} · next{' '}
+                    {rule.nextRunOn}
                     {rule.endsOn ? ` · ends ${rule.endsOn}` : ''}
+                    {rule.autopay ? ' · autopay' : ''}
+                    {rule.weekdaysOnly ? ' · weekdays' : ''}
                     {!rule.isActive && ' · paused'}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {accountName(rule.accountId)}
-                    {categoryName(rule.categoryId) ? ` · ${categoryName(rule.categoryId)}` : ''}
+                    {transfer
+                      ? `${accountName(rule.accountId)} → ${accountName(rule.transferAccountId)}`
+                      : `${accountName(rule.accountId)}${categoryName(rule.categoryId) ? ` · ${categoryName(rule.categoryId)}` : ''}`}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">

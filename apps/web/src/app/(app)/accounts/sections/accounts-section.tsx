@@ -51,6 +51,11 @@ const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   loan: 'Loan',
   credit_line: 'Credit line',
   mortgage: 'Mortgage',
+  real_estate: 'Real estate',
+  provident_fund: 'Provident fund',
+  bnpl: 'BNPL',
+  foreign_currency: 'Foreign currency',
+  joint: 'Joint',
   business: 'Business',
   other: 'Other',
 };
@@ -70,6 +75,13 @@ const accountFormSchema = z
     icon: z.string(),
     includeInNetWorth: z.boolean(),
     excludeFromStats: z.boolean(),
+    accountNumber: z.string().trim().max(60),
+    isJoint: z.boolean(),
+    sortOrder: z.string().trim(),
+    totalLoanAmount: z.string().trim(),
+    paymentDueDay: z.string().trim(),
+    maturityDate: z.string().trim(),
+    monthlyContribution: z.string().trim(),
     notes: z.string().max(2000),
   })
   .superRefine((values, ctx) => {
@@ -87,6 +99,36 @@ const accountFormSchema = z
         message: 'Enter a percent like 8.5',
       });
     }
+    for (const key of ['totalLoanAmount', 'monthlyContribution'] as const) {
+      if (values[key] && !amountPattern.test(values[key])) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'Enter an amount like 120.50',
+        });
+      }
+    }
+    if (values.paymentDueDay && !/^(\d|[12]\d|3[01])$/.test(values.paymentDueDay)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['paymentDueDay'],
+        message: 'Day of month 1–31',
+      });
+    }
+    if (values.maturityDate && !/^\d{4}-\d{2}-\d{2}$/.test(values.maturityDate)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['maturityDate'],
+        message: 'Use YYYY-MM-DD',
+      });
+    }
+    if (values.sortOrder && !/^\d+$/.test(values.sortOrder)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['sortOrder'],
+        message: 'Whole number',
+      });
+    }
   });
 type AccountFormValues = z.infer<typeof accountFormSchema>;
 
@@ -102,6 +144,15 @@ const toFormValues = (account: Account | null): AccountFormValues => ({
   icon: account?.icon ?? 'wallet',
   includeInNetWorth: account?.includeInNetWorth ?? true,
   excludeFromStats: account?.excludeFromStats ?? false,
+  accountNumber: account?.accountNumber ?? '',
+  isJoint: account?.isJoint ?? false,
+  sortOrder: account?.sortOrder ? String(account.sortOrder) : '',
+  totalLoanAmount:
+    account?.totalLoanAmountMinor != null ? minorToInput(account.totalLoanAmountMinor) : '',
+  paymentDueDay: account?.paymentDueDay != null ? String(account.paymentDueDay) : '',
+  maturityDate: account?.maturityDate ?? '',
+  monthlyContribution:
+    account?.monthlyContributionMinor != null ? minorToInput(account.monthlyContributionMinor) : '',
   notes: account?.notes ?? '',
 });
 
@@ -136,6 +187,17 @@ function AccountForm({
         icon: values.icon,
         includeInNetWorth: values.includeInNetWorth,
         excludeFromStats: values.excludeFromStats,
+        accountNumber: values.accountNumber || null,
+        isJoint: values.isJoint,
+        sortOrder: values.sortOrder ? Number(values.sortOrder) : 0,
+        totalLoanAmountMinor: values.totalLoanAmount
+          ? Math.round(Number(values.totalLoanAmount) * 100)
+          : null,
+        paymentDueDay: values.paymentDueDay ? Number(values.paymentDueDay) : null,
+        maturityDate: values.maturityDate || null,
+        monthlyContributionMinor: values.monthlyContribution
+          ? Math.round(Number(values.monthlyContribution) * 100)
+          : null,
         notes: values.notes || null,
       };
       return account
@@ -181,6 +243,20 @@ function AccountForm({
         name="institution"
         placeholder="e.g. Chase, HDFC"
       />
+      <div className="grid grid-cols-2 gap-3">
+        <FormTextField<AccountFormValues>
+          label="Account number"
+          name="accountNumber"
+          placeholder="Stored encrypted"
+          autoComplete="off"
+        />
+        <FormTextField<AccountFormValues>
+          label="Sort order"
+          name="sortOrder"
+          inputMode="numeric"
+          placeholder="0"
+        />
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <FormTextField<AccountFormValues>
           label="Balance"
@@ -261,6 +337,46 @@ function AccountForm({
               onChange={field.onChange}
             />
           )}
+        />
+        <Controller
+          control={form.control}
+          name="isJoint"
+          render={({ field }) => (
+            <CheckboxField
+              label="Joint account"
+              hint="Shared with another person."
+              checked={field.value}
+              onChange={field.onChange}
+            />
+          )}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <FormTextField<AccountFormValues>
+          label="Total loan amount"
+          name="totalLoanAmount"
+          inputMode="decimal"
+          placeholder="Optional"
+        />
+        <FormTextField<AccountFormValues>
+          label="Payment due day"
+          name="paymentDueDay"
+          inputMode="numeric"
+          placeholder="1–31"
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <FormTextField<AccountFormValues>
+          label="Maturity date"
+          name="maturityDate"
+          type="date"
+          placeholder="YYYY-MM-DD"
+        />
+        <FormTextField<AccountFormValues>
+          label="Monthly contribution"
+          name="monthlyContribution"
+          inputMode="decimal"
+          placeholder="RD / SIP amount"
         />
       </div>
       <FormTextField<AccountFormValues> label="Notes" name="notes" />

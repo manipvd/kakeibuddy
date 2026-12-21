@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { LOAN_TYPES } from '@kbuddy/types';
 import type {
   CreateLoanInput,
   Loan,
@@ -9,6 +10,7 @@ import type {
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -21,6 +23,8 @@ import {
 } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+const emptyToNull = ({ value }: { value: unknown }) =>
+  typeof value === 'string' && value.trim() === '' ? null : value;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export class LoanScheduleEntryDto implements LoanScheduleEntry {
@@ -39,12 +43,16 @@ export class LoanDto implements Loan {
   workspaceId!: string;
   accountId!: string;
   name!: string;
+  loanType!: Loan['loanType'];
+  lenderName!: string | null;
+  notes!: string | null;
   principalMinor!: number;
   interestRateBps!: number;
   termMonths!: number;
   emiMinor!: number;
   startDate!: string;
   currency!: string;
+  defaultPaidFromAccountId!: string | null;
   schedule!: LoanScheduleEntryDto[];
   createdAt!: string;
   updatedAt!: string;
@@ -61,6 +69,27 @@ export class CreateLoanDto implements CreateLoanInput {
   @MinLength(1)
   @MaxLength(120)
   name!: string;
+
+  @ApiPropertyOptional({ enum: LOAN_TYPES, nullable: true })
+  @IsOptional()
+  @IsIn([...LOAN_TYPES, null])
+  loanType?: CreateLoanInput['loanType'];
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 120 })
+  @IsOptional()
+  @Transform(trim)
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(120)
+  lenderName?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 2000 })
+  @IsOptional()
+  @Transform(trim)
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(2000)
+  notes?: string | null;
 
   @ApiProperty({ description: 'Principal in minor units' })
   @IsInt()
@@ -82,6 +111,11 @@ export class CreateLoanDto implements CreateLoanInput {
   @ApiProperty({ example: '2026-12-01' })
   @Matches(DATE)
   startDate!: string;
+
+  @ApiPropertyOptional({ description: 'Preferred funding account for installment payments' })
+  @IsOptional()
+  @IsUUID()
+  defaultPaidFromAccountId?: string | null;
 }
 
 export class UpdateLoanDto implements UpdateLoanInput {
@@ -97,6 +131,32 @@ export class UpdateLoanDto implements UpdateLoanInput {
   @MinLength(1)
   @MaxLength(120)
   name?: string;
+
+  @ApiPropertyOptional({ enum: LOAN_TYPES, nullable: true })
+  @IsOptional()
+  @IsIn([...LOAN_TYPES, null])
+  loanType?: UpdateLoanInput['loanType'];
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 120 })
+  @IsOptional()
+  @Transform(trim)
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(120)
+  lenderName?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 2000 })
+  @IsOptional()
+  @Transform(trim)
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(2000)
+  notes?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  defaultPaidFromAccountId?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
