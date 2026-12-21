@@ -3,7 +3,7 @@
  *
  * Consumption rules:
  *  - Components consume SEMANTIC tokens (--background, --surface, …),
- *    never palette primitives (--slate-*, --indigo-*).
+ *    never palette primitives (--slate-*, --teal-*).
  *  - Products consume the same semantics; identity comes from
  *    [data-product="…"] overrides (Level 3) — primary/accent only.
  *  - Dark mode is a semantic override layer (html.dark), not a second palette.
@@ -11,39 +11,42 @@
 
 /* ---------- Primitives (internal palette — do not use in components) ------- */
 @theme {
-  --color-ink-950: #111827;
-  --color-slate-900: #1e293b;
-  --color-slate-700: #334155;
-  --color-slate-500: #64748b;
-  --color-slate-400: #94a3b8;
-  --color-slate-200: #e2e8f0;
-  --color-slate-100: #f1f5f9;
-  --color-slate-50: #f8fafc;
+  --color-ink-950: #1c1917;
+  --color-slate-900: #292524;
+  --color-slate-700: #44403c;
+  --color-slate-500: #78716c;
+  --color-slate-400: #a8a29e;
+  --color-slate-200: #e7e5e4;
+  --color-slate-100: #f5f5f4;
+  --color-slate-50: #fafaf9;
 
-  --color-indigo-50: #eef2ff;
-  --color-indigo-300: #a5b4fc;
-  --color-indigo-400: #818cf8;
-  --color-indigo-500: #6366f1;
-  --color-indigo-600: #4f46e5;
-  --color-indigo-700: #4338ca;
-  --color-indigo-800: #3730a3;
+  --color-teal-50: #f0fdfa;
+  --color-teal-100: #ccfbf1;
+  --color-teal-200: #99f6e4;
+  --color-teal-300: #5eead4;
+  --color-teal-400: #2dd4bf;
+  --color-teal-500: #14b8a6;
+  --color-teal-600: #0d9488;
+  --color-teal-700: #0f766e;
+  --color-teal-800: #115e59;
+  --color-teal-900: #134e4a;
 
   /* Brand scale aliases (kept for Tailwind utilities: bg-brand-600 etc.) */
-  --color-brand-50: var(--color-indigo-50);
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-300: var(--color-indigo-300);
-  --color-brand-400: var(--color-indigo-400);
-  --color-brand-500: var(--color-indigo-500);
-  --color-brand-600: var(--color-indigo-600);
-  --color-brand-700: var(--color-indigo-700);
-  --color-brand-800: var(--color-indigo-800);
-  --color-brand-900: #312e81;
+  --color-brand-50: var(--color-teal-50);
+  --color-brand-100: var(--color-teal-100);
+  --color-brand-200: var(--color-teal-200);
+  --color-brand-300: var(--color-teal-300);
+  --color-brand-400: var(--color-teal-400);
+  --color-brand-500: var(--color-teal-500);
+  --color-brand-600: var(--color-teal-600);
+  --color-brand-700: var(--color-teal-700);
+  --color-brand-800: var(--color-teal-800);
+  --color-brand-900: var(--color-teal-900);
 
   --color-success: #16a34a;
   --color-warning: #d97706;
   --color-danger: #dc2626;
-  --color-info: #1d4ed8;
+  --color-info: #0e7490;
 }
 
 /* ---------- Typography ---------- */
@@ -77,11 +80,11 @@
 /* ---------- Radius ---------- */
 :root {
   --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 20px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
   --radius-full: 999px;
 
   /* Aliases kept for existing components */
@@ -92,10 +95,10 @@
 
 /* ---------- Elevation ---------- */
 :root {
-  --shadow-1: 0 1px 2px rgb(15 23 42 / 0.03), 0 6px 20px -12px rgb(15 23 42 / 0.08);
-  --shadow-2: 0 2px 6px rgb(15 23 42 / 0.05), 0 12px 28px -12px rgb(15 23 42 / 0.14);
-  --shadow-3: 0 8px 30px -6px rgb(15 23 42 / 0.18);
-  --shadow-4: 0 16px 48px -12px rgb(15 23 42 / 0.28);
+  --shadow-1: 0 1px 2px rgb(28 25 23 / 0.04), 0 6px 20px -12px rgb(28 25 23 / 0.1);
+  --shadow-2: 0 2px 6px rgb(28 25 23 / 0.05), 0 12px 28px -12px rgb(28 25 23 / 0.14);
+  --shadow-3: 0 8px 30px -6px rgb(28 25 23 / 0.18);
+  --shadow-4: 0 16px 48px -12px rgb(28 25 23 / 0.28);
 }
 
 /* ---------- Controls ---------- */
@@ -107,33 +110,33 @@
 }
 
 /* ============================================================================
- * Level 2 semantics — light theme (default product: KakeiBuddy indigo)
+ * Level 2 semantics — light theme (default product: KakeiBuddy teal)
  * ========================================================================== */
 :root {
-  --background: #f8fafc;
+  --background: #f7f5f0;
   --surface: #ffffff;
-  --surface-secondary: #f1f5f9;
-  --surface-tertiary: #e2e8f0;
+  --surface-secondary: #f1eee7;
+  --surface-tertiary: #e6e2d6;
 
-  --text-primary: #111827;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --text-disabled: #94a3b8;
+  --text-primary: #1c1917;
+  --text-secondary: #57534e;
+  --text-muted: #78716c;
+  --text-disabled: #a8a29e;
 
-  --border-default: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border-default: #e8e4d9;
+  --border-strong: #d8d3c4;
 
-  --action-primary: #0284c7;
-  --action-hover: #0369a1;
-  --action-pressed: #075985;
+  --action-primary: #0f766e;
+  --action-hover: #115e59;
+  --action-pressed: #134e4a;
   --action-accent: #14b8a6;
-  --focus-ring: #0ea5e9;
-  --page-accent: #0284c7;
-  --selection: #e0f2fe;
-  --product-canvas: color-mix(in srgb, #0284c7 5%, #f8fafc);
-  --product-chrome: color-mix(in srgb, #0284c7 8%, #ffffff);
+  --focus-ring: #0d9488;
+  --page-accent: #0f766e;
+  --selection: #ccfbf1;
+  --product-canvas: color-mix(in srgb, #0f766e 4%, #f7f5f0);
+  --product-chrome: color-mix(in srgb, #0f766e 5%, #ffffff);
 
-  --header-surface: #1980e6;
+  --header-surface: #115e59;
   --header-text: #ffffff;
   --header-text-muted: rgb(255 255 255 / 0.78);
   --header-hover: rgb(255 255 255 / 0.1);
@@ -147,8 +150,8 @@
   --warning-bg: #fef3c7;
   --danger-fg: #b91c1c;
   --danger-bg: #fee2e2;
-  --info-fg: #1d4ed8;
-  --info-bg: #dbeafe;
+  --info-fg: #0e7490;
+  --info-bg: #cffafe;
 
   /* Backwards-compatible aliases (existing screens) */
   --surface-canvas: var(--background);
@@ -164,29 +167,29 @@
 
 /* ---------- Dark theme — semantic overrides only ---------- */
 html.dark {
-  --background: #0b1220;
-  --surface: #111827;
-  --surface-secondary: #1e293b;
-  --surface-tertiary: #334155;
+  --background: #101614;
+  --surface: #16211e;
+  --surface-secondary: #1d2a26;
+  --surface-tertiary: #27352f;
 
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-disabled: #64748b;
+  --text-primary: #f3f2ee;
+  --text-secondary: #c9c6bc;
+  --text-muted: #9a968a;
+  --text-disabled: #6f6c62;
 
-  --border-default: #334155;
-  --border-strong: #475569;
+  --border-default: #2a3833;
+  --border-strong: #3a4a44;
 
-  --action-primary: #38bdf8;
-  --action-hover: #7dd3fc;
-  --action-pressed: #0284c7;
-  --action-accent: #2dd4bf;
-  --focus-ring: #7dd3fc;
-  --selection: rgb(56 189 248 / 0.16);
-  --page-accent: #7dd3fc;
-  --product-canvas: color-mix(in srgb, #38bdf8 8%, #0b1220);
-  --product-chrome: color-mix(in srgb, #38bdf8 13%, #111827);
-  --on-action: #0b1220;
+  --action-primary: #2dd4bf;
+  --action-hover: #5eead4;
+  --action-pressed: #14b8a6;
+  --action-accent: #5eead4;
+  --focus-ring: #5eead4;
+  --selection: rgb(45 212 191 / 0.16);
+  --page-accent: #5eead4;
+  --product-canvas: color-mix(in srgb, #2dd4bf 7%, #101614);
+  --product-chrome: color-mix(in srgb, #2dd4bf 10%, #16211e);
+  --on-action: #101614;
 
   --success-fg: #4ade80;
   --success-bg: rgb(34 197 94 / 0.15);
@@ -194,9 +197,15 @@ html.dark {
   --warning-bg: rgb(245 158 11 / 0.14);
   --danger-fg: #fb7185;
   --danger-bg: rgb(244 63 94 / 0.15);
-  --info-fg: #60a5fa;
-  --info-bg: rgb(59 130 246 / 0.15);
-  --page-accent: #a5b4fc;
+  --info-fg: #67e8f9;
+  --info-bg: rgb(34 211 238 / 0.15);
+  --page-accent: #5eead4;
+
+  --header-surface: #0d2b27;
+  --header-text: #f3f2ee;
+  --header-text-muted: rgb(243 242 238 / 0.72);
+  --header-hover: rgb(255 255 255 / 0.08);
+  --header-border: rgb(255 255 255 / 0.1);
 
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
   --shadow-2: 0 2px 6px rgb(0 0 0 / 0.35), 0 14px 32px -12px rgb(0 0 0 / 0.55);
@@ -215,49 +224,49 @@ html.dark {
  * shared so behavior and contrast are identical everywhere.
  * ========================================================================== */
 [data-product='kakeibuddy'] {
-  --action-primary: #0284c7;
-  --action-hover: #0369a1;
-  --action-pressed: #075985;
+  --action-primary: #0f766e;
+  --action-hover: #115e59;
+  --action-pressed: #134e4a;
   --action-accent: #14b8a6;
-  --focus-ring: #0ea5e9;
-  --page-accent: #0284c7;
-  --selection: #e0f2fe;
-  --product-canvas: color-mix(in srgb, #0284c7 5%, #f8fafc);
-  --product-chrome: color-mix(in srgb, #0284c7 8%, #ffffff);
+  --focus-ring: #0d9488;
+  --page-accent: #0f766e;
+  --selection: #ccfbf1;
+  --product-canvas: color-mix(in srgb, #0f766e 4%, #f7f5f0);
+  --product-chrome: color-mix(in srgb, #0f766e 5%, #ffffff);
 
-  --color-brand-50: #f0f9ff;
-  --color-brand-100: #e0f2fe;
-  --color-brand-200: #bae6fd;
-  --color-brand-300: #7dd3fc;
-  --color-brand-400: #38bdf8;
-  --color-brand-500: #0ea5e9;
-  --color-brand-600: #0284c7;
-  --color-brand-700: #0369a1;
-  --color-brand-800: #075985;
-  --color-brand-900: #0c4a6e;
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-200: #99f6e4;
+  --color-brand-300: #5eead4;
+  --color-brand-400: #2dd4bf;
+  --color-brand-500: #14b8a6;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+  --color-brand-900: #134e4a;
 }
 html.dark[data-product='kakeibuddy'],
 html.dark [data-product='kakeibuddy'] {
-  --action-primary: #38bdf8;
-  --action-hover: #7dd3fc;
-  --action-pressed: #0284c7;
-  --action-accent: #2dd4bf;
-  --focus-ring: #7dd3fc;
-  --page-accent: #7dd3fc;
-  --selection: rgb(56 189 248 / 0.16);
-  --product-canvas: color-mix(in srgb, #38bdf8 8%, #0b1220);
-  --product-chrome: color-mix(in srgb, #38bdf8 13%, #111827);
+  --action-primary: #2dd4bf;
+  --action-hover: #5eead4;
+  --action-pressed: #14b8a6;
+  --action-accent: #5eead4;
+  --focus-ring: #5eead4;
+  --page-accent: #5eead4;
+  --selection: rgb(45 212 191 / 0.16);
+  --product-canvas: color-mix(in srgb, #2dd4bf 7%, #101614);
+  --product-chrome: color-mix(in srgb, #2dd4bf 10%, #16211e);
 
-  --color-brand-50: rgb(56 189 248 / 0.14);
-  --color-brand-100: rgb(56 189 248 / 0.18);
-  --color-brand-200: rgb(56 189 248 / 0.28);
-  --color-brand-300: #7dd3fc;
-  --color-brand-400: #7dd3fc;
-  --color-brand-500: #38bdf8;
-  --color-brand-600: #38bdf8;
-  --color-brand-700: #7dd3fc;
-  --color-brand-800: #0284c7;
-  --color-brand-900: #0c4a6e;
+  --color-brand-50: rgb(45 212 191 / 0.14);
+  --color-brand-100: rgb(45 212 191 / 0.18);
+  --color-brand-200: rgb(45 212 191 / 0.28);
+  --color-brand-300: #5eead4;
+  --color-brand-400: #5eead4;
+  --color-brand-500: #2dd4bf;
+  --color-brand-600: #2dd4bf;
+  --color-brand-700: #5eead4;
+  --color-brand-800: #14b8a6;
+  --color-brand-900: #0f766e;
 }
 
 [data-product='kakeibuddy-local'] {
@@ -268,7 +277,7 @@ html.dark [data-product='kakeibuddy'] {
   --focus-ring: #0d9488;
   --page-accent: #0f766e;
   --selection: #ccfbf1;
-  --product-canvas: color-mix(in srgb, #14b8a6 5%, #f8fafc);
+  --product-canvas: color-mix(in srgb, #14b8a6 5%, #f7f5f0);
   --product-chrome: color-mix(in srgb, #14b8a6 8%, #ffffff);
 }
 html.dark[data-product='kakeibuddy-local'],
@@ -280,6 +289,6 @@ html.dark [data-product='kakeibuddy-local'] {
   --focus-ring: #2dd4bf;
   --page-accent: #2dd4bf;
   --selection: rgb(45 212 191 / 0.16);
-  --product-canvas: color-mix(in srgb, #14b8a6 8%, #0b1220);
-  --product-chrome: color-mix(in srgb, #14b8a6 13%, #111827);
+  --product-canvas: color-mix(in srgb, #14b8a6 8%, #101614);
+  --product-chrome: color-mix(in srgb, #14b8a6 13%, #16211e);
 }

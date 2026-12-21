@@ -42,7 +42,7 @@ const monthLabel = (month: string) => {
 const SEVERITY_STYLES: Record<InsightSeverity, { icon: typeof Info; classes: string }> = {
   critical: { icon: AlertTriangle, classes: 'border-red-200 bg-red-50' },
   warning: { icon: AlertTriangle, classes: 'border-amber-200 bg-amber-50' },
-  info: { icon: Info, classes: 'border-sky-200 bg-sky-50' },
+  info: { icon: Info, classes: 'border-teal-200 bg-teal-50' },
 };
 
 const KIND_LABELS: Record<InsightItem['kind'], string> = {

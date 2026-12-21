@@ -43,6 +43,9 @@ const navigation = [
   { href: '/members', label: 'Members', icon: UsersRound },
 ];
 
+/** Bottom-tab items on small screens — everything else lives behind "More". */
+const mobileTabs = navigation.slice(0, 4);
+
 const PortalContext = createContext({ organizationId: '', workspaceId: '', preferenceKey: '' });
 export const usePortal = () => useContext(PortalContext);
 
@@ -115,7 +118,7 @@ export function PortalShell({
         <aside id="portal-navigation" className="portal-sidebar">
           <Link href="/dashboard" className="portal-brand">
             <span className="brand-mark">
-              S<span />
+              K<span />
             </span>
             KakeiBuddy<span className="brand-dot">/</span>
           </Link>
@@ -175,7 +178,7 @@ export function PortalShell({
         <div className="portal-workspace">
           <header className="portal-header">
             <Link href="/dashboard" className="mobile-brand" aria-label="KakeiBuddy Home">
-              S
+              K
             </Link>
             <span className="header-title">{title}</span>
             <button
@@ -349,14 +352,21 @@ export function PortalShell({
           </>
         )}
         <nav className="bottom-navigation" aria-label="Mobile navigation">
-          {[...navigation, { href: '/settings', label: 'Settings', icon: Settings2 }].map(
-            ({ href, label, icon: Icon }) => (
-              <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>
-                <Icon size={20} />
-                <span>{label}</span>
-              </Link>
-            ),
-          )}
+          {mobileTabs.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>
+              <Icon size={20} />
+              <span>{label}</span>
+            </Link>
+          ))}
+          <button
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="portal-navigation"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            <span>More</span>
+          </button>
         </nav>
       </div>
     </PortalContext.Provider>

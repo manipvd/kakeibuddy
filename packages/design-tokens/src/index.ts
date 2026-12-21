@@ -49,7 +49,7 @@ export const fontWeights = { regular: '400', medium: '500', semibold: '600', bol
 
 /** Accent colour each product uses on top of the shared foundations. */
 export const productAccents = {
-  kakeibuddy: '#0284c7',
+  kakeibuddy: '#0f766e',
   'kakeibuddy-local': '#0f766e',
 } as const;
 
@@ -57,7 +57,7 @@ export type ProductAccent = keyof typeof productAccents;
 
 /** Level 3 product themes — mirrors the [data-product] CSS overrides. */
 export const productThemes = {
-  kakeibuddy: { primary: '#0284C7', accent: '#14B8A6' },
+  kakeibuddy: { primary: '#0F766E', accent: '#14B8A6' },
   'kakeibuddy-local': { primary: '#0F766E', accent: '#14B8A6' },
 } as const;
 

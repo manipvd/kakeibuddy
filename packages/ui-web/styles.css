@@ -426,6 +426,46 @@ html.dark .hover\:text-rose-700:hover {
   color: #fb7185 !important;
 }
 
+/* Teal accent remaps (KakeiBuddy theme) */
+html.dark .bg-teal-50,
+html.dark .bg-teal-50\/60,
+html.dark .bg-teal-50\/70,
+html.dark .bg-teal-100 {
+  background-color: var(--selection) !important;
+}
+html.dark .bg-teal-500 {
+  background-color: var(--action-primary) !important;
+}
+html.dark .bg-teal-600\/25 {
+  background-color: color-mix(in srgb, var(--action-primary) 30%, transparent) !important;
+}
+html.dark .border-teal-100,
+html.dark .border-teal-200 {
+  border-color: color-mix(in srgb, var(--action-primary) 35%, transparent) !important;
+}
+html.dark .ring-teal-100 {
+  --tw-ring-color: color-mix(in srgb, var(--action-primary) 35%, transparent) !important;
+}
+html.dark .text-teal-500,
+html.dark .text-teal-600,
+html.dark .text-teal-700,
+html.dark .text-teal-800 {
+  color: var(--page-accent) !important;
+}
+html.dark .hover\:bg-teal-100:hover {
+  background-color: var(--selection) !important;
+}
+html.dark .hover\:border-teal-300:hover,
+html.dark .hover\:border-teal-400:hover {
+  border-color: var(--action-primary) !important;
+}
+html.dark .hover\:text-teal-500:hover,
+html.dark .hover\:text-teal-600:hover,
+html.dark .hover\:text-teal-700:hover,
+html.dark .hover\:text-teal-800:hover {
+  color: var(--page-accent) !important;
+}
+
 /* ---------- Dialog (modal) ---------- */
 .ui-dialog-backdrop {
   position: fixed;

@@ -263,7 +263,7 @@ function ScheduleDialog({
             </span>
           )}
         </div>
-        <div className="max-h-80 overflow-y-auto rounded-md border border-slate-200">
+        <div className="max-h-80 overflow-auto rounded-md border border-slate-200">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-left text-xs text-slate-500">

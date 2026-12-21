@@ -48,7 +48,7 @@ const ROLE_ORDER: OrgRole[] = ['member', 'admin', 'owner'];
 
 const roleBadge: Record<OrgRole, string> = {
   owner: 'bg-amber-100 text-amber-700',
-  admin: 'bg-indigo-100 text-indigo-700',
+  admin: 'bg-teal-100 text-teal-800',
   member: 'bg-slate-100 text-slate-600',
 };
 
@@ -170,8 +170,8 @@ export function MemberDetailSection({ orgId, userId }: { orgId: string; userId: 
                   onClick={() => changeRole.mutate(role)}
                   className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold capitalize transition disabled:cursor-default ${
                     role === member.role
-                      ? 'border-indigo-600 bg-indigo-600 text-white'
-                      : 'border-slate-200 text-slate-600 hover:border-indigo-300'
+                      ? 'border-teal-600 bg-teal-700 text-white'
+                      : 'border-slate-200 text-slate-600 hover:border-teal-400'
                   }`}
                 >
                   {role}
@@ -204,7 +204,7 @@ export function MemberDetailSection({ orgId, userId }: { orgId: string; userId: 
                   <th
                     key={role}
                     className={`px-3 py-2 text-center font-semibold capitalize ${
-                      role === member.role ? 'bg-indigo-50/70 text-indigo-700' : ''
+                      role === member.role ? 'bg-teal-50/70 text-teal-800' : ''
                     }`}
                   >
                     {role}
@@ -226,7 +226,7 @@ export function MemberDetailSection({ orgId, userId }: { orgId: string; userId: 
                     return (
                       <td
                         key={role}
-                        className={`px-3 py-2.5 text-center ${role === member.role ? 'bg-indigo-50/70' : ''}`}
+                        className={`px-3 py-2.5 text-center ${role === member.role ? 'bg-teal-50/70' : ''}`}
                       >
                         {allowed ? (
                           <Check

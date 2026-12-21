@@ -96,7 +96,7 @@ function GoalForm({
         targetMinor,
         targetDate: values.targetDate || null,
         currency: 'USD',
-        color: '#0ea5e9',
+        color: '#0f766e',
         icon: 'target',
       } satisfies CreateGoalInput);
     },
@@ -252,7 +252,7 @@ export function GoalsSection() {
               </div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
                 <div
-                  className={`h-full rounded-full ${reached ? 'bg-emerald-500' : 'bg-sky-500'}`}
+                  className={`h-full rounded-full ${reached ? 'bg-emerald-500' : 'bg-teal-500'}`}
                   style={{ width: `${pct}%` }}
                 />
               </div>

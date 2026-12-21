@@ -123,7 +123,7 @@ textarea {
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
 }
 .context-trigger:hover {
-  border-color: var(--border-strong, #b6c2d6);
+  border-color: var(--border-strong, #d8d3c4);
 }
 .context-trigger-text {
   min-width: 0;
@@ -197,7 +197,7 @@ textarea {
   margin-top: 18px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--action-primary, #0284c7);
+  color: var(--action-primary, #0f766e);
 }
 
 .nav-caption {
@@ -790,6 +790,13 @@ textarea {
 @media (max-width: 767px) {
   .portal-sidebar {
     display: none;
+    width: min(300px, 84vw);
+    top: 78px;
+    box-shadow: 16px 0 30px rgb(28 25 23 / 0.18);
+  }
+  .portal-root[data-menu='open'] .portal-sidebar {
+    display: flex;
+    z-index: 45;
   }
   .portal-workspace {
     margin-left: 0;
@@ -889,13 +896,14 @@ textarea {
     position: fixed;
     inset: auto 0 0;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     background: var(--surface-default);
     border-top: 1px solid var(--border-default);
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
     z-index: 40;
   }
-  .bottom-navigation a {
+  .bottom-navigation a,
+  .bottom-navigation button {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -903,9 +911,15 @@ textarea {
     gap: 5px;
     padding: 5px;
     min-height: 48px;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
     color: var(--text-secondary);
     border-radius: 10px;
     font-size: 10px;
+  }
+  .bottom-navigation button[aria-expanded='true'] {
+    color: var(--action-primary);
   }
   .mobile-context {
     display: flex;
@@ -972,6 +986,6 @@ textarea {
   color: var(--text-primary);
 }
 .portal-tabs [role='tab'].active {
-  border-bottom-color: var(--action-primary, #0284c7);
-  color: var(--action-primary, #0284c7);
+  border-bottom-color: var(--action-primary, #0f766e);
+  color: var(--action-primary, #0f766e);
 }
