@@ -114,6 +114,7 @@ export async function createTestApp(fixture: FinanceFixture = {}) {
 
   const events = new RecordingEventPublisher();
   const createdTransactions: unknown[] = [];
+  const deletedTransactions: string[] = [];
 
   const organizationFetch = async (input: Parameters<typeof fetch>[0]) => {
     const url = String(input);
@@ -162,6 +163,11 @@ export async function createTestApp(fixture: FinanceFixture = {}) {
         { status: 201 },
       );
     }
+    const txDelete = url.match(/\/transactions\/([0-9a-f-]{36})$/);
+    if (txDelete && method === 'DELETE') {
+      deletedTransactions.push(txDelete[1]!);
+      return new Response(null, { status: 204 });
+    }
     return Response.json({ error: { code: 'NOT_FOUND', message: 'Not found' } }, { status: 404 });
   };
 
@@ -204,6 +210,7 @@ export async function createTestApp(fixture: FinanceFixture = {}) {
     app,
     events,
     createdTransactions,
+    deletedTransactions,
     prisma: app.get(PrismaService),
     http: app.getHttpServer(),
     async close() {

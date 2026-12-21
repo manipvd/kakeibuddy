@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import type { CreateLoanInput, Loan, LoanScheduleEntry, UpdateLoanInput } from '@kbuddy/types';
+import type {
+  CreateLoanInput,
+  Loan,
+  LoanScheduleEntry,
+  SetInstallmentPaidInput,
+  UpdateLoanInput,
+} from '@kbuddy/types';
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
@@ -24,6 +30,8 @@ export class LoanScheduleEntryDto implements LoanScheduleEntry {
   interestMinor!: number;
   totalMinor!: number;
   paidAt!: string | null;
+  paidFromAccountId!: string | null;
+  transactionId!: string | null;
 }
 
 export class LoanDto implements Loan {
@@ -116,8 +124,18 @@ export class UpdateLoanDto implements UpdateLoanInput {
   startDate?: string;
 }
 
-export class SetInstallmentPaidDto {
+export class SetInstallmentPaidDto implements SetInstallmentPaidInput {
   @ApiProperty()
   @IsBoolean()
   paid!: boolean;
+
+  @ApiPropertyOptional({ description: 'Funding account for the payment transfer' })
+  @IsOptional()
+  @IsUUID()
+  paidFromAccountId?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-21' })
+  @IsOptional()
+  @Matches(DATE)
+  paidOn?: string;
 }

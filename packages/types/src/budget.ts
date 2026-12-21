@@ -98,6 +98,10 @@ export interface LoanScheduleEntry {
   interestMinor: number;
   totalMinor: number;
   paidAt: string | null;
+  /** Account the payment was transferred from, when paid through the ledger. */
+  paidFromAccountId: string | null;
+  /** Finance transaction that recorded the payment, when paid through the ledger. */
+  transactionId: string | null;
 }
 
 /** Account types that can carry a loan schedule. */
@@ -134,6 +138,18 @@ export type CreateLoanInput = z.infer<typeof createLoanSchema>;
 
 export const updateLoanSchema = createLoanSchema.partial();
 export type UpdateLoanInput = z.infer<typeof updateLoanSchema>;
+
+export const setInstallmentPaidSchema = z.object({
+  paid: z.boolean(),
+  /** Funding account for the payment transfer; required when marking an installment paid. */
+  paidFromAccountId: z.string().uuid().optional(),
+  /** ISO date the payment is recorded on; defaults to today. */
+  paidOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+});
+export type SetInstallmentPaidInput = z.infer<typeof setInstallmentPaidSchema>;
 
 export const upsertBudgetSchema = z
   .object({

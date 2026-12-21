@@ -102,7 +102,9 @@ async function request<T>(
       'Upstream service request failed',
     );
   }
-  return response.json() as Promise<T>;
+  if (response.status === 204) return undefined as T;
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 /** Confirms the caller belongs to the organization and that the workspace belongs to it. */
@@ -198,6 +200,22 @@ export class FinanceApi {
       `${this.base(orgId, workspaceId)}/transactions`,
       accessToken,
       { method: 'POST', body: input },
+    );
+  }
+
+  /** Deletes a transaction on behalf of the caller — used to reverse loan payments. */
+  deleteTransaction(
+    orgId: string,
+    workspaceId: string,
+    accessToken: string,
+    transactionId: string,
+  ) {
+    return request<void>(
+      this.options,
+      this.fetcher,
+      `${this.base(orgId, workspaceId)}/transactions/${encodeURIComponent(transactionId)}`,
+      accessToken,
+      { method: 'DELETE' },
     );
   }
 

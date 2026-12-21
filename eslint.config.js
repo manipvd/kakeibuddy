@@ -13,6 +13,8 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/src/generated/**',
       '**/next-env.d.ts',
+      '.claude/**',
+      'aidlc/**',
     ],
   },
   js.configs.recommended,

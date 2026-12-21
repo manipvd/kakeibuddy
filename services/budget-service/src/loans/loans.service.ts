@@ -81,6 +81,8 @@ const toEntry = (row: EntryRow): LoanScheduleEntry => ({
   interestMinor: num(row.interestMinor),
   totalMinor: num(row.totalMinor),
   paidAt: row.paidAt ? row.paidAt.toISOString() : null,
+  paidFromAccountId: row.paidFromAccountId,
+  transactionId: row.transactionId,
 });
 
 const toLoan = (row: LoanRow & { entries: EntryRow[] }): Loan => ({
@@ -231,10 +233,19 @@ export class LoansService {
       input.termMonths !== undefined ||
       input.startDate !== undefined;
 
-    // Paid installments keep their paidAt when the schedule is regenerated,
+    // Paid installments keep their payment state when the schedule is regenerated,
     // matched by installment number.
-    const paidAtByInstallment = new Map(
-      existing.entries.filter((e) => e.paidAt).map((e) => [e.installmentNo, e.paidAt]),
+    const paidByInstallment = new Map(
+      existing.entries
+        .filter((e) => e.paidAt)
+        .map((e) => [
+          e.installmentNo,
+          {
+            paidAt: e.paidAt,
+            paidFromAccountId: e.paidFromAccountId,
+            transactionId: e.transactionId,
+          },
+        ]),
     );
     const { emiMinor, entries } = scheduleChanged
       ? buildLoanSchedule(principalMinor, interestRateBps, termMonths, startDate)
@@ -263,7 +274,10 @@ export class LoansService {
                 principalMinor: BigInt(entry.principalMinor),
                 interestMinor: BigInt(entry.interestMinor),
                 totalMinor: BigInt(entry.totalMinor),
-                paidAt: paidAtByInstallment.get(entry.installmentNo) ?? null,
+                paidAt: paidByInstallment.get(entry.installmentNo)?.paidAt ?? null,
+                paidFromAccountId:
+                  paidByInstallment.get(entry.installmentNo)?.paidFromAccountId ?? null,
+                transactionId: paidByInstallment.get(entry.installmentNo)?.transactionId ?? null,
               })),
             },
           }),
@@ -288,6 +302,8 @@ export class LoansService {
     installmentNo: number,
     accessToken: string,
     paid: boolean,
+    paidFromAccountId?: string,
+    paidOn?: string,
   ): Promise<Loan> {
     await this.requireWorkspace(orgId, workspaceId, accessToken);
     const loan = await this.prisma.loan.findFirst({
@@ -297,10 +313,68 @@ export class LoansService {
     if (!loan) throw AppError.notFound('Loan');
     const entry = loan.entries.find((e) => e.installmentNo === installmentNo);
     if (!entry) throw AppError.notFound('Installment');
-    await this.prisma.loanScheduleEntry.update({
-      where: { id: entry.id },
-      data: { paidAt: paid ? new Date() : null },
-    });
+
+    const alreadyPaid = entry.paidAt !== null;
+    if (paid === alreadyPaid) {
+      const row = await this.prisma.loan.findUniqueOrThrow({
+        where: { id: loanId },
+        include: { entries: true },
+      });
+      return toLoan(row);
+    }
+
+    if (paid) {
+      if (!paidFromAccountId) {
+        throw AppError.badRequest(
+          ERROR_CODES.VALIDATION_FAILED,
+          'paidFromAccountId is required to record a loan payment',
+        );
+      }
+      const accounts = await this.finance.accounts(orgId, workspaceId, accessToken);
+      const funding = accounts.find((a) => a.id === paidFromAccountId && a.isActive);
+      if (!funding) throw AppError.notFound('Account');
+      if (funding.id === loan.accountId) {
+        throw AppError.badRequest(
+          ERROR_CODES.VALIDATION_FAILED,
+          'Payments must come from a different account than the loan account',
+        );
+      }
+      if (funding.currency !== loan.currency) {
+        throw AppError.badRequest(
+          ERROR_CODES.VALIDATION_FAILED,
+          `Payment account currency ${funding.currency} does not match loan currency ${loan.currency}`,
+        );
+      }
+      // The loan account carries a negative balance (amount owed); the transfer
+      // moves it toward zero while debiting the funding account.
+      const tx = await this.finance.createTransaction(orgId, workspaceId, accessToken, {
+        accountId: funding.id,
+        transferAccountId: loan.accountId,
+        type: 'transfer',
+        amountMinor: num(entry.totalMinor),
+        currency: loan.currency,
+        occurredOn: paidOn ?? new Date().toISOString().slice(0, 10),
+        payee: loan.name,
+        origin: 'manual',
+      });
+      await this.prisma.loanScheduleEntry.update({
+        where: { id: entry.id },
+        data: {
+          paidAt: new Date(),
+          paidFromAccountId: funding.id,
+          transactionId: tx.id,
+        },
+      });
+    } else {
+      if (entry.transactionId) {
+        await this.finance.deleteTransaction(orgId, workspaceId, accessToken, entry.transactionId);
+      }
+      await this.prisma.loanScheduleEntry.update({
+        where: { id: entry.id },
+        data: { paidAt: null, paidFromAccountId: null, transactionId: null },
+      });
+    }
+
     const row = await this.prisma.loan.findUniqueOrThrow({
       where: { id: loanId },
       include: { entries: true },

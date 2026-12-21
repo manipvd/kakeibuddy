@@ -90,6 +90,8 @@ export class LoansController {
       installmentNo,
       bearer(request),
       body.paid,
+      body.paidFromAccountId,
+      body.paidOn,
     );
   }
 }

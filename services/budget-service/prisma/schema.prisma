@@ -127,6 +127,8 @@ model LoanScheduleEntry {
   interestMinor  BigInt    @map("interest_minor")
   totalMinor     BigInt    @map("total_minor")
   paidAt         DateTime? @map("paid_at")
+  paidFromAccountId String? @map("paid_from_account_id")
+  transactionId  String?   @map("transaction_id")
   loan           Loan      @relation(fields: [loanId], references: [id], onDelete: Cascade)
 
   @@unique([loanId, installmentNo])

@@ -189,13 +189,40 @@ function LoanForm({
   );
 }
 
-function ScheduleDialog({ loan, onClose }: { loan: Loan; onClose: () => void }) {
+const localToday = () => {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+function ScheduleDialog({
+  loan,
+  accounts,
+  onClose,
+}: {
+  loan: Loan;
+  accounts: Account[];
+  onClose: () => void;
+}) {
   const { organizationId, workspaceId } = usePortal();
   const toast = useToast();
   const queryClient = useQueryClient();
+  // Accounts that can fund a payment: active, same currency, not the loan account itself.
+  const fundingAccounts = accounts.filter(
+    (a) => a.isActive && a.currency === loan.currency && a.id !== loan.accountId,
+  );
+  const [payFromId, setPayFromId] = useState('');
+  // Fall back to the first eligible account when accounts load after the dialog opens.
+  const effectivePayFrom = payFromId || fundingAccounts[0]?.id || '';
+  const accountName = (id: string | null) =>
+    id ? (accounts.find((a) => a.id === id)?.name ?? 'Account') : null;
   const toggle = useMutation({
     mutationFn: ({ installmentNo, paid }: { installmentNo: number; paid: boolean }) =>
-      api.budget.setInstallmentPaid(organizationId, workspaceId, loan.id, installmentNo, paid),
+      api.budget.setInstallmentPaid(organizationId, workspaceId, loan.id, installmentNo, paid, {
+        ...(paid && effectivePayFrom
+          ? { paidFromAccountId: effectivePayFrom, paidOn: localToday() }
+          : {}),
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.budget.loans(organizationId, workspaceId),
@@ -214,6 +241,28 @@ function ScheduleDialog({ loan, onClose }: { loan: Loan; onClose: () => void }) 
           EMI {formatMinor(loan.emiMinor, loan.currency)} · {paidCount}/{loan.schedule.length} paid
           {nextDue ? ` · next due ${nextDue.dueOn}` : ' · paid off'}
         </p>
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-slate-500">Pay from</span>
+          <select
+            className="rounded-md border border-slate-300 px-2 py-1 text-sm"
+            value={effectivePayFrom}
+            onChange={(e) => setPayFromId(e.target.value)}
+            disabled={fundingAccounts.length === 0}
+            aria-label="Pay from account"
+          >
+            {fundingAccounts.length === 0 && <option value="">No eligible account</option>}
+            {fundingAccounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} ({a.currency})
+              </option>
+            ))}
+          </select>
+          {fundingAccounts.length === 0 && (
+            <span className="text-xs text-amber-600">
+              Add a {loan.currency} account to record payments
+            </span>
+          )}
+        </div>
         <div className="max-h-80 overflow-y-auto rounded-md border border-slate-200">
           <table className="w-full text-sm">
             <thead>
@@ -247,7 +296,7 @@ function ScheduleDialog({ loan, onClose }: { loan: Loan; onClose: () => void }) 
                     <input
                       type="checkbox"
                       checked={!!entry.paidAt}
-                      disabled={toggle.isPending}
+                      disabled={toggle.isPending || (!entry.paidAt && !effectivePayFrom)}
                       onChange={(e) =>
                         toggle.mutate({
                           installmentNo: entry.installmentNo,
@@ -256,6 +305,11 @@ function ScheduleDialog({ loan, onClose }: { loan: Loan; onClose: () => void }) 
                       }
                       aria-label={`Installment ${entry.installmentNo} paid`}
                     />
+                    {entry.paidAt && entry.paidFromAccountId && (
+                      <div className="mt-0.5 text-[10px] text-slate-400">
+                        {accountName(entry.paidFromAccountId)}
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -435,7 +489,13 @@ export function LoansSection() {
         )}
       </Dialog>
 
-      {scheduleFor && <ScheduleDialog loan={scheduleFor} onClose={() => setScheduleFor(null)} />}
+      {scheduleFor && (
+        <ScheduleDialog
+          loan={scheduleFor}
+          accounts={accounts.data ?? []}
+          onClose={() => setScheduleFor(null)}
+        />
+      )}
     </>
   );
 }

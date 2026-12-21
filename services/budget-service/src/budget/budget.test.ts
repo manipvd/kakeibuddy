@@ -366,15 +366,53 @@ describe('budget service', () => {
     const loan = list.body[0];
     expect(loan.schedule).toHaveLength(12);
 
+    // Paying requires a funding account.
+    await api('patch', `/loans/${loan.id}/installments/1`).send({ paid: true }).expect(400);
+
+    const txCount = t.createdTransactions.length;
     const paid = await api('patch', `/loans/${loan.id}/installments/1`)
-      .send({ paid: true })
+      .send({ paid: true, paidFromAccountId: TEST_ACCOUNT_ID, paidOn: '2026-01-05' })
       .expect(200);
-    expect(paid.body.schedule[0].paidAt).not.toBeNull();
+    const entry = paid.body.schedule[0];
+    expect(entry.paidAt).not.toBeNull();
+    expect(entry.paidFromAccountId).toBe(TEST_ACCOUNT_ID);
+    expect(entry.transactionId).not.toBeNull();
+
+    // A transfer moved totalMinor from the funding account into the loan account.
+    expect(t.createdTransactions).toHaveLength(txCount + 1);
+    expect(t.createdTransactions[txCount]).toMatchObject({
+      type: 'transfer',
+      accountId: TEST_ACCOUNT_ID,
+      transferAccountId: TEST_LOAN_ACCOUNT_ID,
+      amountMinor: entry.totalMinor,
+      occurredOn: '2026-01-05',
+      origin: 'manual',
+    });
+
+    // Re-paying is idempotent — no second transaction.
+    await api('patch', `/loans/${loan.id}/installments/1`)
+      .send({ paid: true, paidFromAccountId: TEST_ACCOUNT_ID })
+      .expect(200);
+    expect(t.createdTransactions).toHaveLength(txCount + 1);
+
+    // Unpaying deletes the ledger transaction and clears the payment fields.
+    const unpaid = await api('patch', `/loans/${loan.id}/installments/1`)
+      .send({ paid: false })
+      .expect(200);
+    expect(unpaid.body.schedule[0].paidAt).toBeNull();
+    expect(unpaid.body.schedule[0].transactionId).toBeNull();
+    expect(t.deletedTransactions).toEqual([entry.transactionId]);
+
+    // Pay again for the rebuild check below.
+    await api('patch', `/loans/${loan.id}/installments/1`)
+      .send({ paid: true, paidFromAccountId: TEST_ACCOUNT_ID })
+      .expect(200);
 
     // Doubling the term regenerates entries; installment 1 stays paid.
     const longer = await api('patch', `/loans/${loan.id}`).send({ termMonths: 24 }).expect(200);
     expect(longer.body.schedule).toHaveLength(24);
     expect(longer.body.schedule[0].paidAt).not.toBeNull();
+    expect(longer.body.schedule[0].transactionId).not.toBeNull();
     expect(longer.body.schedule[23].paidAt).toBeNull();
 
     // Name-only updates keep the schedule untouched.

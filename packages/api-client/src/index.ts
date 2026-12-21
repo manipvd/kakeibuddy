@@ -380,11 +380,12 @@ export function createApiClient(options: ApiClientOptions) {
         loanId: string,
         installmentNo: number,
         paid: boolean,
+        options?: { paidFromAccountId?: string; paidOn?: string },
       ) =>
         request<Loan>(
           'PATCH',
           `${budgetBase(orgId, workspaceId)}/loans/${id(loanId)}/installments/${installmentNo}`,
-          { body: { paid } },
+          { body: { paid, ...options } },
         ),
     },
     capture: {
