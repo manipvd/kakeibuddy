@@ -1,0 +1,498 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ACCOUNT_TYPES,
+  CATEGORY_TYPES,
+  KAKEIBO_PILLARS,
+  TRANSACTION_TYPES,
+  type Account,
+  type Category,
+  type CreateAccountInput,
+  type CreateCategoryInput,
+  type CreateTransactionInput,
+  type Transaction,
+  type UpdateAccountInput,
+  type UpdateCategoryInput,
+  type UpdateTransactionInput,
+  type WorkspaceBalances,
+} from '@kbuddy/types';
+import { PageQueryDto } from '@kbuddy/service-kit';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+
+const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+const emptyToNull = ({ value }: { value: unknown }) =>
+  typeof value === 'string' && value.trim() === '' ? null : value;
+const int = ({ value }: { value: unknown }) =>
+  typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+
+export class AccountDto implements Account {
+  id!: string;
+  workspaceId!: string;
+  name!: string;
+  type!: Account['type'];
+  institution!: string | null;
+  balanceMinor!: number;
+  currency!: string;
+  creditLimitMinor!: number | null;
+  interestRateBps!: number | null;
+  color!: string;
+  icon!: string;
+  notes!: string | null;
+  includeInNetWorth!: boolean;
+  excludeFromStats!: boolean;
+  isActive!: boolean;
+  sortOrder!: number;
+  createdAt!: string;
+  updatedAt!: string;
+}
+
+export class CategoryDto implements Category {
+  id!: string;
+  workspaceId!: string | null;
+  name!: string;
+  type!: Category['type'];
+  parentId!: string | null;
+  icon!: string;
+  color!: string;
+  kakeiboPillar!: Category['kakeiboPillar'];
+  isSystem!: boolean;
+  isActive!: boolean;
+  sortOrder!: number;
+  createdAt!: string;
+  updatedAt!: string;
+}
+
+export class TransactionSplitInputDto {
+  @IsUUID()
+  categoryId!: string;
+
+  @IsInt()
+  @Min(1)
+  amountMinor!: number;
+
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(1000)
+  notes?: string | null;
+}
+
+export class TransactionSplitDto {
+  id!: string;
+  transactionId!: string;
+  categoryId!: string;
+  amountMinor!: number;
+  notes!: string | null;
+}
+
+export class TransactionDto implements Transaction {
+  id!: string;
+  workspaceId!: string;
+  accountId!: string;
+  transferAccountId!: string | null;
+  categoryId!: string | null;
+  type!: Transaction['type'];
+  amountMinor!: number;
+  currency!: string;
+  occurredOn!: string;
+  payee!: string | null;
+  notes!: string | null;
+  origin!: Transaction['origin'];
+  splits!: TransactionSplitDto[];
+  createdBy!: string;
+  createdAt!: string;
+  updatedAt!: string;
+}
+
+export class BalancesDto implements WorkspaceBalances {
+  workspaceId!: string;
+  currency!: string;
+  netWorthMinor!: number;
+  accounts!: { accountId: string; balanceMinor: number }[];
+}
+
+export class CreateAccountDto implements CreateAccountInput {
+  @ApiProperty({ minLength: 1, maxLength: 120 })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiProperty({ enum: ACCOUNT_TYPES })
+  @IsIn(ACCOUNT_TYPES)
+  type!: CreateAccountInput['type'];
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 120 })
+  @Transform(emptyToNull)
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  institution?: string | null;
+
+  @ApiPropertyOptional({ description: 'Opening balance in minor units' })
+  @IsOptional()
+  @IsInt()
+  balanceMinor!: number;
+
+  @ApiProperty({ example: 'USD', minLength: 3, maxLength: 3 })
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(0)
+  creditLimitMinor?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Basis points' })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(0)
+  interestRateBps?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Matches(/^#[0-9a-fA-F]{6}$/)
+  color!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  icon!: string;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 2000 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(2000)
+  notes?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  includeInNetWorth!: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  excludeFromStats!: boolean;
+}
+
+export class UpdateAccountDto implements UpdateAccountInput {
+  @ApiPropertyOptional({ minLength: 1, maxLength: 120 })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name?: string;
+
+  @ApiPropertyOptional({ enum: ACCOUNT_TYPES })
+  @IsOptional()
+  @IsIn(ACCOUNT_TYPES)
+  type?: CreateAccountInput['type'];
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 120 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(120)
+  institution?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  balanceMinor?: number;
+
+  @ApiPropertyOptional({ example: 'USD' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency?: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(0)
+  creditLimitMinor?: number | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(0)
+  interestRateBps?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Matches(/^#[0-9a-fA-F]{6}$/)
+  color?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  icon?: string;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 2000 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(2000)
+  notes?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  includeInNetWorth?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  excludeFromStats?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class CreateCategoryDto implements CreateCategoryInput {
+  @ApiProperty({ minLength: 1, maxLength: 120 })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiProperty({ enum: CATEGORY_TYPES })
+  @IsIn(CATEGORY_TYPES)
+  type!: CreateCategoryInput['type'];
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  parentId?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  icon!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Matches(/^#[0-9a-fA-F]{6}$/)
+  color!: string;
+
+  @ApiPropertyOptional({ enum: KAKEIBO_PILLARS, nullable: true })
+  @IsOptional()
+  @IsIn([...KAKEIBO_PILLARS, null])
+  kakeiboPillar?: CreateCategoryInput['kakeiboPillar'];
+}
+
+export class UpdateCategoryDto implements UpdateCategoryInput {
+  @ApiPropertyOptional({ minLength: 1, maxLength: 120 })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name?: string;
+
+  @ApiPropertyOptional({ enum: CATEGORY_TYPES })
+  @IsOptional()
+  @IsIn(CATEGORY_TYPES)
+  type?: CreateCategoryInput['type'];
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  parentId?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  icon?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Matches(/^#[0-9a-fA-F]{6}$/)
+  color?: string;
+
+  @ApiPropertyOptional({ enum: KAKEIBO_PILLARS, nullable: true })
+  @IsOptional()
+  @IsIn([...KAKEIBO_PILLARS, null])
+  kakeiboPillar?: CreateCategoryInput['kakeiboPillar'];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class CreateTransactionDto implements CreateTransactionInput {
+  @IsUUID()
+  accountId!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  transferAccountId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string | null;
+
+  @ApiProperty({ enum: TRANSACTION_TYPES })
+  @IsIn(TRANSACTION_TYPES)
+  type!: CreateTransactionInput['type'];
+
+  @ApiProperty({ description: 'Amount in minor units (cents)' })
+  @IsInt()
+  @Min(1)
+  amountMinor!: number;
+
+  @ApiPropertyOptional({ example: 'USD' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency?: string;
+
+  @ApiProperty({ example: '2026-12-21' })
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  occurredOn!: string;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 200 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(200)
+  payee?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 4000 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(4000)
+  notes?: string | null;
+
+  @ApiPropertyOptional({
+    enum: ['manual', 'recurring', 'import', 'capture'],
+    default: 'manual',
+  })
+  @IsOptional()
+  @IsIn(['manual', 'recurring', 'import', 'capture'])
+  origin?: 'manual' | 'recurring' | 'import' | 'capture';
+
+  @ApiPropertyOptional({ type: [TransactionSplitInputDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => TransactionSplitInputDto)
+  splits?: TransactionSplitInputDto[];
+}
+
+export class UpdateTransactionDto implements UpdateTransactionInput {
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  amountMinor?: number;
+
+  @ApiPropertyOptional({ example: 'USD' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-21' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  occurredOn?: string;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 200 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(200)
+  payee?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 4000 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(4000)
+  notes?: string | null;
+
+  @ApiPropertyOptional({ type: [TransactionSplitInputDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => TransactionSplitInputDto)
+  splits?: TransactionSplitInputDto[];
+}
+
+export class SpendingQueryDto {
+  @ApiProperty({ example: '2026-12' })
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
+  month!: string;
+}
+
+export class ListTransactionsQueryDto extends PageQueryDto {
+  @IsOptional()
+  @IsUUID()
+  accountId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string;
+
+  @IsOptional()
+  @IsIn(TRANSACTION_TYPES)
+  type?: Transaction['type'];
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  from?: string;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  to?: string;
+}

@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A KakeiBuddy user. `id` is the subject issued by the OIDC provider, so every
+/// service can reference users by the `sub` claim without calling this service.
+model User {
+  id          String   @id
+  email       String
+  displayName String   @map("display_name")
+  avatarUrl   String?  @map("avatar_url")
+  /// PII-encrypted, like email/displayName. Null until the user verifies one.
+  phone       String?
+  locale      String   @default("en")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([email])
+  @@map("users")
+}
+
+/// A pending OTP verification for a sensitive profile change (email, phone, password).
+/// The code is stored as a SHA-256 hash; the payload (PII-encrypted JSON) holds the
+/// change to apply — passwords never touch this table in plaintext.
+model VerificationChallenge {
+  id         String    @id @default(uuid())
+  userId     String    @map("user_id")
+  type       String
+  payload    String
+  codeHash   String    @map("code_hash")
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, type])
+  @@map("verification_challenges")
+}

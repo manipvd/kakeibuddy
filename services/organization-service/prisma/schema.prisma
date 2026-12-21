@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrgRole {
+  owner
+  admin
+  member
+
+  @@map("org_role")
+}
+
+enum InvitationStatus {
+  pending
+  accepted
+  revoked
+
+  @@map("invitation_status")
+}
+
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  /// Small image stored as a data URL (capped by the API); avoids needing object storage for the MVP.
+  logoDataUrl String? @map("logo_data_url")
+  smtpHost     String? @map("smtp_host")
+  smtpPort     Int?    @map("smtp_port")
+  smtpSecure   Boolean? @map("smtp_secure")
+  smtpUsername String? @map("smtp_username")
+  /// Write-only over the API — never returned in responses.
+  smtpPassword String? @map("smtp_password")
+  smtpFromEmail String? @map("smtp_from_email")
+  smtpFromName  String? @map("smtp_from_name")
+  /// ISO 3166-1 alpha-2 country code; null = unset (BR1.1, BR1.4).
+  country     String? @map("country")
+  createdBy String   @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  workspaces  Workspace[]
+  memberships Membership[]
+  invitations Invitation[]
+
+  @@map("organizations")
+}
+
+model Workspace {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  name           String
+  slug           String
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, slug])
+  @@map("workspaces")
+}
+
+/// `userId` is the OIDC subject. `email` and `displayName` are a snapshot taken
+/// when the member joined, so listing members needs no call to Identity Service.
+model Membership {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  userId         String   @map("user_id")
+  email          String
+  displayName    String   @map("display_name")
+  role           OrgRole
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+/// Only a SHA-256 hash of the invitation token is stored.
+model Invitation {
+  id             String           @id @default(uuid())
+  organizationId String           @map("organization_id")
+  email          String
+  role           OrgRole
+  tokenHash      String           @unique @map("token_hash")
+  status         InvitationStatus @default(pending)
+  invitedBy      String           @map("invited_by")
+  acceptedBy     String?          @map("accepted_by")
+  expiresAt      DateTime         @map("expires_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@map("invitations")
+}
+
+/// Singleton row (id = "platform") holding platform-wide defaults that organizations inherit.
+model PlatformSettings {
+  id            String  @id @default("platform")
+  smtpHost      String? @map("smtp_host")
+  smtpPort      Int?    @map("smtp_port")
+  smtpSecure    Boolean? @map("smtp_secure")
+  smtpUsername  String? @map("smtp_username")
+  /// AES-256-GCM envelope — never plaintext, never returned by the API.
+  smtpPassword  String? @map("smtp_password")
+  smtpFromEmail String? @map("smtp_from_email")
+  smtpFromName  String? @map("smtp_from_name")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_settings")
+}

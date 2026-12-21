@@ -1,0 +1,217 @@
+import { z } from 'zod';
+
+export const ACCOUNT_TYPES = [
+  'cash',
+  'wallet',
+  'checking',
+  'savings',
+  'credit_card',
+  'debit_card',
+  'prepaid_card',
+  'digital_wallet',
+  'investment',
+  'fixed_deposit',
+  'recurring_deposit',
+  'retirement',
+  'crypto',
+  'loan',
+  'credit_line',
+  'mortgage',
+  'business',
+  'other',
+] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
+
+export const CATEGORY_TYPES = ['expense', 'income', 'transfer'] as const;
+export type CategoryType = (typeof CATEGORY_TYPES)[number];
+
+export const KAKEIBO_PILLARS = ['needs', 'wants', 'cultural', 'unexpected'] as const;
+export type KakeiboPillar = (typeof KAKEIBO_PILLARS)[number];
+
+export const TRANSACTION_TYPES = ['expense', 'income', 'transfer'] as const;
+export type TransactionType = (typeof TRANSACTION_TYPES)[number];
+
+export interface Account {
+  id: string;
+  workspaceId: string;
+  name: string;
+  type: AccountType;
+  institution: string | null;
+  /** Minor units (cents). Current cached balance; the ledger is the source of truth. */
+  balanceMinor: number;
+  /** ISO 4217 currency code. */
+  currency: string;
+  creditLimitMinor: number | null;
+  interestRateBps: number | null;
+  color: string;
+  icon: string;
+  notes: string | null;
+  includeInNetWorth: boolean;
+  excludeFromStats: boolean;
+  isActive: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Category {
+  id: string;
+  /** Null for system-seeded categories shared by all workspaces. */
+  workspaceId: string | null;
+  name: string;
+  type: CategoryType;
+  parentId: string | null;
+  icon: string;
+  color: string;
+  kakeiboPillar: KakeiboPillar | null;
+  isSystem: boolean;
+  isActive: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Transaction {
+  id: string;
+  workspaceId: string;
+  accountId: string;
+  /** For transfers: the counterpart account. Null otherwise. */
+  transferAccountId: string | null;
+  categoryId: string | null;
+  type: TransactionType;
+  /** Minor units, always positive; direction comes from `type`. */
+  amountMinor: number;
+  currency: string;
+  /** ISO date (server-local calendar day the transaction belongs to). */
+  occurredOn: string;
+  payee: string | null;
+  notes: string | null;
+  /** Set when created by capture (OCR/SMS import) rather than a user. */
+  origin: 'manual' | 'capture' | 'recurring' | 'import';
+  /** Category-level breakdown for split transactions; empty otherwise. */
+  splits: TransactionSplit[];
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TransactionSplit {
+  id: string;
+  transactionId: string;
+  categoryId: string;
+  amountMinor: number;
+  notes: string | null;
+}
+
+export interface Attachment {
+  id: string;
+  transactionId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export interface WorkspaceBalances {
+  workspaceId: string;
+  currency: string;
+  netWorthMinor: number;
+  accounts: { accountId: string; balanceMinor: number }[];
+}
+
+/** Aggregated spending for one calendar month — the input budget-service plans against. */
+export interface CategorySpending {
+  /** Null for uncategorized spend. */
+  categoryId: string | null;
+  name: string | null;
+  kakeiboPillar: KakeiboPillar | null;
+  spentMinor: number;
+}
+
+export interface MonthSpending {
+  workspaceId: string;
+  /** YYYY-MM. */
+  month: string;
+  currency: string;
+  incomeMinor: number;
+  /** Expense totals per category (split-aware); sorted by spentMinor desc. */
+  categories: CategorySpending[];
+}
+
+export const createAccountSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  type: z.enum(ACCOUNT_TYPES),
+  institution: z.string().trim().max(120).nullish(),
+  balanceMinor: z.number().int().default(0),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  creditLimitMinor: z.number().int().nonnegative().nullish(),
+  interestRateBps: z.number().int().nonnegative().nullish(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .default('#64748b'),
+  icon: z.string().trim().min(1).max(60).default('wallet'),
+  notes: z.string().max(2000).nullish(),
+  includeInNetWorth: z.boolean().default(true),
+  excludeFromStats: z.boolean().default(false),
+});
+export type CreateAccountInput = z.infer<typeof createAccountSchema>;
+
+export const updateAccountSchema = createAccountSchema
+  .partial()
+  .extend({ isActive: z.boolean().optional() });
+export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
+
+export const createCategorySchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  type: z.enum(CATEGORY_TYPES),
+  parentId: z.string().uuid().nullish(),
+  icon: z.string().trim().min(1).max(60).default('tag'),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .default('#64748b'),
+  kakeiboPillar: z.enum(KAKEIBO_PILLARS).nullish(),
+});
+export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
+
+export const updateCategorySchema = createCategorySchema.partial();
+export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
+
+const transactionFields = z.object({
+  accountId: z.string().uuid(),
+  transferAccountId: z.string().uuid().nullish(),
+  categoryId: z.string().uuid().nullish(),
+  type: z.enum(TRANSACTION_TYPES),
+  amountMinor: z.number().int().positive(),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .optional(),
+  occurredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  payee: z.string().trim().max(200).nullish(),
+  notes: z.string().max(4000).nullish(),
+  /** Defaults to 'manual'; 'capture'/'recurring'/'import' mark pipeline-created rows. */
+  origin: z.enum(['manual', 'recurring', 'import', 'capture']).optional(),
+  splits: z
+    .array(
+      z.object({
+        categoryId: z.string().uuid(),
+        amountMinor: z.number().int().positive(),
+        notes: z.string().max(1000).nullish(),
+      }),
+    )
+    .max(50)
+    .optional(),
+});
+
+export const createTransactionSchema = transactionFields.refine(
+  (t) => (t.type === 'transfer' ? !!t.transferAccountId : !t.transferAccountId),
+  { message: 'transferAccountId is required for transfers and forbidden otherwise' },
+);
+export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
+
+export const updateTransactionSchema = transactionFields
+  .omit({ accountId: true, transferAccountId: true, type: true })
+  .partial();
+export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;

@@ -1,0 +1,45 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CaptureJobKind {
+  sms
+  receipt_text
+  receipt_image
+
+  @@map("capture_job_kind")
+}
+
+enum CaptureJobStatus {
+  pending
+  confirmed
+  failed
+
+  @@map("capture_job_status")
+}
+
+model CaptureJob {
+  id           String            @id @default(uuid())
+  workspaceId  String            @map("workspace_id")
+  kind         CaptureJobKind
+  status       CaptureJobStatus  @default(pending)
+  /// Raw source text (SMS body / receipt text), PII-encrypted at rest.
+  sourceText   String            @map("source_text")
+  /// Parsed drafts as a JSON array of CaptureDraft, PII-encrypted at rest.
+  draftsJson   String            @map("drafts_json")
+  /// Finance transaction IDs produced on confirmation.
+  transactionIds String[]        @default([]) @map("transaction_ids")
+  /// OIDC subject of the member who submitted the job.
+  createdBy    String            @map("created_by")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+  confirmedAt  DateTime?         @map("confirmed_at")
+
+  @@index([workspaceId, createdAt])
+  @@map("capture_jobs")
+}

@@ -1,0 +1,42 @@
+{
+  "name": "@kbuddy/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KakeiBuddy web app: sign-in, households and ledgers",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3010",
+    "build": "next build",
+    "start": "next start --port 3010",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.2.5",
+    "@hookform/resolvers": "^7.0.9",
+    "@kbuddy/api-client": "workspace:*",
+    "@kbuddy/config": "workspace:*",
+    "@kbuddy/design-tokens": "workspace:*",
+    "@kbuddy/types": "workspace:*",
+    "@kbuddy/ui-web": "workspace:*",
+    "@tanstack/react-query": "^5.108.4",
+    "lucide-react": "0.468.0",
+    "next": "^16.4.6",
+    "next-auth": "^4.24.15",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.92.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "postcss": "^8.5.33",
+    "tailwindcss": "^4.3.5",
+    "vitest": "^5.1.1"
+  }
+}

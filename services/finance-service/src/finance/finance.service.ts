@@ -1,0 +1,795 @@
+import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
+import { EventPublisher, PiiService } from '@kbuddy/service-kit';
+import { AppError, ERROR_CODES, pageParams, paginated } from '@kbuddy/utilities';
+import type {
+  Account,
+  Category,
+  CategorySpending,
+  MonthSpending,
+  Paginated,
+  Transaction,
+  WorkspaceBalances,
+} from '@kbuddy/types';
+import type { AuthUser } from '@kbuddy/auth';
+import { AccessService } from './access.service.js';
+import { PrismaService } from '../prisma.service.js';
+import type {
+  Account as AccountRow,
+  Category as CategoryRow,
+  Transaction as TransactionRow,
+  TransactionSplit as TransactionSplitRow,
+} from '../generated/prisma/client.js';
+import type {
+  CreateAccountDto,
+  CreateCategoryDto,
+  CreateTransactionDto,
+  ListTransactionsQueryDto,
+  UpdateAccountDto,
+  UpdateCategoryDto,
+  UpdateTransactionDto,
+} from './dto.js';
+
+const emptyToNull = (value: string | null | undefined) =>
+  typeof value === 'string' && value.trim() === '' ? null : (value ?? null);
+
+const minor = (value: bigint | number | null | undefined): number | null =>
+  value == null ? null : Number(value);
+
+const toAccount = (row: AccountRow): Account => ({
+  id: row.id,
+  workspaceId: row.workspaceId,
+  name: row.name,
+  type: row.type as Account['type'],
+  institution: row.institution,
+  balanceMinor: Number(row.balanceMinor),
+  currency: row.currency,
+  creditLimitMinor: minor(row.creditLimitMinor),
+  interestRateBps: row.interestRateBps,
+  color: row.color,
+  icon: row.icon,
+  notes: row.notes,
+  includeInNetWorth: row.includeInNetWorth,
+  excludeFromStats: row.excludeFromStats,
+  isActive: row.isActive,
+  sortOrder: row.sortOrder,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
+});
+
+const toCategory = (row: CategoryRow): Category => ({
+  id: row.id,
+  workspaceId: row.workspaceId,
+  name: row.name,
+  type: row.type as Category['type'],
+  parentId: row.parentId,
+  icon: row.icon,
+  color: row.color,
+  kakeiboPillar: (row.kakeiboPillar as Category['kakeiboPillar']) ?? null,
+  isSystem: row.isSystem,
+  isActive: row.isActive,
+  sortOrder: row.sortOrder,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
+});
+
+type TransactionWithSplits = TransactionRow & { splits?: TransactionSplitRow[] };
+
+const toTransaction = (row: TransactionWithSplits, pii: PiiService | null): Transaction => ({
+  id: row.id,
+  workspaceId: row.workspaceId,
+  accountId: row.accountId,
+  transferAccountId: row.transferAccountId,
+  categoryId: row.categoryId,
+  type: row.type as Transaction['type'],
+  amountMinor: Number(row.amountMinor),
+  currency: row.currency,
+  occurredOn: row.occurredOn.toISOString().slice(0, 10),
+  payee: pii ? pii.decryptOrNull(row.payee) : row.payee,
+  notes: pii ? pii.decryptOrNull(row.notes) : row.notes,
+  origin: row.origin as Transaction['origin'],
+  splits: (row.splits ?? []).map((split) => ({
+    id: split.id,
+    transactionId: split.transactionId,
+    categoryId: split.categoryId,
+    amountMinor: Number(split.amountMinor),
+    notes: pii ? pii.decryptOrNull(split.notes) : split.notes,
+  })),
+  createdBy: row.createdBy,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
+});
+
+/** Signed balance delta a transaction applies to its primary account. */
+function balanceDelta(row: Pick<TransactionRow, 'type' | 'amountMinor'>): bigint {
+  const amount = BigInt(row.amountMinor);
+  return row.type === 'income' ? amount : -amount;
+}
+
+/** Split lines must be expense/income only and add up to the transaction amount. */
+function assertSplits(
+  type: string,
+  amountMinor: bigint,
+  splits: { amountMinor: number }[] | undefined,
+) {
+  if (!splits?.length) return;
+  if (type === 'transfer') {
+    throw AppError.badRequest(
+      ERROR_CODES.VALIDATION_FAILED,
+      'Transfers cannot be split across categories',
+    );
+  }
+  const sum = splits.reduce((total, split) => total + BigInt(split.amountMinor), 0n);
+  if (sum !== amountMinor) {
+    throw AppError.badRequest(
+      ERROR_CODES.VALIDATION_FAILED,
+      'Split amounts must add up to the transaction amount',
+    );
+  }
+}
+
+const SYSTEM_CATEGORIES: {
+  name: string;
+  type: 'expense' | 'income';
+  pillar: 'needs' | 'wants' | 'cultural' | 'unexpected' | null;
+}[] = [
+  // Needs
+  { name: 'Groceries', type: 'expense', pillar: 'needs' },
+  { name: 'Housing', type: 'expense', pillar: 'needs' },
+  { name: 'Utilities', type: 'expense', pillar: 'needs' },
+  { name: 'Transport', type: 'expense', pillar: 'needs' },
+  { name: 'Healthcare', type: 'expense', pillar: 'needs' },
+  { name: 'Insurance', type: 'expense', pillar: 'needs' },
+  // Wants
+  { name: 'Dining out', type: 'expense', pillar: 'wants' },
+  { name: 'Entertainment', type: 'expense', pillar: 'wants' },
+  { name: 'Shopping', type: 'expense', pillar: 'wants' },
+  { name: 'Subscriptions', type: 'expense', pillar: 'wants' },
+  { name: 'Travel', type: 'expense', pillar: 'wants' },
+  // Cultural
+  { name: 'Gifts', type: 'expense', pillar: 'cultural' },
+  { name: 'Festivals & celebrations', type: 'expense', pillar: 'cultural' },
+  { name: 'Education', type: 'expense', pillar: 'cultural' },
+  // Unexpected
+  { name: 'Emergencies', type: 'expense', pillar: 'unexpected' },
+  { name: 'Repairs', type: 'expense', pillar: 'unexpected' },
+  { name: 'Unplanned expenses', type: 'expense', pillar: 'unexpected' },
+  // Income
+  { name: 'Salary', type: 'income', pillar: null },
+  { name: 'Freelance', type: 'income', pillar: null },
+  { name: 'Investments', type: 'income', pillar: null },
+  { name: 'Gifts received', type: 'income', pillar: null },
+  { name: 'Other income', type: 'income', pillar: null },
+];
+
+@Injectable()
+export class FinanceService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(FinanceService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: AccessService,
+    private readonly events: EventPublisher,
+    @Inject(PiiService) private readonly pii: PiiService | null,
+  ) {}
+
+  /** Seeds the shared system categories once per database. */
+  async onApplicationBootstrap() {
+    const existing = await this.prisma.category.count({ where: { isSystem: true } });
+    if (existing > 0) return;
+    await this.prisma.category.createMany({
+      data: SYSTEM_CATEGORIES.map((c, index) => ({
+        workspaceId: null,
+        name: c.name,
+        type: c.type,
+        kakeiboPillar: c.pillar,
+        isSystem: true,
+        sortOrder: index,
+      })),
+    });
+    this.logger.log(`Seeded ${SYSTEM_CATEGORIES.length} system categories`);
+  }
+
+  // ------------------------------------------------------------------ accounts
+
+  async listAccounts(orgId: string, workspaceId: string, accessToken: string) {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const rows = await this.prisma.account.findMany({
+      where: { workspaceId },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    });
+    return rows.map(toAccount);
+  }
+
+  async createAccount(
+    orgId: string,
+    workspaceId: string,
+    accessToken: string,
+    input: CreateAccountDto,
+  ): Promise<Account> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const row = await this.prisma.account.create({
+      data: {
+        workspaceId,
+        name: input.name,
+        type: input.type,
+        institution: emptyToNull(input.institution),
+        balanceMinor: BigInt(input.balanceMinor ?? 0),
+        currency: input.currency,
+        creditLimitMinor: input.creditLimitMinor == null ? null : BigInt(input.creditLimitMinor),
+        interestRateBps: input.interestRateBps ?? null,
+        color: input.color ?? '#64748b',
+        icon: input.icon ?? 'wallet',
+        notes: emptyToNull(input.notes),
+        includeInNetWorth: input.includeInNetWorth ?? true,
+        excludeFromStats: input.excludeFromStats ?? false,
+      },
+    });
+    return toAccount(row);
+  }
+
+  async updateAccount(
+    orgId: string,
+    workspaceId: string,
+    accountId: string,
+    accessToken: string,
+    input: UpdateAccountDto,
+  ): Promise<Account> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const existing = await this.prisma.account.findFirst({
+      where: { id: accountId, workspaceId },
+    });
+    if (!existing) throw AppError.notFound('Account');
+    const { balanceMinor, ...rest } = input;
+    const row = await this.prisma.account.update({
+      where: { id: accountId },
+      data: {
+        ...rest,
+        ...(balanceMinor !== undefined && { balanceMinor: BigInt(balanceMinor) }),
+        institution: input.institution !== undefined ? emptyToNull(input.institution) : undefined,
+        notes: input.notes !== undefined ? emptyToNull(input.notes) : undefined,
+        creditLimitMinor:
+          input.creditLimitMinor !== undefined
+            ? input.creditLimitMinor == null
+              ? null
+              : BigInt(input.creditLimitMinor)
+            : undefined,
+      },
+    });
+    return toAccount(row);
+  }
+
+  async deleteAccount(orgId: string, workspaceId: string, accountId: string, accessToken: string) {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const existing = await this.prisma.account.findFirst({
+      where: { id: accountId, workspaceId },
+      include: { _count: { select: { transactions: true, transferTransactions: true } } },
+    });
+    if (!existing) throw AppError.notFound('Account');
+    const used = existing._count.transactions + existing._count.transferTransactions;
+    if (used > 0) {
+      throw AppError.conflict(
+        ERROR_CODES.ACCOUNT_IN_USE,
+        'Account has transactions; archive it instead',
+      );
+    }
+    await this.prisma.account.delete({ where: { id: accountId } });
+  }
+
+  // ---------------------------------------------------------------- categories
+
+  async listCategories(orgId: string, workspaceId: string, accessToken: string) {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const rows = await this.prisma.category.findMany({
+      where: { OR: [{ isSystem: true }, { workspaceId }] },
+      orderBy: [{ type: 'asc' }, { sortOrder: 'asc' }, { name: 'asc' }],
+    });
+    return rows.map(toCategory);
+  }
+
+  async createCategory(
+    orgId: string,
+    workspaceId: string,
+    accessToken: string,
+    input: CreateCategoryDto,
+  ): Promise<Category> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    if (input.parentId) {
+      const parent = await this.prisma.category.findFirst({
+        where: { id: input.parentId, OR: [{ isSystem: true }, { workspaceId }] },
+      });
+      if (!parent) throw AppError.notFound('Parent category');
+    }
+    const row = await this.prisma.category.create({
+      data: {
+        workspaceId,
+        name: input.name,
+        type: input.type,
+        parentId: input.parentId ?? null,
+        icon: input.icon ?? 'tag',
+        color: input.color ?? '#64748b',
+        kakeiboPillar: input.kakeiboPillar ?? null,
+      },
+    });
+    return toCategory(row);
+  }
+
+  async updateCategory(
+    orgId: string,
+    workspaceId: string,
+    categoryId: string,
+    accessToken: string,
+    input: UpdateCategoryDto,
+  ): Promise<Category> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const existing = await this.prisma.category.findFirst({
+      where: { id: categoryId, OR: [{ workspaceId }, { isSystem: true }] },
+    });
+    if (!existing) throw AppError.notFound('Category');
+    if (existing.isSystem) {
+      throw AppError.conflict(ERROR_CODES.CATEGORY_SYSTEM, 'System categories cannot be modified');
+    }
+    const row = await this.prisma.category.update({
+      where: { id: categoryId },
+      data: {
+        ...input,
+        kakeiboPillar: input.kakeiboPillar ?? undefined,
+      },
+    });
+    return toCategory(row);
+  }
+
+  async deleteCategory(
+    orgId: string,
+    workspaceId: string,
+    categoryId: string,
+    accessToken: string,
+  ) {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const existing = await this.prisma.category.findFirst({
+      where: { id: categoryId, OR: [{ workspaceId }, { isSystem: true }] },
+      include: {
+        _count: { select: { transactions: true, splits: true, children: true } },
+      },
+    });
+    if (!existing) throw AppError.notFound('Category');
+    if (existing.isSystem) {
+      throw AppError.conflict(ERROR_CODES.CATEGORY_SYSTEM, 'System categories cannot be deleted');
+    }
+    const used = existing._count.transactions + existing._count.splits + existing._count.children;
+    if (used > 0) {
+      throw AppError.conflict(
+        ERROR_CODES.CATEGORY_IN_USE,
+        'Category is in use; deactivate it instead',
+      );
+    }
+    await this.prisma.category.delete({ where: { id: categoryId } });
+  }
+
+  // -------------------------------------------------------------- transactions
+
+  async listTransactions(
+    orgId: string,
+    workspaceId: string,
+    accessToken: string,
+    query: ListTransactionsQueryDto,
+  ): Promise<Paginated<Transaction>> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const where = {
+      workspaceId,
+      ...(query.accountId && { accountId: query.accountId }),
+      ...(query.categoryId && { categoryId: query.categoryId }),
+      ...(query.type && { type: query.type as Transaction['type'] }),
+      ...(query.from || query.to
+        ? {
+            occurredOn: {
+              ...(query.from && { gte: new Date(`${query.from}T00:00:00.000Z`) }),
+              ...(query.to && { lte: new Date(`${query.to}T23:59:59.999Z`) }),
+            },
+          }
+        : {}),
+    };
+    const params = pageParams(query.page, query.pageSize);
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.transaction.count({ where }),
+      this.prisma.transaction.findMany({
+        where,
+        include: { splits: true },
+        orderBy: [{ occurredOn: 'desc' }, { createdAt: 'desc' }],
+        skip: params.skip,
+        take: params.take,
+      }),
+    ]);
+    return paginated(
+      rows.map((row) => toTransaction(row, this.pii)),
+      total,
+      params,
+    );
+  }
+
+  private async requireAccounts(
+    workspaceId: string,
+    ids: string[],
+  ): Promise<Map<string, AccountRow>> {
+    const rows = await this.prisma.account.findMany({
+      where: { workspaceId, id: { in: ids } },
+    });
+    const map = new Map(rows.map((row) => [row.id, row]));
+    for (const id of ids) {
+      if (!map.has(id)) throw AppError.notFound('Account');
+    }
+    return map;
+  }
+
+  private async requireCategory(
+    workspaceId: string,
+    categoryId: string | null | undefined,
+    type: string,
+  ) {
+    if (!categoryId) return;
+    const category = await this.prisma.category.findFirst({
+      where: { id: categoryId, OR: [{ isSystem: true }, { workspaceId }] },
+    });
+    if (!category) throw AppError.notFound('Category');
+    if (category.type !== type && category.type !== 'transfer') {
+      throw AppError.badRequest(
+        ERROR_CODES.VALIDATION_FAILED,
+        `Category "${category.name}" is a ${category.type} category`,
+      );
+    }
+  }
+
+  async createTransaction(
+    orgId: string,
+    workspaceId: string,
+    accessToken: string,
+    user: AuthUser,
+    correlationId: string | undefined,
+    input: CreateTransactionDto,
+  ): Promise<Transaction> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    return this.insertTransaction(orgId, workspaceId, user.id, correlationId, input);
+  }
+
+  /**
+   * Service-to-service variant used by trusted callers (e.g. budget-service materializing
+   * recurring rules). Skips the membership check — the x-service-key header is the auth —
+   * and attributes the row to `createdBy`.
+   */
+  async createTransactionInternal(
+    orgId: string,
+    workspaceId: string,
+    createdBy: string,
+    correlationId: string | undefined,
+    input: CreateTransactionDto,
+  ): Promise<Transaction> {
+    return this.insertTransaction(orgId, workspaceId, createdBy, correlationId, input);
+  }
+
+  private async insertTransaction(
+    orgId: string,
+    workspaceId: string,
+    createdBy: string,
+    correlationId: string | undefined,
+    input: CreateTransactionDto,
+  ): Promise<Transaction> {
+    const ids = [input.accountId, input.transferAccountId].filter((v): v is string => !!v);
+    const accounts = await this.requireAccounts(workspaceId, ids);
+    const account = accounts.get(input.accountId)!;
+    const transferAccount = input.transferAccountId ? accounts.get(input.transferAccountId)! : null;
+
+    if (!account.isActive) {
+      throw AppError.badRequest(ERROR_CODES.ACCOUNT_ARCHIVED, 'Account is archived');
+    }
+    if (input.type === 'transfer') {
+      if (!transferAccount || transferAccount.id === account.id) {
+        throw AppError.badRequest(
+          ERROR_CODES.TRANSFER_ACCOUNT_MISMATCH,
+          'A transfer needs a different destination account',
+        );
+      }
+      if (!transferAccount.isActive) {
+        throw AppError.badRequest(ERROR_CODES.ACCOUNT_ARCHIVED, 'Account is archived');
+      }
+      if (transferAccount.currency !== account.currency) {
+        throw AppError.badRequest(
+          ERROR_CODES.VALIDATION_FAILED,
+          'Transfer accounts must share a currency',
+        );
+      }
+    } else if (input.transferAccountId) {
+      throw AppError.badRequest(
+        ERROR_CODES.TRANSFER_ACCOUNT_MISMATCH,
+        'transferAccountId is only valid for transfers',
+      );
+    }
+
+    const currency = input.currency ?? account.currency;
+    if (currency !== account.currency) {
+      throw AppError.badRequest(
+        ERROR_CODES.VALIDATION_FAILED,
+        'Transaction currency must match the account currency',
+      );
+    }
+    await this.requireCategory(workspaceId, input.categoryId, input.type);
+
+    const amount = BigInt(input.amountMinor);
+    assertSplits(input.type, amount, input.splits);
+    const occurredOn = new Date(`${input.occurredOn}T00:00:00.000Z`);
+
+    const row = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.transaction.create({
+        include: { splits: true },
+        data: {
+          workspaceId,
+          accountId: account.id,
+          transferAccountId: transferAccount?.id ?? null,
+          categoryId: input.categoryId ?? null,
+          type: input.type,
+          amountMinor: amount,
+          currency,
+          occurredOn,
+          payee: this.pii?.encryptOrNull(emptyToNull(input.payee)) ?? emptyToNull(input.payee),
+          notes: this.pii?.encryptOrNull(emptyToNull(input.notes)) ?? emptyToNull(input.notes),
+          createdBy,
+          origin: input.origin ?? 'manual',
+          splits: input.splits?.length
+            ? {
+                create: input.splits.map((split) => ({
+                  categoryId: split.categoryId,
+                  amountMinor: BigInt(split.amountMinor),
+                  notes: this.pii?.encryptOrNull(emptyToNull(split.notes)) ?? null,
+                })),
+              }
+            : undefined,
+        },
+      });
+      // Balance effects: expense −, income +, transfer −source +destination.
+      await tx.account.update({
+        where: { id: account.id },
+        data: {
+          balanceMinor: { increment: balanceDelta({ type: input.type, amountMinor: amount }) },
+        },
+      });
+      if (transferAccount && input.type === 'transfer') {
+        await tx.account.update({
+          where: { id: transferAccount.id },
+          data: { balanceMinor: { increment: amount } },
+        });
+      }
+      return created;
+    });
+
+    await this.events.publish(
+      'finance.transaction_created',
+      {
+        organizationId: orgId,
+        workspaceId,
+        transactionId: row.id,
+        accountId: row.accountId,
+        categoryId: row.categoryId,
+        type: row.type,
+        amountMinor: Number(row.amountMinor),
+        currency: row.currency,
+        occurredAt: row.occurredOn.toISOString(),
+        createdBy,
+      },
+      correlationId,
+    );
+
+    return toTransaction(row, this.pii);
+  }
+
+  async updateTransaction(
+    orgId: string,
+    workspaceId: string,
+    transactionId: string,
+    accessToken: string,
+    input: UpdateTransactionDto,
+  ): Promise<Transaction> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const existing = await this.prisma.transaction.findFirst({
+      where: { id: transactionId, workspaceId },
+      include: { splits: true },
+    });
+    if (!existing) throw AppError.notFound('Transaction');
+
+    const effectiveType = existing.type;
+    const effectiveAmount =
+      input.amountMinor !== undefined ? BigInt(input.amountMinor) : existing.amountMinor;
+    await this.requireCategory(workspaceId, input.categoryId, effectiveType);
+    if (input.splits !== undefined) {
+      assertSplits(effectiveType, effectiveAmount, input.splits);
+      for (const split of input.splits) {
+        await this.requireCategory(workspaceId, split.categoryId, effectiveType);
+      }
+    } else if (existing.splits.length > 0 && effectiveAmount !== existing.amountMinor) {
+      throw AppError.badRequest(
+        ERROR_CODES.VALIDATION_FAILED,
+        'Transaction has splits; include them when changing the amount',
+      );
+    }
+
+    const amountDelta =
+      input.amountMinor !== undefined && BigInt(input.amountMinor) !== existing.amountMinor
+        ? BigInt(input.amountMinor) - existing.amountMinor
+        : 0n;
+
+    const row = await this.prisma.$transaction(async (tx) => {
+      if (input.splits) {
+        await tx.transactionSplit.deleteMany({ where: { transactionId } });
+      }
+      const updated = await tx.transaction.update({
+        where: { id: transactionId },
+        include: { splits: true },
+        data: {
+          ...(input.categoryId !== undefined && { categoryId: input.categoryId }),
+          ...(input.amountMinor !== undefined && { amountMinor: BigInt(input.amountMinor) }),
+          ...(input.currency !== undefined && { currency: input.currency }),
+          ...(input.occurredOn !== undefined && {
+            occurredOn: new Date(`${input.occurredOn}T00:00:00.000Z`),
+          }),
+          ...(input.payee !== undefined && {
+            payee: this.pii?.encryptOrNull(emptyToNull(input.payee)) ?? emptyToNull(input.payee),
+          }),
+          ...(input.notes !== undefined && {
+            notes: this.pii?.encryptOrNull(emptyToNull(input.notes)) ?? emptyToNull(input.notes),
+          }),
+          ...(input.splits?.length
+            ? {
+                splits: {
+                  create: input.splits.map((split) => ({
+                    categoryId: split.categoryId,
+                    amountMinor: BigInt(split.amountMinor),
+                    notes: this.pii?.encryptOrNull(emptyToNull(split.notes)) ?? null,
+                  })),
+                },
+              }
+            : {}),
+        },
+      });
+      if (amountDelta !== 0n) {
+        // Amount edits keep the same direction: expense reduces the account further
+        // when it grows, income increases it.
+        const sign = existing.type === 'income' ? 1n : -1n;
+        await tx.account.update({
+          where: { id: existing.accountId },
+          data: { balanceMinor: { increment: sign * amountDelta } },
+        });
+      }
+      return updated;
+    });
+    return toTransaction(row, this.pii);
+  }
+
+  async deleteTransaction(
+    orgId: string,
+    workspaceId: string,
+    transactionId: string,
+    accessToken: string,
+  ) {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const existing = await this.prisma.transaction.findFirst({
+      where: { id: transactionId, workspaceId },
+    });
+    if (!existing) throw AppError.notFound('Transaction');
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.account.update({
+        where: { id: existing.accountId },
+        data: {
+          balanceMinor: { increment: -balanceDelta(existing) },
+        },
+      });
+      if (existing.transferAccountId && existing.type === 'transfer') {
+        await tx.account.update({
+          where: { id: existing.transferAccountId },
+          data: { balanceMinor: { increment: -existing.amountMinor } },
+        });
+      }
+      await tx.transaction.delete({ where: { id: transactionId } });
+    });
+  }
+
+  /** Aggregated income + per-category expense for a calendar month (split-aware). */
+  async monthSpending(
+    orgId: string,
+    workspaceId: string,
+    accessToken: string,
+    month: string,
+  ): Promise<MonthSpending> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const [year = 0, mon = 1] = month.split('-').map(Number);
+    const from = new Date(Date.UTC(year, mon - 1, 1));
+    const to = new Date(Date.UTC(year, mon, 0, 23, 59, 59, 999));
+    const rows = await this.prisma.transaction.findMany({
+      where: {
+        workspaceId,
+        type: { in: ['expense', 'income'] },
+        occurredOn: { gte: from, lte: to },
+      },
+      include: {
+        category: true,
+        splits: { include: { category: true } },
+      },
+    });
+
+    let incomeMinor = 0n;
+    let currency = 'USD';
+    const byCategory = new Map<
+      string,
+      {
+        categoryId: string | null;
+        name: string | null;
+        kakeiboPillar: string | null;
+        spentMinor: bigint;
+      }
+    >();
+    const addSpend = (
+      categoryId: string | null,
+      category: { name: string; kakeiboPillar: string | null } | null,
+      amount: bigint,
+    ) => {
+      const key = categoryId ?? '__uncategorized__';
+      const entry = byCategory.get(key) ?? {
+        categoryId,
+        name: category?.name ?? null,
+        kakeiboPillar: category?.kakeiboPillar ?? null,
+        spentMinor: 0n,
+      };
+      entry.spentMinor += amount;
+      byCategory.set(key, entry);
+    };
+
+    for (const tx of rows) {
+      currency = tx.currency;
+      if (tx.type === 'income') {
+        incomeMinor += tx.amountMinor;
+        continue;
+      }
+      if (tx.splits.length > 0) {
+        for (const split of tx.splits) {
+          addSpend(split.categoryId, split.category, split.amountMinor);
+        }
+      } else {
+        addSpend(tx.categoryId, tx.category, tx.amountMinor);
+      }
+    }
+
+    const categories: CategorySpending[] = [...byCategory.values()]
+      .map((entry) => ({
+        categoryId: entry.categoryId,
+        name: entry.name,
+        kakeiboPillar: entry.kakeiboPillar as CategorySpending['kakeiboPillar'],
+        spentMinor: Number(entry.spentMinor),
+      }))
+      .sort((a, b) => b.spentMinor - a.spentMinor);
+
+    return { workspaceId, month, currency, incomeMinor: Number(incomeMinor), categories };
+  }
+
+  async balances(
+    orgId: string,
+    workspaceId: string,
+    accessToken: string,
+  ): Promise<WorkspaceBalances> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const accounts = await this.prisma.account.findMany({
+      where: { workspaceId, isActive: true },
+    });
+    // Personal ledgers are effectively single-currency; group anyway for correctness.
+    const byCurrency = new Map<string, { accountId: string; balanceMinor: number }[]>();
+    for (const account of accounts) {
+      const list = byCurrency.get(account.currency) ?? [];
+      list.push({ accountId: account.id, balanceMinor: Number(account.balanceMinor) });
+      byCurrency.set(account.currency, list);
+    }
+    const [currency, items] = [...byCurrency.entries()][0] ?? ['USD', []];
+    const netWorthMinor = items
+      .filter((item) => {
+        const account = accounts.find((a) => a.id === item.accountId);
+        return account?.includeInNetWorth;
+      })
+      .reduce((sum, item) => sum + item.balanceMinor, 0);
+    return { workspaceId, currency, netWorthMinor, accounts: items };
+  }
+}

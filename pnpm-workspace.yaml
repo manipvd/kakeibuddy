@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - mobile/*
+  - services/*
+  - packages/*
+
+minimumReleaseAge: 10080
+
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - prisma

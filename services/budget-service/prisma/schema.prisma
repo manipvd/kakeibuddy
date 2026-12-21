@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BudgetScope {
+  overall
+  pillar
+  category
+
+  @@map("budget_scope")
+}
+
+enum KakeiboPillar {
+  needs
+  wants
+  cultural
+  unexpected
+
+  @@map("kakeibo_pillar")
+}
+
+enum GoalStatus {
+  active
+  reached
+  archived
+
+  @@map("goal_status")
+}
+
+enum RecurrenceFrequency {
+  daily
+  weekly
+  biweekly
+  monthly
+  quarterly
+  yearly
+
+  @@map("recurrence_frequency")
+}
+
+enum RecurringType {
+  expense
+  income
+
+  @@map("recurring_type")
+}
+
+model Budget {
+  id           String       @id @default(uuid())
+  workspaceId  String       @map("workspace_id")
+  /// YYYY-MM the budget applies to.
+  month        String
+  scope        BudgetScope
+  /// Denormalized uniqueness key: 'overall', 'pillar:<name>' or 'category:<uuid>'.
+  scopeKey     String       @map("scope_key")
+  categoryId   String?      @map("category_id")
+  kakeiboPillar KakeiboPillar? @map("kakeibo_pillar")
+  /// Minor units (cents).
+  limitMinor   BigInt       @map("limit_minor")
+  /// ISO 4217 currency code.
+  currency     String       @default("USD")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  @@unique([workspaceId, month, scopeKey])
+  @@index([workspaceId, month])
+  @@map("budgets")
+}
+
+model Goal {
+  id               String     @id @default(uuid())
+  workspaceId      String     @map("workspace_id")
+  name             String
+  /// Minor units (cents).
+  targetMinor      BigInt     @map("target_minor")
+  savedMinor       BigInt     @default(0) @map("saved_minor")
+  /// ISO 4217 currency code.
+  currency         String     @default("USD")
+  targetDate       DateTime?  @map("target_date") @db.Date
+  linkedAccountId  String?    @map("linked_account_id")
+  status           GoalStatus @default(active)
+  color            String     @default("#0ea5e9")
+  icon             String     @default("target")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  @@index([workspaceId, status])
+  @@map("goals")
+}
+
+model Loan {
+  id              String   @id @default(uuid())
+  workspaceId     String   @map("workspace_id")
+  accountId       String   @map("account_id")
+  name            String
+  /// Minor units (cents).
+  principalMinor  BigInt   @map("principal_minor")
+  /// Annual rate in basis points.
+  interestRateBps Int      @map("interest_rate_bps")
+  termMonths      Int      @map("term_months")
+  emiMinor        BigInt   @map("emi_minor")
+  /// ISO date of the first installment.
+  startDate       DateTime @map("start_date") @db.Date
+  /// ISO 4217 currency code.
+  currency        String   @default("USD")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  entries         LoanScheduleEntry[]
+
+  @@unique([workspaceId, accountId])
+  @@index([workspaceId])
+  @@map("loans")
+}
+
+model LoanScheduleEntry {
+  id             String    @id @default(uuid())
+  loanId         String    @map("loan_id")
+  installmentNo  Int       @map("installment_no")
+  dueOn          DateTime  @map("due_on") @db.Date
+  /// Minor units (cents).
+  principalMinor BigInt    @map("principal_minor")
+  interestMinor  BigInt    @map("interest_minor")
+  totalMinor     BigInt    @map("total_minor")
+  paidAt         DateTime? @map("paid_at")
+  loan           Loan      @relation(fields: [loanId], references: [id], onDelete: Cascade)
+
+  @@unique([loanId, installmentNo])
+  @@map("loan_schedule_entries")
+}
+
+model RecurringRule {
+  id           String              @id @default(uuid())
+  workspaceId  String              @map("workspace_id")
+  accountId    String              @map("account_id")
+  categoryId   String?             @map("category_id")
+  type         RecurringType
+  /// Minor units (cents).
+  amountMinor  BigInt              @map("amount_minor")
+  /// ISO 4217 currency code.
+  currency     String              @default("USD")
+  payee        String?
+  notes        String?
+  frequency    RecurrenceFrequency
+  /// ISO date of the next occurrence.
+  nextRunOn    DateTime            @map("next_run_on") @db.Date
+  endsOn       DateTime?           @map("ends_on") @db.Date
+  isActive     Boolean             @default(true) @map("is_active")
+  /// OIDC subject of the member who created the rule; attributed on scheduled runs.
+  createdBy    String?             @map("created_by")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+
+  @@index([workspaceId, isActive, nextRunOn])
+  @@map("recurring_rules")
+}

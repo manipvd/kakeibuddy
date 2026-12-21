@@ -1,0 +1,8 @@
+node_modules
+dist
+.next
+.turbo
+.expo
+coverage
+**/src/generated
+pnpm-lock.yaml

@@ -1,0 +1,285 @@
+/* ============================================================================
+ * KakeiBuddy Design System — Level 1: Design Foundation
+ *
+ * Consumption rules:
+ *  - Components consume SEMANTIC tokens (--background, --surface, …),
+ *    never palette primitives (--slate-*, --indigo-*).
+ *  - Products consume the same semantics; identity comes from
+ *    [data-product="…"] overrides (Level 3) — primary/accent only.
+ *  - Dark mode is a semantic override layer (html.dark), not a second palette.
+ * ========================================================================== */
+
+/* ---------- Primitives (internal palette — do not use in components) ------- */
+@theme {
+  --color-ink-950: #111827;
+  --color-slate-900: #1e293b;
+  --color-slate-700: #334155;
+  --color-slate-500: #64748b;
+  --color-slate-400: #94a3b8;
+  --color-slate-200: #e2e8f0;
+  --color-slate-100: #f1f5f9;
+  --color-slate-50: #f8fafc;
+
+  --color-indigo-50: #eef2ff;
+  --color-indigo-300: #a5b4fc;
+  --color-indigo-400: #818cf8;
+  --color-indigo-500: #6366f1;
+  --color-indigo-600: #4f46e5;
+  --color-indigo-700: #4338ca;
+  --color-indigo-800: #3730a3;
+
+  /* Brand scale aliases (kept for Tailwind utilities: bg-brand-600 etc.) */
+  --color-brand-50: var(--color-indigo-50);
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: var(--color-indigo-300);
+  --color-brand-400: var(--color-indigo-400);
+  --color-brand-500: var(--color-indigo-500);
+  --color-brand-600: var(--color-indigo-600);
+  --color-brand-700: var(--color-indigo-700);
+  --color-brand-800: var(--color-indigo-800);
+  --color-brand-900: #312e81;
+
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-info: #1d4ed8;
+}
+
+/* ---------- Typography ---------- */
+:root {
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --text-display-xl: 700 3rem/3.5rem var(--font-sans);
+  --text-h1: 700 2rem/2.5rem var(--font-sans);
+  --text-h3: 600 1.5rem/2rem var(--font-sans);
+  --text-h5: 600 1.125rem/1.625rem var(--font-sans);
+  --text-body: 400 0.875rem/1.375rem var(--font-sans);
+  --text-label: 600 0.8125rem/1.125rem var(--font-sans);
+  --text-caption: 400 0.75rem/1rem var(--font-sans);
+  --text-overline: 600 0.6875rem/1rem var(--font-sans);
+}
+
+/* ---------- Spacing (4px base) ---------- */
+:root {
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+}
+
+/* ---------- Radius ---------- */
+:root {
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-full: 999px;
+
+  /* Aliases kept for existing components */
+  --radius-control: var(--radius-md);
+  --radius-surface: var(--radius-lg);
+  --radius-dialog: var(--radius-2xl);
+}
+
+/* ---------- Elevation ---------- */
+:root {
+  --shadow-1: 0 1px 2px rgb(15 23 42 / 0.03), 0 6px 20px -12px rgb(15 23 42 / 0.08);
+  --shadow-2: 0 2px 6px rgb(15 23 42 / 0.05), 0 12px 28px -12px rgb(15 23 42 / 0.14);
+  --shadow-3: 0 8px 30px -6px rgb(15 23 42 / 0.18);
+  --shadow-4: 0 16px 48px -12px rgb(15 23 42 / 0.28);
+}
+
+/* ---------- Controls ---------- */
+:root {
+  --control-height-sm: 32px;
+  --control-height-md: 40px;
+  --control-height-input: 44px;
+  --control-padding-x: 12px;
+}
+
+/* ============================================================================
+ * Level 2 semantics — light theme (default product: KakeiBuddy indigo)
+ * ========================================================================== */
+:root {
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --surface-secondary: #f1f5f9;
+  --surface-tertiary: #e2e8f0;
+
+  --text-primary: #111827;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-disabled: #94a3b8;
+
+  --border-default: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --action-primary: #0284c7;
+  --action-hover: #0369a1;
+  --action-pressed: #075985;
+  --action-accent: #14b8a6;
+  --focus-ring: #0ea5e9;
+  --page-accent: #0284c7;
+  --selection: #e0f2fe;
+  --product-canvas: color-mix(in srgb, #0284c7 5%, #f8fafc);
+  --product-chrome: color-mix(in srgb, #0284c7 8%, #ffffff);
+
+  --header-surface: #1980e6;
+  --header-text: #ffffff;
+  --header-text-muted: rgb(255 255 255 / 0.78);
+  --header-hover: rgb(255 255 255 / 0.1);
+  --header-border: rgb(255 255 255 / 0.14);
+  --header-height: 64px;
+  --on-action: #ffffff;
+
+  --success-fg: #15803d;
+  --success-bg: #dcfce7;
+  --warning-fg: #b45309;
+  --warning-bg: #fef3c7;
+  --danger-fg: #b91c1c;
+  --danger-bg: #fee2e2;
+  --info-fg: #1d4ed8;
+  --info-bg: #dbeafe;
+
+  /* Backwards-compatible aliases (existing screens) */
+  --surface-canvas: var(--background);
+  --surface-default: var(--surface);
+  --color-canvas: var(--background);
+  --color-surface: var(--surface);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-secondary);
+  --color-line: var(--border-default);
+
+  color-scheme: light;
+}
+
+/* ---------- Dark theme — semantic overrides only ---------- */
+html.dark {
+  --background: #0b1220;
+  --surface: #111827;
+  --surface-secondary: #1e293b;
+  --surface-tertiary: #334155;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-disabled: #64748b;
+
+  --border-default: #334155;
+  --border-strong: #475569;
+
+  --action-primary: #38bdf8;
+  --action-hover: #7dd3fc;
+  --action-pressed: #0284c7;
+  --action-accent: #2dd4bf;
+  --focus-ring: #7dd3fc;
+  --selection: rgb(56 189 248 / 0.16);
+  --page-accent: #7dd3fc;
+  --product-canvas: color-mix(in srgb, #38bdf8 8%, #0b1220);
+  --product-chrome: color-mix(in srgb, #38bdf8 13%, #111827);
+  --on-action: #0b1220;
+
+  --success-fg: #4ade80;
+  --success-bg: rgb(34 197 94 / 0.15);
+  --warning-fg: #fbbf24;
+  --warning-bg: rgb(245 158 11 / 0.14);
+  --danger-fg: #fb7185;
+  --danger-bg: rgb(244 63 94 / 0.15);
+  --info-fg: #60a5fa;
+  --info-bg: rgb(59 130 246 / 0.15);
+  --page-accent: #a5b4fc;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 0.35), 0 14px 32px -12px rgb(0 0 0 / 0.55);
+  --shadow-3: 0 8px 30px -6px rgb(0 0 0 / 0.6);
+  --shadow-4: 0 16px 48px -12px rgb(0 0 0 / 0.65);
+
+  color-scheme: dark;
+}
+
+/* ============================================================================
+ * Level 3 — Product themes
+ *
+ * Set data-product on <html> (or the app shell root). Products override the
+ * action/accent semantics and may tint the app canvas/chrome via
+ * --product-canvas/--product-chrome; content surfaces, text and borders stay
+ * shared so behavior and contrast are identical everywhere.
+ * ========================================================================== */
+[data-product='kakeibuddy'] {
+  --action-primary: #0284c7;
+  --action-hover: #0369a1;
+  --action-pressed: #075985;
+  --action-accent: #14b8a6;
+  --focus-ring: #0ea5e9;
+  --page-accent: #0284c7;
+  --selection: #e0f2fe;
+  --product-canvas: color-mix(in srgb, #0284c7 5%, #f8fafc);
+  --product-chrome: color-mix(in srgb, #0284c7 8%, #ffffff);
+
+  --color-brand-50: #f0f9ff;
+  --color-brand-100: #e0f2fe;
+  --color-brand-200: #bae6fd;
+  --color-brand-300: #7dd3fc;
+  --color-brand-400: #38bdf8;
+  --color-brand-500: #0ea5e9;
+  --color-brand-600: #0284c7;
+  --color-brand-700: #0369a1;
+  --color-brand-800: #075985;
+  --color-brand-900: #0c4a6e;
+}
+html.dark[data-product='kakeibuddy'],
+html.dark [data-product='kakeibuddy'] {
+  --action-primary: #38bdf8;
+  --action-hover: #7dd3fc;
+  --action-pressed: #0284c7;
+  --action-accent: #2dd4bf;
+  --focus-ring: #7dd3fc;
+  --page-accent: #7dd3fc;
+  --selection: rgb(56 189 248 / 0.16);
+  --product-canvas: color-mix(in srgb, #38bdf8 8%, #0b1220);
+  --product-chrome: color-mix(in srgb, #38bdf8 13%, #111827);
+
+  --color-brand-50: rgb(56 189 248 / 0.14);
+  --color-brand-100: rgb(56 189 248 / 0.18);
+  --color-brand-200: rgb(56 189 248 / 0.28);
+  --color-brand-300: #7dd3fc;
+  --color-brand-400: #7dd3fc;
+  --color-brand-500: #38bdf8;
+  --color-brand-600: #38bdf8;
+  --color-brand-700: #7dd3fc;
+  --color-brand-800: #0284c7;
+  --color-brand-900: #0c4a6e;
+}
+
+[data-product='kakeibuddy-local'] {
+  --action-primary: #0f766e;
+  --action-hover: #115e59;
+  --action-pressed: #134e4a;
+  --action-accent: #14b8a6;
+  --focus-ring: #0d9488;
+  --page-accent: #0f766e;
+  --selection: #ccfbf1;
+  --product-canvas: color-mix(in srgb, #14b8a6 5%, #f8fafc);
+  --product-chrome: color-mix(in srgb, #14b8a6 8%, #ffffff);
+}
+html.dark[data-product='kakeibuddy-local'],
+html.dark [data-product='kakeibuddy-local'] {
+  --action-primary: #2dd4bf;
+  --action-hover: #5eead4;
+  --action-pressed: #14b8a6;
+  --action-accent: #2dd4bf;
+  --focus-ring: #2dd4bf;
+  --page-accent: #2dd4bf;
+  --selection: rgb(45 212 191 / 0.16);
+  --product-canvas: color-mix(in srgb, #14b8a6 8%, #0b1220);
+  --product-chrome: color-mix(in srgb, #14b8a6 13%, #111827);
+}

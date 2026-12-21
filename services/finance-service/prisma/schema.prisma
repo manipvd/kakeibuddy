@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AccountType {
+  cash
+  wallet
+  checking
+  savings
+  credit_card
+  debit_card
+  prepaid_card
+  digital_wallet
+  investment
+  fixed_deposit
+  recurring_deposit
+  retirement
+  crypto
+  loan
+  credit_line
+  mortgage
+  business
+  other
+
+  @@map("account_type")
+}
+
+enum CategoryType {
+  expense
+  income
+  transfer
+
+  @@map("category_type")
+}
+
+enum KakeiboPillar {
+  needs
+  wants
+  cultural
+  unexpected
+
+  @@map("kakeibo_pillar")
+}
+
+enum TransactionType {
+  expense
+  income
+  transfer
+
+  @@map("transaction_type")
+}
+
+enum TransactionOrigin {
+  manual
+  capture
+  recurring
+  import
+
+  @@map("transaction_origin")
+}
+
+model Account {
+  id               String      @id @default(uuid())
+  workspaceId      String      @map("workspace_id")
+  name             String
+  type             AccountType
+  institution      String?
+  /// Cached balance in minor units (cents). The transaction ledger is the source of truth.
+  balanceMinor     BigInt      @default(0) @map("balance_minor")
+  /// ISO 4217 currency code.
+  currency         String      @default("USD")
+  creditLimitMinor BigInt?     @map("credit_limit_minor")
+  /// Basis points, e.g. 1299 = 12.99%.
+  interestRateBps  Int?        @map("interest_rate_bps")
+  color            String      @default("#64748b")
+  icon             String      @default("wallet")
+  notes            String?
+  includeInNetWorth Boolean    @default(true) @map("include_in_net_worth")
+  excludeFromStats Boolean     @default(false) @map("exclude_from_stats")
+  isActive         Boolean     @default(true) @map("is_active")
+  sortOrder        Int         @default(0) @map("sort_order")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  transactions       Transaction[] @relation("AccountTransactions")
+  transferTransactions Transaction[] @relation("TransferTransactions")
+
+  @@index([workspaceId, isActive])
+  @@map("accounts")
+}
+
+model Category {
+  id            String        @id @default(uuid())
+  /// Null for system-seeded categories shared by every workspace.
+  workspaceId   String?       @map("workspace_id")
+  name          String
+  type          CategoryType
+  parentId      String?       @map("parent_id")
+  icon          String        @default("tag")
+  color         String        @default("#64748b")
+  kakeiboPillar KakeiboPillar? @map("kakeibo_pillar")
+  isSystem      Boolean       @default(false) @map("is_system")
+  isActive      Boolean       @default(true) @map("is_active")
+  sortOrder     Int           @default(0) @map("sort_order")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  parent   Category?  @relation("CategoryChildren", fields: [parentId], references: [id], onDelete: Restrict)
+  children Category[] @relation("CategoryChildren")
+  transactions Transaction[]
+  splits       TransactionSplit[]
+
+  @@index([workspaceId, type])
+  @@map("categories")
+}
+
+model Transaction {
+  id                String            @id @default(uuid())
+  workspaceId       String            @map("workspace_id")
+  accountId         String            @map("account_id")
+  /// For transfers: the counterpart account. Null otherwise.
+  transferAccountId String?           @map("transfer_account_id")
+  categoryId        String?           @map("category_id")
+  type              TransactionType
+  /// Minor units, always positive; direction comes from `type`.
+  amountMinor       BigInt            @map("amount_minor")
+  /// ISO 4217 currency code.
+  currency          String            @default("USD")
+  /// Server-local calendar date the transaction belongs to.
+  occurredOn        DateTime          @map("occurred_on") @db.Date
+  payee             String?
+  notes             String?
+  origin            TransactionOrigin @default(manual)
+  createdBy         String            @map("created_by")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+
+  account         Account             @relation("AccountTransactions", fields: [accountId], references: [id])
+  transferAccount Account?            @relation("TransferTransactions", fields: [transferAccountId], references: [id])
+  category        Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  splits          TransactionSplit[]
+
+  @@index([workspaceId, occurredOn])
+  @@index([workspaceId, accountId])
+  @@index([workspaceId, categoryId])
+  @@map("transactions")
+}
+
+model TransactionSplit {
+  id            String   @id @default(uuid())
+  transactionId String   @map("transaction_id")
+  categoryId    String   @map("category_id")
+  amountMinor   BigInt   @map("amount_minor")
+  notes         String?
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  category    Category    @relation(fields: [categoryId], references: [id])
+
+  @@index([transactionId])
+  @@map("transaction_splits")
+}

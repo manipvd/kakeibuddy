@@ -1,0 +1,438 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  BUDGET_SCOPES,
+  GOAL_STATUSES,
+  INSIGHT_KINDS,
+  INSIGHT_SEVERITIES,
+  KAKEIBO_PILLARS,
+  RECURRENCE_FREQUENCIES,
+  type Budget,
+  type BudgetProgress,
+  type CreateGoalInput,
+  type CreateRecurringRuleInput,
+  type Goal,
+  type InsightItem,
+  type KakeiboSummary,
+  type RecurringRule,
+  type UpdateGoalInput,
+  type UpdateRecurringRuleInput,
+  type UpsertBudgetInput,
+  type WorkspaceInsights,
+} from '@kbuddy/types';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+
+const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+const emptyToNull = ({ value }: { value: unknown }) =>
+  typeof value === 'string' && value.trim() === '' ? null : value;
+const int = ({ value }: { value: unknown }) =>
+  typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const CURRENCY = /^[A-Z]{3}$/;
+const COLOR = /^#[0-9a-fA-F]{6}$/;
+
+export class MonthQueryDto {
+  @ApiProperty({ example: '2026-12' })
+  @Matches(MONTH)
+  month!: string;
+}
+
+export class BudgetDto implements Budget {
+  id!: string;
+  workspaceId!: string;
+  month!: string;
+  scope!: Budget['scope'];
+  categoryId!: string | null;
+  kakeiboPillar!: Budget['kakeiboPillar'];
+  limitMinor!: number;
+  currency!: string;
+  createdAt!: string;
+  updatedAt!: string;
+}
+
+export class BudgetProgressDto implements BudgetProgress {
+  @ValidateNested()
+  @Type(() => BudgetDto)
+  budget!: BudgetDto;
+
+  @ApiProperty()
+  spentMinor!: number;
+
+  @ApiProperty()
+  remainingMinor!: number;
+
+  @ApiProperty()
+  ratio!: number;
+}
+
+export class KakeiboPillarSummaryDto {
+  @ApiProperty()
+  spentMinor!: number;
+
+  @ApiProperty({ nullable: true })
+  budgetedMinor!: number | null;
+}
+
+export class KakeiboSummaryDto implements KakeiboSummary {
+  workspaceId!: string;
+  month!: string;
+  currency!: string;
+  incomeMinor!: number;
+  pillars!: Record<string, KakeiboPillarSummaryDto>;
+  savingsMinor!: number;
+}
+
+export class GoalDto implements Goal {
+  id!: string;
+  workspaceId!: string;
+  name!: string;
+  targetMinor!: number;
+  savedMinor!: number;
+  currency!: string;
+  targetDate!: string | null;
+  linkedAccountId!: string | null;
+  status!: Goal['status'];
+  color!: string;
+  icon!: string;
+  createdAt!: string;
+  updatedAt!: string;
+}
+
+export class RecurringRuleDto implements RecurringRule {
+  id!: string;
+  workspaceId!: string;
+  accountId!: string;
+  categoryId!: string | null;
+  type!: RecurringRule['type'];
+  amountMinor!: number;
+  currency!: string;
+  payee!: string | null;
+  notes!: string | null;
+  frequency!: RecurringRule['frequency'];
+  nextRunOn!: string;
+  endsOn!: string | null;
+  isActive!: boolean;
+  createdAt!: string;
+  updatedAt!: string;
+}
+
+export class RunRecurringResultDto {
+  @ApiProperty()
+  generated!: number;
+}
+
+// ------------------------------------------------------------------ budgets
+
+export class UpsertBudgetDto implements UpsertBudgetInput {
+  @ApiProperty({ example: '2026-12' })
+  @Matches(MONTH)
+  month!: string;
+
+  @ApiProperty({ enum: BUDGET_SCOPES })
+  @IsIn(BUDGET_SCOPES)
+  scope!: UpsertBudgetInput['scope'];
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string | null;
+
+  @ApiPropertyOptional({ enum: KAKEIBO_PILLARS, nullable: true })
+  @IsOptional()
+  @IsIn([...KAKEIBO_PILLARS, null])
+  kakeiboPillar?: UpsertBudgetInput['kakeiboPillar'];
+
+  @ApiProperty({ description: 'Limit in minor units' })
+  @IsInt()
+  @Min(1)
+  limitMinor!: number;
+
+  @ApiPropertyOptional({ example: 'USD' })
+  @IsOptional()
+  @Matches(CURRENCY)
+  currency?: string;
+}
+
+export class DeleteBudgetQueryDto {
+  @ApiProperty({ example: '2026-12' })
+  @Matches(MONTH)
+  month!: string;
+
+  @ApiProperty({ enum: BUDGET_SCOPES })
+  @IsIn(BUDGET_SCOPES)
+  scope!: 'overall' | 'pillar' | 'category';
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string | null;
+
+  @ApiPropertyOptional({ enum: KAKEIBO_PILLARS, nullable: true })
+  @IsOptional()
+  @IsIn([...KAKEIBO_PILLARS, null])
+  kakeiboPillar?: 'needs' | 'wants' | 'cultural' | 'unexpected' | null;
+}
+
+// -------------------------------------------------------------------- goals
+
+export class CreateGoalDto implements CreateGoalInput {
+  @ApiProperty({ minLength: 1, maxLength: 120 })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiProperty({ description: 'Target in minor units' })
+  @IsInt()
+  @Min(1)
+  targetMinor!: number;
+
+  @ApiPropertyOptional({ example: 'USD' })
+  @IsOptional()
+  @Matches(CURRENCY)
+  currency?: string;
+
+  @ApiPropertyOptional({ nullable: true, example: '2027-12-31' })
+  @IsOptional()
+  @Matches(DATE)
+  targetDate?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  linkedAccountId?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(COLOR)
+  color!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  icon!: string;
+}
+
+export class UpdateGoalDto implements UpdateGoalInput {
+  @ApiPropertyOptional({ minLength: 1, maxLength: 120 })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(1)
+  targetMinor?: number;
+
+  @ApiPropertyOptional({ nullable: true, example: '2027-12-31' })
+  @IsOptional()
+  @Matches(DATE)
+  targetDate?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  linkedAccountId?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(COLOR)
+  color?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  icon?: string;
+
+  @ApiPropertyOptional({ example: 'USD' })
+  @IsOptional()
+  @Matches(CURRENCY)
+  currency?: string;
+
+  @ApiPropertyOptional({ description: 'Progress so far in minor units' })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000_000_000)
+  savedMinor?: number;
+
+  @ApiPropertyOptional({ enum: GOAL_STATUSES })
+  @IsOptional()
+  @IsIn(GOAL_STATUSES)
+  status?: Goal['status'];
+}
+
+// --------------------------------------------------------------- recurring
+
+export class CreateRecurringRuleDto implements CreateRecurringRuleInput {
+  @IsUUID()
+  accountId!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string | null;
+
+  @ApiProperty({ enum: ['expense', 'income'] })
+  @IsIn(['expense', 'income'])
+  type!: CreateRecurringRuleInput['type'];
+
+  @ApiProperty({ description: 'Amount in minor units' })
+  @IsInt()
+  @Min(1)
+  amountMinor!: number;
+
+  @ApiPropertyOptional({ example: 'USD' })
+  @IsOptional()
+  @Matches(CURRENCY)
+  currency?: string;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 200 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(200)
+  payee?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 4000 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(4000)
+  notes?: string | null;
+
+  @ApiProperty({ enum: RECURRENCE_FREQUENCIES })
+  @IsIn(RECURRENCE_FREQUENCIES)
+  frequency!: CreateRecurringRuleInput['frequency'];
+
+  @ApiProperty({ example: '2026-12-01' })
+  @Matches(DATE)
+  nextRunOn!: string;
+
+  @ApiPropertyOptional({ nullable: true, example: '2027-12-01' })
+  @IsOptional()
+  @Matches(DATE)
+  endsOn?: string | null;
+}
+
+export class UpdateRecurringRuleDto implements UpdateRecurringRuleInput {
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  accountId?: string;
+
+  @ApiPropertyOptional({ example: 'USD' })
+  @IsOptional()
+  @Matches(CURRENCY)
+  currency?: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string | null;
+
+  @ApiPropertyOptional({ enum: ['expense', 'income'] })
+  @IsOptional()
+  @IsIn(['expense', 'income'])
+  type?: CreateRecurringRuleInput['type'];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(1)
+  amountMinor?: number;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 200 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(200)
+  payee?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 4000 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(4000)
+  notes?: string | null;
+
+  @ApiPropertyOptional({ enum: RECURRENCE_FREQUENCIES })
+  @IsOptional()
+  @IsIn(RECURRENCE_FREQUENCIES)
+  frequency?: CreateRecurringRuleInput['frequency'];
+
+  @ApiPropertyOptional({ example: '2026-12-01' })
+  @IsOptional()
+  @Matches(DATE)
+  nextRunOn?: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Matches(DATE)
+  endsOn?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class InsightsQueryDto {
+  @ApiPropertyOptional({ example: '2026-12', description: 'Defaults to the current month' })
+  @IsOptional()
+  @Matches(MONTH)
+  month?: string;
+}
+
+export class InsightItemDto implements InsightItem {
+  @ApiProperty({ enum: INSIGHT_KINDS })
+  kind!: InsightItem['kind'];
+
+  @ApiProperty({ enum: INSIGHT_SEVERITIES })
+  severity!: InsightItem['severity'];
+
+  @ApiProperty()
+  title!: string;
+
+  @ApiProperty()
+  detail!: string;
+
+  @ApiPropertyOptional()
+  amountMinor?: number;
+}
+
+export class WorkspaceInsightsDto implements WorkspaceInsights {
+  workspaceId!: string;
+  month!: string;
+  currency!: string;
+  incomeMinor!: number;
+  totalSpentMinor!: number;
+  savingsRateBps!: number | null;
+
+  @ApiProperty({ type: [InsightItemDto] })
+  items!: InsightItem[];
+}
