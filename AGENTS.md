@@ -3,6 +3,12 @@
 Rebuild of the KakeiBuddy personal-finance app (old codebase lives at `E:\bw` for
 reference only — never import its source). Architecture follows `E:\projects\studio-os`.
 
+This project uses AI-DLC (Claude Code harness): `.claude/` holds the workflow
+shell and `aidlc/spaces/default/memory/` holds the layered project rules
+(`project.md`, `team.md`) that AI-DLC stages load. `AGENTS.md` remains the
+engineering guide; when they overlap, AGENTS.md wins for code conventions and
+the memory files win for workflow practice.
+
 ## Commands (run from the repo root)
 
 - Install: `pnpm install` (pnpm is pinned via `packageManager`; use Corepack)

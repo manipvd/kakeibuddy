@@ -8,6 +8,11 @@ This repository is a pnpm + Turbo monorepo modelled on the StudioOS architecture
 independent NestJS services each owning its own database, shared contracts in
 `packages/types`, a single API gateway, and Keycloak (OIDC) for identity.
 
+The project uses [AI-DLC](https://awslabs.github.io/aidlc-workflows/) for
+structured development (Claude Code harness): describe what to build and `/aidlc`
+walks it from intent to shipped code with approval gates. Project rules live in
+`aidlc/spaces/default/memory/`; run `aidlc doctor` to validate the setup.
+
 ## Layout
 
 | Path                            | What it is                                                               |
