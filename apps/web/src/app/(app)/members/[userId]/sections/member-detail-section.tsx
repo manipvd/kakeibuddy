@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ORG_PERMISSIONS, ROLE_PERMISSIONS, type OrgPermission, type OrgRole } from '@kbuddy/types';
 import { api, errorMessage, queryKeys } from '../../../../../lib/api';
+import { formatDateTime } from '@/lib/format';
 
 const PERMISSION_INFO: Record<OrgPermission, { label: string; description: string }> = {
   'organization:read': {
@@ -148,7 +149,7 @@ export function MemberDetailSection({ orgId, userId }: { orgId: string; userId: 
             </h1>
             <p className="text-sm text-slate-500">{member.email}</p>
             <p className="mt-0.5 text-xs text-slate-400">
-              Joined {new Date(member.createdAt).toLocaleString()}
+              Joined {formatDateTime(member.createdAt)}
             </p>
           </div>
           <span

@@ -7,7 +7,6 @@ import {
   type Category,
   type CategoryType,
   type CreateCategoryInput,
-  type KakeiboPillar,
   type UpdateCategoryInput,
 } from '@kbuddy/types';
 import {
@@ -34,18 +33,12 @@ import { IconField, iconPreset } from '@/components/common/forms/icon-field';
 import { PageHeading } from '@/components/common/page-heading';
 import { usePortal } from '@/components/portal-shell';
 import { api, errorMessage, queryKeys } from '@/lib/api';
+import { pillarLabel, useKakeiboJapanese } from '@/lib/preferences';
 
 const TYPE_LABELS: Record<CategoryType, string> = {
   expense: 'Expense',
   income: 'Income',
   transfer: 'Transfer',
-};
-
-const PILLAR_LABELS: Record<KakeiboPillar, string> = {
-  needs: 'Needs',
-  wants: 'Wants',
-  cultural: 'Cultural',
-  unexpected: 'Unexpected',
 };
 
 const categoryFormSchema = z.object({
@@ -84,6 +77,7 @@ function CategoryForm({
   categories: Category[];
   onDone: () => void;
 }) {
+  const [showJa] = useKakeiboJapanese();
   const toast = useToast();
   const queryClient = useQueryClient();
   const form = useForm<CategoryFormValues>({
@@ -178,7 +172,7 @@ function CategoryForm({
           'Kakeibo pillar',
           [
             { value: '', label: 'None' },
-            ...KAKEIBO_PILLARS.map((p) => ({ value: p, label: PILLAR_LABELS[p] })),
+            ...KAKEIBO_PILLARS.map((p) => ({ value: p, label: pillarLabel(p, showJa) })),
           ],
           'None',
         )}
@@ -251,6 +245,7 @@ function CategoryCard({
   onDelete: () => void;
   deleting: boolean;
 }) {
+  const [showJa] = useKakeiboJapanese();
   const Icon = iconPreset(category.icon);
   const editable = !category.isSystem;
   return (
@@ -271,7 +266,9 @@ function CategoryCard({
             </h3>
             <p className="text-xs text-slate-500">
               {TYPE_LABELS[category.type]}
-              {category.kakeiboPillar ? ` · ${PILLAR_LABELS[category.kakeiboPillar]} pillar` : ''}
+              {category.kakeiboPillar
+                ? ` · ${pillarLabel(category.kakeiboPillar, showJa)} pillar`
+                : ''}
               {category.isSystem ? ' · system' : ''}
               {!category.isActive ? ' · inactive' : ''}
             </p>

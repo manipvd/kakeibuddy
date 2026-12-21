@@ -3,6 +3,7 @@
 import { Alert, Button, Card, useToast } from '@kbuddy/ui-web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorMessage, queryKeys } from '../../../../lib/api';
+import { formatDateTime } from '@/lib/format';
 
 export function SessionsSection() {
   const queryClient = useQueryClient();
@@ -30,7 +31,7 @@ export function SessionsSection() {
                 {session.current && ' (this device)'}
               </span>
               <span className="block text-slate-500">
-                Last active {new Date(session.lastAccessAt).toLocaleString()}
+                Last active {formatDateTime(session.lastAccessAt)}
               </span>
             </span>
             {!session.current && (

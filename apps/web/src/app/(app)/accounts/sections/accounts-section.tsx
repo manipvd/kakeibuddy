@@ -32,6 +32,7 @@ import { IconField, iconPreset } from '@/components/common/forms/icon-field';
 import { PageHeading } from '@/components/common/page-heading';
 import { usePortal } from '@/components/portal-shell';
 import { api, errorMessage, queryKeys } from '@/lib/api';
+import { useBaseCurrency } from '@/lib/preferences';
 import { formatMinor, minorToInput } from '@/lib/money';
 
 const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
@@ -132,12 +133,12 @@ const accountFormSchema = z
   });
 type AccountFormValues = z.infer<typeof accountFormSchema>;
 
-const toFormValues = (account: Account | null): AccountFormValues => ({
+const toFormValues = (account: Account | null, baseCurrency: string): AccountFormValues => ({
   name: account?.name ?? '',
   type: account?.type ?? 'checking',
   institution: account?.institution ?? '',
   balance: account ? minorToInput(account.balanceMinor) : '0',
-  currency: account?.currency ?? 'USD',
+  currency: account?.currency ?? baseCurrency ?? 'USD',
   creditLimit: account?.creditLimitMinor != null ? minorToInput(account.creditLimitMinor) : '',
   interestRate: account?.interestRateBps != null ? String(account.interestRateBps / 100) : '',
   color: account?.color ?? '#0f766e',
@@ -167,11 +168,12 @@ function AccountForm({
   workspaceId: string;
   onDone: () => void;
 }) {
+  const [baseCurrency] = useBaseCurrency(orgId, workspaceId);
   const toast = useToast();
   const queryClient = useQueryClient();
   const form = useForm<AccountFormValues>({
     resolver: zodResolver(accountFormSchema),
-    defaultValues: toFormValues(account),
+    defaultValues: toFormValues(account, baseCurrency),
   });
   const save = useMutation({
     mutationFn: (values: AccountFormValues) => {

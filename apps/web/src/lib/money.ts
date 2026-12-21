@@ -1,10 +1,14 @@
+import { storedLocale } from './preferences';
+
 const formatters = new Map<string, Intl.NumberFormat>();
 
 function formatter(currency: string) {
-  let f = formatters.get(currency);
+  const locale = storedLocale();
+  const key = `${locale ?? ''}:${currency}`;
+  let f = formatters.get(key);
   if (!f) {
-    f = new Intl.NumberFormat(undefined, { style: 'currency', currency });
-    formatters.set(currency, f);
+    f = new Intl.NumberFormat(locale, { style: 'currency', currency });
+    formatters.set(key, f);
   }
   return f;
 }

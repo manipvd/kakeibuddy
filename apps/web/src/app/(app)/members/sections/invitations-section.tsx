@@ -13,6 +13,7 @@ import { useForm } from 'react-hook-form';
 import { Form } from '../../../../components/common/forms/form';
 import { FormTextField } from '../../../../components/common/forms/form-text-field';
 import { api, errorMessage, queryKeys } from '../../../../lib/api';
+import { formatDate } from '@/lib/format';
 
 export function InvitationsSection({ orgId, isOwner }: { orgId: string; isOwner: boolean }) {
   const queryClient = useQueryClient();
@@ -98,7 +99,7 @@ export function InvitationsSection({ orgId, isOwner }: { orgId: string; isOwner:
               <span>
                 <span className="font-medium">{invitation.email}</span>
                 <span className="block text-slate-500 capitalize">
-                  {invitation.role} · expires {new Date(invitation.expiresAt).toLocaleDateString()}
+                  {invitation.role} · expires {formatDate(invitation.expiresAt)}
                 </span>
               </span>
               <Button

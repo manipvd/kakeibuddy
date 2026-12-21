@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 const themeBootScript = `try {
   var stored = localStorage.getItem('kbuddy:theme');
-  var dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  var dark = stored === 'dark' || (stored !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
   if (dark) document.documentElement.classList.add('dark');
 } catch (e) {}`;
 

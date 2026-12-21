@@ -26,13 +26,7 @@ import { PageHeading } from '@/components/common/page-heading';
 import { usePortal } from '@/components/portal-shell';
 import { api, errorMessage, queryKeys } from '@/lib/api';
 import { formatMinor, parseMinor } from '@/lib/money';
-
-const PILLAR_LABELS: Record<KakeiboPillar, string> = {
-  needs: 'Needs',
-  wants: 'Wants',
-  cultural: 'Cultural',
-  unexpected: 'Unexpected',
-};
+import { pillarLabel, useKakeiboJapanese } from '@/lib/preferences';
 
 const MONTH_NAMES = [
   'January',
@@ -118,10 +112,10 @@ const budgetFormSchema = z
   });
 type BudgetFormValues = z.infer<typeof budgetFormSchema>;
 
-const budgetLabel = (budget: Budget, categories: Category[]) => {
+const budgetLabel = (budget: Budget, categories: Category[], showJa: boolean) => {
   if (budget.scope === 'overall') return 'Overall spending';
   if (budget.scope === 'pillar') {
-    return `${PILLAR_LABELS[budget.kakeiboPillar ?? 'needs']} pillar`;
+    return `${pillarLabel(budget.kakeiboPillar ?? 'needs', showJa)} pillar`;
   }
   return categories.find((c) => c.id === budget.categoryId)?.name ?? 'Category';
 };
@@ -143,6 +137,7 @@ function BudgetForm({
   fallbackCurrency: string;
   onDone: () => void;
 }) {
+  const [showJa] = useKakeiboJapanese();
   const toast = useToast();
   const queryClient = useQueryClient();
   const form = useForm<BudgetFormValues>({
@@ -229,7 +224,7 @@ function BudgetForm({
               value={field.value}
               onValueChange={field.onChange}
               error={fieldState.error?.message}
-              options={KAKEIBO_PILLARS.map((p) => ({ value: p, label: PILLAR_LABELS[p] }))}
+              options={KAKEIBO_PILLARS.map((p) => ({ value: p, label: pillarLabel(p, showJa) }))}
             />
           )}
         />
@@ -305,6 +300,7 @@ function BudgetForm({
 
 export function BudgetSection() {
   const { organizationId, workspaceId } = usePortal();
+  const [showJa] = useKakeiboJapanese();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [month, setMonth] = useState(currentMonth);
@@ -421,7 +417,7 @@ export function BudgetSection() {
             return (
               <Card key={pillar}>
                 <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                  {PILLAR_LABELS[pillar]}
+                  {pillarLabel(pillar, showJa)}
                 </p>
                 <p className="mt-1 text-lg font-semibold">
                   {formatMinor(data.spentMinor, summary.currency)}
@@ -472,7 +468,7 @@ export function BudgetSection() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="truncate text-sm font-semibold">
-                    {row.budget.name ?? budgetLabel(row.budget, cats)}
+                    {row.budget.name ?? budgetLabel(row.budget, cats, showJa)}
                   </h3>
                   <p className="text-xs text-slate-500">
                     {formatMinor(row.spentMinor, row.budget.currency)} of{' '}

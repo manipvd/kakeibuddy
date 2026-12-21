@@ -23,6 +23,7 @@ import { FormTextField } from '@/components/common/forms/form-text-field';
 import { IconField } from '@/components/common/forms/icon-field';
 import { PageHeading } from '@/components/common/page-heading';
 import { usePortal } from '@/components/portal-shell';
+import { useBaseCurrency } from '@/lib/preferences';
 import { api, errorMessage, queryKeys } from '@/lib/api';
 import { formatMinor, minorToInput, parseMinor } from '@/lib/money';
 
@@ -96,11 +97,12 @@ function GoalForm({
   accounts: Account[];
   onDone: () => void;
 }) {
+  const [baseCurrency] = useBaseCurrency(orgId, workspaceId);
   const toast = useToast();
   const queryClient = useQueryClient();
   const form = useForm<GoalFormValues>({
     resolver: zodResolver(goalFormSchema),
-    defaultValues: toFormValues(goal, accounts[0]?.currency ?? 'USD'),
+    defaultValues: toFormValues(goal, baseCurrency || accounts[0]?.currency || 'USD'),
   });
 
   const save = useMutation({

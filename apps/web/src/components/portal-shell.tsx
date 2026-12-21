@@ -90,8 +90,8 @@ export function PortalShell({
     media.addEventListener('change', onChange);
     return () => media.removeEventListener('change', onChange);
   }, []);
-  // Empty theme means "follow the OS", matching the boot script in layout.tsx.
-  const dark = theme ? theme === 'dark' : systemDark;
+  // 'system' (or a legacy empty value) follows the OS, matching the boot script in layout.tsx.
+  const dark = theme === 'dark' || (theme !== 'light' && systemDark);
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
   }, [dark]);
