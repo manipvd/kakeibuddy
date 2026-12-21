@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
-import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from "./aidlc-runtime-budget.ts";
-import { randomUUID } from "node:crypto";
+import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from './aidlc-runtime-budget.ts';
+import { randomUUID } from 'node:crypto';
 import {
   chmodSync,
   cpSync,
@@ -16,15 +16,12 @@ import {
   rmdirSync,
   statSync,
   writeFileSync,
-} from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { extractTarGz } from "./aidlc-archive.ts";
-import { gitCommonDirOf } from "./aidlc-git.ts";
-import {
-  renderCompletion,
-  type Shell,
-} from "./aidlc-completions.ts";
+} from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { extractTarGz } from './aidlc-archive.ts';
+import { gitCommonDirOf } from './aidlc-git.ts';
+import { renderCompletion, type Shell } from './aidlc-completions.ts';
 import {
   EXIT,
   type CommandResult,
@@ -35,11 +32,8 @@ import {
   success,
   usage,
   valueAfter,
-} from "./aidlc-command.ts";
-import {
-  success as successText,
-  warnVerdict,
-} from "./aidlc-color.ts";
+} from './aidlc-command.ts';
+import { success as successText, warnVerdict } from './aidlc-color.ts';
 import {
   compareVersions,
   isReleaseChannel,
@@ -50,12 +44,8 @@ import {
   VERSION_ID,
   VERSION_ID_PATTERN,
   versionChannel,
-} from "./aidlc-channel.ts";
-import {
-  projectionFiles,
-  sha256File,
-  walkFiles,
-} from "./aidlc-distribution.ts";
+} from './aidlc-channel.ts';
+import { projectionFiles, sha256File, walkFiles } from './aidlc-distribution.ts';
 import {
   activeVersion,
   activeExecutablePath,
@@ -90,12 +80,8 @@ import {
   windowsPosixCommandPath,
   windowsPosixShim,
   windowsPosixLauncherBodyIsOwned,
-} from "./aidlc-install-paths.ts";
-import {
-  channelPath,
-  readMachineChannel,
-  writeMachineChannel,
-} from "./aidlc-machine-config.ts";
+} from './aidlc-install-paths.ts';
+import { channelPath, readMachineChannel, writeMachineChannel } from './aidlc-machine-config.ts';
 import {
   acquireRelease,
   digest,
@@ -104,7 +90,7 @@ import {
   releaseSupportsRootLifecycle,
   ReleaseUnavailableError,
   resolvePreviewVersion,
-} from "./aidlc-release.ts";
+} from './aidlc-release.ts';
 import {
   executePlan,
   TransactionBusyError,
@@ -113,15 +99,15 @@ import {
   transactionState,
   type TransactionPlan,
   writeOperation,
-} from "./aidlc-transaction.ts";
+} from './aidlc-transaction.ts';
 import {
   assertSafeUninstallRoot,
   buildUninstallPlan,
   INSTALL_ROOT_ANSWERS,
   pluginCatalogueOwnership,
   untrustedPathList,
-} from "./aidlc-uninstall-plan.ts";
-import { channelWays, refreshUpdateState, type UpdateState } from "./aidlc-update.ts";
+} from './aidlc-uninstall-plan.ts';
+import { channelWays, refreshUpdateState, type UpdateState } from './aidlc-update.ts';
 import {
   currentWindowsElevationType,
   describeWindowsUninstallFailure,
@@ -129,7 +115,7 @@ import {
   recoverWindowsUninstallContinuations,
   scheduleWindowsUninstall as scheduleWindowsUninstallContinuation,
   windowsUninstallStillFinishingLine,
-} from "./aidlc-windows-uninstall.ts";
+} from './aidlc-windows-uninstall.ts';
 import {
   aidlcInvocation,
   compiledExecutable,
@@ -140,22 +126,22 @@ import {
   shellSingleQuote,
   typedHarnessName,
   WORKSPACE_ENGINE_DIR,
-} from "./aidlc-runtime-paths.ts";
-import { releaseBeforeLayout, reposListGoingBackLine } from "./aidlc-workspace-manifest.ts";
-import { newerWorkGoingBackLine } from "./aidlc-state-upgrade.ts";
+} from './aidlc-runtime-paths.ts';
+import { releaseBeforeLayout, reposListGoingBackLine } from './aidlc-workspace-manifest.ts';
+import { newerWorkGoingBackLine } from './aidlc-state-upgrade.ts';
 import {
   nearestSessionProcess,
   recordReleaseCheck,
   releaseCheckHolds,
   type ReleaseCheckMark,
   type SessionProcess,
-} from "./aidlc-record-core.ts";
-import { AIDLC_VERSION } from "./aidlc-version.ts";
+} from './aidlc-record-core.ts';
+import { AIDLC_VERSION } from './aidlc-version.ts';
 
 // A release's harnesses as a person types them after --harness; the JSON
 // result keeps the ids.
 function typedHarnessList(distributions: readonly string[]): string {
-  return distributions.map(typedHarnessName).join(",");
+  return distributions.map(typedHarnessName).join(',');
 }
 
 export class LifecycleCommandError extends Error {
@@ -164,7 +150,7 @@ export class LifecycleCommandError extends Error {
     readonly exitCode: number,
   ) {
     super(message);
-    this.name = "LifecycleCommandError";
+    this.name = 'LifecycleCommandError';
   }
 }
 
@@ -176,26 +162,18 @@ function requestedVersion(value: string): string {
   try {
     return requireVersion(value);
   } catch (error) {
-    return commandError(
-      error instanceof Error ? error.message : String(error),
-      EXIT.usage,
-    );
+    return commandError(error instanceof Error ? error.message : String(error), EXIT.usage);
   }
 }
 
 function offline(argv: readonly string[]): boolean | undefined {
-  if (argv.includes("--offline") || process.env.AIDLC_OFFLINE === "1") return true;
-  if (process.env.AIDLC_OFFLINE === "0") return false;
+  if (argv.includes('--offline') || process.env.AIDLC_OFFLINE === '1') return true;
+  if (process.env.AIDLC_OFFLINE === '0') return false;
   return undefined;
 }
 
 type PublicLifecycleCommand =
-  | "update"
-  | "use"
-  | "uninstall"
-  | "rollback"
-  | "versions install"
-  | "versions prune";
+  'update' | 'use' | 'uninstall' | 'rollback' | 'versions install' | 'versions prune';
 
 type PublicLifecycleGrammar = {
   values: ReadonlySet<string>;
@@ -212,121 +190,81 @@ export const PUBLIC_LIFECYCLE_GRAMMARS: Readonly<
 > = {
   update: {
     values: new Set([
-      "--ca-bundle",
-      "--channel",
-      "--from",
-      "--project-dir",
-      "--release-api-url",
-      "--release-base-url",
-      "--version",
+      '--ca-bundle',
+      '--channel',
+      '--from',
+      '--project-dir',
+      '--release-api-url',
+      '--release-base-url',
+      '--version',
     ]),
     bare: new Set([
-      "--check",
-      "--dry-run",
-      "--json",
-      "--no-color",
-      "--offline",
-      "--quiet",
-      "--yes",
+      '--check',
+      '--dry-run',
+      '--json',
+      '--no-color',
+      '--offline',
+      '--quiet',
+      '--yes',
     ]),
     positionals: 0,
   },
   use: {
-    values: new Set([
-      "--ca-bundle",
-      "--from",
-      "--project-dir",
-      "--release-base-url",
-    ]),
-    bare: new Set([
-      "--json",
-      "--no-color",
-      "--offline",
-      "--quiet",
-      "--yes",
-    ]),
+    values: new Set(['--ca-bundle', '--from', '--project-dir', '--release-base-url']),
+    bare: new Set(['--json', '--no-color', '--offline', '--quiet', '--yes']),
     positionals: 1,
   },
   uninstall: {
-    values: new Set(["--project-dir"]),
-    bare: new Set([
-      "--allow-root",
-      "--json",
-      "--no-color",
-      "--purge",
-      "--quiet",
-      "--yes",
-    ]),
+    values: new Set(['--project-dir']),
+    bare: new Set(['--allow-root', '--json', '--no-color', '--purge', '--quiet', '--yes']),
     positionals: 0,
   },
   // The `aidlc system` lifecycle verbs read only their own words and pass over
   // the rest, so a word they do not read (`--dry-run` on rollback) is refused
   // here, before the verb runs.
   rollback: {
-    values: new Set(["--project-dir", "--version"]),
-    bare: new Set([
-      "--allow-harness-loss",
-      "--json",
-      "--list",
-      "--no-color",
-      "--quiet",
-      "--yes",
-    ]),
+    values: new Set(['--project-dir', '--version']),
+    bare: new Set(['--allow-harness-loss', '--json', '--list', '--no-color', '--quiet', '--yes']),
   },
-  "versions install": {
-    values: new Set([
-      "--ca-bundle",
-      "--from",
-      "--project-dir",
-      "--release-base-url",
-    ]),
-    bare: new Set([
-      "--dry-run",
-      "--json",
-      "--no-color",
-      "--offline",
-      "--quiet",
-      "--yes",
-    ]),
+  'versions install': {
+    values: new Set(['--ca-bundle', '--from', '--project-dir', '--release-base-url']),
+    bare: new Set(['--dry-run', '--json', '--no-color', '--offline', '--quiet', '--yes']),
     positionals: 1,
   },
-  "versions prune": {
-    values: new Set(["--project-dir"]),
-    bare: new Set(["--json", "--no-color", "--quiet", "--yes"]),
+  'versions prune': {
+    values: new Set(['--project-dir']),
+    bare: new Set(['--json', '--no-color', '--quiet', '--yes']),
     positionals: 0,
   },
 };
 
-export function validatePublicLifecycleArgs(
-  argv: readonly string[],
-): string | null {
-  const command = (argv[0] === "versions" ? `versions ${argv[1]}` : argv[0]) as
-    | PublicLifecycleCommand
-    | undefined;
+export function validatePublicLifecycleArgs(argv: readonly string[]): string | null {
+  const command = (argv[0] === 'versions' ? `versions ${argv[1]}` : argv[0]) as
+    PublicLifecycleCommand | undefined;
   const grammar = command ? PUBLIC_LIFECYCLE_GRAMMARS[command] : undefined;
   if (!command || !grammar) return null;
 
   const seen = new Set<string>();
   const positionals: string[] = [];
-  let startIndex = command.split(" ").length;
-  if (command === "use") {
+  let startIndex = command.split(' ').length;
+  if (command === 'use') {
     const version = argv[1];
-    if (!version || version.startsWith("--")) {
-      return "use requires the version before options";
+    if (!version || version.startsWith('--')) {
+      return 'use requires the version before options';
     }
     positionals.push(version);
     startIndex = 2;
   }
   for (let index = startIndex; index < argv.length; index++) {
     const token = argv[index];
-    if (!token.startsWith("--")) {
+    if (!token.startsWith('--')) {
       positionals.push(token);
       continue;
     }
     if (grammar.values.has(token)) {
       if (seen.has(token)) return `${token} may be specified only once`;
       const value = argv[index + 1];
-      if (!value || value.startsWith("--")) return `${token} requires a value`;
+      if (!value || value.startsWith('--')) return `${token} requires a value`;
       seen.add(token);
       index++;
       continue;
@@ -339,20 +277,20 @@ export function validatePublicLifecycleArgs(
   if (grammar.positionals !== undefined && positionals.length > grammar.positionals) {
     return `unexpected ${command} positional ${JSON.stringify(positionals[grammar.positionals])}`;
   }
-  if (argv.includes("--json") && argv.includes("--quiet")) {
-    return "--json and --quiet are mutually exclusive";
+  if (argv.includes('--json') && argv.includes('--quiet')) {
+    return '--json and --quiet are mutually exclusive';
   }
-  if (command === "update" && argv.includes("--check")) {
-    for (const flag of ["--dry-run", "--from", "--version"]) {
+  if (command === 'update' && argv.includes('--check')) {
+    for (const flag of ['--dry-run', '--from', '--version']) {
       if (argv.includes(flag)) return `--check cannot be combined with ${flag}`;
     }
   }
-  if (command === "update" && argv.includes("--channel")) {
-    const channel = valueAfter(argv, "--channel");
+  if (command === 'update' && argv.includes('--channel')) {
+    const channel = valueAfter(argv, '--channel');
     if (!channel || !isReleaseChannel(channel)) {
-      return `--channel must be ${RELEASE_CHANNELS.join(" or ")}`;
+      return `--channel must be ${RELEASE_CHANNELS.join(' or ')}`;
     }
-    for (const flag of ["--from", "--version"]) {
+    for (const flag of ['--from', '--version']) {
       if (argv.includes(flag)) return `--channel cannot be combined with ${flag}`;
     }
   }
@@ -360,27 +298,29 @@ export function validatePublicLifecycleArgs(
 }
 
 const COMPLETION_FILES: Readonly<Record<Shell, string>> = {
-  bash: "aidlc.bash",
-  zsh: "_aidlc",
-  fish: "aidlc.fish",
-  powershell: "aidlc.ps1",
+  bash: 'aidlc.bash',
+  zsh: '_aidlc',
+  fish: 'aidlc.fish',
+  powershell: 'aidlc.ps1',
 };
 
 function binaryAsset(target = targetTriple()): string {
-  return `aidlc-${target}${target.startsWith("windows-") ? ".exe" : ""}`;
+  return `aidlc-${target}${target.startsWith('windows-') ? '.exe' : ''}`;
 }
 
 function installedDistributions(version: string): string[] {
   const root = runtimeRoot(version);
   if (!existsSync(root)) return [];
-  return readdirSync(root).filter((entry) => {
-    try {
-      projectionFiles(join(root, entry));
-      return true;
-    } catch {
-      return false;
-    }
-  }).sort();
+  return readdirSync(root)
+    .filter((entry) => {
+      try {
+        projectionFiles(join(root, entry));
+        return true;
+      } catch {
+        return false;
+      }
+    })
+    .sort();
 }
 
 function completeVersion(version: string): boolean {
@@ -392,7 +332,7 @@ function completeVersion(version: string): boolean {
 }
 
 function reservationRoot(): string {
-  return join(installRoot(), "reservations");
+  return join(installRoot(), 'reservations');
 }
 
 function processIsAlive(pid: number): boolean {
@@ -400,7 +340,7 @@ function processIsAlive(pid: number): boolean {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM";
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
   }
 }
 
@@ -414,7 +354,7 @@ function reservedVersions(): Set<string> {
     const match = RESERVATION_ENTRY.exec(entry);
     const path = join(root, entry);
     if (!match || !lstatSync(path).isFile()) {
-      reserved.add("*");
+      reserved.add('*');
       continue;
     }
     const pid = Number(match[2]);
@@ -458,19 +398,18 @@ function reserveVersion(
   options: { validateLocked?: () => void; waitMs?: number } = {},
 ): () => void {
   const root = machineTransactionRoot();
-  const path = join(
-    reservationRoot(),
-    `${requireVersion(version)}-${process.pid}-${randomUUID()}`,
-  );
+  const path = join(reservationRoot(), `${requireVersion(version)}-${process.pid}-${randomUUID()}`);
   const plan: TransactionPlan = {
     schemaVersion: 1,
     root,
-    operations: [writeOperation(
-      relative(root, path),
-      `${JSON.stringify({ version, pid: process.pid, createdAt: new Date().toISOString() })}\n`,
-      "absent",
-      0o600,
-    )],
+    operations: [
+      writeOperation(
+        relative(root, path),
+        `${JSON.stringify({ version, pid: process.pid, createdAt: new Date().toISOString() })}\n`,
+        'absent',
+        0o600,
+      ),
+    ],
   };
   retryWhileMachineLockBusy(
     () => executePlan(plan, { validateLocked: options.validateLocked }),
@@ -496,7 +435,7 @@ class IncompleteVersionError extends LifecycleCommandError {
   constructor(version: string, reason: string | undefined) {
     super(
       `cannot reserve incomplete retained version ${version}: ${
-        reason ?? "integrity validation failed"
+        reason ?? 'integrity validation failed'
       }`,
       EXIT.integrity,
     );
@@ -515,9 +454,8 @@ export function reserveDispatchedVersion(
 ): (() => void) | null {
   const raw = process.env.AIDLC_PIN_RESERVATION_TIMEOUT_MS;
   const configured = raw?.trim() ? Number(raw) : NaN;
-  const waitMs = Number.isSafeInteger(configured) && configured >= 0
-    ? configured
-    : DISPATCH_RESERVATION_WAIT_MS;
+  const waitMs =
+    Number.isSafeInteger(configured) && configured >= 0 ? configured : DISPATCH_RESERVATION_WAIT_MS;
   const check = () => {
     const inspection = inspectPinnedVersion(version, distribution, checkedThisSession);
     if (!inspection.complete) throw new IncompleteVersionError(version, inspection.reason);
@@ -543,24 +481,23 @@ function pathEntryExists(path: string): boolean {
 // The person typed the command, so at a terminal it says what it removes and
 // keeps, then does it. A script or an agent has no terminal and passes --yes.
 function announceRemoval(argv: readonly string[], message: string): void {
-  if (argv.includes("--yes")) return;
+  if (argv.includes('--yes')) return;
   if (!process.stdin.isTTY) {
-    commandError(
-      `${message.replace(/\.$/, "")}; non-interactive use requires --yes`,
-      EXIT.usage,
-    );
+    commandError(`${message.replace(/\.$/, '')}; non-interactive use requires --yes`, EXIT.usage);
   }
   // Printed before anything is removed; stdout stays the JSON result's own.
-  (argv.includes("--json") ? process.stderr : process.stdout).write(`${message}\n`);
+  (argv.includes('--json') ? process.stderr : process.stdout).write(`${message}\n`);
 }
 
 // aidlc.cmd and its helper. The Git Bash launcher beside them has its own check:
 // a person's own bin\aidlc must not block uninstall, which keeps that file.
 function windowsLauncherOwnedByInstaller(): boolean {
   try {
-    const helper = readFileSync(windowsShimPath(), "utf-8");
-    return readFileSync(commandPath(), "utf-8") === windowsShim() &&
-      installerWindowsShimHelpers().includes(helper);
+    const helper = readFileSync(windowsShimPath(), 'utf-8');
+    return (
+      readFileSync(commandPath(), 'utf-8') === windowsShim() &&
+      installerWindowsShimHelpers().includes(helper)
+    );
   } catch {
     return false;
   }
@@ -580,7 +517,7 @@ function windowsPosixLauncherOwnedByInstaller(): boolean {
     // happened to match the forwarder body would read as owned and be
     // overwritten/removed.
     if (!lstatSync(path).isFile()) return false;
-    return windowsPosixLauncherBodyIsOwned(readFileSync(path, "utf-8"));
+    return windowsPosixLauncherBodyIsOwned(readFileSync(path, 'utf-8'));
   } catch {
     return false;
   }
@@ -608,12 +545,15 @@ type LauncherReplacement = { backup: string; out: { write(text: string): unknown
 function windowsPosixLauncherReplacement(argv: readonly string[]): LauncherReplacement | undefined {
   const path = foreignWindowsPosixLauncher();
   if (path === null) return undefined;
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  const stamp = new Date()
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d+Z$/, 'Z');
   let backup = `${path}.bak-${stamp}`;
   for (let n = 2; pathEntryExists(backup); n += 1) backup = `${path}.bak-${stamp}-${n}`;
-  const out = argv.includes("--json") || argv.includes("--quiet") ? process.stderr : process.stdout;
-  if (argv.includes("--yes")) return { backup, out };
-  if (!process.stdin.isTTY && process.env.AIDLC_TEST_CONFIG_TTY !== "1") {
+  const out = argv.includes('--json') || argv.includes('--quiet') ? process.stderr : process.stdout;
+  if (argv.includes('--yes')) return { backup, out };
+  if (!process.stdin.isTTY && process.env.AIDLC_TEST_CONFIG_TTY !== '1') {
     commandError(foreignWindowsPosixLauncherRefusal(path), EXIT.integrity);
   }
   const answer = readTerminalLine(
@@ -629,8 +569,10 @@ function windowsPosixLauncherReplacement(argv: readonly string[]): LauncherRepla
 
 function unixLauncherOwnedByInstaller(): boolean {
   try {
-    return lstatSync(commandPath()).isFile() &&
-      [unixShim(), stableOnlyUnixShim()].includes(readFileSync(commandPath(), "utf-8"));
+    return (
+      lstatSync(commandPath()).isFile() &&
+      [unixShim(), stableOnlyUnixShim()].includes(readFileSync(commandPath(), 'utf-8'))
+    );
   } catch {
     return false;
   }
@@ -638,9 +580,11 @@ function unixLauncherOwnedByInstaller(): boolean {
 
 function commandOwnedByInstaller(version: string): boolean {
   try {
-    if (process.platform === "win32") {
-      return windowsLauncherOwnedByInstaller() &&
-        readActiveExecutable() === resolve(installedExecutablePath(version));
+    if (process.platform === 'win32') {
+      return (
+        windowsLauncherOwnedByInstaller() &&
+        readActiveExecutable() === resolve(installedExecutablePath(version))
+      );
     }
     if (
       lstatSync(commandPath()).isSymbolicLink() &&
@@ -648,8 +592,10 @@ function commandOwnedByInstaller(version: string): boolean {
     ) {
       return true;
     }
-    return unixLauncherOwnedByInstaller() &&
-      readActiveExecutable() === resolve(installedExecutablePath(version));
+    return (
+      unixLauncherOwnedByInstaller() &&
+      readActiveExecutable() === resolve(installedExecutablePath(version))
+    );
   } catch {
     return false;
   }
@@ -671,7 +617,7 @@ type PinRegistry = {
 };
 
 function readPinRegistry(reconcileProject?: string): PinRegistry {
-  const path = join(installRoot(), "pins.json");
+  const path = join(installRoot(), 'pins.json');
   const empty: PinRegistry = {
     pins: {},
     warnings: [],
@@ -682,12 +628,12 @@ function readPinRegistry(reconcileProject?: string): PinRegistry {
   if (!existsSync(path)) return empty;
   let value: unknown;
   try {
-    value = JSON.parse(readFileSync(path, "utf-8"));
+    value = JSON.parse(readFileSync(path, 'utf-8'));
   } catch (error) {
     const warning = `${path} is invalid JSON: ${error instanceof Error ? error.message : String(error)}`;
     return { ...empty, warnings: [warning], unreadable: true };
   }
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
     const warning = `${path} must contain a project-to-version object`;
     return { ...empty, warnings: [warning], unreadable: true };
   }
@@ -726,8 +672,8 @@ function readPinRegistry(reconcileProject?: string): PinRegistry {
     groups.set(canonical, group);
   }
   for (const [canonical, entries] of groups) {
-    const malformed = entries.filter(([, rawVersion]) =>
-      typeof rawVersion !== "string" || !VERSION_ID.test(rawVersion)
+    const malformed = entries.filter(
+      ([, rawVersion]) => typeof rawVersion !== 'string' || !VERSION_ID.test(rawVersion),
     );
     if (malformed.length > 0) {
       for (const [project] of malformed) {
@@ -746,9 +692,7 @@ function readPinRegistry(reconcileProject?: string): PinRegistry {
     }
     conflicted.add(canonical);
     for (const [project, rawVersion] of entries) preserved[project] = rawVersion;
-    warnings.push(
-      `${path} contains conflicting equivalent pin entries for ${canonical}`,
-    );
+    warnings.push(`${path} contains conflicting equivalent pin entries for ${canonical}`);
   }
   return registry;
 }
@@ -764,10 +708,12 @@ function canonicalProjectPath(projectDir: string): string {
 // a pinned version into prune fodder.
 function projectDeclaresPin(projectDir: string, version: string): boolean {
   try {
-    const pinPath = join(projectDir, ".aidlc-version");
-    return existsSync(pinPath) &&
+    const pinPath = join(projectDir, '.aidlc-version');
+    return (
+      existsSync(pinPath) &&
       statSync(pinPath).isFile() &&
-      readFileSync(pinPath, "utf-8").trim() === version;
+      readFileSync(pinPath, 'utf-8').trim() === version
+    );
   } catch {
     return false;
   }
@@ -788,92 +734,98 @@ function registeredPins(): {
 
 function commitProjectPin(projectDir: string, version: string | null): void {
   const project = canonicalProjectPath(projectDir);
-  const pinPath = join(projectDir, ".aidlc-version");
+  const pinPath = join(projectDir, '.aidlc-version');
   const targetPath = projectPinTargetPath(projectDir);
-  const registryPath = join(installRoot(), "pins.json");
+  const registryPath = join(installRoot(), 'pins.json');
   const registry = readPinRegistry(project);
-  if (registry.unreadable) commandError(registry.warnings.join("; "), EXIT.integrity);
+  if (registry.unreadable) commandError(registry.warnings.join('; '), EXIT.integrity);
   // Other projects' entries ride along unchanged (usable ones canonicalized,
   // unusable ones verbatim); this project's equivalent keys were skipped on
   // read and collapse to the single canonical registration below.
   const pins: Record<string, unknown> = { ...registry.preserved, ...registry.pins };
   if (version !== null) pins[project] = version;
 
-  const projectOperations = version === null
-    ? [
-        ...(existsSync(pinPath)
-          ? [{
-              kind: "remove" as const,
-              path: ".aidlc-version",
-              expected: transactionState(pinPath) as string,
-            }]
-          : []),
-        ...(existsSync(targetPath)
-          ? [{
-              kind: "remove" as const,
-              path: relative(projectDir, targetPath),
-              expected: transactionState(targetPath) as string,
-            }]
-          : []),
-      ]
-    : [
-        writeOperation(
-          ".aidlc-version",
-          `${version}\n`,
-          transactionState(pinPath),
-        ),
-        writeOperation(
-          relative(projectDir, targetPath),
-          `${resolve(installedExecutablePath(version))}\n`,
-          transactionState(targetPath),
-          0o600,
-        ),
-      ];
+  const projectOperations =
+    version === null
+      ? [
+          ...(existsSync(pinPath)
+            ? [
+                {
+                  kind: 'remove' as const,
+                  path: '.aidlc-version',
+                  expected: transactionState(pinPath) as string,
+                },
+              ]
+            : []),
+          ...(existsSync(targetPath)
+            ? [
+                {
+                  kind: 'remove' as const,
+                  path: relative(projectDir, targetPath),
+                  expected: transactionState(targetPath) as string,
+                },
+              ]
+            : []),
+        ]
+      : [
+          writeOperation('.aidlc-version', `${version}\n`, transactionState(pinPath)),
+          writeOperation(
+            relative(projectDir, targetPath),
+            `${resolve(installedExecutablePath(version))}\n`,
+            transactionState(targetPath),
+            0o600,
+          ),
+        ];
 
   const root = machineTransactionRoot();
-  executePlan({
-    schemaVersion: 1,
-    root,
-    operations: [writeOperation(
-      relative(root, registryPath),
-      `${JSON.stringify(pins, null, 2)}\n`,
-      transactionState(registryPath),
-      0o600,
-    )],
-  }, {
-    validateLocked: () => {
-      if (version === null) return;
-      const inspection = inspectInstalledVersion(version, projectDistribution(projectDir));
-      if (!inspection.complete) {
-        commandError(
-          `retained version ${version} became incomplete before the pin commit: ${
-            inspection.reason ?? "integrity validation failed"
-          }`,
-          EXIT.integrity,
-        );
-      }
+  executePlan(
+    {
+      schemaVersion: 1,
+      root,
+      operations: [
+        writeOperation(
+          relative(root, registryPath),
+          `${JSON.stringify(pins, null, 2)}\n`,
+          transactionState(registryPath),
+          0o600,
+        ),
+      ],
     },
-    validateCommitted: () => {
-      if (projectOperations.length === 0) return;
-      executePlan({
-        schemaVersion: 1,
-        root: projectDir,
-        operations: projectOperations,
-      });
+    {
+      validateLocked: () => {
+        if (version === null) return;
+        const inspection = inspectInstalledVersion(version, projectDistribution(projectDir));
+        if (!inspection.complete) {
+          commandError(
+            `retained version ${version} became incomplete before the pin commit: ${
+              inspection.reason ?? 'integrity validation failed'
+            }`,
+            EXIT.integrity,
+          );
+        }
+      },
+      validateCommitted: () => {
+        if (projectOperations.length === 0) return;
+        executePlan({
+          schemaVersion: 1,
+          root: projectDir,
+          operations: projectOperations,
+        });
+      },
     },
-  });
+  );
 }
 
 export type PinnedDispatchResult =
-  | { kind: "none" }
+  | { kind: 'none' }
   | {
-      kind: "failure";
+      kind: 'failure';
       code: number;
       message: string;
       remediation: string;
     }
   | {
-      kind: "execute";
+      kind: 'execute';
       executable: string;
       version: string;
       // Set with `reserve`: lets the reservation go, or null when the machine
@@ -889,7 +841,11 @@ function inspectPinnedVersion(
   checkedThisSession = false,
 ): { complete: boolean; reason?: string } {
   try {
-    return inspectInstalledVersion(version, distribution, checkedThisSession ? { hashes: false } : {});
+    return inspectInstalledVersion(
+      version,
+      distribution,
+      checkedThisSession ? { hashes: false } : {},
+    );
   } catch (error) {
     return { complete: false, reason: error instanceof Error ? error.message : String(error) };
   }
@@ -923,15 +879,15 @@ export function resolvePinnedDispatch(
   projectDir: string = projectDirFrom(argv),
   options: { reserve?: boolean } = {},
 ): PinnedDispatchResult {
-  const pinPath = join(projectDir, ".aidlc-version");
-  if (!existsSync(pinPath)) return { kind: "none" };
-  const version = readFileSync(pinPath, "utf-8").trim();
+  const pinPath = join(projectDir, '.aidlc-version');
+  if (!existsSync(pinPath)) return { kind: 'none' };
+  const version = readFileSync(pinPath, 'utf-8').trim();
   if (!VERSION_ID.test(version)) {
     return {
-      kind: "failure",
+      kind: 'failure',
       code: EXIT.usage,
       message: `${pinPath} must contain one release version id`,
-      remediation: "aidlc config --unpin",
+      remediation: 'aidlc config --unpin',
     };
   }
   const remediation = `aidlc config --pin ${version}`;
@@ -941,19 +897,20 @@ export function resolvePinnedDispatch(
   // `versions list` and block prune; they never decide this project's dispatch.
   if (registry.unreadable) {
     return {
-      kind: "failure",
+      kind: 'failure',
       code: EXIT.integrity,
-      message: `this project's pin registry is invalid: ${registry.warnings.join("; ")}`,
+      message: `this project's pin registry is invalid: ${registry.warnings.join('; ')}`,
       remediation,
     };
   }
   if (registry.conflicted.has(project)) {
     return {
-      kind: "failure",
+      kind: 'failure',
       code: EXIT.integrity,
-      message: `this project's pin registry is invalid: ${
-        join(installRoot(), "pins.json")
-      } contains conflicting equivalent pin entries for ${project}`,
+      message: `this project's pin registry is invalid: ${join(
+        installRoot(),
+        'pins.json',
+      )} contains conflicting equivalent pin entries for ${project}`,
       remediation,
     };
   }
@@ -971,7 +928,7 @@ export function resolvePinnedDispatch(
     !pinsRunningRelease
   ) {
     return {
-      kind: "failure",
+      kind: 'failure',
       code: EXIT.failure,
       message: `this project's ${version} pin is not registered on this machine`,
       remediation,
@@ -980,24 +937,24 @@ export function resolvePinnedDispatch(
   const target = inspectProjectPinTarget(projectDir, version);
   if (!target.valid && !pinsRunningRelease) {
     return {
-      kind: "failure",
+      kind: 'failure',
       code: EXIT.failure,
       message: `this project's ${version} pin target is invalid: ${
-        target.reason ?? "resolved target validation failed"
+        target.reason ?? 'resolved target validation failed'
       }`,
       remediation,
     };
   }
   const distribution = projectDistribution(projectDir);
   const incomplete: PinnedDispatchResult = {
-    kind: "failure",
+    kind: 'failure',
     code: EXIT.failure,
     message: `this project requires ${version}, which is not installed completely`,
     remediation,
   };
   const dispatched = process.env.AIDLC_PIN_DISPATCHED === version;
   // The release a dispatcher launched was checked by it just before.
-  if (dispatched && version === AIDLC_VERSION) return { kind: "none" };
+  if (dispatched && version === AIDLC_VERSION) return { kind: 'none' };
   const runsHere = dispatched || version === AIDLC_VERSION;
   // Only the dispatcher's own call checks once per session; config's probe and
   // every other caller of the check hash in full.
@@ -1014,13 +971,13 @@ export function resolvePinnedDispatch(
   if (runsHere || !options.reserve) {
     if (!completePinnedVersion(version, distribution, checked)) return incomplete;
     recordPass();
-    return runsHere ? { kind: "none" } : { kind: "execute", executable: target.target, version };
+    return runsHere ? { kind: 'none' } : { kind: 'execute', executable: target.target, version };
   }
   try {
     const release = reserveDispatchedVersion(version, distribution, checked);
     recordPass();
     return {
-      kind: "execute",
+      kind: 'execute',
       executable: target.target,
       version,
       release,
@@ -1033,17 +990,19 @@ export function resolvePinnedDispatch(
 
 function lifecycleFailureResult(error: unknown, argv: readonly string[]): CommandResult {
   const message = error instanceof Error ? error.message : String(error);
-  const code = error instanceof LifecycleCommandError
-    ? error.exitCode
-    : error instanceof ReleaseUnavailableError
-    ? EXIT.unavailable
-    : /mutation scope cannot mutate/.test(message)
-    ? EXIT.integrity
-    : valueAfter(argv, "--from") &&
-        /(checksum|version\.json|checksums\.txt|release is missing|invalid asset|size mismatch)/i
-          .test(message)
-    ? EXIT.integrity
-    : EXIT.failure;
+  const code =
+    error instanceof LifecycleCommandError
+      ? error.exitCode
+      : error instanceof ReleaseUnavailableError
+        ? EXIT.unavailable
+        : /mutation scope cannot mutate/.test(message)
+          ? EXIT.integrity
+          : valueAfter(argv, '--from') &&
+              /(checksum|version\.json|checksums\.txt|release is missing|invalid asset|size mismatch)/i.test(
+                message,
+              )
+            ? EXIT.integrity
+            : EXIT.failure;
   return failure(message, code);
 }
 
@@ -1053,8 +1012,8 @@ function lifecycleFailureResult(error: unknown, argv: readonly string[]): Comman
 // valid installs of one release. The installed tree's own modes are enforced
 // against its recorded runtime-integrity baseline by completeVersion().
 function treesMatch(left: string, right: string): boolean {
-  const leftFiles = walkFiles(left).map((path) => path.replaceAll("\\", "/"));
-  const rightFiles = walkFiles(right).map((path) => path.replaceAll("\\", "/"));
+  const leftFiles = walkFiles(left).map((path) => path.replaceAll('\\', '/'));
+  const rightFiles = walkFiles(right).map((path) => path.replaceAll('\\', '/'));
   if (JSON.stringify(leftFiles) !== JSON.stringify(rightFiles)) return false;
   return leftFiles.every((path) => sha256File(join(left, path)) === sha256File(join(right, path)));
 }
@@ -1087,7 +1046,7 @@ function retainedVersions(): {
   const active = activeVersion();
   const reservations = reservedVersions();
   const rollback = existsSync(rollbackVersionPath())
-    ? readFileSync(rollbackVersionPath(), "utf-8").trim()
+    ? readFileSync(rollbackVersionPath(), 'utf-8').trim()
     : null;
   const versions = readdirSync(versionsRoot())
     .filter((entry) => VERSION_ID.test(entry))
@@ -1099,7 +1058,7 @@ function retainedVersions(): {
       rollback: version === rollback,
       distributions: installedDistributions(version),
       complete: completeVersion(version),
-      reserved: reservations.has("*") || reservations.has(version),
+      reserved: reservations.has('*') || reservations.has(version),
       pinPaths: Object.entries(pins)
         .filter(([project, pinnedVersion]) => pinnedVersion === version && existsSync(project))
         .map(([project]) => project)
@@ -1122,14 +1081,11 @@ function recentPreviews(versions: readonly RetainedVersion[]): Set<string> {
   );
 }
 
-function protectionReasons(
-  item: RetainedVersion,
-  recent: ReadonlySet<string>,
-): string[] {
+function protectionReasons(item: RetainedVersion, recent: ReadonlySet<string>): string[] {
   return [
-    ...(item.active ? ["active"] : []),
-    ...(item.rollback ? ["rollback"] : []),
-    ...(item.reserved ? ["in use"] : []),
+    ...(item.active ? ['active'] : []),
+    ...(item.rollback ? ['rollback'] : []),
+    ...(item.reserved ? ['in use'] : []),
     ...item.pinPaths.map((path) => `pinned by ${path}`),
     ...item.stalePinPaths.map((path) => `stale pin ${path}`),
     ...(item.channel === PREVIEW_CHANNEL && recent.has(item.version)
@@ -1153,17 +1109,17 @@ function partitionRetained(versions: readonly RetainedVersion[]): {
       removable.push(item);
     } else {
       protectedVersions.push(item);
-      reasons.push(`${item.version} (${why.join(", ")})`);
+      reasons.push(`${item.version} (${why.join(', ')})`);
     }
   }
-  return { removable, protectedVersions, protection: reasons.join("; ") };
+  return { removable, protectedVersions, protection: reasons.join('; ') };
 }
 
 function assertVersionsRemainPrunable(versions: readonly string[]): void {
   const refreshed = retainedVersions();
   if (refreshed.pinWarnings.length > 0) {
     commandError(
-      `prune cancelled because pin registry changed: ${refreshed.pinWarnings.join("; ")}`,
+      `prune cancelled because pin registry changed: ${refreshed.pinWarnings.join('; ')}`,
       EXIT.integrity,
     );
   }
@@ -1173,7 +1129,7 @@ function assertVersionsRemainPrunable(versions: readonly string[]): void {
   const protectedVersions = versions.filter((version) => !stillRemovable.has(version));
   if (protectedVersions.length > 0) {
     commandError(
-      `prune cancelled because version protection changed: ${protectedVersions.join(", ")}`,
+      `prune cancelled because version protection changed: ${protectedVersions.join(', ')}`,
       EXIT.failure,
     );
   }
@@ -1181,8 +1137,10 @@ function assertVersionsRemainPrunable(versions: readonly string[]): void {
 
 function projectDistribution(projectDir: string): string | null {
   const harnessDir = runtimeHarnessDir(projectDir);
-  return discoverProjectHarnesses(projectDir)
-    .find((candidate) => candidate.harnessDir === harnessDir)?.distribution ?? null;
+  return (
+    discoverProjectHarnesses(projectDir).find((candidate) => candidate.harnessDir === harnessDir)
+      ?.distribution ?? null
+  );
 }
 
 // bin\aidlc.exe is a copy of the running binary, which knows the launcher mode
@@ -1202,21 +1160,23 @@ function exeCommandPlan(root: string): {
   const source = isCompiledExecutable() ? process.execPath : null;
   const hash = source !== null ? transactionSourceHash(source) : null;
   const state = transactionState(exe);
-  const write = hash !== null && state !== hash &&
-    (state === "absent" || state === readWindowsExeCommandMarker());
+  const write =
+    hash !== null &&
+    state !== hash &&
+    (state === 'absent' || state === readWindowsExeCommandMarker());
   return {
     exe,
-    replaces: write && state !== "absent",
+    replaces: write && state !== 'absent',
     inPlace: write || (hash !== null && state === hash),
     operations: write
       ? [
           {
-            kind: "copy",
+            kind: 'copy',
             path: relative(root, exe),
             source: source as string,
             sourceHash: hash as string,
             mode: 0o700,
-            expected: "absent",
+            expected: 'absent',
           },
           writeOperation(
             relative(root, windowsExeCommandMarkerPath()),
@@ -1232,7 +1192,7 @@ function exeCommandPlan(root: string): {
 function removeOwnedGitBashLauncher(root: string): TransactionOperation[] {
   const path = windowsPosixCommandPath();
   return path !== null && pathEntryExists(path) && windowsPosixLauncherOwnedByInstaller()
-    ? [{ kind: "remove", path: relative(root, path), expected: transactionState(path) }]
+    ? [{ kind: 'remove', path: relative(root, path), expected: transactionState(path) }]
     : [];
 }
 
@@ -1244,9 +1204,13 @@ export function catchUpWindowsExeCommand(): void {
   try {
     const exe = windowsExeCommandPath();
     if (
-      exe === null || activeVersion() !== AIDLC_VERSION || !windowsLauncherOwnedByInstaller() ||
-      resolve(installedExecutablePath(AIDLC_VERSION)).toLowerCase() !== resolve(process.execPath).toLowerCase()
-    ) return;
+      exe === null ||
+      activeVersion() !== AIDLC_VERSION ||
+      !windowsLauncherOwnedByInstaller() ||
+      resolve(installedExecutablePath(AIDLC_VERSION)).toLowerCase() !==
+        resolve(process.execPath).toLowerCase()
+    )
+      return;
     const root = machineTransactionRoot();
     const present = pathEntryExists(exe);
     const operations = present ? [] : (exeCommandPlan(root)?.operations ?? []);
@@ -1291,7 +1255,7 @@ function activateReserved(version: string, options: { failAfter?: number } = {})
   const previous = activeVersion();
   const root = machineTransactionRoot();
   const target = installedExecutablePath(version);
-  const windows = process.platform === "win32";
+  const windows = process.platform === 'win32';
   const shim = windows ? windowsShim() : unixShim();
   const shimHelper = windows ? windowsShimHelperFor(version) : null;
   // The Git Bash launcher guard runs first among the Windows integrity checks,
@@ -1313,7 +1277,7 @@ function activateReserved(version: string, options: { failAfter?: number } = {})
     commandError(
       info?.isDirectory()
         ? `${posixCommand} is a directory, not the Git Bash launcher file; ` +
-            "remove or rename it, then re-run install"
+            'remove or rename it, then re-run install'
         : foreignWindowsPosixLauncherRefusal(posixCommand),
       EXIT.integrity,
     );
@@ -1321,29 +1285,29 @@ function activateReserved(version: string, options: { failAfter?: number } = {})
   if (
     pathEntryExists(commandPath()) &&
     (!previous ||
-      !(windows
-        ? windowsLauncherOwnedByInstaller()
-        : commandOwnedByInstaller(previous)))
+      !(windows ? windowsLauncherOwnedByInstaller() : commandOwnedByInstaller(previous)))
   ) {
-    commandError(
-      `existing ${commandPath()} is not owned by this AI-DLC install`,
-      EXIT.integrity,
-    );
+    commandError(`existing ${commandPath()} is not owned by this AI-DLC install`, EXIT.integrity);
   }
-  if (windows && existsSync(commandPath()) && readFileSync(commandPath(), "utf-8") !== shim) {
-    commandError("existing aidlc.cmd is not owned by this AI-DLC install", EXIT.integrity);
+  if (windows && existsSync(commandPath()) && readFileSync(commandPath(), 'utf-8') !== shim) {
+    commandError('existing aidlc.cmd is not owned by this AI-DLC install', EXIT.integrity);
   }
   if (
     windows &&
     existsSync(windowsShimPath()) &&
-    !installerWindowsShimHelpers().includes(readFileSync(windowsShimPath(), "utf-8"))
+    !installerWindowsShimHelpers().includes(readFileSync(windowsShimPath(), 'utf-8'))
   ) {
-    commandError("existing aidlc-shim.ps1 is not owned by this AI-DLC install", EXIT.integrity);
+    commandError('existing aidlc-shim.ps1 is not owned by this AI-DLC install', EXIT.integrity);
   }
   const operations = [
     ...(previous && previous !== version
-      ? [writeOperation(relative(root, rollbackVersionPath()), `${previous}\n`,
-          transactionState(rollbackVersionPath()))]
+      ? [
+          writeOperation(
+            relative(root, rollbackVersionPath()),
+            `${previous}\n`,
+            transactionState(rollbackVersionPath()),
+          ),
+        ]
       : []),
     writeOperation(
       relative(root, activeVersionPath()),
@@ -1359,104 +1323,113 @@ function activateReserved(version: string, options: { failAfter?: number } = {})
             0o700,
           ),
           ...(!existsSync(commandPath())
-            ? [writeOperation(
-                relative(root, commandPath()),
-                shim,
-                "absent",
-                0o700,
-              )]
+            ? [writeOperation(relative(root, commandPath()), shim, 'absent', 0o700)]
             : []),
           ...(exePlan?.operations ?? []),
           ...(!exeInPlace
-            ? [writeOperation(
-                relative(root, posixCommand as string),
-                posixShim,
-                transactionState(posixCommand as string),
-                0o700,
-              )]
+            ? [
+                writeOperation(
+                  relative(root, posixCommand as string),
+                  posixShim,
+                  transactionState(posixCommand as string),
+                  0o700,
+                ),
+              ]
             : removeOwnedGitBashLauncher(root)),
         ]
-      : [writeOperation(
-          relative(root, commandPath()),
-          shim,
-          transactionState(commandPath()),
-          0o700,
-        )]),
+      : [
+          writeOperation(
+            relative(root, commandPath()),
+            shim,
+            transactionState(commandPath()),
+            0o700,
+          ),
+        ]),
     writeOperation(
       relative(root, activeExecutablePath()),
-      `${target}${windows ? "\r\n" : "\n"}`,
+      `${target}${windows ? '\r\n' : '\n'}`,
       transactionState(activeExecutablePath()),
       0o600,
     ),
-    ...(Object.entries(COMPLETION_FILES) as Array<[Shell, string]>)
-      .map(([shell, file]) => {
-        const path = join(installRoot(), "completions", file);
-        return writeOperation(
-          relative(root, path),
-          renderCompletion(shell),
-          transactionState(path),
-          0o644,
-        );
-      }),
+    ...(Object.entries(COMPLETION_FILES) as Array<[Shell, string]>).map(([shell, file]) => {
+      const path = join(installRoot(), 'completions', file);
+      return writeOperation(
+        relative(root, path),
+        renderCompletion(shell),
+        transactionState(path),
+        0o644,
+      );
+    }),
   ];
   // Windows does not let a running program be replaced, only renamed.
   const aside = exePlan?.replaces ? `${exe}.old-${randomUUID()}` : null;
   if (aside !== null) renameSync(exe as string, aside);
   try {
-    executePlan({
-      schemaVersion: 1,
-      root,
-      operations,
-    }, {
-      ...options,
-      validateLocked: () => {
-        const inspection = inspectInstalledVersion(version);
-        if (!inspection.complete) {
-          commandError(
-            `retained version ${version} became incomplete before activation: ${
-              inspection.reason ?? "integrity validation failed"
-            }`,
-            EXIT.integrity,
-          );
-        }
+    executePlan(
+      {
+        schemaVersion: 1,
+        root,
+        operations,
       },
-      validateCommitted: () => {
-        if (
-          readActiveExecutable() !== resolve(target) ||
-          (windows
-            ? !windowsLauncherOwnedByInstaller() || !windowsPosixLauncherOwnedByInstaller()
-            : !unixLauncherOwnedByInstaller())
-        ) {
-          throw new Error(`command pointer validation failed for ${version}`);
-        }
-        for (const command of activationProbeCommands(commandPath(), exeInPlace ? exe : null)) {
-          const probe = Bun.spawnSync([command, "version"], {
-            env: process.env,
-            stdin: "ignore",
-            stdout: "pipe",
-            stderr: "pipe",
-          });
-          const output = Buffer.from(probe.stdout ?? new Uint8Array()).toString("utf-8").trim();
-          if (probe.exitCode !== 0 || output !== `aidlc ${version} (runtime ${version})`) {
-            // The helper says why it stopped on stderr, in one aidlc: line. A
-            // release's helper without the BOM, beside a path that needs one,
-            // reads its own paths garbled, so its reason would name the wrong file.
-            const unreadable = command === commandPath() && probe.exitCode === 4 &&
-              shimHelper === bomlessWindowsShimHelper() && shimHelper !== windowsShimHelper();
-            const said = unreadable
-              ? `${version} did not start from ${installRoot()}: Windows PowerShell read the launcher written for it in the system code page, which cannot spell a letter in that path${
-                  previous ? `; ${previous} stays active` : ""
-                }`
-              : Buffer.from(probe.stderr ?? new Uint8Array()).toString("utf-8").replace(/\s+/g, " ").trim();
-            throw new Error(
-              `command pointer validation failed for ${version}: version probe returned ${
-                probe.exitCode ?? "no exit"
-              } ${JSON.stringify(output)}${said ? `: ${said}` : ""}`,
+      {
+        ...options,
+        validateLocked: () => {
+          const inspection = inspectInstalledVersion(version);
+          if (!inspection.complete) {
+            commandError(
+              `retained version ${version} became incomplete before activation: ${
+                inspection.reason ?? 'integrity validation failed'
+              }`,
+              EXIT.integrity,
             );
           }
-        }
+        },
+        validateCommitted: () => {
+          if (
+            readActiveExecutable() !== resolve(target) ||
+            (windows
+              ? !windowsLauncherOwnedByInstaller() || !windowsPosixLauncherOwnedByInstaller()
+              : !unixLauncherOwnedByInstaller())
+          ) {
+            throw new Error(`command pointer validation failed for ${version}`);
+          }
+          for (const command of activationProbeCommands(commandPath(), exeInPlace ? exe : null)) {
+            const probe = Bun.spawnSync([command, 'version'], {
+              env: process.env,
+              stdin: 'ignore',
+              stdout: 'pipe',
+              stderr: 'pipe',
+            });
+            const output = Buffer.from(probe.stdout ?? new Uint8Array())
+              .toString('utf-8')
+              .trim();
+            if (probe.exitCode !== 0 || output !== `aidlc ${version} (runtime ${version})`) {
+              // The helper says why it stopped on stderr, in one aidlc: line. A
+              // release's helper without the BOM, beside a path that needs one,
+              // reads its own paths garbled, so its reason would name the wrong file.
+              const unreadable =
+                command === commandPath() &&
+                probe.exitCode === 4 &&
+                shimHelper === bomlessWindowsShimHelper() &&
+                shimHelper !== windowsShimHelper();
+              const said = unreadable
+                ? `${version} did not start from ${installRoot()}: Windows PowerShell read the launcher written for it in the system code page, which cannot spell a letter in that path${
+                    previous ? `; ${previous} stays active` : ''
+                  }`
+                : Buffer.from(probe.stderr ?? new Uint8Array())
+                    .toString('utf-8')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+              throw new Error(
+                `command pointer validation failed for ${version}: version probe returned ${
+                  probe.exitCode ?? 'no exit'
+                } ${JSON.stringify(output)}${said ? `: ${said}` : ''}`,
+              );
+            }
+          }
+        },
       },
-    });
+    );
   } catch (error) {
     if (aside !== null && !pathEntryExists(exe as string)) renameSync(aside, exe as string);
     throw error;
@@ -1472,8 +1445,10 @@ export type PluginCatalogueRefresh = {
 };
 
 function pluginCatalogueLine(refresh: PluginCatalogueRefresh): string {
-  return refresh.warning ??
-    `Plugin marketplace for Claude Code and Codex: ${refresh.path} (add it once; updates keep it current)`;
+  return (
+    refresh.warning ??
+    `Plugin marketplace for Claude Code and Codex: ${refresh.path} (add it once; updates keep it current)`
+  );
 }
 
 // The one line a failed refresh says: what happened, why, and the way out.
@@ -1488,24 +1463,27 @@ export function pluginCatalogueWarning(failure: {
   platform?: NodeJS.Platform;
 }): string {
   const code = (failure.error as NodeJS.ErrnoException | null)?.code;
-  const held = (failure.platform ?? process.platform) === "win32" &&
-    ["EBUSY", "EPERM", "EACCES"].includes(code ?? "");
+  const held =
+    (failure.platform ?? process.platform) === 'win32' &&
+    ['EBUSY', 'EPERM', 'EACCES'].includes(code ?? '');
   const reason = held
-    ? "a program may have a file in it open"
-    : code === "EACCES" || code === "EPERM"
-    ? "permission denied"
-    : code === "ENOSPC"
-    ? "the disk is full"
-    : code === "EROFS"
-    ? "the disk is read-only"
-    : (failure.error instanceof Error ? failure.error.message : String(failure.error)).split("\n")[0].slice(0, 200);
-  const next = `${held ? "close Claude Code and Codex" : "fix that"}, then run aidlc use ${failure.version}.`;
+    ? 'a program may have a file in it open'
+    : code === 'EACCES' || code === 'EPERM'
+      ? 'permission denied'
+      : code === 'ENOSPC'
+        ? 'the disk is full'
+        : code === 'EROFS'
+          ? 'the disk is read-only'
+          : (failure.error instanceof Error ? failure.error.message : String(failure.error))
+              .split('\n')[0]
+              .slice(0, 200);
+  const next = `${held ? 'close Claude Code and Codex' : 'fix that'}, then run aidlc use ${failure.version}.`;
   const at = `Warning: the plugin marketplace at ${failure.path}`;
   return failure.before === null || failure.after !== failure.before
     ? `${at} was not refreshed (${reason}) and may be incomplete; ${next}`
-    : failure.before === "absent"
-    ? `${at} was not created (${reason}); ${next}`
-    : `${at} was not refreshed (${reason}), so it still lists the earlier plugins; ${next}`;
+    : failure.before === 'absent'
+      ? `${at} was not created (${reason}); ${next}`
+      : `${at} was not refreshed (${reason}), so it still lists the earlier plugins; ${next}`;
 }
 
 // The release's plugins/ folder, copied whole into the catalogue's one path
@@ -1513,16 +1491,16 @@ export function pluginCatalogueWarning(failure: {
 // the new catalogue, never half of one. Anything it cannot do is one warning:
 // the command it runs inside has already done its own work.
 function refreshPluginCatalogue(version: string): PluginCatalogueRefresh | null {
-  const source = join(versionRoot(version), "plugins");
+  const source = join(versionRoot(version), 'plugins');
   if (!existsSync(source) || !lstatSync(source).isDirectory()) return null;
   const path = pluginCatalogueRoot();
   const retry = `aidlc use ${version}`;
-  let before: string | "absent" | null = null;
+  let before: string | 'absent' | null = null;
   let temporary: string | null = null;
   try {
     before = transactionState(path);
-    temporary = mkdtempSync(join(tmpdir(), "aidlc-plugin-catalogue-"));
-    const candidate = join(temporary, "plugins");
+    temporary = mkdtempSync(join(tmpdir(), 'aidlc-plugin-catalogue-'));
+    const candidate = join(temporary, 'plugins');
     cpSync(source, candidate, { recursive: true });
     writeFileSync(
       join(candidate, PLUGIN_CATALOGUE_RECORD),
@@ -1536,23 +1514,34 @@ function refreshPluginCatalogue(version: string): PluginCatalogueRefresh | null 
       return {
         path,
         refreshed: false,
-        warning: `Warning: the plugin marketplace at ${path} holds files AI-DLC did not write, so it was not refreshed: ${
-          untrustedPathList(unowned).join(", ")
-        }; move them out, then run ${retry}.`,
+        warning: `Warning: the plugin marketplace at ${path} holds files AI-DLC did not write, so it was not refreshed: ${untrustedPathList(
+          unowned,
+        ).join(', ')}; move them out, then run ${retry}.`,
       };
     }
     const root = machineTransactionRoot();
-    executePlan({
-      schemaVersion: 1,
-      root,
-      operations: [{ kind: "tree", path: relative(root, path), source: candidate, sourceHash, expected: before }],
-    }, {
-      // Test-only fault injection, where a held folder fails on Windows.
-      failAt: process.env.AIDLC_TEST_PLUGIN_CATALOGUE_FAIL_AT || undefined,
-    });
+    executePlan(
+      {
+        schemaVersion: 1,
+        root,
+        operations: [
+          {
+            kind: 'tree',
+            path: relative(root, path),
+            source: candidate,
+            sourceHash,
+            expected: before,
+          },
+        ],
+      },
+      {
+        // Test-only fault injection, where a held folder fails on Windows.
+        failAt: process.env.AIDLC_TEST_PLUGIN_CATALOGUE_FAIL_AT || undefined,
+      },
+    );
     return { path, refreshed: true };
   } catch (error) {
-    let after: string | "absent" | null = null;
+    let after: string | 'absent' | null = null;
     try {
       after = transactionState(path);
     } catch {
@@ -1577,7 +1566,11 @@ export function activate(
   version: string,
   options: { failAfter?: number; replaceLauncher?: LauncherReplacement } = {},
 ): PluginCatalogueRefresh | null {
-  const rootWarning = rootActivationWarning(version, currentUid(), retainedReleaseSupportsRootLifecycle);
+  const rootWarning = rootActivationWarning(
+    version,
+    currentUid(),
+    retainedReleaseSupportsRootLifecycle,
+  );
   if (rootWarning) process.stderr.write(`WARN ${rootWarning}\n`);
   const releaseReservation = reserveVersion(version);
   try {
@@ -1592,7 +1585,9 @@ export function activate(
       throw error;
     }
     if (replace && moved !== null) {
-      replace.out.write(`Replaced ${moved} with AI-DLC's launcher; your file is now ${replace.backup}.\n`);
+      replace.out.write(
+        `Replaced ${moved} with AI-DLC's launcher; your file is now ${replace.backup}.\n`,
+      );
     }
     return refreshPluginCatalogue(version);
   } finally {
@@ -1605,44 +1600,44 @@ export function activate(
 // stable-only text that shipped before preview ids is still recognised as
 // installer-owned so an existing install can be updated in place.
 const STABLE_ONLY_VALID_VERSION = [
-  "valid_version() {",
-  "  version_value=$1",
-  "  case \"$version_value\" in *[!0-9.]*|'') return 1 ;; esac",
-  "  old_ifs=$IFS",
-  "  IFS=.",
-  "  set -- $version_value",
-  "  IFS=$old_ifs",
-  "  [ \"$#\" -eq 3 ] && valid_number \"$1\" && valid_number \"$2\" && valid_number \"$3\"",
-  "}",
+  'valid_version() {',
+  '  version_value=$1',
+  '  case "$version_value" in *[!0-9.]*|\'\') return 1 ;; esac',
+  '  old_ifs=$IFS',
+  '  IFS=.',
+  '  set -- $version_value',
+  '  IFS=$old_ifs',
+  '  [ "$#" -eq 3 ] && valid_number "$1" && valid_number "$2" && valid_number "$3"',
+  '}',
 ];
 
 // Shell literal of PREVIEW_CHANNEL: `<x.y.z>-preview.<YYYYMMDD>.<N>`.
 const VALID_VERSION = [
-  "valid_build() {",
-  "  case \"$1\" in ''|*[!0-9]*|0*) return 1 ;; *) return 0 ;; esac",
-  "}",
-  "valid_version() {",
-  "  version_value=$1",
-  "  preview_suffix=",
-  "  case \"$version_value\" in",
+  'valid_build() {',
+  '  case "$1" in \'\'|*[!0-9]*|0*) return 1 ;; *) return 0 ;; esac',
+  '}',
+  'valid_version() {',
+  '  version_value=$1',
+  '  preview_suffix=',
+  '  case "$version_value" in',
   `    *-${PREVIEW_CHANNEL}.*)`,
   `      preview_suffix=\${version_value#*-${PREVIEW_CHANNEL}.}`,
   `      version_value=\${version_value%%-${PREVIEW_CHANNEL}.*}`,
-  "      ;;",
-  "  esac",
-  "  case \"$version_value\" in *[!0-9.]*|'') return 1 ;; esac",
-  "  old_ifs=$IFS",
-  "  IFS=.",
-  "  set -- $version_value",
-  "  IFS=$old_ifs",
-  "  [ \"$#\" -eq 3 ] && valid_number \"$1\" && valid_number \"$2\" && valid_number \"$3\" || return 1",
-  "  [ -n \"$preview_suffix\" ] || return 0",
-  "  case \"$preview_suffix\" in",
-  "    [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].*) ;;",
-  "    *) return 1 ;;",
-  "  esac",
+  '      ;;',
+  '  esac',
+  '  case "$version_value" in *[!0-9.]*|\'\') return 1 ;; esac',
+  '  old_ifs=$IFS',
+  '  IFS=.',
+  '  set -- $version_value',
+  '  IFS=$old_ifs',
+  '  [ "$#" -eq 3 ] && valid_number "$1" && valid_number "$2" && valid_number "$3" || return 1',
+  '  [ -n "$preview_suffix" ] || return 0',
+  '  case "$preview_suffix" in',
+  '    [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].*) ;;',
+  '    *) return 1 ;;',
+  '  esac',
   `  valid_build "\${preview_suffix#*.}"`,
-  "}",
+  '}',
 ];
 
 function renderUnixShim(validVersion: readonly string[]): string {
@@ -1650,42 +1645,42 @@ function renderUnixShim(validVersion: readonly string[]): string {
   const versionPointer = shellSingleQuote(activeVersionPath());
   const versions = shellSingleQuote(versionsRoot());
   return [
-    "#!/bin/sh",
-    "# aidlc-native-launcher-v2",
+    '#!/bin/sh',
+    '# aidlc-native-launcher-v2',
     `active_pointer=${pointer}`,
     `active_version_pointer=${versionPointer}`,
     `versions_root=${versions}`,
-    "read_one_line() {",
-    "  line=",
-    "  extra=",
-    "  {",
-    "    IFS= read -r line || [ -n \"$line\" ] || return 1",
-    "    if IFS= read -r extra; then return 1; fi",
-    "  } < \"$1\"",
-    "  [ -n \"$line\" ] || return 1",
-    "  return 0",
-    "}",
-    "valid_number() {",
-    "  case \"$1\" in ''|*[!0-9]*) return 1 ;; 0) return 0 ;; 0*) return 1 ;; *) return 0 ;; esac",
-    "}",
+    'read_one_line() {',
+    '  line=',
+    '  extra=',
+    '  {',
+    '    IFS= read -r line || [ -n "$line" ] || return 1',
+    '    if IFS= read -r extra; then return 1; fi',
+    '  } < "$1"',
+    '  [ -n "$line" ] || return 1',
+    '  return 0',
+    '}',
+    'valid_number() {',
+    '  case "$1" in \'\'|*[!0-9]*) return 1 ;; 0) return 0 ;; 0*) return 1 ;; *) return 0 ;; esac',
+    '}',
     ...validVersion,
-    "if ! read_one_line \"$active_version_pointer\" || ! valid_version \"$line\"; then",
+    'if ! read_one_line "$active_version_pointer" || ! valid_version "$line"; then',
     "  printf 'aidlc: active version marker is missing or malformed\\n' >&2",
     "  printf 'Run: aidlc update --version <version> --from <release-directory>\\n' >&2",
-    "  exit 4",
-    "fi",
-    "active_version=$line",
-    "if ! read_one_line \"$active_pointer\"; then",
+    '  exit 4',
+    'fi',
+    'active_version=$line',
+    'if ! read_one_line "$active_pointer"; then',
     "  printf 'aidlc: active command target is missing or malformed\\n' >&2",
     "  printf 'Run: aidlc update --version <version> --from <release-directory>\\n' >&2",
-    "  exit 4",
-    "fi",
-    "target=$line",
-    "expected=$versions_root/$active_version/aidlc",
-    "if [ \"$target\" != \"$expected\" ] || [ ! -f \"$target\" ] || [ ! -x \"$target\" ]; then exit 4; fi",
-    "exec \"$target\" \"$@\"",
-    "",
-  ].join("\n");
+    '  exit 4',
+    'fi',
+    'target=$line',
+    'expected=$versions_root/$active_version/aidlc',
+    'if [ "$target" != "$expected" ] || [ ! -f "$target" ] || [ ! -x "$target" ]; then exit 4; fi',
+    'exec "$target" "$@"',
+    '',
+  ].join('\n');
 }
 
 function unixShim(): string {
@@ -1697,17 +1692,17 @@ function stableOnlyUnixShim(): string {
 }
 
 export function windowsShim(): string {
-  const helper = windowsShimPath().replaceAll("%", "%%");
+  const helper = windowsShimPath().replaceAll('%', '%%');
   return [
-    "@echo off",
+    '@echo off',
     `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "${helper}" %*`,
-    "exit /b %ERRORLEVEL%",
-    "",
-  ].join("\r\n");
+    'exit /b %ERRORLEVEL%',
+    '',
+  ].join('\r\n');
 }
 
 function windowsShimPath(): string {
-  return join(installRoot(), "aidlc-shim.ps1");
+  return join(installRoot(), 'aidlc-shim.ps1');
 }
 
 // The Git Bash forwarder renderer lives in aidlc-install-paths.ts (a shared
@@ -1738,54 +1733,54 @@ function bomlessWindowsShimHelper(): string {
     `$versionPointer = '${versionPointer}'`,
     `$root = '${root}'`,
     "$repair = 'Rerun the AI-DLC installer (install.ps1) to repair the aidlc command.'",
-    "function Stop-Launcher([string]$reason) {",
-    "  $line = \"aidlc: $reason\"",
-    "  try { [Console]::Error.WriteLine($line) } catch { Write-Error -Message $line -ErrorAction Continue }",
-    "  exit 4",
-    "}",
-    "function Format-NativeArgument([string]$value) {",
-    "  $quote = $value.Length -eq 0",
+    'function Stop-Launcher([string]$reason) {',
+    '  $line = "aidlc: $reason"',
+    '  try { [Console]::Error.WriteLine($line) } catch { Write-Error -Message $line -ErrorAction Continue }',
+    '  exit 4',
+    '}',
+    'function Format-NativeArgument([string]$value) {',
+    '  $quote = $value.Length -eq 0',
     "  $out = ''",
-    "  $slashes = 0",
-    "  foreach ($c in $value.ToCharArray()) {",
-    "    if ([char]::IsWhiteSpace($c)) { $quote = $true }",
+    '  $slashes = 0',
+    '  foreach ($c in $value.ToCharArray()) {',
+    '    if ([char]::IsWhiteSpace($c)) { $quote = $true }',
     "    if ($c -eq [char]'\\') { $slashes++; continue }",
     "    if ($c -eq [char]'\"') { $out += ('\\' * ($slashes * 2 + 1)) + '\"' } else { $out += ('\\' * $slashes) + $c }",
-    "    $slashes = 0",
-    "  }",
+    '    $slashes = 0',
+    '  }',
     "  if ($quote) { return '\"' + $out + ('\\' * ($slashes * 2)) + '\"' }",
     "  return $out + ('\\' * $slashes)",
-    "}",
-    "$mode = [string]$ExecutionContext.SessionState.LanguageMode",
+    '}',
+    '$mode = [string]$ExecutionContext.SessionState.LanguageMode',
     "if ($mode -ne 'FullLanguage') {",
-    "  Stop-Launcher \"PowerShell runs the launcher $PSCommandPath in $mode mode, so it cannot start aidlc. An application control policy (AppLocker or WDAC) sets that mode; ask your administrator to allow that script, or run aidlc.exe from the active version folder under $root directly.\"",
-    "}",
-    "try {",
-    "  $versions = [IO.Path]::GetFullPath($root)",
-    "  if (-not [IO.File]::Exists($versionPointer)) { Stop-Launcher \"active version marker $versionPointer is missing. $repair\" }",
-    "  $versionRaw = [IO.File]::ReadAllText($versionPointer)",
+    '  Stop-Launcher "PowerShell runs the launcher $PSCommandPath in $mode mode, so it cannot start aidlc. An application control policy (AppLocker or WDAC) sets that mode; ask your administrator to allow that script, or run aidlc.exe from the active version folder under $root directly."',
+    '}',
+    'try {',
+    '  $versions = [IO.Path]::GetFullPath($root)',
+    '  if (-not [IO.File]::Exists($versionPointer)) { Stop-Launcher "active version marker $versionPointer is missing. $repair" }',
+    '  $versionRaw = [IO.File]::ReadAllText($versionPointer)',
     `  if ($versionRaw -notmatch '^${VERSION_ID_PATTERN}\\r?\\n?$') { Stop-Launcher "active version marker $versionPointer is malformed. $repair" }`,
-    "  $activeVersion = $versionRaw.TrimEnd(\"`r\", \"`n\")",
-    "  if (-not [IO.File]::Exists($pointer)) { Stop-Launcher \"active command target $pointer is missing. $repair\" }",
-    "  $raw = [IO.File]::ReadAllText($pointer)",
-    "  if ($raw -notmatch '^[^\\r\\n]+\\r?\\n?$') { Stop-Launcher \"active command target $pointer is malformed. $repair\" }",
-    "  $executable = [IO.Path]::GetFullPath($raw.TrimEnd(\"`r\", \"`n\"))",
+    '  $activeVersion = $versionRaw.TrimEnd("`r", "`n")',
+    '  if (-not [IO.File]::Exists($pointer)) { Stop-Launcher "active command target $pointer is missing. $repair" }',
+    '  $raw = [IO.File]::ReadAllText($pointer)',
+    '  if ($raw -notmatch \'^[^\\r\\n]+\\r?\\n?$\') { Stop-Launcher "active command target $pointer is malformed. $repair" }',
+    '  $executable = [IO.Path]::GetFullPath($raw.TrimEnd("`r", "`n"))',
     "  $expected = [IO.Path]::Combine($versions, $activeVersion, 'aidlc.exe')",
-    "  if (-not $executable.Equals($expected, [StringComparison]::OrdinalIgnoreCase)) { Stop-Launcher \"active command target $executable does not match active version $activeVersion ($expected). $repair\" }",
-    "  if (-not [IO.File]::Exists($executable)) { Stop-Launcher \"active executable $executable is missing. $repair\" }",
-    "  $env:AIDLC_SHIM_PID = [string]$PID",
-    "  if ($args.Count -eq 0) {",
-    "    & $executable",
-    "    exit $LASTEXITCODE",
-    "  }",
+    '  if (-not $executable.Equals($expected, [StringComparison]::OrdinalIgnoreCase)) { Stop-Launcher "active command target $executable does not match active version $activeVersion ($expected). $repair" }',
+    '  if (-not [IO.File]::Exists($executable)) { Stop-Launcher "active executable $executable is missing. $repair" }',
+    '  $env:AIDLC_SHIM_PID = [string]$PID',
+    '  if ($args.Count -eq 0) {',
+    '    & $executable',
+    '    exit $LASTEXITCODE',
+    '  }',
     "  $env:AIDLC_SHIM_ARGS = @(foreach ($argument in $args) { Format-NativeArgument $argument }) -join ' '",
-    "  & $executable --% %AIDLC_SHIM_ARGS%",
-    "  exit $LASTEXITCODE",
-    "} catch {",
+    '  & $executable --% %AIDLC_SHIM_ARGS%',
+    '  exit $LASTEXITCODE',
+    '} catch {',
     "  Stop-Launcher \"the launcher failed: $($_.Exception.Message -replace '\\s+', ' ') $repair\"",
-    "}",
-    "",
-  ].join("\r\n");
+    '}',
+    '',
+  ].join('\r\n');
 }
 
 // A release from before FIRST_RELEASE_WITH_CURRENT_HELPER (2.10.0 among them)
@@ -1793,9 +1788,9 @@ function bomlessWindowsShimHelper(): string {
 // it keeps its own helper; with the current one it could never switch to
 // another version again. 2.8.0 and 2.8.1 wrote the stable-only helper; 2.8.2
 // on wrote the shared-marker one.
-const FIRST_RELEASE_WITH_CURRENT_HELPER = "2.10.1-preview.20261003.1";
-const FIRST_RELEASE_WITH_SHARED_MARKER_HELPER = "2.8.2";
-const STABLE_ONLY_HELPER_PATTERN = "(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)";
+const FIRST_RELEASE_WITH_CURRENT_HELPER = '2.10.1-preview.20261003.1';
+const FIRST_RELEASE_WITH_SHARED_MARKER_HELPER = '2.8.2';
+const STABLE_ONLY_HELPER_PATTERN = '(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)';
 
 function predatesCurrentHelper(version: string): boolean {
   // This binary's own version always has the current helper: only a release
@@ -1828,12 +1823,14 @@ export function windowsShimHelperFor(version: string): string {
 // and the first stable with the BOM helper gets the helper without it, and any
 // newer one gets the BOM (`aidlc update` runs in the binary it replaces, which
 // writes the new release's helper).
-const FIRST_STABLE_WITH_BOM_HELPER = "2.11.4";
+const FIRST_STABLE_WITH_BOM_HELPER = '2.11.4';
 
 function predatesBomHelper(version: string): boolean {
   try {
-    return compareVersions(version, AIDLC_VERSION) < 0 &&
-      compareVersions(version, FIRST_STABLE_WITH_BOM_HELPER) < 0;
+    return (
+      compareVersions(version, AIDLC_VERSION) < 0 &&
+      compareVersions(version, FIRST_STABLE_WITH_BOM_HELPER) < 0
+    );
   } catch {
     return false;
   }
@@ -1854,24 +1851,24 @@ function renderSilentWindowsShimHelper(versionPattern: string): string {
     `$pointer = '${pointer}'`,
     `$versionPointer = '${versionPointer}'`,
     `$versions = [IO.Path]::GetFullPath('${root}')`,
-    "try {",
-    "  $versionRaw = [IO.File]::ReadAllText($versionPointer)",
+    'try {',
+    '  $versionRaw = [IO.File]::ReadAllText($versionPointer)',
     `  if ($versionRaw -notmatch '^${versionPattern}\\r?\\n?$') { exit 4 }`,
-    "  $activeVersion = $versionRaw.TrimEnd(\"`r\", \"`n\")",
-    "  $raw = [IO.File]::ReadAllText($pointer)",
+    '  $activeVersion = $versionRaw.TrimEnd("`r", "`n")',
+    '  $raw = [IO.File]::ReadAllText($pointer)',
     "  if ($raw -notmatch '^[^\\r\\n]+\\r?\\n?$') { exit 4 }",
-    "  $executable = [IO.Path]::GetFullPath($raw.TrimEnd(\"`r\", \"`n\"))",
+    '  $executable = [IO.Path]::GetFullPath($raw.TrimEnd("`r", "`n"))',
     "  $expected = [IO.Path]::Combine($versions, $activeVersion, 'aidlc.exe')",
-    "  if (-not $executable.Equals($expected, [StringComparison]::OrdinalIgnoreCase)) { exit 4 }",
-    "  if (-not [IO.File]::Exists($executable)) { exit 4 }",
-    "  $env:AIDLC_SHIM_PID = [string]$PID",
-    "  & $executable @args",
-    "  exit $LASTEXITCODE",
-    "} catch {",
-    "  exit 4",
-    "}",
-    "",
-  ].join("\r\n");
+    '  if (-not $executable.Equals($expected, [StringComparison]::OrdinalIgnoreCase)) { exit 4 }',
+    '  if (-not [IO.File]::Exists($executable)) { exit 4 }',
+    '  $env:AIDLC_SHIM_PID = [string]$PID',
+    '  & $executable @args',
+    '  exit $LASTEXITCODE',
+    '} catch {',
+    '  exit 4',
+    '}',
+    '',
+  ].join('\r\n');
 }
 
 // Helper texts written by earlier installers, oldest last: the silent helper
@@ -1887,23 +1884,23 @@ export function previousWindowsShimHelpers(): string[] {
       "$ErrorActionPreference = 'Stop'",
       `$pointer = '${pointer}'`,
       `$versions = [IO.Path]::GetFullPath('${root}')`,
-      "try {",
-      "  $raw = [IO.File]::ReadAllText($pointer)",
+      'try {',
+      '  $raw = [IO.File]::ReadAllText($pointer)',
       "  if ($raw -notmatch '^[^\\r\\n]+\\r?\\n?$') { exit 4 }",
-      "  $executable = [IO.Path]::GetFullPath($raw.TrimEnd(\"`r\", \"`n\"))",
-      "  $prefix = $versions.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar",
-      "  if (-not $executable.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { exit 4 }",
-      "  $relative = $executable.Substring($prefix.Length)",
+      '  $executable = [IO.Path]::GetFullPath($raw.TrimEnd("`r", "`n"))',
+      '  $prefix = $versions.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar',
+      '  if (-not $executable.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { exit 4 }',
+      '  $relative = $executable.Substring($prefix.Length)',
       "  if ($relative -notmatch '^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\\\aidlc\\.exe$') { exit 4 }",
-      "  if (-not [IO.File]::Exists($executable)) { exit 4 }",
-      "  $env:AIDLC_SHIM_PID = [string]$PID",
-      "  & $executable @args",
-      "  exit $LASTEXITCODE",
-      "} catch {",
-      "  exit 4",
-      "}",
-      "",
-    ].join("\r\n"),
+      '  if (-not [IO.File]::Exists($executable)) { exit 4 }',
+      '  $env:AIDLC_SHIM_PID = [string]$PID',
+      '  & $executable @args',
+      '  exit $LASTEXITCODE',
+      '} catch {',
+      '  exit 4',
+      '}',
+      '',
+    ].join('\r\n'),
   ];
 }
 
@@ -1916,8 +1913,12 @@ function runningActiveExecutable(active: string): boolean {
   try {
     const running = statSync(process.execPath, { bigint: true });
     const target = statSync(active, { bigint: true });
-    return running.isFile() && running.ino !== 0n &&
-      running.ino === target.ino && running.dev === target.dev;
+    return (
+      running.isFile() &&
+      running.ino !== 0n &&
+      running.ino === target.ino &&
+      running.dev === target.dev
+    );
   } catch {
     return false;
   }
@@ -1932,12 +1933,14 @@ function runningActiveExecutable(active: string): boolean {
 // which no other doctor row reports; the person picks the version. Null: a
 // missing or invalid command target, or an incomplete version, which the
 // Command pointer and Installed runtime rows report with their own repair.
-export type PreviousShimHelperState =
-  | { kind: "replace" | "blocked" | "install"; reason: string; fix: string }
-  | null;
+export type PreviousShimHelperState = {
+  kind: 'replace' | 'blocked' | 'install';
+  reason: string;
+  fix: string;
+} | null;
 
 export function previousWindowsShimHelperState(): PreviousShimHelperState {
-  const reinstall = "rerun the same verified AI-DLC installer (install.ps1)";
+  const reinstall = 'rerun the same verified AI-DLC installer (install.ps1)';
   let active: string | null;
   try {
     active = readActiveExecutable();
@@ -1958,7 +1961,7 @@ export function previousWindowsShimHelperState(): PreviousShimHelperState {
   // The new helper refuses what the oldest one accepted without a marker.
   if (version !== target) {
     return {
-      kind: "install",
+      kind: 'install',
       reason: version
         ? `the active version marker ${activeVersionPath()} names ${version} but the command target names ${target}`
         : `the active version marker ${activeVersionPath()} is missing or damaged`,
@@ -1967,17 +1970,17 @@ export function previousWindowsShimHelperState(): PreviousShimHelperState {
   }
   try {
     if (!completeVersion(target)) return null;
-    if (!previousWindowsShimHelpers().includes(readFileSync(windowsShimPath(), "utf-8"))) {
+    if (!previousWindowsShimHelpers().includes(readFileSync(windowsShimPath(), 'utf-8'))) {
       // The installer owns aidlc.cmd only beside its own helper, so both go.
       return {
-        kind: "blocked",
+        kind: 'blocked',
         reason: `${windowsShimPath()} was changed after it was installed`,
         fix: `move ${commandPath()} and ${windowsShimPath()} aside, then ${reactivate}`,
       };
     }
-    if (readFileSync(commandPath(), "utf-8") !== windowsShim()) {
+    if (readFileSync(commandPath(), 'utf-8') !== windowsShim()) {
       return {
-        kind: "blocked",
+        kind: 'blocked',
         reason: `${commandPath()} was changed after it was installed`,
         fix: `move ${commandPath()} aside, then ${reactivate}`,
       };
@@ -1989,14 +1992,14 @@ export function previousWindowsShimHelperState(): PreviousShimHelperState {
   if (predatesCurrentHelper(target)) return null;
   if (!runningActiveExecutable(active)) {
     return {
-      kind: "blocked",
+      kind: 'blocked',
       reason: `this aidlc.exe is not the active one, ${active}`,
-      fix: "run any command through `aidlc`, for example `aidlc version`",
+      fix: 'run any command through `aidlc`, for example `aidlc version`',
     };
   }
   return {
-    kind: "replace",
-    reason: "the next aidlc command replaces it",
+    kind: 'replace',
+    reason: 'the next aidlc command replaces it',
     fix: `run \`aidlc version\`; if this row is still here, run \`aidlc use ${target}\`, which rewrites the launcher for the version you have and says why if it cannot`,
   };
 }
@@ -2011,28 +2014,31 @@ export function replacePreviousWindowsShimHelper(): void {
   try {
     const expected = transactionState(windowsShimPath());
     const repair = olderReleaseHelperRepair();
-    const wanted = (): string | null => repair ??
-      (previousWindowsShimHelperState()?.kind === "replace" ? windowsShimHelper() : null);
+    const wanted = (): string | null =>
+      repair ?? (previousWindowsShimHelperState()?.kind === 'replace' ? windowsShimHelper() : null);
     const helper = wanted();
     if (helper === null) return;
     const root = machineTransactionRoot();
-    executePlan({
-      schemaVersion: 1,
-      root,
-      operations: [
-        writeOperation(relative(root, windowsShimPath()), helper, expected, 0o700),
-        ...(repair === null ? gitBashLauncherCatchUp(root) : []),
-      ],
-    }, {
-      // A switch that finished just before the lock was taken can leave the
-      // same helper bytes beside another active release: choose again under
-      // the lock, and leave the helper if the answer changed.
-      validateLocked: () => {
-        if (olderReleaseHelperRepair() !== repair || wanted() !== helper) {
-          throw new Error("the active release changed before the launcher helper was replaced");
-        }
+    executePlan(
+      {
+        schemaVersion: 1,
+        root,
+        operations: [
+          writeOperation(relative(root, windowsShimPath()), helper, expected, 0o700),
+          ...(repair === null ? gitBashLauncherCatchUp(root) : []),
+        ],
       },
-    });
+      {
+        // A switch that finished just before the lock was taken can leave the
+        // same helper bytes beside another active release: choose again under
+        // the lock, and leave the helper if the answer changed.
+        validateLocked: () => {
+          if (olderReleaseHelperRepair() !== repair || wanted() !== helper) {
+            throw new Error('the active release changed before the launcher helper was replaced');
+          }
+        },
+      },
+    );
   } catch {
     // The previous helper still starts aidlc; a later command retries.
   }
@@ -2045,9 +2051,14 @@ export function replacePreviousWindowsShimHelper(): void {
 function gitBashLauncherCatchUp(root: string): ReturnType<typeof writeOperation>[] {
   const path = windowsPosixCommandPath();
   const exe = windowsExeCommandPath();
-  if (path === null || !windowsPosixLauncherOwnedByInstaller() || (exe !== null && pathEntryExists(exe))) return [];
+  if (
+    path === null ||
+    !windowsPosixLauncherOwnedByInstaller() ||
+    (exe !== null && pathEntryExists(exe))
+  )
+    return [];
   const body = windowsPosixShim();
-  if (existsSync(path) && readFileSync(path, "utf-8") === body) return [];
+  if (existsSync(path) && readFileSync(path, 'utf-8') === body) return [];
   return [writeOperation(relative(root, path), body, transactionState(path), 0o700)];
 }
 
@@ -2060,9 +2071,11 @@ function olderReleaseHelperRepair(): string | null {
     const active = readActiveExecutable();
     if (!active) return null;
     const target = basename(dirname(active));
-    if (!predatesCurrentHelper(target) || readVersionMarker(activeVersionPath()) !== target) return null;
-    if (!completeVersion(target) || readFileSync(commandPath(), "utf-8") !== windowsShim()) return null;
-    const installed = readFileSync(windowsShimPath(), "utf-8");
+    if (!predatesCurrentHelper(target) || readVersionMarker(activeVersionPath()) !== target)
+      return null;
+    if (!completeVersion(target) || readFileSync(commandPath(), 'utf-8') !== windowsShim())
+      return null;
+    const installed = readFileSync(windowsShimPath(), 'utf-8');
     const wanted = windowsShimHelperFor(target);
     if (installed === wanted) return null;
     return installerWindowsShimHelpers().includes(installed) ? wanted : null;
@@ -2085,14 +2098,18 @@ function releaseOnDisk(
   program: string,
 ): boolean {
   try {
-    const prior = JSON.parse(readFileSync(join(destination, "version.json"), "utf-8")) as {
+    const prior = JSON.parse(readFileSync(join(destination, 'version.json'), 'utf-8')) as {
       assets?: Array<{ name: string; sha256: string }>;
     };
     const expected = new Map(assets.map((asset) => [asset.name, asset.sha256]));
-    return required.every((name) => prior.assets?.find((asset) => asset.name === name)?.sha256 === expected.get(name)) &&
+    return (
+      required.every(
+        (name) => prior.assets?.find((asset) => asset.name === name)?.sha256 === expected.get(name),
+      ) &&
       digest(installedExecutablePath(version)) === expected.get(program) &&
-      treesMatch(join(destination, "runtime"), join(candidate, "runtime")) &&
-      completeVersion(version);
+      treesMatch(join(destination, 'runtime'), join(candidate, 'runtime')) &&
+      completeVersion(version)
+    );
   } catch {
     return false;
   }
@@ -2111,29 +2128,37 @@ export function repairedReleaseLine(version: string): string {
 // was put back.
 function putReleaseBack(version: string, destination: string, candidate: string): boolean {
   const root = machineTransactionRoot();
-  const program = process.platform === "win32" ? "aidlc.exe" : "aidlc";
+  const program = process.platform === 'win32' ? 'aidlc.exe' : 'aidlc';
   const operations: TransactionOperation[] = [];
-  for (const entry of [program, ...readdirSync(candidate).filter((name) => name !== program).sort()]) {
+  for (const entry of [
+    program,
+    ...readdirSync(candidate)
+      .filter((name) => name !== program)
+      .sort(),
+  ]) {
     const source = join(candidate, entry);
     const target = join(destination, entry);
     const expected = transactionState(target);
     const sourceStat = statSync(source);
-    const same = expected === transactionState(source) && (
-      process.platform === "win32" || sourceStat.isDirectory() ||
-      (lstatSync(target).mode & 0o777) === (sourceStat.mode & 0o777)
-    );
+    const same =
+      expected === transactionState(source) &&
+      (process.platform === 'win32' ||
+        sourceStat.isDirectory() ||
+        (lstatSync(target).mode & 0o777) === (sourceStat.mode & 0o777));
     if (same) continue;
     const path = relative(root, target);
     const sourceHash = transactionSourceHash(source);
-    operations.push(sourceStat.isDirectory()
-      ? { kind: "tree", path, source, sourceHash, expected }
-      : { kind: "copy", path, source, sourceHash, mode: sourceStat.mode & 0o777, expected });
+    operations.push(
+      sourceStat.isDirectory()
+        ? { kind: 'tree', path, source, sourceHash, expected }
+        : { kind: 'copy', path, source, sourceHash, mode: sourceStat.mode & 0o777, expected },
+    );
   }
   if (operations.length === 0) return false;
   // Windows will not replace a file that carries the read-only mark, so the
   // mark comes off each file the plan replaces, and goes back on any that a
   // failed plan leaves as it was.
-  const marked = process.platform === "win32" ? takeReadOnlyMarksOff(operations, root) : [];
+  const marked = process.platform === 'win32' ? takeReadOnlyMarksOff(operations, root) : [];
   try {
     executePlan({ schemaVersion: 1, root, operations });
   } catch (error) {
@@ -2150,8 +2175,11 @@ function putReleaseBack(version: string, destination: string, candidate: string)
     // certain. A folder where the release has a file is neither.
     const code = (error as NodeJS.ErrnoException).code;
     if (
-      process.platform === "win32" && (code === "EPERM" || code === "EBUSY") &&
-      !operations.some((operation) => operation.kind === "copy" && String(operation.expected).startsWith("tree:"))
+      process.platform === 'win32' &&
+      (code === 'EPERM' || code === 'EBUSY') &&
+      !operations.some(
+        (operation) => operation.kind === 'copy' && String(operation.expected).startsWith('tree:'),
+      )
     ) {
       commandError(windowsRefusedRepairLine(version, destination), EXIT.failure);
     }
@@ -2166,7 +2194,7 @@ function takeReadOnlyMarksOff(
 ): Array<{ path: string; mode: number; state: string }> {
   const marked: Array<{ path: string; mode: number; state: string }> = [];
   for (const operation of operations) {
-    if (operation.kind !== "copy") continue;
+    if (operation.kind !== 'copy') continue;
     const path = join(root, operation.path);
     try {
       const stat = lstatSync(path);
@@ -2182,11 +2210,13 @@ function takeReadOnlyMarksOff(
 }
 
 function windowsRefusedRepairLine(version: string, folder: string): string {
-  return `Some of AI-DLC ${version}'s files on this computer are missing or changed, and Windows would not let them be put back; ` +
+  return (
+    `Some of AI-DLC ${version}'s files on this computer are missing or changed, and Windows would not let them be put back; ` +
     "everything was left as it was. Most often a program is using one of AI-DLC's files: close your coding tools " +
-    "(such as Claude Code, Codex, Cursor or Kiro), then run the AI-DLC installer (install.ps1). If you see this again, " +
-    "restart your computer and run the installer before opening anything else; if it still happens, your Windows account " +
-    `may not be allowed to change the files in ${folder}.`;
+    '(such as Claude Code, Codex, Cursor or Kiro), then run the AI-DLC installer (install.ps1). If you see this again, ' +
+    'restart your computer and run the installer before opening anything else; if it still happens, your Windows account ' +
+    `may not be allowed to change the files in ${folder}.`
+  );
 }
 
 async function installVersion(options: {
@@ -2201,19 +2231,24 @@ async function installVersion(options: {
   apiUrl?: string;
   replaceLauncher?: LauncherReplacement;
   notOlderThan?: string;
-}): Promise<{ version: string; distributions: string[]; pluginCatalogue?: PluginCatalogueRefresh; repaired?: true }> {
+}): Promise<{
+  version: string;
+  distributions: string[];
+  pluginCatalogue?: PluginCatalogueRefresh;
+  repaired?: true;
+}> {
   // An explicit version or local directory bypasses discovery. Otherwise the
   // stable channel is the `latest/download` redirect and the preview channel is
   // the newest published preview, installed through the explicit-version path.
   const wantedVersion = options.version
     ? requestedVersion(options.version)
     : !options.from && options.channel === PREVIEW_CHANNEL
-    ? await resolvePreviewVersion({
-        baseUrl: options.baseUrl,
-        apiUrl: options.apiUrl,
-        caBundle: options.caBundle,
-      })
-    : undefined;
+      ? await resolvePreviewVersion({
+          baseUrl: options.baseUrl,
+          apiUrl: options.apiUrl,
+          caBundle: options.caBundle,
+        })
+      : undefined;
   const target = targetTriple();
   const release = await acquireRelease({
     version: wantedVersion,
@@ -2240,58 +2275,64 @@ async function installVersion(options: {
   const temporary = mkdtempSync(join(tmpdir(), `aidlc-version-${version}-`));
   try {
     const candidate = join(temporary, version);
-    mkdirSync(join(candidate, "runtime"), { recursive: true });
+    mkdirSync(join(candidate, 'runtime'), { recursive: true });
     const binarySource = join(release.directory, binaryAsset(target));
     const candidateExecutable = join(
       candidate,
-      process.platform === "win32" ? "aidlc.exe" : "aidlc",
+      process.platform === 'win32' ? 'aidlc.exe' : 'aidlc',
     );
     writeFileSync(candidateExecutable, readFileSync(binarySource), { mode: 0o755 });
-    if (process.platform !== "win32") chmodSync(candidateExecutable, 0o755);
+    if (process.platform !== 'win32') chmodSync(candidateExecutable, 0o755);
     extractTarGz(join(release.directory, runtimeAsset), candidate, {
       reservedTopLevelNames: [
-        "aidlc", "aidlc.exe", "runtime-integrity.json", "installed-files.json", "version.json",
+        'aidlc',
+        'aidlc.exe',
+        'runtime-integrity.json',
+        'installed-files.json',
+        'version.json',
       ],
     });
     const distributions = release.manifest.distributions.map((item) => item.name).sort();
     for (const distribution of distributions) {
-      const root = join(candidate, "runtime", distribution);
+      const root = join(candidate, 'runtime', distribution);
       const { stamp } = projectionFiles(root);
       if (stamp.frameworkVersion !== version || stamp.distribution !== distribution) {
-        throw new Error(`${typedHarnessName(distribution)} runtime stamp does not match release ${version}`);
+        throw new Error(
+          `${typedHarnessName(distribution)} runtime stamp does not match release ${version}`,
+        );
       }
     }
     const baselinePath = join(candidate, basename(runtimeIntegrityPath(version)));
     writeFileSync(
       baselinePath,
-      `${JSON.stringify(
-        createRuntimeIntegrity(version, join(candidate, "runtime")),
-        null,
-        2,
-      )}\n`,
+      `${JSON.stringify(createRuntimeIntegrity(version, join(candidate, 'runtime')), null, 2)}\n`,
       { mode: 0o600 },
     );
-    const installedFilesPath = join(candidate, "installed-files.json");
+    const installedFilesPath = join(candidate, 'installed-files.json');
     writeFileSync(
       installedFilesPath,
       `${JSON.stringify(createRuntimeIntegrity(version, candidate), null, 2)}\n`,
       { mode: 0o600 },
     );
     writeFileSync(
-      join(candidate, "version.json"),
-      `${JSON.stringify({
-        ...release.manifest,
-        installedRuntime: {
-          schemaVersion: 1,
-          baseline: basename(baselinePath),
-          sha256: sha256File(baselinePath),
+      join(candidate, 'version.json'),
+      `${JSON.stringify(
+        {
+          ...release.manifest,
+          installedRuntime: {
+            schemaVersion: 1,
+            baseline: basename(baselinePath),
+            sha256: sha256File(baselinePath),
+          },
+          installedFiles: {
+            schemaVersion: 1,
+            baseline: basename(installedFilesPath),
+            sha256: sha256File(installedFilesPath),
+          },
         },
-        installedFiles: {
-          schemaVersion: 1,
-          baseline: basename(installedFilesPath),
-          sha256: sha256File(installedFilesPath),
-        },
-      }, null, 2)}\n`,
+        null,
+        2,
+      )}\n`,
     );
     let repaired = false;
     if (!options.dryRun) {
@@ -2300,21 +2341,38 @@ async function installVersion(options: {
         executePlan({
           schemaVersion: 1,
           root: machineTransactionRoot(),
-          operations: [{
-            kind: "tree",
-            path: relative(machineTransactionRoot(), destination),
-            source: candidate,
-            sourceHash: transactionSourceHash(candidate),
-            expected: "absent",
-          }],
+          operations: [
+            {
+              kind: 'tree',
+              path: relative(machineTransactionRoot(), destination),
+              source: candidate,
+              sourceHash: transactionSourceHash(candidate),
+              expected: 'absent',
+            },
+          ],
         });
-      } else if (!releaseOnDisk(version, destination, candidate, release.manifest.assets, required, binaryAsset(target))) {
+      } else if (
+        !releaseOnDisk(
+          version,
+          destination,
+          candidate,
+          release.manifest.assets,
+          required,
+          binaryAsset(target),
+        )
+      ) {
         repaired = putReleaseBack(version, destination, candidate);
       }
       const pluginCatalogue = options.activate
         ? activate(version, { replaceLauncher: options.replaceLauncher })
         : null;
-      if (pluginCatalogue) return { version, distributions, pluginCatalogue, ...(repaired ? { repaired: true as const } : {}) };
+      if (pluginCatalogue)
+        return {
+          version,
+          distributions,
+          pluginCatalogue,
+          ...(repaired ? { repaired: true as const } : {}),
+        };
     }
     return { version, distributions, ...(repaired ? { repaired: true as const } : {}) };
   } finally {
@@ -2326,28 +2384,34 @@ async function installVersion(options: {
 
 async function versionsCommand(argv: string[]): Promise<ReturnType<typeof success>> {
   const verb = argv[1];
-  if (verb === "list") {
+  if (verb === 'list') {
     const { versions, pinWarnings } = retainedVersions();
-    if (argv.includes("--completion-values")) {
+    if (argv.includes('--completion-values')) {
       return success(
-        versions.filter((item) => item.complete).map((item) => item.version).join("\n"),
+        versions
+          .filter((item) => item.complete)
+          .map((item) => item.version)
+          .join('\n'),
       );
     }
     return success(
       (versions.length
-        ? versions.map((item) =>
-            `${item.version}${item.active ? " active" : ""}${item.rollback ? " rollback" : ""} [${typedHarnessList(item.distributions)}]${item.pinPaths.length > 0 ? ` pinned by ${item.pinPaths.length} project(s)` : ""}${item.stalePinPaths.length > 0 ? ` ${item.stalePinPaths.length} stale pin(s)` : ""}${item.complete ? "" : " incomplete"}`
-          ).join("\n")
-        : "no retained versions") +
-        (pinWarnings.length > 0 ? `\nwarning: ${pinWarnings.join("; ")}` : ""),
+        ? versions
+            .map(
+              (item) =>
+                `${item.version}${item.active ? ' active' : ''}${item.rollback ? ' rollback' : ''} [${typedHarnessList(item.distributions)}]${item.pinPaths.length > 0 ? ` pinned by ${item.pinPaths.length} project(s)` : ''}${item.stalePinPaths.length > 0 ? ` ${item.stalePinPaths.length} stale pin(s)` : ''}${item.complete ? '' : ' incomplete'}`,
+            )
+            .join('\n')
+        : 'no retained versions') +
+        (pinWarnings.length > 0 ? `\nwarning: ${pinWarnings.join('; ')}` : ''),
       { versions, pinWarnings },
     );
   }
-  if (verb === "prune") {
+  if (verb === 'prune') {
     const { versions, pinWarnings } = retainedVersions();
     if (pinWarnings.length > 0) {
       commandError(
-        `cannot prune while pin registry is invalid: ${pinWarnings.join("; ")}`,
+        `cannot prune while pin registry is invalid: ${pinWarnings.join('; ')}`,
         EXIT.integrity,
       );
     }
@@ -2356,18 +2420,18 @@ async function versionsCommand(argv: string[]): Promise<ReturnType<typeof succes
       return success(
         protection
           ? `no versions eligible for pruning; protected: ${protection}`
-          : "no versions eligible for pruning",
+          : 'no versions eligible for pruning',
         { removed: [], protected: protectedVersions },
       );
     }
     announceRemoval(
       argv,
-      `Pruning retained versions ${removable.map((item) => item.version).join(", ")}.`,
+      `Pruning retained versions ${removable.map((item) => item.version).join(', ')}.`,
     );
     const refreshed = retainedVersions();
     if (refreshed.pinWarnings.length > 0) {
       commandError(
-        `prune cancelled because pin registry changed: ${refreshed.pinWarnings.join("; ")}`,
+        `prune cancelled because pin registry changed: ${refreshed.pinWarnings.join('; ')}`,
         EXIT.failure,
       );
     }
@@ -2377,36 +2441,37 @@ async function versionsCommand(argv: string[]): Promise<ReturnType<typeof succes
     const newlyProtected = removable.filter((item) => !stillRemovable.has(item.version));
     if (newlyProtected.length > 0) {
       commandError(
-        `prune cancelled because version protection changed: ${
-          newlyProtected.map((item) => item.version).join(", ")
-        }`,
+        `prune cancelled because version protection changed: ${newlyProtected
+          .map((item) => item.version)
+          .join(', ')}`,
         EXIT.failure,
       );
     }
     removeUnprotectedVersionFiles(removable.map((item) => item.version));
     return success(
-      `pruned ${removable.map((item) => item.version).join(", ")}${
-        protection ? `; protected: ${protection}` : ""
+      `pruned ${removable.map((item) => item.version).join(', ')}${
+        protection ? `; protected: ${protection}` : ''
       }`,
       { removed: removable.map((item) => item.version), protected: protectedVersions },
     );
   }
-  if (verb !== "install") return usage("usage: aidlc system versions <list|install|prune>");
+  if (verb !== 'install') return usage('usage: aidlc system versions <list|install|prune>');
   const version = argv[2];
-  if (!version || version.startsWith("--")) return usage("versions install requires a release version");
+  if (!version || version.startsWith('--'))
+    return usage('versions install requires a release version');
   const result = await installVersion({
     version,
-    from: valueAfter(argv, "--from"),
+    from: valueAfter(argv, '--from'),
     offline: offline(argv),
     activate: false,
-    dryRun: argv.includes("--dry-run"),
-    baseUrl: valueAfter(argv, "--release-base-url"),
-    caBundle: valueAfter(argv, "--ca-bundle"),
+    dryRun: argv.includes('--dry-run'),
+    baseUrl: valueAfter(argv, '--release-base-url'),
+    caBundle: valueAfter(argv, '--ca-bundle'),
   });
   const { repaired, ...installed } = result;
   return success(
-    `installed ${result.version} side-by-side; active version remains ${activeVersion() ?? "unchanged"}${
-      repaired ? `\n${repairedReleaseLine(result.version)}` : ""
+    `installed ${result.version} side-by-side; active version remains ${activeVersion() ?? 'unchanged'}${
+      repaired ? `\n${repairedReleaseLine(result.version)}` : ''
     }`,
     installed,
   );
@@ -2416,7 +2481,7 @@ function pruneUnprotectedVersions(): string[] {
   const { versions, pinWarnings } = retainedVersions();
   if (pinWarnings.length > 0) {
     commandError(
-      `cannot prune while pin registry is invalid: ${pinWarnings.join("; ")}`,
+      `cannot prune while pin registry is invalid: ${pinWarnings.join('; ')}`,
       EXIT.integrity,
     );
   }
@@ -2430,29 +2495,35 @@ function pruneUnprotectedVersions(): string[] {
 function removeUnprotectedVersionFiles(selected: readonly string[]): void {
   const plan = buildUninstallPlan(false);
   const roots = selected.map((version) => resolve(versionRoot(version)));
-  const selectedPath = (path: string): boolean => roots.some((root) => {
-    const rel = relative(root, path);
-    return rel === "" || (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`));
-  });
+  const selectedPath = (path: string): boolean =>
+    roots.some((root) => {
+      const rel = relative(root, path);
+      return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`));
+    });
   const unowned = plan.preserved.filter(selectedPath);
   if (unowned.length > 0) {
     commandError(
-      `refusing to prune versions with unowned or changed paths: ${untrustedPathList(unowned).join(", ")}`,
+      `refusing to prune versions with unowned or changed paths: ${untrustedPathList(unowned).join(', ')}`,
       EXIT.integrity,
     );
   }
   const root = machineTransactionRoot();
-  executePlan({
-    schemaVersion: 1,
-    root,
-    operations: plan.files.filter(({ path }) => selectedPath(path)).map(({ path, expected }) => ({
-      kind: "remove" as const,
-      path: relative(root, path),
-      expected,
-    })),
-  }, {
-    validateLocked: () => assertVersionsRemainPrunable(selected),
-  });
+  executePlan(
+    {
+      schemaVersion: 1,
+      root,
+      operations: plan.files
+        .filter(({ path }) => selectedPath(path))
+        .map(({ path, expected }) => ({
+          kind: 'remove' as const,
+          path: relative(root, path),
+          expected,
+        })),
+    },
+    {
+      validateLocked: () => assertVersionsRemainPrunable(selected),
+    },
+  );
   for (const path of plan.directories.filter(selectedPath)) removeEmptyInstallerDirectory(path);
 }
 
@@ -2475,16 +2546,18 @@ type UninstallPlan = ReturnType<typeof buildUninstallPlan>;
 
 export function preservedUninstallPaths(paths: readonly string[]): string {
   return paths.length > 0
-    ? `\nLeft ${paths.length} path(s) that AI-DLC did not install, or that changed after install, quoted as found:\n${
-      untrustedPathList(paths).map((path) => `  ${path}`).join("\n")
-    }`
-    : "";
+    ? `\nLeft ${paths.length} path(s) that AI-DLC did not install, or that changed after install, quoted as found:\n${untrustedPathList(
+        paths,
+      )
+        .map((path) => `  ${path}`)
+        .join('\n')}`
+    : '';
 }
 
 function uninstallResultData(purge: boolean, plan: UninstallPlan) {
   return {
     purge,
-    preserved: purge ? [] : ["config", "update-cache", "pins", "default-harness"],
+    preserved: purge ? [] : ['config', 'update-cache', 'pins', 'default-harness'],
     preservedUnowned: plan.preserved,
     preservedUnownedCount: plan.preserved.length,
   };
@@ -2502,10 +2575,12 @@ export function rootUninstallRefusal(
   homeOwnerUid: () => number | undefined,
 ): string | null {
   if (uid !== 0) return null;
-  const allowed = argv.includes("--allow-root") ||
-    env.AIDLC_ALLOW_ROOT === "1" || env.AIDLC_ALLOW_ROOT === "true";
+  const allowed =
+    argv.includes('--allow-root') ||
+    env.AIDLC_ALLOW_ROOT === '1' ||
+    env.AIDLC_ALLOW_ROOT === 'true';
   if (!allowed) {
-    return "refusing to uninstall a root-owned installation; pass --allow-root where root is the only user";
+    return 'refusing to uninstall a root-owned installation; pass --allow-root where root is the only user';
   }
   if (env.SUDO_USER) {
     return `refusing a root uninstall under sudo; run aidlc uninstall as ${env.SUDO_USER} without sudo`;
@@ -2527,7 +2602,7 @@ export function rootDestinationRefusal(
   const base = resolve(home);
   for (const { name, path } of destinations) {
     const rel = relative(base, resolve(path));
-    if (rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+    if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
       return `refusing a root lifecycle operation with ${name} outside root's home: ${path}`;
     }
   }
@@ -2536,8 +2611,8 @@ export function rootDestinationRefusal(
 
 function rootDestinations(): Array<{ name: string; path: string }> {
   return [
-    { name: "AIDLC_BIN_DIR", path: lexicalBinRoot() },
-    { name: "AIDLC_INSTALL_ROOT", path: lexicalInstallRoot() },
+    { name: 'AIDLC_BIN_DIR', path: lexicalBinRoot() },
+    { name: 'AIDLC_INSTALL_ROOT', path: lexicalInstallRoot() },
   ];
 }
 
@@ -2562,7 +2637,7 @@ function retainedReleaseSupportsRootLifecycle(version: string): boolean {
 }
 
 function currentUid(): number | undefined {
-  return typeof process.getuid === "function" ? process.getuid() : undefined;
+  return typeof process.getuid === 'function' ? process.getuid() : undefined;
 }
 
 function homeDirectoryOwnerUid(): number | undefined {
@@ -2589,31 +2664,42 @@ function uninstallCommand(argv: string[]): CommandResult {
     );
   }
   const uid = currentUid();
-  const rootRefusal = rootUninstallRefusal(argv, uid, process.env, homeDirectoryOwnerUid) ??
+  const rootRefusal =
+    rootUninstallRefusal(argv, uid, process.env, homeDirectoryOwnerUid) ??
     (uid === 0 ? rootDestinationRefusal(homedir(), rootDestinations()) : null);
   if (rootRefusal) return failure(rootRefusal, EXIT.integrity);
-  const purge = argv.includes("--purge");
+  const purge = argv.includes('--purge');
   // The cleanup worker inherits this window's token. A UAC-elevated window is
   // warned before anything is removed; the person asked, so it proceeds.
-  const elevation = process.platform === "win32" ? currentWindowsElevationType() : 3;
+  const elevation = process.platform === 'win32' ? currentWindowsElevationType() : 3;
   const warnings = elevatedUninstallWarning(elevation);
-  const warned = (text: string): string => warnings ? `${warnings}\n${text}` : text;
-  if (process.platform === "win32") {
+  const warned = (text: string): string => (warnings ? `${warnings}\n${text}` : text);
+  if (process.platform === 'win32') {
     // Uninstall is the explicit retry: it resumes a continuation that already
     // removed files, and re-plans one that failed before removing any.
     const recovery = recoverWindowsUninstallContinuations(purge, { retryFailed: true });
     if (recovery.resumed > 0) {
       return success(
-        warned(`resumed ${recovery.resumed} pending Windows uninstall continuation(s)${
-          recovery.retriedFailures.length > 0
-            ? ` (last attempt ${recovery.retriedFailures.map(describeWindowsUninstallFailure).join("; ")})`
-            : ""
-        }`),
-        { purge, deferred: true, recovered: recovery.resumed, ...(warnings ? { warnings: [warnings] } : {}) },
+        warned(
+          `resumed ${recovery.resumed} pending Windows uninstall continuation(s)${
+            recovery.retriedFailures.length > 0
+              ? ` (last attempt ${recovery.retriedFailures.map(describeWindowsUninstallFailure).join('; ')})`
+              : ''
+          }`,
+        ),
+        {
+          purge,
+          deferred: true,
+          recovered: recovery.resumed,
+          ...(warnings ? { warnings: [warnings] } : {}),
+        },
       );
     }
     if (recovery.running > 0) {
-      return failure(windowsUninstallStillFinishingLine(recovery.finishesAt, Date.now(), "uninstall"), EXIT.failure);
+      return failure(
+        windowsUninstallStillFinishingLine(recovery.finishesAt, Date.now(), 'uninstall'),
+        EXIT.failure,
+      );
     }
   }
   // A version folder with files missing or changed is still AI-DLC's to remove:
@@ -2626,36 +2712,32 @@ function uninstallCommand(argv: string[]): CommandResult {
     // An active pointer that names no valid version has no folder to remove.
   }
   if (!version || !present) {
-    return failure(
-      "no complete native AI-DLC installation is active",
-      EXIT.unavailable,
-    );
+    return failure('no complete native AI-DLC installation is active', EXIT.unavailable);
   }
   if (!commandOwnedByInstaller(version)) {
-    return failure(
-      `existing ${commandPath()} is not owned by this AI-DLC install`,
-      EXIT.integrity,
-    );
+    return failure(`existing ${commandPath()} is not owned by this AI-DLC install`, EXIT.integrity);
   }
   const reservations = reservedVersions();
   if (reservations.size > 0) {
     return failure(
-      "cannot uninstall while a retained AI-DLC version is in use",
+      'cannot uninstall while a retained AI-DLC version is in use',
       EXIT.failure,
-      "wait for running AI-DLC commands to exit, then retry",
+      'wait for running AI-DLC commands to exit, then retry',
     );
   }
   const { versions } = retainedVersions();
   const plan = buildUninstallPlan(purge, { keepUnverifiedVersions: true });
   const settings = purge
-    ? "Machine settings, update cache, pins, harness default, and release channel will be removed."
-    : "Machine settings, update cache, pins, harness default, and release channel will be kept.";
+    ? 'Machine settings, update cache, pins, harness default, and release channel will be removed.'
+    : 'Machine settings, update cache, pins, harness default, and release channel will be kept.';
   // Anything left in place is listed once, with the result.
   announceRemoval(
     argv,
-    warned(`Uninstalling AI-DLC (${versions.length} retained version(s)). Project trees will not be changed. ${settings}`),
+    warned(
+      `Uninstalling AI-DLC (${versions.length} retained version(s)). Project trees will not be changed. ${settings}`,
+    ),
   );
-  if (process.platform === "win32") {
+  if (process.platform === 'win32') {
     return scheduleWindowsUninstall(purge, plan, warnings);
   }
   const root = machineTransactionRoot();
@@ -2663,7 +2745,7 @@ function uninstallCommand(argv: string[]): CommandResult {
     schemaVersion: 1,
     root,
     operations: plan.files.map(({ path, expected }) => ({
-      kind: "remove" as const,
+      kind: 'remove' as const,
       path: relative(root, path),
       expected,
     })),
@@ -2672,21 +2754,29 @@ function uninstallCommand(argv: string[]): CommandResult {
   return success(
     `uninstalled AI-DLC; ${
       purge
-        ? "removed owned machine configuration and cache files"
-        : "preserved machine configuration and cache"
+        ? 'removed owned machine configuration and cache files'
+        : 'preserved machine configuration and cache'
     }${preservedUninstallPaths(plan.preserved)}`,
     uninstallResultData(purge, plan),
   );
 }
 
-function scheduleWindowsUninstall(purge: boolean, plan: UninstallPlan, warning: string | null): CommandResult {
+function scheduleWindowsUninstall(
+  purge: boolean,
+  plan: UninstallPlan,
+  warning: string | null,
+): CommandResult {
   const preserved = INSTALL_ROOT_ANSWERS.map((name) => join(installRoot(), name));
   scheduleWindowsUninstallContinuation(purge, preserved, plan);
   return success(
-    `${warning ? `${warning}\n` : ""}uninstall scheduled; Windows cleanup will finish after this command exits${
-      preservedUninstallPaths(plan.preserved)
-    }`,
-    { ...uninstallResultData(purge, plan), deferred: true, ...(warning ? { warnings: [warning] } : {}) },
+    `${warning ? `${warning}\n` : ''}uninstall scheduled; Windows cleanup will finish after this command exits${preservedUninstallPaths(
+      plan.preserved,
+    )}`,
+    {
+      ...uninstallResultData(purge, plan),
+      deferred: true,
+      ...(warning ? { warnings: [warning] } : {}),
+    },
   );
 }
 
@@ -2694,20 +2784,17 @@ function scheduleWindowsUninstall(purge: boolean, plan: UninstallPlan, warning: 
 // machine marker (stable when absent). An explicit `--version` or `--from`
 // selects an exact release regardless of channel.
 function requestedChannel(argv: readonly string[]): ReleaseChannel {
-  const explicit = valueAfter(argv, "--channel");
+  const explicit = valueAfter(argv, '--channel');
   if (explicit) {
     if (!isReleaseChannel(explicit)) {
-      commandError(`--channel must be ${RELEASE_CHANNELS.join(" or ")}`, EXIT.usage);
+      commandError(`--channel must be ${RELEASE_CHANNELS.join(' or ')}`, EXIT.usage);
     }
     return explicit;
   }
   try {
     return readMachineChannel();
   } catch (error) {
-    return commandError(
-      error instanceof Error ? error.message : String(error),
-      EXIT.integrity,
-    );
+    return commandError(error instanceof Error ? error.message : String(error), EXIT.integrity);
   }
 }
 
@@ -2722,16 +2809,16 @@ async function updateCommand(argv: string[]): Promise<CommandResult> {
     );
   }
   const current = activeVersion();
-  if (argv.includes("--harness")) return usage("unknown argument: --harness");
+  if (argv.includes('--harness')) return usage('unknown argument: --harness');
   const channel = requestedChannel(argv);
-  const apiUrl = valueAfter(argv, "--release-api-url");
-  if (argv.includes("--check")) {
+  const apiUrl = valueAfter(argv, '--release-api-url');
+  if (argv.includes('--check')) {
     let state: UpdateState;
     try {
       state = await refreshUpdateState(DEFAULT_SUBPROCESS_TIMEOUT_MS, {
         offline: offline(argv),
-        baseUrl: valueAfter(argv, "--release-base-url"),
-        caBundle: valueAfter(argv, "--ca-bundle"),
+        baseUrl: valueAfter(argv, '--release-base-url'),
+        caBundle: valueAfter(argv, '--ca-bundle'),
         channel,
         apiUrl,
       });
@@ -2741,41 +2828,39 @@ async function updateCommand(argv: string[]): Promise<CommandResult> {
         error instanceof ReleaseUnavailableError ? EXIT.unavailable : EXIT.failure,
       );
     }
-    if (state.state === "behind") {
+    if (state.state === 'behind') {
       return {
         ...success(state.message, state),
         code: EXIT.actionNeeded,
-        status: "action-needed",
+        status: 'action-needed',
       };
     }
-    if (state.state === "invalid-config") {
-      return failure(state.message, EXIT.usage, "repair or remove the invalid machine config");
+    if (state.state === 'invalid-config') {
+      return failure(state.message, EXIT.usage, 'repair or remove the invalid machine config');
     }
-    if (
-      state.state === "unavailable" ||
-      state.state === "offline"
-    ) {
+    if (state.state === 'unavailable' || state.state === 'offline') {
       return failure(state.message, EXIT.unavailable, state.remediation);
     }
-    if (state.state === "disabled") {
+    if (state.state === 'disabled') {
       return failure(state.message, EXIT.failure);
     }
     return success(state.message, state);
   }
-  const dryRun = argv.includes("--dry-run");
+  const dryRun = argv.includes('--dry-run');
   // The person names a version, a release folder or a channel to go to that
   // release, older or not; a plain update only ever moves forward.
-  const plain = !valueAfter(argv, "--version") && !valueAfter(argv, "--from") && !valueAfter(argv, "--channel");
+  const plain =
+    !valueAfter(argv, '--version') && !valueAfter(argv, '--from') && !valueAfter(argv, '--channel');
   let result: Awaited<ReturnType<typeof installVersion>>;
   try {
     result = await installVersion({
-      version: valueAfter(argv, "--version"),
-      from: valueAfter(argv, "--from"),
+      version: valueAfter(argv, '--version'),
+      from: valueAfter(argv, '--from'),
       offline: offline(argv),
       activate: true,
       dryRun,
-      baseUrl: valueAfter(argv, "--release-base-url"),
-      caBundle: valueAfter(argv, "--ca-bundle"),
+      baseUrl: valueAfter(argv, '--release-base-url'),
+      caBundle: valueAfter(argv, '--ca-bundle'),
       channel,
       apiUrl,
       replaceLauncher: dryRun ? undefined : windowsPosixLauncherReplacement(argv),
@@ -2783,18 +2868,22 @@ async function updateCommand(argv: string[]): Promise<CommandResult> {
     });
   } catch (error) {
     if (!(error instanceof OlderThanRunningError) || !current) throw error;
-    return success(`${current} is newer than the latest ${channel} release ${error.latest}; nothing to update`, {
-      version: current,
-      channel,
-      newerThan: { channel, version: error.latest },
-    });
+    return success(
+      `${current} is newer than the latest ${channel} release ${error.latest}; nothing to update`,
+      {
+        version: current,
+        channel,
+        newerThan: { channel, version: error.latest },
+      },
+    );
   }
   // Moving between channels is a switch, never a downgrade error: the newest
   // stable sorts below a preview built after it, and asking for that channel
   // by name is the way back.
-  const channelSwitch = current && versionChannel(current) !== versionChannel(result.version)
-    ? { from: versionChannel(current), to: versionChannel(result.version) }
-    : undefined;
+  const channelSwitch =
+    current && versionChannel(current) !== versionChannel(result.version)
+      ? { from: versionChannel(current), to: versionChannel(result.version) }
+      : undefined;
   // Only `config --channel` changes the channel the machine follows; `--channel`
   // here lasts this run, and `--version` and `--from` pick a release of either
   // channel. So a move onto the other channel reads which channel the machine
@@ -2810,7 +2899,7 @@ async function updateCommand(argv: string[]): Promise<CommandResult> {
   }
   const switched = channelSwitch
     ? ` (switched channel ${channelSwitch.from} -> ${channelSwitch.to})`
-    : "";
+    : '';
   let pruned: string[] = [];
   let pruneWarning: string | undefined;
   if (!dryRun) {
@@ -2822,10 +2911,10 @@ async function updateCommand(argv: string[]): Promise<CommandResult> {
   }
   return success(
     dryRun
-      ? `update plan: ${current ?? "none"} -> ${result.version} [${typedHarnessList(result.distributions)}]${switched}`
-      : `updated ${current ?? "new install"} -> ${result.version}${switched}${
-        pruned.length > 0 ? `; pruned ${pruned.join(", ")}` : ""
-      }`,
+      ? `update plan: ${current ?? 'none'} -> ${result.version} [${typedHarnessList(result.distributions)}]${switched}`
+      : `updated ${current ?? 'new install'} -> ${result.version}${switched}${
+          pruned.length > 0 ? `; pruned ${pruned.join(', ')}` : ''
+        }`,
     {
       ...result,
       channel,
@@ -2841,17 +2930,17 @@ async function updateCommand(argv: string[]): Promise<CommandResult> {
 // `aidlc config --channel [stable|preview]`: with a value, persist the machine
 // release channel; without one, report the channel in force.
 export async function configureChannel(argv: readonly string[]): Promise<CommandResult> {
-  const requested = valueAfter(argv, "--channel");
+  const requested = valueAfter(argv, '--channel');
   try {
-    if (!requested || requested.startsWith("--")) {
+    if (!requested || requested.startsWith('--')) {
       const channel = readMachineChannel();
       return success(`release channel: ${channel}`, {
         channel,
-        source: existsSync(channelPath()) ? "machine" : "default",
+        source: existsSync(channelPath()) ? 'machine' : 'default',
       });
     }
     if (!isReleaseChannel(requested)) {
-      return usage(`--channel must be ${RELEASE_CHANNELS.join(" or ")}`);
+      return usage(`--channel must be ${RELEASE_CHANNELS.join(' or ')}`);
     }
     const channel = writeMachineChannel(requested);
     // A plain update never installs an older release, so from a release of
@@ -2866,25 +2955,29 @@ export async function configureChannel(argv: readonly string[]): Promise<Command
       running = null;
     }
     if (!running || versionChannel(running) === channel) {
-      return success(`release channel set to ${channel}; run aidlc update to install its newest release`, {
-        channel,
-        source: "machine",
-      });
+      return success(
+        `release channel set to ${channel}; run aidlc update to install its newest release`,
+        {
+          channel,
+          source: 'machine',
+        },
+      );
     }
     let newest: string | undefined;
     try {
       const state = await refreshUpdateState(5_000, { offline: offline(argv), channel });
       // Only a check made now names the newest; the state's own verdict is
       // against this binary, so the line compares with the release running.
-      if (state.state === "behind" || state.state === "current") newest = state.latestVersion;
+      if (state.state === 'behind' || state.state === 'current') newest = state.latestVersion;
     } catch {
       // No answer: the line says the plain update waits, and how to go now.
     }
-    const next = newest && compareVersions(newest, running) > 0
-      ? `aidlc update moves to ${newest} now`
-      : `aidlc update moves to a ${channel} release once one is newer than ${running}; ` +
-        `to go to the newest ${channel} release now, run aidlc update --channel ${channel}`;
-    return success(`release channel set to ${channel}; ${next}`, { channel, source: "machine" });
+    const next =
+      newest && compareVersions(newest, running) > 0
+        ? `aidlc update moves to ${newest} now`
+        : `aidlc update moves to a ${channel} release once one is newer than ${running}; ` +
+          `to go to the newest ${channel} release now, run aidlc update --channel ${channel}`;
+    return success(`release channel set to ${channel}; ${next}`, { channel, source: 'machine' });
   } catch (error) {
     return lifecycleFailureResult(error, argv);
   }
@@ -2896,37 +2989,40 @@ function typedRollbackVersion(argv: readonly string[]): string | null {
   const typed = new Set<string>();
   for (let index = 1; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === "--version" || arg === "--project-dir") {
+    if (arg === '--version' || arg === '--project-dir') {
       const value = argv[index + 1];
-      if (arg === "--version" && value && !value.startsWith("--")) typed.add(value);
+      if (arg === '--version' && value && !value.startsWith('--')) typed.add(value);
       index += 1;
-    } else if (!arg.startsWith("--")) {
+    } else if (!arg.startsWith('--')) {
       typed.add(arg);
     }
   }
   if (typed.size > 1) {
-    commandError(`rollback takes one version; you typed ${[...typed].join(" and ")}`, EXIT.usage);
+    commandError(`rollback takes one version; you typed ${[...typed].join(' and ')}`, EXIT.usage);
   }
   return [...typed][0] ?? null;
 }
 
 function rollbackCommand(argv: string[]): ReturnType<typeof success> {
-  if (argv.includes("--list")) {
+  if (argv.includes('--list')) {
     const { versions, pinWarnings } = retainedVersions();
     const eligible = versions.filter((item) => item.complete && !item.active);
     return success(
       (eligible.length
-        ? eligible.map((item) => `${item.version} [${typedHarnessList(item.distributions)}]`).join("\n")
-        : "no rollback target") +
-        (pinWarnings.length > 0 ? `\nwarning: ${pinWarnings.join("; ")}` : ""),
+        ? eligible
+            .map((item) => `${item.version} [${typedHarnessList(item.distributions)}]`)
+            .join('\n')
+        : 'no rollback target') +
+        (pinWarnings.length > 0 ? `\nwarning: ${pinWarnings.join('; ')}` : ''),
       { versions: eligible, pinWarnings },
     );
   }
   const typed = typedRollbackVersion(argv);
-  const target = typed ||
-    (existsSync(rollbackVersionPath()) ? readFileSync(rollbackVersionPath(), "utf-8").trim() : "");
+  const target =
+    typed ||
+    (existsSync(rollbackVersionPath()) ? readFileSync(rollbackVersionPath(), 'utf-8').trim() : '');
   if (!target) {
-    commandError("no prior version is recorded; run aidlc use <version>", EXIT.failure);
+    commandError('no prior version is recorded; run aidlc use <version>', EXIT.failure);
   }
   if (typed) {
     requestedVersion(target);
@@ -2948,21 +3044,25 @@ function rollbackCommand(argv: string[]): ReturnType<typeof success> {
   }
   const active = activeVersion();
   const missing = active
-    ? installedDistributions(active).filter((item) => !installedDistributions(target).includes(item))
+    ? installedDistributions(active).filter(
+        (item) => !installedDistributions(target).includes(item),
+      )
     : [];
-  if (missing.length > 0 && !argv.includes("--allow-harness-loss")) {
+  if (missing.length > 0 && !argv.includes('--allow-harness-loss')) {
     throw new Error(
-      `rollback target ${target} lacks harnesses: ${missing.map(typedHarnessName).join(", ")}; ` +
-        "to roll back anyway, without them, run it again with --allow-harness-loss",
+      `rollback target ${target} lacks harnesses: ${missing.map(typedHarnessName).join(', ')}; ` +
+        'to roll back anyway, without them, run it again with --allow-harness-loss',
     );
   }
-  const pluginCatalogue = activate(target, { replaceLauncher: windowsPosixLauncherReplacement(argv) });
+  const pluginCatalogue = activate(target, {
+    replaceLauncher: windowsPosixLauncherReplacement(argv),
+  });
   return success(
     `${
       !typed && active && active !== target
         ? `rolled back to ${target}, the version you used before ${active}`
         : `rolled back to ${target}`
-    }${pluginCatalogue?.warning ? `\n${pluginCatalogue.warning}` : ""}`,
+    }${pluginCatalogue?.warning ? `\n${pluginCatalogue.warning}` : ''}`,
     { version: target, ...(pluginCatalogue ? { pluginCatalogue } : {}) },
   );
 }
@@ -2999,7 +3099,10 @@ export async function installPinnedRelease(options: {
         });
     const distributions = installed?.distributions ?? installedDistributions(version);
     if (!distributions.includes(options.distribution)) {
-      commandError(`${version} does not contain the ${typedHarnessName(options.distribution)} runtime`, EXIT.usage);
+      commandError(
+        `${version} does not contain the ${typedHarnessName(options.distribution)} runtime`,
+        EXIT.usage,
+      );
     }
     return { repaired: installed?.repaired === true };
   } finally {
@@ -3037,8 +3140,8 @@ function inheritWorktreePin(
   const dirs = gitDirs(projectDir);
   if (dirs === null || dirs.common === dirs.own) return false;
   const project = canonicalProjectPath(projectDir);
-  const sibling = Object.keys(pins).find((path) =>
-    path !== project && existsSync(path) && gitDirs(path)?.common === dirs.common
+  const sibling = Object.keys(pins).find(
+    (path) => path !== project && existsSync(path) && gitDirs(path)?.common === dirs.common,
   );
   if (!sibling) return false;
   try {
@@ -3074,14 +3177,19 @@ export interface ProjectPinOptions {
 // differ. A tree from before stamps records no version, so it never counts as
 // a match.
 function filesOnOtherVersion(projectDir: string, target: string): boolean {
-  return !discoverProjectHarnesses(projectDir).every((harness) => harness.frameworkVersion === target);
+  return !discoverProjectHarnesses(projectDir).every(
+    (harness) => harness.frameworkVersion === target,
+  );
 }
 
 function finishUpdate(projectDir: string, options: ProjectPinOptions): string {
-  const commands = (options.refreshCommands?.(projectDir) ?? ["aidlc config"]).map((command) => `\`${command}\``);
-  const listed = commands.length <= 1
-    ? commands.join("")
-    : `${commands.slice(0, -1).join(", ")} and ${commands[commands.length - 1]}`;
+  const commands = (options.refreshCommands?.(projectDir) ?? ['aidlc config']).map(
+    (command) => `\`${command}\``,
+  );
+  const listed =
+    commands.length <= 1
+      ? commands.join('')
+      : `${commands.slice(0, -1).join(', ')} and ${commands[commands.length - 1]}`;
   return ` Run ${listed} to finish updating this project.`;
 }
 
@@ -3090,79 +3198,92 @@ export async function configureProjectPin(
   options: ProjectPinOptions = {},
 ): Promise<CommandResult> {
   try {
-    const hasPin = argv.includes("--pin");
-    const hasUnpin = argv.includes("--unpin");
+    const hasPin = argv.includes('--pin');
+    const hasUnpin = argv.includes('--unpin');
     if (hasPin === hasUnpin) {
-      return usage("usage: aidlc config --pin <version> | aidlc config --unpin");
+      return usage('usage: aidlc config --pin <version> | aidlc config --unpin');
     }
-    if (argv.includes("--harness")) return usage("unknown argument: --harness");
+    if (argv.includes('--harness')) return usage('unknown argument: --harness');
     const projectDir = projectDirFrom(argv);
     const responseProjectDir = canonicalProjectPath(projectDir);
-    const dryRun = argv.includes("--dry-run");
+    const dryRun = argv.includes('--dry-run');
     if (hasUnpin) {
       // Unpinning makes the project follow the machine's active version.
       const followed = activeVersion();
-      const finish = followed !== null && filesOnOtherVersion(projectDir, followed)
-        ? finishUpdate(projectDir, options)
-        : "";
+      const finish =
+        followed !== null && filesOnOtherVersion(projectDir, followed)
+          ? finishUpdate(projectDir, options)
+          : '';
       if (dryRun) {
-        return success(
-          "Project pin removal plan; no files were changed.",
-          {
-            projectDir: responseProjectDir,
-            version: activeVersion(),
-            pinned: false,
-            dryRun: true,
-          },
-        );
+        return success('Project pin removal plan; no files were changed.', {
+          projectDir: responseProjectDir,
+          version: activeVersion(),
+          pinned: false,
+          dryRun: true,
+        });
       }
-      retryWhileMachineLockBusy(() => commitProjectPin(projectDir, null), options.waitMs ?? DEFAULT_SUBPROCESS_TIMEOUT_MS);
+      retryWhileMachineLockBusy(
+        () => commitProjectPin(projectDir, null),
+        options.waitMs ?? DEFAULT_SUBPROCESS_TIMEOUT_MS,
+      );
       return success(
         `Removed this project's AI-DLC version pin; it now follows the active machine version.${finish}`,
         { projectDir: responseProjectDir, version: activeVersion(), pinned: false },
       );
     }
-    const requested = valueAfter(argv, "--pin");
-    if (!requested) return usage("--pin requires a release version");
+    const requested = valueAfter(argv, '--pin');
+    if (!requested) return usage('--pin requires a release version');
     const version = requestedVersion(requested);
-    const finish = filesOnOtherVersion(projectDir, version) ? finishUpdate(projectDir, options) : "";
+    const finish = filesOnOtherVersion(projectDir, version)
+      ? finishUpdate(projectDir, options)
+      : '';
     const releaseReservation = dryRun ? null : reserveVersion(version);
     try {
-      let distributions = completeVersion(version)
-        ? installedDistributions(version)
-        : null;
+      let distributions = completeVersion(version) ? installedDistributions(version) : null;
       let repaired = false;
       if (!distributions) {
         const planned = await installVersion({
           version,
-          from: valueAfter(argv, "--from"),
+          from: valueAfter(argv, '--from'),
           offline: offline(argv),
           activate: false,
           dryRun,
-          baseUrl: valueAfter(argv, "--release-base-url"),
-          caBundle: valueAfter(argv, "--ca-bundle"),
+          baseUrl: valueAfter(argv, '--release-base-url'),
+          caBundle: valueAfter(argv, '--ca-bundle'),
         });
         distributions = planned.distributions;
         repaired = planned.repaired === true;
       }
       const distribution = projectDistribution(projectDir);
       if (distribution && !distributions.includes(distribution)) {
-        commandError(`${version} does not contain this project's ${typedHarnessName(distribution)} runtime`, EXIT.usage);
-      }
-      if (dryRun) {
-        return success(
-          `Project pin plan for aidlc ${version}; no files were changed.`,
-          { projectDir: responseProjectDir, version, pinned: true, dryRun: true },
+        commandError(
+          `${version} does not contain this project's ${typedHarnessName(distribution)} runtime`,
+          EXIT.usage,
         );
       }
-      retryWhileMachineLockBusy(() => commitProjectPin(projectDir, version), options.waitMs ?? DEFAULT_SUBPROCESS_TIMEOUT_MS);
+      if (dryRun) {
+        return success(`Project pin plan for aidlc ${version}; no files were changed.`, {
+          projectDir: responseProjectDir,
+          version,
+          pinned: true,
+          dryRun: true,
+        });
+      }
+      retryWhileMachineLockBusy(
+        () => commitProjectPin(projectDir, version),
+        options.waitMs ?? DEFAULT_SUBPROCESS_TIMEOUT_MS,
+      );
       const reposLine = reposListGoingBackLine(projectDir, version);
-      const engineLine = await engineFolderGoingBackLine(projectDir, version, "aidlc config --unpin");
+      const engineLine = await engineFolderGoingBackLine(
+        projectDir,
+        version,
+        'aidlc config --unpin',
+      );
       const workLine = newerWorkGoingBackLine(projectDir, version);
       return success(
         `Pinned this project to aidlc ${version}. Commit .aidlc-version to share the pin.${finish}${
-          reposLine ? ` ${reposLine}` : ""
-        }${engineLine ? ` ${engineLine}` : ""}${workLine ? ` ${workLine}` : ""}${repaired ? `\n${repairedReleaseLine(version)}` : ""}`,
+          reposLine ? ` ${reposLine}` : ''
+        }${engineLine ? ` ${engineLine}` : ''}${workLine ? ` ${workLine}` : ''}${repaired ? `\n${repairedReleaseLine(version)}` : ''}`,
         { projectDir: responseProjectDir, version, pinned: true },
       );
     } finally {
@@ -3171,7 +3292,9 @@ export async function configureProjectPin(
   } catch (error) {
     // Another command still holds a lock this command needs: its own next step.
     const result = lifecycleFailureResult(error, argv);
-    return error instanceof TransactionBusyError ? { ...result, remediation: error.remediation } : result;
+    return error instanceof TransactionBusyError
+      ? { ...result, remediation: error.remediation }
+      : result;
   }
 }
 
@@ -3186,49 +3309,51 @@ async function useCommand(argv: string[]): Promise<CommandResult> {
     );
   }
   const value = argv[1];
-  if (!value || value.startsWith("--")) return usage("usage: aidlc use <version>");
-  if (argv.includes("--pin")) {
-    return usage("use --pin is not supported; run aidlc config --pin <version>");
+  if (!value || value.startsWith('--')) return usage('usage: aidlc use <version>');
+  if (argv.includes('--pin')) {
+    return usage('use --pin is not supported; run aidlc config --pin <version>');
   }
-  if (value === "current") {
-    return usage("use current is not supported; run aidlc config --unpin");
+  if (value === 'current') {
+    return usage('use current is not supported; run aidlc config --unpin');
   }
-  if (argv.includes("--harness")) return usage("unknown argument: --harness");
+  if (argv.includes('--harness')) return usage('unknown argument: --harness');
   const version = requestedVersion(value);
   const replaceLauncher = windowsPosixLauncherReplacement(argv);
   const installed = completeVersion(version)
     ? null
     : await installVersion({
-      version,
-      from: valueAfter(argv, "--from"),
-      offline: offline(argv),
-      activate: false,
-      dryRun: false,
-      baseUrl: valueAfter(argv, "--release-base-url"),
-      caBundle: valueAfter(argv, "--ca-bundle"),
-    });
+        version,
+        from: valueAfter(argv, '--from'),
+        offline: offline(argv),
+        activate: false,
+        dryRun: false,
+        baseUrl: valueAfter(argv, '--release-base-url'),
+        caBundle: valueAfter(argv, '--ca-bundle'),
+      });
   const before = activeVersion();
   const pluginCatalogue = activate(version, { replaceLauncher });
   const reposLine = reposListGoingBackLine(projectDirFrom(argv), version);
-  const engineLine = before && before !== version
-    ? await engineFolderGoingBackLine(projectDirFrom(argv), version, `aidlc use ${before}`)
-    : null;
-  const said = [reposLine, engineLine].filter((line) => line).join(" ");
-  return success(
-    `active AI-DLC version set to ${version}${said ? `. ${said}` : ""}`,
-    {
-      version,
-      ...(pluginCatalogue ? { pluginCatalogue } : {}),
-      ...(engineLine ? { engineLine } : {}),
-      ...(installed?.repaired ? { repaired: true } : {}),
-    },
-  );
+  const engineLine =
+    before && before !== version
+      ? await engineFolderGoingBackLine(projectDirFrom(argv), version, `aidlc use ${before}`)
+      : null;
+  const said = [reposLine, engineLine].filter((line) => line).join(' ');
+  return success(`active AI-DLC version set to ${version}${said ? `. ${said}` : ''}`, {
+    version,
+    ...(pluginCatalogue ? { pluginCatalogue } : {}),
+    ...(engineLine ? { engineLine } : {}),
+    ...(installed?.repaired ? { repaired: true } : {}),
+  });
 }
 
 function engineFolderJson(projectDir: string, ...parts: string[]): Record<string, unknown> | null {
   try {
-    const value: unknown = JSON.parse(readFileSync(join(projectDir, "aidlc", WORKSPACE_ENGINE_DIR, ...parts), "utf-8"));
-    return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+    const value: unknown = JSON.parse(
+      readFileSync(join(projectDir, 'aidlc', WORKSPACE_ENGINE_DIR, ...parts), 'utf-8'),
+    );
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null;
   } catch {
     return null;
   }
@@ -3236,7 +3361,7 @@ function engineFolderJson(projectDir: string, ...parts: string[]): Record<string
 
 function engineFolderNames(projectDir: string, ...parts: string[]): string[] {
   try {
-    return readdirSync(join(projectDir, "aidlc", WORKSPACE_ENGINE_DIR, ...parts)).sort();
+    return readdirSync(join(projectDir, 'aidlc', WORKSPACE_ENGINE_DIR, ...parts)).sort();
   } catch {
     return [];
   }
@@ -3251,56 +3376,73 @@ function engineFolderNames(projectDir: string, ...parts: string[]): string[] {
  * reach it). The switch itself moves nothing. `back` is the command that brings it
  * back.
  */
-export async function engineFolderGoingBackLine(projectDir: string, release: string, back: string): Promise<string | null> {
+export async function engineFolderGoingBackLine(
+  projectDir: string,
+  release: string,
+  back: string,
+): Promise<string | null> {
   if (!releaseBeforeLayout(release)) return null;
   // A project whose own pin names another release keeps running that one.
-  let pinned = "";
+  let pinned = '';
   try {
-    pinned = readFileSync(join(projectDir, ".aidlc-version"), "utf-8").trim();
+    pinned = readFileSync(join(projectDir, '.aidlc-version'), 'utf-8').trim();
   } catch {
     // No pin: the active release runs here.
   }
-  if (pinned !== "" && pinned !== release) return null;
-  if (!existsSync(join(projectDir, "aidlc", WORKSPACE_ENGINE_DIR))) return null;
+  if (pinned !== '' && pinned !== release) return null;
+  if (!existsSync(join(projectDir, 'aidlc', WORKSPACE_ENGINE_DIR))) return null;
   // The switch hands the project to that release as it is now.
   leaveEarlierEngineFiles(projectDir);
   const unseen: string[] = [];
   try {
-    const lib = await import("./aidlc-lib.ts");
-    const claimed = engineFolderJson(projectDir, ...lib.UNIT_SCOPE_FILE.split("/"))?.unit;
-    if (typeof claimed === "string" && claimed !== "") unseen.push(`the Unit ${claimed} you claimed`);
+    const lib = await import('./aidlc-lib.ts');
+    const claimed = engineFolderJson(projectDir, ...lib.UNIT_SCOPE_FILE.split('/'))?.unit;
+    if (typeof claimed === 'string' && claimed !== '')
+      unseen.push(`the Unit ${claimed} you claimed`);
     // Approved at its gate and not landed yet: the older release asks again.
-    const merges = lib.UNIT_MERGE_DIR.split("/");
+    const merges = lib.UNIT_MERGE_DIR.split('/');
     for (const space of engineFolderNames(projectDir, ...merges)) {
       for (const intent of engineFolderNames(projectDir, ...merges, space)) {
         for (const file of engineFolderNames(projectDir, ...merges, space, intent)) {
           const journal = engineFolderJson(projectDir, ...merges, space, intent, file);
-          if (["approved", "git-landed", "state-folded"].includes(String(journal?.status)) && typeof journal?.unit === "string") {
+          if (
+            ['approved', 'git-landed', 'state-folded'].includes(String(journal?.status)) &&
+            typeof journal?.unit === 'string'
+          ) {
             unseen.push(`the merge of ${journal.unit} you approved`);
           }
         }
       }
     }
     try {
-      const state = readFileSync(lib.stateFilePath(projectDir), "utf-8");
+      const state = readFileSync(lib.stateFilePath(projectDir), 'utf-8');
       // A Code Generation plan approved and not built yet: the older release
       // reads it as unapproved and asks for the approval again.
       const intent = lib.activeIntentUuid(projectDir);
-      if (lib.getField(state, "Current Stage") === "code-generation" && intent) {
+      if (lib.getField(state, 'Current Stage') === 'code-generation' && intent) {
         const targets = new Set<string>();
-        for (const name of engineFolderNames(projectDir, "sessions", "plan-approval")) {
+        for (const name of engineFolderNames(projectDir, 'sessions', 'plan-approval')) {
           if (!/^receipt-[0-9a-f]{64}\.json$/.test(name)) continue;
-          const receipt = engineFolderJson(projectDir, "sessions", "plan-approval", name);
+          const receipt = engineFolderJson(projectDir, 'sessions', 'plan-approval', name);
           // "approved": not started yet (a started build's receipt says "generation").
-          if (receipt?.intentId === intent && receipt.status === "approved" && typeof receipt.targetId === "string") {
+          if (
+            receipt?.intentId === intent &&
+            receipt.status === 'approved' &&
+            typeof receipt.targetId === 'string'
+          ) {
             targets.add(receipt.targetId);
           }
         }
         for (const target of [...targets].sort()) {
-          unseen.push(target.startsWith("unit:") ? `the plan you approved for ${target.slice(5)}` : "the plan you approved");
+          unseen.push(
+            target.startsWith('unit:')
+              ? `the plan you approved for ${target.slice(5)}`
+              : 'the plan you approved',
+          );
         }
       }
-      if (lib.readActiveDirectiveMarker(projectDir, state)?.kind === "ask") unseen.push("the question waiting for your answer");
+      if (lib.readActiveDirectiveMarker(projectDir, state)?.kind === 'ask')
+        unseen.push('the question waiting for your answer');
     } catch {
       // No work selected: no plan and no question.
     }
@@ -3308,13 +3450,16 @@ export async function engineFolderGoingBackLine(projectDir: string, release: str
     return null;
   }
   if (unseen.length === 0) return null;
-  const list = unseen.length === 1 ? unseen[0] : `${unseen.slice(0, -1).join(", ")} and ${unseen[unseen.length - 1]}`;
+  const list =
+    unseen.length === 1
+      ? unseen[0]
+      : `${unseen.slice(0, -1).join(', ')} and ${unseen[unseen.length - 1]}`;
   return `AI-DLC ${release} will not see ${list} in this project. \`${back}\` brings it back.`;
 }
 
 function installProfileCommand(argv: string[]): CommandResult {
-  const profileValue = valueAfter(argv, "--profile");
-  const binValue = valueAfter(argv, "--bin-dir");
+  const profileValue = valueAfter(argv, '--profile');
+  const binValue = valueAfter(argv, '--bin-dir');
   if (!profileValue || !binValue) {
     return usage(
       "install-profile writes the invoking user's shell profile; requires --profile <path> and --bin-dir <path>",
@@ -3322,7 +3467,7 @@ function installProfileCommand(argv: string[]): CommandResult {
   }
   const profile = resolve(profileValue);
   const bin = resolve(binValue);
-  const home = resolve(process.env.HOME || "");
+  const home = resolve(process.env.HOME || '');
   if (!process.env.HOME) {
     return failure("profile path must be inside the target user's home directory", EXIT.integrity);
   }
@@ -3339,7 +3484,7 @@ function installProfileCommand(argv: string[]): CommandResult {
     );
   }
   if (
-    profileRelative === ".." ||
+    profileRelative === '..' ||
     profileRelative.startsWith(`..${sep}`) ||
     isAbsolute(profileRelative)
   ) {
@@ -3352,14 +3497,14 @@ function installProfileCommand(argv: string[]): CommandResult {
     profileExists = true;
     profileMode = stat.mode & 0o777;
     if (!stat.isFile()) {
-      return failure("profile path is not a regular file", EXIT.integrity);
+      return failure('profile path is not a regular file', EXIT.integrity);
     }
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
-  const begin = "# BEGIN AI-DLC:PATH";
-  const end = "# END AI-DLC:PATH";
-  const current = profileExists ? readFileSync(profile, "utf-8") : "";
+  const begin = '# BEGIN AI-DLC:PATH';
+  const end = '# END AI-DLC:PATH';
+  const current = profileExists ? readFileSync(profile, 'utf-8') : '';
   const lines = current.split(/\r?\n/);
   const beginLines: number[] = [];
   const endLines: number[] = [];
@@ -3377,10 +3522,16 @@ function installProfileCommand(argv: string[]): CommandResult {
     beginLines.length !== endLines.length ||
     (beginLines.length === 1 && beginLines[0] >= endLines[0])
   ) {
-    return failure("profile AI-DLC PATH markers are missing, duplicated, or malformed", EXIT.integrity);
+    return failure(
+      'profile AI-DLC PATH markers are missing, duplicated, or malformed',
+      EXIT.integrity,
+    );
   }
-  const escapedBin = bin.replaceAll("\\", "\\\\").replaceAll("\"", "\\\"")
-    .replaceAll("$", "\\$").replaceAll("`", "\\`");
+  const escapedBin = bin
+    .replaceAll('\\', '\\\\')
+    .replaceAll('"', '\\"')
+    .replaceAll('$', '\\$')
+    .replaceAll('`', '\\`');
   const block = `${begin}\nexport PATH="${escapedBin}:$PATH"\n${end}`;
   let next: string;
   if (beginLines.length === 1) {
@@ -3388,18 +3539,13 @@ function installProfileCommand(argv: string[]): CommandResult {
     const finish = current.indexOf(end, start + begin.length) + end.length;
     next = `${current.slice(0, start)}${block}${current.slice(finish)}`;
   } else {
-    const prefix = current.length === 0 || current.endsWith("\n") ? current : `${current}\n`;
-    next = `${prefix}${prefix.length > 0 ? "\n" : ""}${block}\n`;
+    const prefix = current.length === 0 || current.endsWith('\n') ? current : `${current}\n`;
+    next = `${prefix}${prefix.length > 0 ? '\n' : ''}${block}\n`;
   }
   executePlan({
     schemaVersion: 1,
     root: dirname(profile),
-    operations: [writeOperation(
-      basename(profile),
-      next,
-      transactionState(profile),
-      profileMode,
-    )],
+    operations: [writeOperation(basename(profile), next, transactionState(profile), profileMode)],
   });
   return success(`updated ${profile} with an owned AI-DLC PATH block`, { profile, bin });
 }
@@ -3407,18 +3553,18 @@ function installProfileCommand(argv: string[]): CommandResult {
 // The installers print what follows the first line of this message.
 async function installApplyCommand(argv: string[]): Promise<CommandResult> {
   const installed = await installVersion({
-    version: valueAfter(argv, "--version"),
-    from: valueAfter(argv, "--from"),
+    version: valueAfter(argv, '--version'),
+    from: valueAfter(argv, '--from'),
     offline: true,
     activate: true,
     dryRun: false,
-    baseUrl: valueAfter(argv, "--release-base-url"),
-    caBundle: valueAfter(argv, "--ca-bundle"),
+    baseUrl: valueAfter(argv, '--release-base-url'),
+    caBundle: valueAfter(argv, '--ca-bundle'),
     replaceLauncher: windowsPosixLauncherReplacement(argv),
   });
   return success(
-    `installed ${installed.version}${installed.repaired ? `\n${repairedReleaseLine(installed.version)}` : ""}${
-      installed.pluginCatalogue ? `\n${pluginCatalogueLine(installed.pluginCatalogue)}` : ""
+    `installed ${installed.version}${installed.repaired ? `\n${repairedReleaseLine(installed.version)}` : ''}${
+      installed.pluginCatalogue ? `\n${pluginCatalogueLine(installed.pluginCatalogue)}` : ''
     }`,
     installed,
   );
@@ -3431,21 +3577,23 @@ export function humanLifecycleNarration(
   result: CommandResult,
 ): string | null {
   if (!result.ok) return null;
-  if (command === "update" && !argv.includes("--check")) {
-    const data = result.data as {
-      version?: string;
-      channel?: ReleaseChannel;
-      channelSwitch?: { from: ReleaseChannel; to: ReleaseChannel };
-      follows?: ReleaseChannel;
-      newerThan?: { channel: ReleaseChannel; version: string };
-      pruned?: string[];
-      pruneWarning?: string;
-      pluginCatalogue?: PluginCatalogueRefresh;
-      repaired?: boolean;
-    } | undefined;
+  if (command === 'update' && !argv.includes('--check')) {
+    const data = result.data as
+      | {
+          version?: string;
+          channel?: ReleaseChannel;
+          channelSwitch?: { from: ReleaseChannel; to: ReleaseChannel };
+          follows?: ReleaseChannel;
+          newerThan?: { channel: ReleaseChannel; version: string };
+          pruned?: string[];
+          pruneWarning?: string;
+          pluginCatalogue?: PluginCatalogueRefresh;
+          repaired?: boolean;
+        }
+      | undefined;
     const target = data?.version;
     if (!target) return null;
-    const repairLine = data?.repaired ? `\n${repairedReleaseLine(target)}` : "";
+    const repairLine = data?.repaired ? `\n${repairedReleaseLine(target)}` : '';
     if (data?.newerThan) {
       return successText(
         `You're on ${target}, newer than the latest ${data.newerThan.channel} ${data.newerThan.version}, so ` +
@@ -3453,83 +3601,90 @@ export function humanLifecycleNarration(
         process.stdout,
       );
     }
-    const channelWord = data?.channel && data.channel !== "stable" ? `${data.channel} ` : "";
+    const channelWord = data?.channel && data.channel !== 'stable' ? `${data.channel} ` : '';
     const pruned = data?.pruned ?? [];
-    const pruneLine = pruned.length > 0
-      ? `\nPruned unprotected releases: ${pruned.join(", ")}.`
-      : data?.pruneWarning
-      ? `\nWarning: update succeeded, but old-release cleanup was skipped: ${data.pruneWarning}`
-      : "";
+    const pruneLine =
+      pruned.length > 0
+        ? `\nPruned unprotected releases: ${pruned.join(', ')}.`
+        : data?.pruneWarning
+          ? `\nWarning: update succeeded, but old-release cleanup was skipped: ${data.pruneWarning}`
+          : '';
     // Only `config --channel` switches the channel the machine follows, so an
     // update says which one it follows only when this run moved off it.
-    const switchLine = data?.channelSwitch && data.follows !== undefined
-      ? `This machine follows ${data.follows} releases. ${channelWays(data.follows, data.channelSwitch.to)}`
-      : null;
-    if (argv.includes("--dry-run")) {
+    const switchLine =
+      data?.channelSwitch && data.follows !== undefined
+        ? `This machine follows ${data.follows} releases. ${channelWays(data.follows, data.channelSwitch.to)}`
+        : null;
+    if (argv.includes('--dry-run')) {
       return before === target
         ? successText(
-          `You're on the latest version of aidlc (${target}); nothing to update.`,
-          process.stdout,
-        )
-        : warnVerdict(`Would update aidlc from ${before ?? "not installed"} to ${target}.`, process.stdout);
+            `You're on the latest version of aidlc (${target}); nothing to update.`,
+            process.stdout,
+          )
+        : warnVerdict(
+            `Would update aidlc from ${before ?? 'not installed'} to ${target}.`,
+            process.stdout,
+          );
     }
     const catalogueWarning = data?.pluginCatalogue?.warning;
     if (before === target) {
       return `${successText(
         `You're on the latest ${channelWord}version of aidlc (${target}).`,
         process.stdout,
-      )}${repairLine}${pruneLine}${catalogueWarning ? `\n${catalogueWarning}` : ""}`;
+      )}${repairLine}${pruneLine}${catalogueWarning ? `\n${catalogueWarning}` : ''}`;
     }
     return [
-      `Checking for ${channelWord}releases ... ${before ?? "not installed"} -> ${target}`,
+      `Checking for ${channelWord}releases ... ${before ?? 'not installed'} -> ${target}`,
       `Downloading aidlc ${target} ... done (verified)`,
       `Staging and switching ... done (${
-        before ? `${before} retained` : "no prior version retained"
+        before ? `${before} retained` : 'no prior version retained'
       })${repairLine}`,
       ...(switchLine ? [switchLine] : []),
-      ...(pruned.length > 0 ? [`Pruned unprotected releases: ${pruned.join(", ")}.`] : []),
+      ...(pruned.length > 0 ? [`Pruned unprotected releases: ${pruned.join(', ')}.`] : []),
       ...(data?.pruneWarning
         ? [`Warning: old-release cleanup was skipped: ${data.pruneWarning}`]
         : []),
       ...(catalogueWarning ? [catalogueWarning] : []),
-      "",
-      successText(
-        `Updated aidlc from ${before ?? "not installed"} to ${target}.`,
-        process.stdout,
-      ),
-      "Each project catches up the next time you open it.",
-    ].join("\n");
+      '',
+      successText(`Updated aidlc from ${before ?? 'not installed'} to ${target}.`, process.stdout),
+      'Each project catches up the next time you open it.',
+    ].join('\n');
   }
-  if (command === "use") {
-    const data = result.data as {
-      version?: string;
-      pluginCatalogue?: PluginCatalogueRefresh;
-      engineLine?: string;
-      repaired?: boolean;
-    } | undefined;
+  if (command === 'use') {
+    const data = result.data as
+      | {
+          version?: string;
+          pluginCatalogue?: PluginCatalogueRefresh;
+          engineLine?: string;
+          repaired?: boolean;
+        }
+      | undefined;
     const target = data?.version ?? argv[1];
     if (!target) return null;
-    const reposLine = before === target ? null : reposListGoingBackLine(projectDirFrom([...argv]), target);
+    const reposLine =
+      before === target ? null : reposListGoingBackLine(projectDirFrom([...argv]), target);
     const engineLine = before === target ? null : data?.engineLine;
     return `${successText(
       before === target
         ? `Already using aidlc ${target}.`
         : `Now using aidlc ${target} (was ${
-            before ?? "not installed"
+            before ?? 'not installed'
           }; retained locally, no project changes).`,
       process.stdout,
-    )}${reposLine ? `\n${reposLine}` : ""}${engineLine ? `\n${engineLine}` : ""}${
-      data?.repaired ? `\n${repairedReleaseLine(target)}` : ""
-    }${data?.pluginCatalogue?.warning ? `\n${data.pluginCatalogue.warning}` : ""}`;
+    )}${reposLine ? `\n${reposLine}` : ''}${engineLine ? `\n${engineLine}` : ''}${
+      data?.repaired ? `\n${repairedReleaseLine(target)}` : ''
+    }${data?.pluginCatalogue?.warning ? `\n${data.pluginCatalogue.warning}` : ''}`;
   }
-  if (command === "uninstall") {
-    const data = result.data as {
-      purge?: boolean;
-      deferred?: boolean;
-      recovered?: number;
-      warnings?: string[];
-      preservedUnowned?: string[];
-    } | undefined;
+  if (command === 'uninstall') {
+    const data = result.data as
+      | {
+          purge?: boolean;
+          deferred?: boolean;
+          recovered?: number;
+          warnings?: string[];
+          preservedUnowned?: string[];
+        }
+      | undefined;
     // A resumed cleanup keeps its own line.
     if (data?.recovered !== undefined) return null;
     // On Windows the files go once this command has exited, so the line says
@@ -3539,18 +3694,25 @@ export function humanLifecycleNarration(
       data?.deferred
         ? `Windows removes ${what} after this command ends; it is done when the aidlc command is no longer found.`
         : `Removed ${what}.`;
-    const check = data?.deferred ? " If aidlc still runs after a few minutes, aidlc doctor shows what is left." : "";
-    const warnings = data?.deferred && data.warnings?.length ? `${data.warnings.join("\n")}\n` : "";
-    const machineState = "machine settings, update cache, pins, harness default, and release channel";
+    const check = data?.deferred
+      ? ' If aidlc still runs after a few minutes, aidlc doctor shows what is left.'
+      : '';
+    const warnings = data?.deferred && data.warnings?.length ? `${data.warnings.join('\n')}\n` : '';
+    const machineState =
+      'machine settings, update cache, pins, harness default, and release channel';
     const left = data?.preservedUnowned?.length ? data.preservedUnowned : null;
     const what = left
-      ? "the files AI-DLC installed"
-      : data?.purge ? "aidlc, all retained releases" : "aidlc and all retained releases";
+      ? 'the files AI-DLC installed'
+      : data?.purge
+        ? 'aidlc, all retained releases'
+        : 'aidlc and all retained releases';
     return successText(
       `${warnings}${
-        data?.purge ? removes(`${what}, ${machineState}`) : `${removes(what)} Kept on purpose: ${machineState}.`
+        data?.purge
+          ? removes(`${what}, ${machineState}`)
+          : `${removes(what)} Kept on purpose: ${machineState}.`
       } Projects are not changed; their aidlc/ records stay with each project.${check}${
-        left ? preservedUninstallPaths(left) : ""
+        left ? preservedUninstallPaths(left) : ''
       }`,
       process.stdout,
     );
@@ -3569,24 +3731,24 @@ export async function main(input: string[]): Promise<void> {
   try {
     const command = argv[0];
     const before = activeVersion();
-    const result = command === "versions"
-      ? await versionsCommand(argv)
-      : command === "update"
-      ? await updateCommand(argv)
-      : command === "rollback"
-      ? rollbackCommand(argv)
-      : command === "use"
-      ? await useCommand(argv)
-      : command === "uninstall"
-      ? uninstallCommand(argv)
-      : command === "install-profile"
-      ? installProfileCommand(argv)
-      : command === "install-apply"
-      ? await installApplyCommand(argv)
-      : usage("unknown lifecycle command");
-    const narration = options.mode === "human"
-      ? humanLifecycleNarration(command, argv, before, result)
-      : null;
+    const result =
+      command === 'versions'
+        ? await versionsCommand(argv)
+        : command === 'update'
+          ? await updateCommand(argv)
+          : command === 'rollback'
+            ? rollbackCommand(argv)
+            : command === 'use'
+              ? await useCommand(argv)
+              : command === 'uninstall'
+                ? uninstallCommand(argv)
+                : command === 'install-profile'
+                  ? installProfileCommand(argv)
+                  : command === 'install-apply'
+                    ? await installApplyCommand(argv)
+                    : usage('unknown lifecycle command');
+    const narration =
+      options.mode === 'human' ? humanLifecycleNarration(command, argv, before, result) : null;
     if (narration !== null) {
       process.stdout.write(`${narration}\n`);
       process.exitCode = result.code;
@@ -3600,7 +3762,9 @@ export async function main(input: string[]): Promise<void> {
 
 if (import.meta.main) {
   main(process.argv.slice(2)).catch((error) => {
-    process.stderr.write(`${JSON.stringify({ error: error instanceof Error ? error.message : String(error) })}\n`);
+    process.stderr.write(
+      `${JSON.stringify({ error: error instanceof Error ? error.message : String(error) })}\n`,
+    );
     process.exitCode = EXIT.failure;
   });
 }

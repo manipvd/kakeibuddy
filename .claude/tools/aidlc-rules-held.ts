@@ -44,20 +44,27 @@
 // by the variable the host itself puts in the command's environment. Anything
 // missing or unreadable means the full text.
 
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
-import { isoTimestamp, isStopHookProbe, sessionsDir, toPosix, validSessionId, writeFileAtomic } from "./aidlc-lib.ts";
-import { rootIntegrationTarget } from "./aidlc-distribution.ts";
-import { runtimeHarnessDir, runtimeHarnessName } from "./aidlc-runtime-paths.ts";
-import { CHAT_NAMING_HOSTS } from "./aidlc-record-core.ts";
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import {
+  isoTimestamp,
+  isStopHookProbe,
+  sessionsDir,
+  toPosix,
+  validSessionId,
+  writeFileAtomic,
+} from './aidlc-lib.ts';
+import { rootIntegrationTarget } from './aidlc-distribution.ts';
+import { runtimeHarnessDir, runtimeHarnessName } from './aidlc-runtime-paths.ts';
+import { CHAT_NAMING_HOSTS } from './aidlc-record-core.ts';
 import {
   ACTIVE_MEMORY_DIR,
   activeMemoryCopyDrift,
   EARLIER_ACTIVE_MEMORY_DIR,
   KIRO_IDE_STEERING,
   kiroIdeSteering,
-} from "./aidlc-includes.ts";
+} from './aidlc-includes.ts';
 
 type LoadRecord = {
   v: 1;
@@ -71,7 +78,7 @@ type LoadRecord = {
   // at-start: the chat holds the steering file it captured when it started
   // (`steering`, its sha256), whatever happens later, and with it the text of
   // `files` (the memory files it carried, sha256 by path).
-  refresh: "per-request" | "at-load" | "at-start" | "none";
+  refresh: 'per-request' | 'at-load' | 'at-start' | 'none';
   dir?: string;
   files?: Record<string, string>;
   steering?: string;
@@ -105,7 +112,7 @@ type DeliveryRecord = {
 
 function readDelivery(projectDir: string, sid: string): DeliveryRecord | null {
   const record = readJson<DeliveryRecord>(deliveryRecordPath(projectDir, sid));
-  return record?.v === 2 && typeof record.last === "string" ? record : null;
+  return record?.v === 2 && typeof record.last === 'string' ? record : null;
 }
 
 function writeDelivery(projectDir: string, sid: string, record: DeliveryRecord): void {
@@ -153,14 +160,14 @@ function turnOpenPath(projectDir: string, sessionId: string): string {
 }
 
 function sha256Text(text: string): string {
-  return createHash("sha256").update(text, "utf-8").digest("hex");
+  return createHash('sha256').update(text, 'utf-8').digest('hex');
 }
 
 function sha256File(path: string): string {
   try {
-    return createHash("sha256").update(readFileSync(path)).digest("hex");
+    return createHash('sha256').update(readFileSync(path)).digest('hex');
   } catch {
-    return "";
+    return '';
   }
 }
 
@@ -171,16 +178,24 @@ function fileHashes(projectDir: string, rels: string[]): Record<string, string> 
 // Each file of a step's rules is as the chat loaded it. The other files the
 // host loaded (another phase's file, a template that carries no rule) do not
 // decide what this step needs.
-function filesUnchanged(projectDir: string, files: Record<string, string> | undefined, paths: string[]): boolean {
-  return files !== undefined &&
-    paths.every((path) => Object.hasOwn(files, path) && files[path] === sha256File(join(projectDir, path)));
+function filesUnchanged(
+  projectDir: string,
+  files: Record<string, string> | undefined,
+  paths: string[],
+): boolean {
+  return (
+    files !== undefined &&
+    paths.every(
+      (path) => Object.hasOwn(files, path) && files[path] === sha256File(join(projectDir, path)),
+    )
+  );
 }
 
 // AI-DLC's own records are plain JSON; the team's opencode.jsonc may hold
 // comments, trailing commas and a byte order mark, so every read allows them.
 function readJson<T>(path: string): T | null {
   try {
-    return Bun.JSONC.parse(readFileSync(path, "utf-8").replace(/^\uFEFF/, "")) as T;
+    return Bun.JSONC.parse(readFileSync(path, 'utf-8').replace(/^\uFEFF/, '')) as T;
   } catch {
     return null;
   }
@@ -207,10 +222,10 @@ function memoryFileFor(rel: string, space: string): string {
 // by a path relative to itself; the copy was made the memory files of `space`
 // before this is read.
 function claudeImportedFiles(projectDir: string, harnessDir: string, space: string): string[] {
-  const stub = join(projectDir, harnessDir, "rules", "aidlc.md");
+  const stub = join(projectDir, harnessDir, 'rules', 'aidlc.md');
   let text: string;
   try {
-    text = readFileSync(stub, "utf-8");
+    text = readFileSync(stub, 'utf-8');
   } catch {
     return [];
   }
@@ -219,7 +234,7 @@ function claudeImportedFiles(projectDir: string, harnessDir: string, space: stri
     const match = /^@(\S+\.md)\s*$/.exec(line.trim());
     if (!match) continue;
     const rel = toPosix(relative(projectDir, resolve(dirname(stub), match[1])));
-    if (!rel.startsWith("..")) files.push(memoryFileFor(rel, space));
+    if (!rel.startsWith('..')) files.push(memoryFileFor(rel, space));
   }
   return files;
 }
@@ -238,16 +253,25 @@ function includedMemoryDir(globs: unknown, space: string, prefix: string): strin
 // ships (hooks keyed by event; the 3.0 upgrade rewrites them as a list) and its
 // resources glob carries the active space's whole memory tree.
 function kiroIncludedMemoryDir(projectDir: string, space: string): string | null {
-  const agent = readJson<{ hooks?: unknown; resources?: unknown }>(join(projectDir, ".kiro", "agents", "aidlc.json"));
-  if (agent === null || agent.hooks === null || typeof agent.hooks !== "object" || Array.isArray(agent.hooks)) {
+  const agent = readJson<{ hooks?: unknown; resources?: unknown }>(
+    join(projectDir, '.kiro', 'agents', 'aidlc.json'),
+  );
+  if (
+    agent === null ||
+    agent.hooks === null ||
+    typeof agent.hooks !== 'object' ||
+    Array.isArray(agent.hooks)
+  ) {
     return null;
   }
-  return includedMemoryDir(agent.resources, space, "file://");
+  return includedMemoryDir(agent.resources, space, 'file://');
 }
 
 function opencodeIncludedMemoryDir(projectDir: string, space: string): string | null {
-  const config = readJson<{ instructions?: unknown }>(join(projectDir, rootIntegrationTarget(projectDir, "opencode.json")));
-  return includedMemoryDir(config?.instructions, space, "");
+  const config = readJson<{ instructions?: unknown }>(
+    join(projectDir, rootIntegrationTarget(projectDir, 'opencode.json')),
+  );
+  return includedMemoryDir(config?.instructions, space, '');
 }
 
 function removeQuietly(path: string): void {
@@ -281,40 +305,51 @@ export function recordRulesLoad(
   const harness = runtimeHarnessName(projectDir);
   const base = { v: 1 as const, harness, source, at: isoTimestamp(), space };
   let record: LoadRecord | null = null;
-  if (harness === "kiro-ide") {
+  if (harness === 'kiro-ide') {
     // A chat keeps what it captured when it started: a later session start
     // for it (a switch back, a resume) records nothing new.
-    if (existsSync(path) || source !== "startup") return;
+    if (existsSync(path) || source !== 'startup') return;
     const { text, inlined } = kiroIdeSteering(projectDir, space);
     const steering = sha256File(join(projectDir, KIRO_IDE_STEERING));
     // This start rewrote the file, or it does not carry the memory text: the
     // chat holds an older copy, or none.
     const current = !includeChanged && inlined.length > 0 && steering === sha256Text(text);
     record = current
-      ? { ...base, refresh: "at-start", steering, files: fileHashes(projectDir, inlined) }
-      : { ...base, refresh: "at-start", steering, stale: true };
-  } else if (harness === "claude") {
-    const files = fileHashes(projectDir, claudeImportedFiles(projectDir, runtimeHarnessDir(projectDir), space));
+      ? { ...base, refresh: 'at-start', steering, files: fileHashes(projectDir, inlined) }
+      : { ...base, refresh: 'at-start', steering, stale: true };
+  } else if (harness === 'claude') {
+    const files = fileHashes(
+      projectDir,
+      claudeImportedFiles(projectDir, runtimeHarnessDir(projectDir), space),
+    );
     const previous = readJson<LoadRecord>(path);
     const known = previous !== null && previous.stale !== true && previous.files !== undefined;
     // A resume replays the chat as it was: a file whose text changed since the
     // chat's last load may be in it twice, old and new, so it proves nothing.
-    if (source === "resume" && known) {
+    if (source === 'resume' && known) {
       for (const rel of Object.keys(files)) {
-        if (previous?.files?.[rel] !== files[rel]) files[rel] = "";
+        if (previous?.files?.[rel] !== files[rel]) files[rel] = '';
       }
     }
-    const stale = includeChanged || source === "fork" ||
-      (source === "resume" && !known) ||
-      !["startup", "clear", "compact", "resume"].includes(source);
-    record = { ...base, refresh: "at-load", files, ...(stale ? { stale: true as const } : {}) };
-  } else if (harness === "kiro" || harness === "opencode") {
-    const dir = includeChanged ? null : (harness === "kiro"
-      ? kiroIncludedMemoryDir(projectDir, space)
-      : opencodeIncludedMemoryDir(projectDir, space));
-    record = dir !== null ? { ...base, refresh: "per-request", dir } : null;
-  } else if (harness === "codex") {
-    record = { ...base, refresh: "none", ...(transcriptPath ? { transcript: transcriptPath } : {}) };
+    const stale =
+      includeChanged ||
+      source === 'fork' ||
+      (source === 'resume' && !known) ||
+      !['startup', 'clear', 'compact', 'resume'].includes(source);
+    record = { ...base, refresh: 'at-load', files, ...(stale ? { stale: true as const } : {}) };
+  } else if (harness === 'kiro' || harness === 'opencode') {
+    const dir = includeChanged
+      ? null
+      : harness === 'kiro'
+        ? kiroIncludedMemoryDir(projectDir, space)
+        : opencodeIncludedMemoryDir(projectDir, space);
+    record = dir !== null ? { ...base, refresh: 'per-request', dir } : null;
+  } else if (harness === 'codex') {
+    record = {
+      ...base,
+      refresh: 'none',
+      ...(transcriptPath ? { transcript: transcriptPath } : {}),
+    };
   }
   if (record === null) {
     removeQuietly(path);
@@ -340,23 +375,26 @@ export function clearRulesDelivered(projectDir: string, sessionId: string): void
 function hostRunsThisChat(harness: string, sessionId: string): boolean {
   const env = process.env;
   if (
-    isStopHookProbe() && env.AIDLC_SESSION_OVERRIDE_SOURCE === "payload" &&
+    isStopHookProbe() &&
+    env.AIDLC_SESSION_OVERRIDE_SOURCE === 'payload' &&
     env.AIDLC_SESSION_OVERRIDE === sessionId
   ) {
     return CHAT_NAMING_HOSTS.has(harness);
   }
   switch (harness) {
-    case "claude":
-      return env.CLAUDE_CODE_SESSION_ID ? env.CLAUDE_CODE_SESSION_ID === sessionId : env.CLAUDECODE === "1";
-    case "kiro":
+    case 'claude':
+      return env.CLAUDE_CODE_SESSION_ID
+        ? env.CLAUDE_CODE_SESSION_ID === sessionId
+        : env.CLAUDECODE === '1';
+    case 'kiro':
       return env.KIRO_SESSION_ID === sessionId;
-    case "kiro-ide":
+    case 'kiro-ide':
       // Kiro CLI v3 names the chat; Kiro IDE's shell has no chat id, so
       // chatHoldsRules checks every open turn instead.
       return env.KIRO_SESSION_ID ? env.KIRO_SESSION_ID === sessionId : true;
-    case "opencode":
-      return env.OPENCODE === "1";
-    case "codex":
+    case 'opencode':
+      return env.OPENCODE === '1';
+    case 'codex':
       return env.CODEX_THREAD_ID === sessionId;
     default:
       return false;
@@ -373,7 +411,7 @@ function hostRunsThisChat(harness: string, sessionId: string): boolean {
 function openTurnMarkerCounts(path: string, now: number): boolean {
   let at = NaN;
   try {
-    at = Date.parse(readFileSync(path, "utf-8").trim());
+    at = Date.parse(readFileSync(path, 'utf-8').trim());
   } catch {
     // A marker that cannot be read counts as an old one.
   }
@@ -386,7 +424,11 @@ export function kiroIdeTurnOpen(projectDir: string, sessionId: string | undefine
   return sid !== null && openTurnMarkerCounts(turnOpenPath(projectDir, sid), Date.now());
 }
 
-export function noteKiroIdeTurn(projectDir: string, sessionId: string | undefined, open: boolean): void {
+export function noteKiroIdeTurn(
+  projectDir: string,
+  sessionId: string | undefined,
+  open: boolean,
+): void {
   const sid = validSessionId(sessionId);
   if (sid === null) return;
   if (!open) {
@@ -407,8 +449,8 @@ function openTurnsHold(projectDir: string, sid: string, space: string, paths: st
   const now = Date.now();
   let own = false;
   for (const name of readdirSync(sessionsDir(projectDir))) {
-    if (!name.endsWith(".turn-open")) continue;
-    const other = name.slice(0, -".turn-open".length);
+    if (!name.endsWith('.turn-open')) continue;
+    const other = name.slice(0, -'.turn-open'.length);
     if (!openTurnMarkerCounts(join(sessionsDir(projectDir), name), now)) continue;
     if (other === sid) {
       own = true;
@@ -416,8 +458,12 @@ function openTurnsHold(projectDir: string, sid: string, space: string, paths: st
     }
     const record = readJson<LoadRecord>(loadRecordPath(projectDir, other));
     if (
-      record?.v !== 1 || record.harness !== "kiro-ide" || record.refresh !== "at-start" ||
-      record.stale === true || record.space !== space || !filesUnchanged(projectDir, record.files, paths)
+      record?.v !== 1 ||
+      record.harness !== 'kiro-ide' ||
+      record.refresh !== 'at-start' ||
+      record.stale === true ||
+      record.space !== space ||
+      !filesUnchanged(projectDir, record.files, paths)
     ) {
       return false;
     }
@@ -466,8 +512,12 @@ export function forgetRulesDelivered(projectDir: string, sessionId: string | und
   const sid = validSessionId(sessionId);
   if (sid === null) return;
   const previous = readDelivery(projectDir, sid);
-  if (previous === null || previous.last === "") return;
-  writeDelivery(projectDir, sid, { v: 2, last: "", ...(previous.persona ? { persona: previous.persona } : {}) });
+  if (previous === null || previous.last === '') return;
+  writeDelivery(projectDir, sid, {
+    v: 2,
+    last: '',
+    ...(previous.persona ? { persona: previous.persona } : {}),
+  });
 }
 
 /**
@@ -501,9 +551,15 @@ export function chatNeedsPersona(
 type RuleEntry = { path: string; text: string };
 
 function isRuleEntries(value: unknown): value is RuleEntry[] {
-  return Array.isArray(value) && value.every((entry) =>
-    entry !== null && typeof entry === "object" &&
-    typeof (entry as RuleEntry).path === "string" && typeof (entry as RuleEntry).text === "string"
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (entry) =>
+        entry !== null &&
+        typeof entry === 'object' &&
+        typeof (entry as RuleEntry).path === 'string' &&
+        typeof (entry as RuleEntry).text === 'string',
+    )
   );
 }
 
@@ -517,7 +573,7 @@ function bundleDigest(entries: RuleEntry[]): string {
     if (last !== undefined && last.path === entry.path) last.text += entry.text;
     else files.push({ path: entry.path, text: entry.text });
   }
-  return `sha256:${createHash("sha256").update(JSON.stringify(files), "utf-8").digest("hex")}`;
+  return `sha256:${createHash('sha256').update(JSON.stringify(files), 'utf-8').digest('hex')}`;
 }
 
 // Whether the thread's rollout shows it holding `bundle` whole: since the last
@@ -528,25 +584,32 @@ function bundleDigest(entries: RuleEntry[]): string {
 // itself is checked; a step cut short rebuilds to another digest and proves
 // nothing. Also returns the last compaction's time (null for none). Undefined
 // when the rollout cannot be read.
-function rolloutHolds(transcript: string, bundle: string): { holds: boolean; compacted: number | null } | undefined {
+function rolloutHolds(
+  transcript: string,
+  bundle: string,
+): { holds: boolean; compacted: number | null } | undefined {
   try {
     if (statSync(transcript).size > ROLLOUT_MAX_BYTES) return undefined;
     let compacted: number | null = null;
     let holds = false;
     let parts: { bundle: string; next: number; of: number; entries: RuleEntry[] } | null = null;
-    for (const line of readFileSync(transcript, "utf-8").split("\n")) {
+    for (const line of readFileSync(transcript, 'utf-8').split('\n')) {
       const compaction = line.includes('"compacted"');
       const output = line.includes('"function_call_output"') && line.includes('\\"kind\\":\\"');
       if (!compaction && !output) continue;
-      let entry: { type?: unknown; timestamp?: unknown; payload?: { type?: unknown; output?: unknown } };
+      let entry: {
+        type?: unknown;
+        timestamp?: unknown;
+        payload?: { type?: unknown; output?: unknown };
+      };
       try {
         entry = JSON.parse(line);
       } catch {
         // A line still being written is read on the next call.
         continue;
       }
-      if (entry.type === "compacted") {
-        const at = typeof entry.timestamp === "string" ? Date.parse(entry.timestamp) : NaN;
+      if (entry.type === 'compacted') {
+        const at = typeof entry.timestamp === 'string' ? Date.parse(entry.timestamp) : NaN;
         // A compaction with no readable time could be after anything.
         if (!Number.isFinite(at)) return undefined;
         compacted = compacted === null ? at : Math.max(compacted, at);
@@ -554,24 +617,31 @@ function rolloutHolds(transcript: string, bundle: string): { holds: boolean; com
         parts = null;
         continue;
       }
-      if (entry.type !== "response_item" || entry.payload?.type !== "function_call_output") continue;
-      const text = typeof entry.payload.output === "string" ? entry.payload.output : "";
+      if (entry.type !== 'response_item' || entry.payload?.type !== 'function_call_output')
+        continue;
+      const text = typeof entry.payload.output === 'string' ? entry.payload.output : '';
       // The step is the one JSON object after the host's lines about the command;
       // it opens with its words for the person, so `kind` sits anywhere in it.
       const at = text.indexOf('{"');
       if (at < 0) continue;
-      let step: { kind?: unknown; bundle?: unknown; part?: unknown; parts?: unknown; rules_content?: unknown };
+      let step: {
+        kind?: unknown;
+        bundle?: unknown;
+        part?: unknown;
+        parts?: unknown;
+        rules_content?: unknown;
+      };
       try {
         step = JSON.parse(text.slice(at).trim());
       } catch {
         // Cut short at an end: it proves nothing.
         continue;
       }
-      if (step.kind !== "run-stage" && step.kind !== "load-steering") continue;
+      if (step.kind !== 'run-stage' && step.kind !== 'load-steering') continue;
       const rules = step.rules_content;
       if (rules !== undefined && !isRuleEntries(rules)) continue;
-      if (step.kind === "load-steering") {
-        if (step.part === 1 && typeof step.bundle === "string" && typeof step.parts === "number") {
+      if (step.kind === 'load-steering') {
+        if (step.part === 1 && typeof step.bundle === 'string' && typeof step.parts === 'number') {
           parts = { bundle: step.bundle, next: 2, of: step.parts, entries: [...(rules ?? [])] };
         } else if (parts !== null && step.bundle === parts.bundle && step.part === parts.next) {
           parts.entries.push(...(rules ?? []));
@@ -584,7 +654,11 @@ function rolloutHolds(transcript: string, bundle: string): { holds: boolean; com
       // A run-stage: the text it carries, or the parts that came before it.
       if (rules !== undefined && rules.length > 0) {
         if (bundleDigest(rules) === bundle) holds = true;
-      } else if (parts !== null && parts.next === parts.of + 1 && bundleDigest(parts.entries) === bundle) {
+      } else if (
+        parts !== null &&
+        parts.next === parts.of + 1 &&
+        bundleDigest(parts.entries) === bundle
+      ) {
         holds = true;
       }
       parts = null;
@@ -598,20 +672,28 @@ function rolloutHolds(transcript: string, bundle: string): { holds: boolean; com
 // The include a per-request host recorded at the chat's start covers `paths`.
 // The host reads the copy with each request: it holds the exact text only
 // while each file of the bundle is in the copy as the memory file is now.
-function includeCovers(projectDir: string, record: LoadRecord, space: string, paths: string[]): boolean {
-  const dir = record.dir ?? "";
+function includeCovers(
+  projectDir: string,
+  record: LoadRecord,
+  space: string,
+  paths: string[],
+): boolean {
+  const dir = record.dir ?? '';
   // An earlier release's copy goes once the includes are re-pointed: a chat
   // whose host reads it may read nothing, so it gets the full text.
-  if (dir === "" || dir === EARLIER_COPY_DIR_REL) return false;
+  if (dir === '' || dir === EARLIER_COPY_DIR_REL) return false;
   const memory = memoryDirRel(space);
   if (dir === COPY_DIR_REL) {
     const behind = new Set(activeMemoryCopyDrift(projectDir, space));
-    return paths.every((path) =>
-      path.startsWith(memory) && path.endsWith(".md") &&
-      sha256File(join(projectDir, path)) !== "" && !behind.has(path.slice(memory.length))
+    return paths.every(
+      (path) =>
+        path.startsWith(memory) &&
+        path.endsWith('.md') &&
+        sha256File(join(projectDir, path)) !== '' &&
+        !behind.has(path.slice(memory.length)),
     );
   }
-  return paths.every((path) => path.startsWith(dir) && path.endsWith(".md"));
+  return paths.every((path) => path.startsWith(dir) && path.endsWith('.md'));
 }
 
 /**
@@ -631,8 +713,13 @@ export function includeHoldsRules(
     const sid = validSessionId(sessionId);
     if (sid === null || paths.length === 0) return false;
     const record = readJson<LoadRecord>(loadRecordPath(projectDir, sid));
-    if (record?.v !== 1 || record.harness !== runtimeHarnessName(projectDir) || record.space !== space) return false;
-    return record.refresh === "per-request" && includeCovers(projectDir, record, space, paths);
+    if (
+      record?.v !== 1 ||
+      record.harness !== runtimeHarnessName(projectDir) ||
+      record.space !== space
+    )
+      return false;
+    return record.refresh === 'per-request' && includeCovers(projectDir, record, space, paths);
   } catch {
     return false;
   }
@@ -661,8 +748,13 @@ export function chatHoldsRules(
     // text once, so the rules are in front of the agent (live on Kiro IDE, an
     // agent in a new chat once ignored a team rule its steering held).
     if (delivered === null || delivered.last !== bundle) return false;
-    if (record.refresh === "at-start") {
-      if (record.stale === true || !record.steering || !filesUnchanged(projectDir, record.files, paths)) return false;
+    if (record.refresh === 'at-start') {
+      if (
+        record.stale === true ||
+        !record.steering ||
+        !filesUnchanged(projectDir, record.files, paths)
+      )
+        return false;
       // A helper Kiro starts now reads the file on disk: it carries these files
       // as they are now.
       const { text, inlined } = kiroIdeSteering(projectDir, space);
@@ -670,18 +762,21 @@ export function chatHoldsRules(
       if (sha256File(join(projectDir, KIRO_IDE_STEERING)) !== sha256Text(text)) return false;
       return process.env.KIRO_SESSION_ID ? true : openTurnsHold(projectDir, sid, space, paths);
     }
-    if (record.refresh === "per-request") return includeCovers(projectDir, record, space, paths);
-    if (record.refresh === "at-load") {
+    if (record.refresh === 'per-request') return includeCovers(projectDir, record, space, paths);
+    if (record.refresh === 'at-load') {
       return record.stale !== true && filesUnchanged(projectDir, record.files, paths);
     }
-    if (harness === "codex") {
+    if (harness === 'codex') {
       const full = delivered?.full;
       if (full === undefined || full.bundle !== bundle || !record.transcript) return false;
       if (!existsSync(record.transcript)) return false;
       const since = rolloutHolds(record.transcript, bundle);
       const deliveredAt = Date.parse(full.at);
-      return since?.holds === true && Number.isFinite(deliveredAt) &&
-        (since.compacted === null || since.compacted < deliveredAt);
+      return (
+        since?.holds === true &&
+        Number.isFinite(deliveredAt) &&
+        (since.compacted === null || since.compacted < deliveredAt)
+      );
     }
     return false;
   } catch {

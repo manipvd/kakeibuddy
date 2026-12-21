@@ -4,9 +4,9 @@
  * sensors, and validity receipts always name the same physical file.
  */
 const ARTIFACT_FILENAMES: Readonly<Record<string, string>> = {
-  "build-test-results": "test-results.md",
-  "load-test-results": "test-results.md",
-  traceability: "traceability.json",
+  'build-test-results': 'test-results.md',
+  'load-test-results': 'test-results.md',
+  traceability: 'traceability.json',
 };
 
 export function artifactFilename(name: string): string {
@@ -21,13 +21,11 @@ export function differentArtifactFilename(name: string): string | null {
 
 /** A questions or timestamp marker: never shape-checked, so no template applies to it. */
 export function isMarkerArtifact(name: string): boolean {
-  return name.endsWith("-questions") || name.endsWith("-timestamp");
+  return name.endsWith('-questions') || name.endsWith('-timestamp');
 }
 
 /** Stages whose produced artifacts live in the space-level code knowledge base. */
-export const KNOWN_CODEKB_STAGES: ReadonlySet<string> = new Set([
-  "reverse-engineering",
-]);
+export const KNOWN_CODEKB_STAGES: ReadonlySet<string> = new Set(['reverse-engineering']);
 
 // One flat lowercase file per artifact under memory/templates/ (a space's, or
 // a plugin's to ship): the stem is the artifact the required-sections sensor
@@ -44,5 +42,5 @@ export const TEMPLATE_FILE_NAME = /^[a-z0-9][a-z0-9-]*\.md$/;
 const LEADING_EMOJI_DECORATION = /^\p{RGI_Emoji}(?:\u200D?\p{RGI_Emoji})*[ \t]+/v;
 
 export function headingKey(heading: string): string {
-  return heading.replace(LEADING_EMOJI_DECORATION, "").trim();
+  return heading.replace(LEADING_EMOJI_DECORATION, '').trim();
 }

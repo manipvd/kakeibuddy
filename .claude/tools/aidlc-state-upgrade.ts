@@ -11,19 +11,44 @@
 // build reads (classifyStateVersion) and the two writes that raise a record to
 // 9: team work's Home Location (recordHomeLocation) and the approval of a Unit
 // plan with a `repos:` line under a Unit, an empty list too (unitPlanApproved).
-import { existsSync, readFileSync, renameSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
-import { appendAuditEntryUnlocked } from "./aidlc-audit.ts";
-import { compareVersions, parseVersion } from "./aidlc-channel.ts";
-import { findStageBySlug, nextInScopeStage, runningWorkflows, setOrInsertField, workflowDisplayName } from "./aidlc-lib.ts";
-import { activeSpace, isReadOnlyEngineProbe, withAuditLock, writeFileAtomic } from "./aidlc-locks.ts";
-import { activeIntent, auditBlockField, getField, readAuditShardEvents, setField, stateFilePath, writeStateFile } from "./aidlc-record-core.ts";
-import { packageManagerForExecutable } from "./aidlc-install-paths.ts";
-import { releaseHostLabel } from "./aidlc-release.ts";
-import { aidlcInvocation, compiledExecutable, entrySkillInvocation, runtimeHarnessName, typedHarnessName } from "./aidlc-runtime-paths.ts";
-import { AIDLC_VERSION } from "./aidlc-version.ts";
-import { parseBoltDag } from "./aidlc-unit-dag.ts";
-import { HOME_LOCATION_FIELD } from "./aidlc-unit-teams.ts";
+import { existsSync, readFileSync, renameSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { appendAuditEntryUnlocked } from './aidlc-audit.ts';
+import { compareVersions, parseVersion } from './aidlc-channel.ts';
+import {
+  findStageBySlug,
+  nextInScopeStage,
+  runningWorkflows,
+  setOrInsertField,
+  workflowDisplayName,
+} from './aidlc-lib.ts';
+import {
+  activeSpace,
+  isReadOnlyEngineProbe,
+  withAuditLock,
+  writeFileAtomic,
+} from './aidlc-locks.ts';
+import {
+  activeIntent,
+  auditBlockField,
+  getField,
+  readAuditShardEvents,
+  setField,
+  stateFilePath,
+  writeStateFile,
+} from './aidlc-record-core.ts';
+import { packageManagerForExecutable } from './aidlc-install-paths.ts';
+import { releaseHostLabel } from './aidlc-release.ts';
+import {
+  aidlcInvocation,
+  compiledExecutable,
+  entrySkillInvocation,
+  runtimeHarnessName,
+  typedHarnessName,
+} from './aidlc-runtime-paths.ts';
+import { AIDLC_VERSION } from './aidlc-version.ts';
+import { parseBoltDag } from './aidlc-unit-dag.ts';
+import { HOME_LOCATION_FIELD } from './aidlc-unit-teams.ts';
 
 // -----------------------------------------------------------------------------
 // State-schema-version classification (shared by runtime + doctor)
@@ -41,7 +66,7 @@ import { HOME_LOCATION_FIELD } from "./aidlc-unit-teams.ts";
 // so a new schema bump only touches the versions in this file.
 
 /** The current state-graph schema version. Bump when the graph adds/renames/removes rows. */
-export const CURRENT_STATE_VERSION = "8";
+export const CURRENT_STATE_VERSION = '8';
 
 // Team work that records where its home is says 9, written with that record
 // (recordHomeLocation): 2.11 has no Home Location and would build its Units on
@@ -50,13 +75,13 @@ export const CURRENT_STATE_VERSION = "8";
 // (unitPlanApproved): 2.11's Unit plan reader refuses the line whatever it
 // lists, and its step has the agent write the approved plan again without it.
 // Every other record keeps CURRENT_STATE_VERSION, and this build reads both.
-export const TEAM_STATE_VERSION = "9";
+export const TEAM_STATE_VERSION = '9';
 
 export type StateVersionClassification =
-  | { kind: "ok"; version: string }
-  | { kind: "unparseable"; message: string }
-  | { kind: "past"; version: string; message: string }
-  | { kind: "future"; version: string; message: string };
+  | { kind: 'ok'; version: string }
+  | { kind: 'unparseable'; message: string }
+  | { kind: 'past'; version: string; message: string }
+  | { kind: 'future'; version: string; message: string };
 
 /**
  * Classify a state-file's `State Version` field.
@@ -74,40 +99,40 @@ export type StateVersionClassification =
  */
 export function classifyStateVersion(stateContent: string): StateVersionClassification {
   const unparseableMessage =
-    "Incompatible workflow state: the State Version field is missing, empty, " +
-    "or unparseable in aidlc-state.md, so this state cannot be matched to the " +
+    'Incompatible workflow state: the State Version field is missing, empty, ' +
+    'or unparseable in aidlc-state.md, so this state cannot be matched to the ' +
     `current v${CURRENT_STATE_VERSION} stage graph and cannot be advanced safely. ` +
-    "Put its `- **State Version**:` line back as it was (git has it if the file " +
+    'Put its `- **State Version**:` line back as it was (git has it if the file ' +
     `was committed), then try again. Run \`${entrySkillInvocation()} --doctor\` for the full diagnosis.`;
   // Anchor the tail with `[ \t]*$`: the schema token is a bare integer with
   // no trailing content on the line, so `State Version: 8 garbage` fails to
   // match and falls into the unparseable branch.
   const versionMatch = stateContent.match(/^- \*\*State Version\*\*:[ \t]*(\S+)[ \t]*$/m);
-  if (versionMatch === null) return { kind: "unparseable", message: unparseableMessage };
+  if (versionMatch === null) return { kind: 'unparseable', message: unparseableMessage };
   const v = versionMatch[1];
-  if (!/^\d+$/.test(v)) return { kind: "unparseable", message: unparseableMessage };
-  if (v === CURRENT_STATE_VERSION || v === TEAM_STATE_VERSION) return { kind: "ok", version: v };
+  if (!/^\d+$/.test(v)) return { kind: 'unparseable', message: unparseableMessage };
+  if (v === CURRENT_STATE_VERSION || v === TEAM_STATE_VERSION) return { kind: 'ok', version: v };
   if (Number(v) > Number(TEAM_STATE_VERSION)) {
     return {
-      kind: "future",
+      kind: 'future',
       version: v,
       message:
         `Incompatible workflow state: State Version ${v} is newer than the ` +
         `current v${CURRENT_STATE_VERSION} stage graph this build understands, so ` +
-        "it cannot be advanced safely. Upgrade the framework to a build that ships " +
+        'it cannot be advanced safely. Upgrade the framework to a build that ships ' +
         `state schema v${v} (or newer), or finish this workflow on the shell that ` +
         `produced it. Run \`${entrySkillInvocation()} --doctor\` for the full diagnosis.`,
     };
   }
   return {
-    kind: "past",
+    kind: 'past',
     version: v,
     message:
       `Incompatible workflow state: State Version ${v} predates the current ` +
       `v${CURRENT_STATE_VERSION} stage graph. v8 renamed the Inception ` +
-      "`application-design` stage to `domain-design` and inserted " +
+      '`application-design` stage to `domain-design` and inserted ' +
       "`contract-design`, so this state's stage rows no longer match the graph " +
-      "and cannot be advanced safely. Finish this workflow on the prior shell. " +
+      'and cannot be advanced safely. Finish this workflow on the prior shell. ' +
       `Run \`${entrySkillInvocation()} --doctor\` for the full diagnosis.`,
   };
 }
@@ -116,7 +141,9 @@ export function classifyStateVersion(stateContent: string): StateVersionClassifi
 // AI-DLC stops at: 8 becomes 9 in the same write. A 7 is brought up by its own
 // step (bringStateUpToDate), and a version this build does not know is kept.
 export function recordHomeLocation(content: string, home: string): string {
-  return raisedFromCurrent(setOrInsertField(content, "## Runtime State", HOME_LOCATION_FIELD, home));
+  return raisedFromCurrent(
+    setOrInsertField(content, '## Runtime State', HOME_LOCATION_FIELD, home),
+  );
 }
 
 // The approval of Units Generation, with the Unit plan as approved: one with a
@@ -125,17 +152,19 @@ export function recordHomeLocation(content: string, home: string): string {
 // never written down, so a later plan with none leaves a 9 as it is.
 export function unitPlanApproved(content: string, unitPlan: string): string {
   const parsed = parseBoltDag(unitPlan);
-  return parsed.ok && parsed.units.some((unit) => unit.repos !== undefined) ? raisedFromCurrent(content) : content;
+  return parsed.ok && parsed.units.some((unit) => unit.repos !== undefined)
+    ? raisedFromCurrent(content)
+    : content;
 }
 
 function raisedFromCurrent(text: string): string {
   const verdict = classifyStateVersion(text);
-  return verdict.kind === "ok" && verdict.version === CURRENT_STATE_VERSION
-    ? setField(text, "State Version", TEAM_STATE_VERSION)
+  return verdict.kind === 'ok' && verdict.version === CURRENT_STATE_VERSION
+    ? setField(text, 'State Version', TEAM_STATE_VERSION)
     : text;
 }
 
-export const STATE_UPGRADED_EVENT = "STATE_UPGRADED";
+export const STATE_UPGRADED_EVENT = 'STATE_UPGRADED';
 
 interface StageRename {
   from: string;
@@ -159,15 +188,28 @@ interface StateUpgrade {
 // Keyed by the version a step starts from. 2.1.x to 2.3.0 wrote 7; 8 renamed
 // Application Design to Domain Design and added Contract Design.
 const STATE_UPGRADES: Readonly<Record<string, StateUpgrade>> = {
-  "7": {
-    to: "8",
-    renamed: [{ from: "application-design", to: "domain-design", fromName: "Application Design", toName: "Domain Design" }],
-    added: ["contract-design"],
+  '7': {
+    to: '8',
+    renamed: [
+      {
+        from: 'application-design',
+        to: 'domain-design',
+        fromName: 'Application Design',
+        toName: 'Domain Design',
+      },
+    ],
+    added: ['contract-design'],
   },
 };
 
 // The fields that hold one stage slug; the person's own words (Project) are never touched.
-const STAGE_FIELDS = ["Current Stage", "Next Stage", "In Progress", "Last Completed Stage", "Parked At Stage"];
+const STAGE_FIELDS = [
+  'Current Stage',
+  'Next Stage',
+  'In Progress',
+  'Last Completed Stage',
+  'Parked At Stage',
+];
 
 export function hasStateUpgrade(version: string): boolean {
   return Object.hasOwn(STATE_UPGRADES, version);
@@ -176,14 +218,16 @@ export function hasStateUpgrade(version: string): boolean {
 function upgradedText(content: string, step: StateUpgrade): string {
   let text = content.replace(/^(- \*\*State Version\*\*:)[ \t]*\S+[ \t]*$/m, `$1 ${step.to}`);
   for (const r of step.renamed) {
-    text = text.replace(new RegExp(`^(- \\[[ xSR?-]\\] )${r.from}( \\u2014)`, "gm"), `$1${r.to}$2`);
+    text = text.replace(new RegExp(`^(- \\[[ xSR?-]\\] )${r.from}( \\u2014)`, 'gm'), `$1${r.to}$2`);
     for (const field of STAGE_FIELDS) {
       if (getField(text, field) === r.from) text = setField(text, field, r.to);
     }
-    const action = getField(text, "Next Action");
-    if (action?.includes(r.fromName)) text = setField(text, "Next Action", action.replaceAll(r.fromName, r.toName));
-    const skipped = getField(text, "Stages to Skip");
-    if (skipped?.includes(`(${r.from}`)) text = setField(text, "Stages to Skip", skipped.replaceAll(`(${r.from}`, `(${r.to}`));
+    const action = getField(text, 'Next Action');
+    if (action?.includes(r.fromName))
+      text = setField(text, 'Next Action', action.replaceAll(r.fromName, r.toName));
+    const skipped = getField(text, 'Stages to Skip');
+    if (skipped?.includes(`(${r.from}`))
+      text = setField(text, 'Stages to Skip', skipped.replaceAll(`(${r.from}`, `(${r.to}`));
   }
   return text;
 }
@@ -192,7 +236,7 @@ function upgradedText(content: string, step: StateUpgrade): string {
 // the current one (bringStateUpToDate) the next time the engine reads it.
 export function waitsToBeBroughtUp(content: string): boolean {
   const verdict = classifyStateVersion(content);
-  return verdict.kind === "past" && hasStateUpgrade(verdict.version);
+  return verdict.kind === 'past' && hasStateUpgrade(verdict.version);
 }
 
 // The content as the current State Version reads it. When the version is one
@@ -211,7 +255,7 @@ export function bringStateUpToDate(
 ): string {
   if (!waitsToBeBroughtUp(content)) return content;
   const verdict = classifyStateVersion(content);
-  if (verdict.kind !== "past") return content;
+  if (verdict.kind !== 'past') return content;
   let text = content;
   let version = verdict.version;
   const renamed: StageRename[] = [];
@@ -225,8 +269,12 @@ export function bringStateUpToDate(
   }
   // The next stage as this graph routes it (a stage the newer graph added comes
   // first), which status reads; a scope the graph does not know keeps its field.
-  const after = nextInScopeStage(getField(text, "Current Stage") ?? "", getField(text, "Scope") ?? "", text);
-  if (after) text = setField(text, "Next Stage", after.slug);
+  const after = nextInScopeStage(
+    getField(text, 'Current Stage') ?? '',
+    getField(text, 'Scope') ?? '',
+    text,
+  );
+  if (after) text = setField(text, 'Next Stage', after.slug);
   if (isReadOnlyEngineProbe()) return text;
   try {
     const recordDir = dirname(statePath);
@@ -235,7 +283,7 @@ export function bringStateUpToDate(
     const moved: string[] = [];
     for (const r of renamed) {
       const phase = findStageBySlug(r.to)?.phase;
-      for (const parent of [phase, ".aidlc-sensors"]) {
+      for (const parent of [phase, '.aidlc-sensors']) {
         if (!parent) continue;
         const from = join(recordDir, parent, r.from);
         const to = join(recordDir, parent, r.to);
@@ -244,17 +292,28 @@ export function bringStateUpToDate(
         moved.push(`${parent}/${r.from} to ${parent}/${r.to}`);
       }
     }
-    withAuditLock(projectDir, () => {
-      writeStateFile(projectDir, text, intent, space);
-      appendAuditEntryUnlocked("STATE_UPGRADED", {
-        From: verdict.version,
-        To: version,
-        Renamed: renamed.map((r) => `${r.from} to ${r.to}`).join(", "),
-        "Stages added": added.join(", "),
-        Moved: moved.length > 0 ? moved.join(", ") : "none",
-        Original: basename(kept),
-      }, projectDir, intent, space);
-    }, intent, space);
+    withAuditLock(
+      projectDir,
+      () => {
+        writeStateFile(projectDir, text, intent, space);
+        appendAuditEntryUnlocked(
+          'STATE_UPGRADED',
+          {
+            From: verdict.version,
+            To: version,
+            Renamed: renamed.map((r) => `${r.from} to ${r.to}`).join(', '),
+            'Stages added': added.join(', '),
+            Moved: moved.length > 0 ? moved.join(', ') : 'none',
+            Original: basename(kept),
+          },
+          projectDir,
+          intent,
+          space,
+        );
+      },
+      intent,
+      space,
+    );
   } catch {
     // The original stays as it was; the next step tries again.
   }
@@ -274,9 +333,9 @@ export function stateUpgradeRecord(
       .at(-1);
     if (!row) return null;
     return {
-      from: auditBlockField(row.block, "From") ?? "",
+      from: auditBlockField(row.block, 'From') ?? '',
       date: row.timestamp.slice(0, 10),
-      original: auditBlockField(row.block, "Original") ?? "",
+      original: auditBlockField(row.block, 'Original') ?? '',
     };
   } catch {
     return null;
@@ -290,13 +349,15 @@ export function stateUpgradeRecord(
 // writes 9 on team work and on work whose approved Unit plan has a `repos:`
 // line under a Unit (#2783). The schema names the first release that
 // writes it, never the one that did, so it is said "or newer".
-export const STATE_VERSION_RELEASES: Readonly<Record<string, string>> = Object.freeze({ "9": "2.12" });
+export const STATE_VERSION_RELEASES: Readonly<Record<string, string>> = Object.freeze({
+  '9': '2.12',
+});
 
 /** The AI-DLC a newer State Version needs, as the person reads it. */
 export function newerStateRelease(version: string): string {
   return Object.hasOwn(STATE_VERSION_RELEASES, version)
     ? `AI-DLC ${STATE_VERSION_RELEASES[version]} or newer`
-    : "a newer AI-DLC";
+    : 'a newer AI-DLC';
 }
 
 /**
@@ -305,17 +366,17 @@ export function newerStateRelease(version: string): string {
  * each have their own step, which AI-DLC names and never takes for them.
  */
 export type NewerWorkInstall =
-  | { kind: "native" }
-  | { kind: "copy" }
-  | { kind: "pinned" }
-  | { kind: "managed"; name: string; remediation: string };
+  | { kind: 'native' }
+  | { kind: 'copy' }
+  | { kind: 'pinned' }
+  | { kind: 'managed'; name: string; remediation: string };
 
 export function newerWorkInstall(projectDir: string): NewerWorkInstall {
-  if (aidlcInvocation() !== "aidlc") return { kind: "copy" };
-  if (existsSync(join(projectDir, ".aidlc-version"))) return { kind: "pinned" };
+  if (aidlcInvocation() !== 'aidlc') return { kind: 'copy' };
+  if (existsSync(join(projectDir, '.aidlc-version'))) return { kind: 'pinned' };
   const executable = compiledExecutable();
   const manager = executable ? packageManagerForExecutable(executable) : null;
-  return manager ? { kind: "managed", ...manager } : { kind: "native" };
+  return manager ? { kind: 'managed', ...manager } : { kind: 'native' };
 }
 
 // The project's own refresh, for the harness this runs in.
@@ -330,7 +391,7 @@ export function newerWorkRefresh(projectDir: string): string {
 
 /** What the work's first sentence names: the plan asked about, or the work selected when the request is new work. */
 export function newerWorkLead(version: string, newWork = false): string {
-  return `${newWork ? "The work selected here" : "This plan"} was set up with ${newerStateRelease(version)}`;
+  return `${newWork ? 'The work selected here' : 'This plan'} was set up with ${newerStateRelease(version)}`;
 }
 
 // The release host a copy's runtime comes from, as config names it; an
@@ -339,7 +400,7 @@ function releaseHost(): string {
   try {
     return releaseHostLabel();
   } catch {
-    return "the configured release mirror";
+    return 'the configured release mirror';
   }
 }
 
@@ -355,38 +416,53 @@ export function newerStateStep(projectDir: string, version: string, newWork = fa
 // The same step for a plan whose format number is above this release's: the
 // release is named by no table, so it is "a newer AI-DLC".
 export function newerPlanStep(projectDir: string): string {
-  return newerWorkStep(projectDir, "This plan was set up with a newer AI-DLC", "a newer AI-DLC");
+  return newerWorkStep(projectDir, 'This plan was set up with a newer AI-DLC', 'a newer AI-DLC');
 }
 
 // The same step for a Unit's record a newer AI-DLC wrote (its unit.json is
 // of a version above this release's): the take writes nothing over it.
 export function newerRecordStep(projectDir: string, unit: string, repo: string): string {
-  return newerWorkStep(projectDir, `${unit}'s record in ${repo} was written by a newer AI-DLC`, "a newer AI-DLC");
+  return newerWorkStep(
+    projectDir,
+    `${unit}'s record in ${repo} was written by a newer AI-DLC`,
+    'a newer AI-DLC',
+  );
 }
 
 function newerWorkStep(projectDir: string, lead: string, needs: string): string {
   const install = newerWorkInstall(projectDir);
   const refresh = `\`${newerWorkRefresh(projectDir)}\``;
   switch (install.kind) {
-    case "copy":
-      return `${lead}, and this project has AI-DLC ${AIDLC_VERSION}, copied in by hand. To carry on, get the copy ` +
+    case 'copy':
+      return (
+        `${lead}, and this project has AI-DLC ${AIDLC_VERSION}, copied in by hand. To carry on, get the copy ` +
         `runtime of ${needs} (aidlc-copy-runtime-<version>.tar.gz and its .sha256, from the releases on ` +
-        `${releaseHost()}) into one folder, then run \`${refreshCommand(projectDir)} --from <that file>\` in this project.`;
-    case "pinned":
-      return `${lead}, and this project is pinned to AI-DLC ${AIDLC_VERSION} in .aidlc-version. To carry on, pin it ` +
+        `${releaseHost()}) into one folder, then run \`${refreshCommand(projectDir)} --from <that file>\` in this project.`
+      );
+    case 'pinned':
+      return (
+        `${lead}, and this project is pinned to AI-DLC ${AIDLC_VERSION} in .aidlc-version. To carry on, pin it ` +
         `to the release your teammate uses with \`${aidlcInvocation()} config --pin <that version> --yes\`; the pin changes for ` +
-        "everyone on the project.";
-    case "managed":
-      return `${lead}, and this computer has ${AIDLC_VERSION} from ${install.name}. ` +
-        carryOnStep(install, "`aidlc update`", refresh);
+        'everyone on the project.'
+      );
+    case 'managed':
+      return (
+        `${lead}, and this computer has ${AIDLC_VERSION} from ${install.name}. ` +
+        carryOnStep(install, '`aidlc update`', refresh)
+      );
     default:
-      return `${lead}, and this computer has ${AIDLC_VERSION}. ${carryOnStep(install, "`aidlc update`", refresh)}`;
+      return `${lead}, and this computer has ${AIDLC_VERSION}. ${carryOnStep(install, '`aidlc update`', refresh)}`;
   }
 }
 
 /** The one step to a newer AI-DLC: `update` natively, a package manager's own update, then `refresh`. */
-export function carryOnStep(install: NewerWorkInstall, update: string, refresh: string, how = ""): string {
-  return `To carry on${how}: ${install.kind === "managed" ? install.remediation : update}, then ${refresh} in this project.`;
+export function carryOnStep(
+  install: NewerWorkInstall,
+  update: string,
+  refresh: string,
+  how = '',
+): string {
+  return `To carry on${how}: ${install.kind === 'managed' ? install.remediation : update}, then ${refresh} in this project.`;
 }
 
 // --- A pin to a release that cannot carry on the work here ---
@@ -397,9 +473,12 @@ export function carryOnStep(install: NewerWorkInstall, update: string, refresh: 
 // it reads (previews of a release are numbered below it), so it is never judged.
 function stableBefore(release: string, firstWriter: string): boolean {
   const pinned = parseVersion(release);
-  const [major, minor] = firstWriter.split(".").map(Number);
-  return pinned.channel === "stable" && compareVersions(release, AIDLC_VERSION) < 0 &&
-    (pinned.major < major || (pinned.major === major && pinned.minor < minor));
+  const [major, minor] = firstWriter.split('.').map(Number);
+  return (
+    pinned.channel === 'stable' &&
+    compareVersions(release, AIDLC_VERSION) < 0 &&
+    (pinned.major < major || (pinned.major === major && pinned.minor < minor))
+  );
 }
 
 /**
@@ -417,33 +496,44 @@ export function newerWorkGoingBackLine(projectDir: string, release: string): str
     const space = activeSpace(projectDir);
     const selected = activeIntent(projectDir, space);
     const records = runningWorkflows(projectDir);
-    if (selected !== null && !records.some((record) => record.space === space && record.dirName === selected)) {
-      records.push({ space, dirName: selected, slug: "" });
+    if (
+      selected !== null &&
+      !records.some((record) => record.space === space && record.dirName === selected)
+    ) {
+      records.push({ space, dirName: selected, slug: '' });
     }
     const named: string[] = [];
     const needs = new Set<string>();
     for (const record of records) {
       let verdict: StateVersionClassification;
       try {
-        verdict = classifyStateVersion(readFileSync(stateFilePath(projectDir, record.dirName, record.space), "utf-8"));
+        verdict = classifyStateVersion(
+          readFileSync(stateFilePath(projectDir, record.dirName, record.space), 'utf-8'),
+        );
       } catch {
         continue;
       }
-      if (verdict.kind !== "future" && verdict.kind !== "ok") continue;
-      const cannot = verdict.kind === "future"
-        ? compareVersions(release, AIDLC_VERSION) <= 0
-        : Object.hasOwn(STATE_VERSION_RELEASES, verdict.version) &&
-          stableBefore(release, STATE_VERSION_RELEASES[verdict.version]);
+      if (verdict.kind !== 'future' && verdict.kind !== 'ok') continue;
+      const cannot =
+        verdict.kind === 'future'
+          ? compareVersions(release, AIDLC_VERSION) <= 0
+          : Object.hasOwn(STATE_VERSION_RELEASES, verdict.version) &&
+            stableBefore(release, STATE_VERSION_RELEASES[verdict.version]);
       if (!cannot) continue;
       named.push(workflowDisplayName(record.space, record));
       needs.add(newerStateRelease(verdict.version));
     }
     if (named.length === 0) return null;
-    const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
-    const writer = needs.size === 1 ? [...needs][0] : "a newer AI-DLC";
-    return `But AI-DLC ${release} can't carry on the work already in this project (${list}), because that work was ` +
+    const list =
+      named.length === 1
+        ? named[0]
+        : `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
+    const writer = needs.size === 1 ? [...needs][0] : 'a newer AI-DLC';
+    return (
+      `But AI-DLC ${release} can't carry on the work already in this project (${list}), because that work was ` +
       `set up with ${writer}. To take the pin off, run \`${aidlcInvocation()} config --unpin\`; if the pin was already ` +
-      "committed, commit that change too and it comes off for everyone on the project.";
+      'committed, commit that change too and it comes off for everyone on the project.'
+    );
   } catch {
     return null;
   }

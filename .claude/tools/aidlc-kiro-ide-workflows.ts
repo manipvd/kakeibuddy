@@ -14,32 +14,37 @@
 // cannot turn it off either. It gets the same
 // question, kept as an answer of its own: an answer about Kiro IDE says nothing
 // about Kiro CLI.
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
-import { homedir } from "node:os";
-import { basename, dirname, join } from "node:path";
-import { insertJsoncSetting, jsoncRootMembers, jsoncSettingValue, replaceJsoncSetting } from "./aidlc-distribution.ts";
-import { installRoot } from "./aidlc-install-paths.ts";
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
+import {
+  insertJsoncSetting,
+  jsoncRootMembers,
+  jsoncSettingValue,
+  replaceJsoncSetting,
+} from './aidlc-distribution.ts';
+import { installRoot } from './aidlc-install-paths.ts';
 import {
   kiroCliPath,
   kiroPersonalSettingsPath,
   readKiroPersonalSettings,
   setByDotenvFile,
   writeKiroPersonalSetting,
-} from "./aidlc-kiro-session.ts";
-import { writeFileAtomic } from "./aidlc-lib.ts";
+} from './aidlc-kiro-session.ts';
+import { writeFileAtomic } from './aidlc-lib.ts';
 
-export const KIRO_WORKFLOWS_SETTING = "kiroAgent.workflows.enabled";
-export const KIRO_WORKFLOWS_ISSUE_ID = "kiro-workflows-on";
-export const KIRO_WORKFLOWS_UNREADABLE_ISSUE_ID = "kiro-workflows-unreadable";
+export const KIRO_WORKFLOWS_SETTING = 'kiroAgent.workflows.enabled';
+export const KIRO_WORKFLOWS_ISSUE_ID = 'kiro-workflows-on';
+export const KIRO_WORKFLOWS_UNREADABLE_ISSUE_ID = 'kiro-workflows-unreadable';
 
 /** The person's answer, kept per machine: they turned Workflows off or kept it
  *  on, or a chat already asked them. Any answer means AI-DLC does not ask again. */
-export type KiroWorkflowsAnswer = "off" | "on" | "asked";
-const ANSWERS: readonly KiroWorkflowsAnswer[] = ["off", "on", "asked"];
-export const KIRO_WORKFLOWS_ANSWER_FILE = "kiro-ide-workflows";
+export type KiroWorkflowsAnswer = 'off' | 'on' | 'asked';
+const ANSWERS: readonly KiroWorkflowsAnswer[] = ['off', 'on', 'asked'];
+export const KIRO_WORKFLOWS_ANSWER_FILE = 'kiro-ide-workflows';
 /** The settings file error a chat last told the person about. */
-const KIRO_SETTINGS_ERROR_TOLD_FILE = "kiro-ide-settings-error-told";
+const KIRO_SETTINGS_ERROR_TOLD_FILE = 'kiro-ide-settings-error-told';
 
 export type KiroIdeWorkflows = {
   /** "" when no Kiro IDE settings are in reach (under the test runner). */
@@ -60,7 +65,7 @@ function hostValue(env: NodeJS.ProcessEnv, name: string): string | undefined {
 
 /** True in a process Kiro IDE started (its hooks, not the agent's commands). */
 export function insideKiroIde(env: NodeJS.ProcessEnv = process.env): boolean {
-  return hostValue(env, "VSCODE_CODE_CACHE_PATH") !== undefined;
+  return hostValue(env, 'VSCODE_CODE_CACHE_PATH') !== undefined;
 }
 
 /**
@@ -75,33 +80,40 @@ export function kiroIdeUserSettingsPath(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ): string | null {
-  const seam = hostValue(env, "AIDLC_TEST_KIRO_IDE_SETTINGS");
+  const seam = hostValue(env, 'AIDLC_TEST_KIRO_IDE_SETTINGS');
   if (seam) return seam;
-  if (hostValue(env, "AIDLC_TEST_NAME") || hostValue(env, "AIDLC_TEST_CONFIG_DETECTION_JSON")) return null;
-  const cache = hostValue(env, "VSCODE_CODE_CACHE_PATH");
-  if (cache && basename(dirname(cache)) === "CachedData") {
-    return join(dirname(dirname(cache)), "User", "settings.json");
+  if (hostValue(env, 'AIDLC_TEST_NAME') || hostValue(env, 'AIDLC_TEST_CONFIG_DETECTION_JSON'))
+    return null;
+  const cache = hostValue(env, 'VSCODE_CODE_CACHE_PATH');
+  if (cache && basename(dirname(cache)) === 'CachedData') {
+    return join(dirname(dirname(cache)), 'User', 'settings.json');
   }
-  const home = hostValue(env, "HOME") ?? hostValue(env, "USERPROFILE") ?? homedir();
-  const appData = platform === "win32"
-    ? hostValue(env, "APPDATA") ?? join(home, "AppData", "Roaming")
-    : platform === "darwin"
-    ? join(home, "Library", "Application Support")
-    : hostValue(env, "XDG_CONFIG_HOME") ?? join(home, ".config");
-  return join(appData, "Kiro", "User", "settings.json");
+  const home = hostValue(env, 'HOME') ?? hostValue(env, 'USERPROFILE') ?? homedir();
+  const appData =
+    platform === 'win32'
+      ? (hostValue(env, 'APPDATA') ?? join(home, 'AppData', 'Roaming'))
+      : platform === 'darwin'
+        ? join(home, 'Library', 'Application Support')
+        : (hostValue(env, 'XDG_CONFIG_HOME') ?? join(home, '.config'));
+  return join(appData, 'Kiro', 'User', 'settings.json');
 }
 
 export function readKiroIdeWorkflows(env: NodeJS.ProcessEnv = process.env): KiroIdeWorkflows {
   const settingsPath = kiroIdeUserSettingsPath(env);
-  if (settingsPath === null) return { settingsPath: "", enabled: false, readable: true };
+  if (settingsPath === null) return { settingsPath: '', enabled: false, readable: true };
   let text: string;
   try {
-    text = readFileSync(settingsPath, "utf-8");
+    text = readFileSync(settingsPath, 'utf-8');
   } catch {
     return { settingsPath, enabled: false, readable: true };
   }
-  if (text.trim() && !jsoncRootMembers(text)) return { settingsPath, enabled: false, readable: false };
-  return { settingsPath, enabled: jsoncSettingValue(text, KIRO_WORKFLOWS_SETTING) === true, readable: true };
+  if (text.trim() && !jsoncRootMembers(text))
+    return { settingsPath, enabled: false, readable: false };
+  return {
+    settingsPath,
+    enabled: jsoncSettingValue(text, KIRO_WORKFLOWS_SETTING) === true,
+    readable: true,
+  };
 }
 
 /**
@@ -114,14 +126,16 @@ export function setKiroIdeWorkflows(
 ): { settingsPath: string; changed: boolean } {
   const settingsPath = kiroIdeUserSettingsPath(env);
   if (settingsPath === null) throw new Error("Kiro IDE's settings are not available here");
-  const text = existsSync(settingsPath) ? readFileSync(settingsPath, "utf-8") : "";
-  if (text.trim() && !jsoncRootMembers(text)) throw new Error(unreadableSettingsMessage(settingsPath, enabled));
+  const text = existsSync(settingsPath) ? readFileSync(settingsPath, 'utf-8') : '';
+  if (text.trim() && !jsoncRootMembers(text))
+    throw new Error(unreadableSettingsMessage(settingsPath, enabled));
   const current = text.trim() ? jsoncSettingValue(text, KIRO_WORKFLOWS_SETTING) : undefined;
   if (current === enabled) return { settingsPath, changed: false };
   const value = JSON.stringify(enabled);
-  const next = current === undefined
-    ? insertJsoncSetting(text, KIRO_WORKFLOWS_SETTING, value)
-    : replaceJsoncSetting(text, KIRO_WORKFLOWS_SETTING, value);
+  const next =
+    current === undefined
+      ? insertJsoncSetting(text, KIRO_WORKFLOWS_SETTING, value)
+      : replaceJsoncSetting(text, KIRO_WORKFLOWS_SETTING, value);
   if (next === null) throw new Error(unreadableSettingsMessage(settingsPath, enabled));
   mkdirSync(dirname(settingsPath), { recursive: true });
   // A settings file linked from elsewhere (a dotfiles folder, say) stays a link:
@@ -131,9 +145,11 @@ export function setKiroIdeWorkflows(
 }
 
 function unreadableSettingsMessage(settingsPath: string, enabled: boolean): string {
-  return `${settingsPath} is not a settings file AI-DLC can edit, so Kiro's Workflows feature was not turned ` +
-    `${enabled ? "on" : "off"}. In Kiro, run ${enabled ? "Enable" : "Disable"} Workflows from the Command Palette ` +
-    "(Ctrl+Shift+P, or Cmd+Shift+P on macOS) instead.";
+  return (
+    `${settingsPath} is not a settings file AI-DLC can edit, so Kiro's Workflows feature was not turned ` +
+    `${enabled ? 'on' : 'off'}. In Kiro, run ${enabled ? 'Enable' : 'Disable'} Workflows from the Command Palette ` +
+    '(Ctrl+Shift+P, or Cmd+Shift+P on macOS) instead.'
+  );
 }
 
 export function kiroWorkflowsAnswerPath(): string {
@@ -142,8 +158,8 @@ export function kiroWorkflowsAnswerPath(): string {
 
 export function readKiroWorkflowsAnswer(): KiroWorkflowsAnswer | null {
   try {
-    const value = readFileSync(kiroWorkflowsAnswerPath(), "utf-8").trim();
-    return (ANSWERS as readonly string[]).includes(value) ? value as KiroWorkflowsAnswer : null;
+    const value = readFileSync(kiroWorkflowsAnswerPath(), 'utf-8').trim();
+    return (ANSWERS as readonly string[]).includes(value) ? (value as KiroWorkflowsAnswer) : null;
   } catch {
     return null;
   }
@@ -166,21 +182,23 @@ export function kiroWorkflowsQuestionDue(env: NodeJS.ProcessEnv = process.env): 
 const ALREADY_ANSWERED =
   "if the person's message already asks to turn this Kiro's Workflows feature off or to keep it on (the Kiro " +
   "skill's Workflows note says which Kiro a request means), that is their answer and you do not ask: do what it " +
-  "asks as that note says (keeping a switch on runs its setter with `on --yes`, so the answer is kept) and tell " +
-  "them what it prints. ";
+  'asks as that note says (keeping a switch on runs its setter with `on --yes`, so the answer is kept) and tell ' +
+  'them what it prints. ';
 
 const RELOAD_STEP =
-  "If Kiro is open, run Developer: Reload Window from the Command Palette (Ctrl+Shift+P, or Cmd+Shift+P on macOS) " +
-  "so open chats pick it up.";
+  'If Kiro is open, run Developer: Reload Window from the Command Palette (Ctrl+Shift+P, or Cmd+Shift+P on macOS) ' +
+  'so open chats pick it up.';
 
 export const KIRO_WORKFLOWS_QUESTION =
   "Kiro's Workflows feature is on. It runs work in the background and stops AI-DLC's reviews and helpers from " +
-  "running in your chats. Turn Workflows off? It is a Kiro setting for all your projects, and you can turn it " +
-  "back on any time.";
+  'running in your chats. Turn Workflows off? It is a Kiro setting for all your projects, and you can turn it ' +
+  'back on any time.';
 
 export function kiroWorkflowsOffLine(): string {
-  return "Turned Kiro's Workflows feature off, so AI-DLC's reviews and helpers run in your chats. It is a Kiro " +
-    `setting for all your projects. ${RELOAD_STEP} You can turn it back on any time.`;
+  return (
+    "Turned Kiro's Workflows feature off, so AI-DLC's reviews and helpers run in your chats. It is a Kiro " +
+    `setting for all your projects. ${RELOAD_STEP} You can turn it back on any time.`
+  );
 }
 
 export function kiroWorkflowsOnLine(): string {
@@ -192,18 +210,24 @@ export function kiroWorkflowsAlreadyOffLine(): string {
 }
 
 export function kiroWorkflowsKeptLine(invoke: string): string {
-  return "Kept Kiro's Workflows feature on; AI-DLC will not ask again. To turn it off later: " +
-    `\`${invoke} config trust --kiro-workflows off\`.`;
+  return (
+    "Kept Kiro's Workflows feature on; AI-DLC will not ask again. To turn it off later: " +
+    `\`${invoke} config trust --kiro-workflows off\`.`
+  );
 }
 
 export function kiroWorkflowsIssueMessage(): string {
-  return "Kiro's Workflows feature is on, so AI-DLC's reviews and helpers do not run in your Kiro IDE chats " +
-    "(Kiro hands them to background workflows)";
+  return (
+    "Kiro's Workflows feature is on, so AI-DLC's reviews and helpers do not run in your Kiro IDE chats " +
+    '(Kiro hands them to background workflows)'
+  );
 }
 
 export function kiroWorkflowsFix(invoke: string): string {
-  return `ask the agent to turn Kiro Workflows off, or run \`${invoke} config trust --kiro-workflows off\` ` +
-    "(a Kiro setting for all your projects); then run Developer: Reload Window from the Command Palette";
+  return (
+    `ask the agent to turn Kiro Workflows off, or run \`${invoke} config trust --kiro-workflows off\` ` +
+    '(a Kiro setting for all your projects); then run Developer: Reload Window from the Command Palette'
+  );
 }
 
 // A settings file AI-DLC cannot read as JSONC may still be one Kiro reads
@@ -228,33 +252,35 @@ function kiroSettingsErrorNotice(env: NodeJS.ProcessEnv): string | null {
   if (state.readable) return null;
   let error: string;
   try {
-    error = createHash("sha256").update(readFileSync(state.settingsPath)).digest("hex");
+    error = createHash('sha256').update(readFileSync(state.settingsPath)).digest('hex');
   } catch {
-    return "";
+    return '';
   }
   const told = join(installRoot(), KIRO_SETTINGS_ERROR_TOLD_FILE);
   const lines = new Map<string, string>();
   try {
-    for (const line of readFileSync(told, "utf-8").split("\n")) {
-      const tab = line.lastIndexOf("\t");
+    for (const line of readFileSync(told, 'utf-8').split('\n')) {
+      const tab = line.lastIndexOf('\t');
       if (tab > 0) lines.set(line.slice(0, tab), line.slice(tab + 1));
     }
   } catch {
     // Not told yet.
   }
-  if (lines.get(state.settingsPath) === error) return "";
+  if (lines.get(state.settingsPath) === error) return '';
   lines.set(state.settingsPath, error);
   try {
     mkdirSync(dirname(told), { recursive: true });
-    writeFileAtomic(told, [...lines].map(([path, hash]) => `${path}\t${hash}\n`).join(""));
+    writeFileAtomic(told, [...lines].map(([path, hash]) => `${path}\t${hash}\n`).join(''));
   } catch {
     // Not told rather than told in every chat.
-    return "";
+    return '';
   }
-  return "TELL ONCE: after you answer the person's message, tell them this in their language: " +
+  return (
+    "TELL ONCE: after you answer the person's message, tell them this in their language: " +
     `"Kiro's settings file (${state.settingsPath}) has an error, so AI-DLC cannot tell whether Kiro's Workflows ` +
     "feature is on. While Kiro's Workflows feature is on, AI-DLC's reviews and helpers do not run in your chats. " +
-    "Fix the error in that file and AI-DLC can tell again.\" Do not say it again.";
+    'Fix the error in that file and AI-DLC can tell again." Do not say it again.'
+  );
 }
 
 /**
@@ -264,28 +290,32 @@ function kiroSettingsErrorNotice(env: NodeJS.ProcessEnv): string | null {
  * has an error, the line tells them that instead, whatever they answered.
  */
 export function kiroIdeWorkflowsAsk(invoke: string, env: NodeJS.ProcessEnv = process.env): string {
-  if (!insideKiroIde(env)) return "";
+  if (!insideKiroIde(env)) return '';
   // A settings file with an error is told instead, since a yes could not turn
   // Workflows off in it.
   const notice = kiroSettingsErrorNotice(env);
   if (notice !== null) return notice;
-  if (!kiroWorkflowsQuestionDue(env)) return "";
+  if (!kiroWorkflowsQuestionDue(env)) return '';
   try {
-    recordKiroWorkflowsAnswer("asked");
+    recordKiroWorkflowsAnswer('asked');
   } catch {
     // Not asked rather than asked in every chat.
-    return "";
+    return '';
   }
-  return "ASK ONCE: " + ALREADY_ANSWERED + "Otherwise, after you answer their message, ask them this in their language: " +
+  return (
+    'ASK ONCE: ' +
+    ALREADY_ANSWERED +
+    'Otherwise, after you answer their message, ask them this in their language: ' +
     "\"Kiro's Workflows feature is on, and it stops AI-DLC's reviews and helpers from running in this chat. " +
-    "Do you want me to turn Workflows off? It is a Kiro setting for all your projects; you can turn it back on " +
+    'Do you want me to turn Workflows off? It is a Kiro setting for all your projects; you can turn it back on ' +
     `any time." On yes, run \`${invoke} config trust --kiro-workflows off --yes\` and tell them what it prints. ` +
-    "On no, leave it. Do not ask again.";
+    'On no, leave it. Do not ask again.'
+  );
 }
 
-export const KIRO_CLI_WORKFLOWS_SETTING = "chat.enableWorkflows";
-export const KIRO_CLI_WORKFLOWS_ISSUE_ID = "kiro-cli-workflows-on";
-export const KIRO_CLI_WORKFLOWS_ANSWER_FILE = "kiro-cli-workflows";
+export const KIRO_CLI_WORKFLOWS_SETTING = 'chat.enableWorkflows';
+export const KIRO_CLI_WORKFLOWS_ISSUE_ID = 'kiro-cli-workflows-on';
+export const KIRO_CLI_WORKFLOWS_ANSWER_FILE = 'kiro-cli-workflows';
 // Read on a chat's start and by doctor, so a Kiro that hangs costs seconds, not
 // the 30 a model write may take; Kiro answers in about a tenth of a second.
 const KIRO_CLI_READ_TIMEOUT_MS = 5_000;
@@ -302,7 +332,9 @@ export type KiroCliWorkflows = {
  * through Kiro in an empty folder so no project file joins in. null when there
  * is no Kiro CLI here or it did not answer: not checked, never read as off.
  */
-export function readKiroCliWorkflows(env: NodeJS.ProcessEnv = process.env): KiroCliWorkflows | null {
+export function readKiroCliWorkflows(
+  env: NodeJS.ProcessEnv = process.env,
+): KiroCliWorkflows | null {
   const cli = kiroCliPath(env);
   if (!cli) return null;
   let values: Record<string, unknown> | null;
@@ -313,7 +345,10 @@ export function readKiroCliWorkflows(env: NodeJS.ProcessEnv = process.env): Kiro
     return null;
   }
   if (!values) return null;
-  return { settingsPath: kiroPersonalSettingsPath(env), enabled: values[KIRO_CLI_WORKFLOWS_SETTING] === true };
+  return {
+    settingsPath: kiroPersonalSettingsPath(env),
+    enabled: values[KIRO_CLI_WORKFLOWS_SETTING] === true,
+  };
 }
 
 /** Set Kiro CLI's Workflows switch through Kiro's own `kiro-cli settings`. */
@@ -323,7 +358,8 @@ export function setKiroCliWorkflows(
 ): { settingsPath: string; changed: boolean } {
   const cli = kiroCliPath(env);
   const state = readKiroCliWorkflows(env);
-  if (!cli || !state) throw new Error("Kiro CLI did not answer here, so its Workflows feature was not changed");
+  if (!cli || !state)
+    throw new Error('Kiro CLI did not answer here, so its Workflows feature was not changed');
   if (state.enabled === enabled) return { settingsPath: state.settingsPath, changed: false };
   let saved = false;
   try {
@@ -333,8 +369,8 @@ export function setKiroCliWorkflows(
   }
   if (!saved) {
     throw new Error(
-      `Kiro CLI did not save the change, so its Workflows feature was not turned ${enabled ? "on" : "off"}. ` +
-        `In Kiro CLI, open /settings and turn Workflows ${enabled ? "on" : "off"} instead.`,
+      `Kiro CLI did not save the change, so its Workflows feature was not turned ${enabled ? 'on' : 'off'}. ` +
+        `In Kiro CLI, open /settings and turn Workflows ${enabled ? 'on' : 'off'} instead.`,
     );
   }
   return { settingsPath: state.settingsPath, changed: true };
@@ -346,8 +382,8 @@ export function kiroCliWorkflowsAnswerPath(): string {
 
 export function readKiroCliWorkflowsAnswer(): KiroWorkflowsAnswer | null {
   try {
-    const value = readFileSync(kiroCliWorkflowsAnswerPath(), "utf-8").trim();
-    return (ANSWERS as readonly string[]).includes(value) ? value as KiroWorkflowsAnswer : null;
+    const value = readFileSync(kiroCliWorkflowsAnswerPath(), 'utf-8').trim();
+    return (ANSWERS as readonly string[]).includes(value) ? (value as KiroWorkflowsAnswer) : null;
   } catch {
     return null;
   }
@@ -364,15 +400,18 @@ export function kiroCliWorkflowsQuestionDue(env: NodeJS.ProcessEnv = process.env
   return readKiroCliWorkflowsAnswer() === null && readKiroCliWorkflows(env)?.enabled === true;
 }
 
-const KIRO_CLI_RESTART_STEP = "Quit Kiro CLI and start `kiro-cli --v3` again in this project so your chats pick it up.";
+const KIRO_CLI_RESTART_STEP =
+  'Quit Kiro CLI and start `kiro-cli --v3` again in this project so your chats pick it up.';
 
 export const KIRO_CLI_WORKFLOWS_QUESTION =
   "Kiro CLI's Workflows feature is on. It stops AI-DLC's reviews and helpers from running in your Kiro CLI " +
-  "chats. Turn it off? It is a Kiro CLI setting for all your projects, and you can turn it back on any time.";
+  'chats. Turn it off? It is a Kiro CLI setting for all your projects, and you can turn it back on any time.';
 
 export function kiroCliWorkflowsOffLine(): string {
-  return "Turned Kiro CLI's Workflows feature off, so AI-DLC's reviews and helpers run in your Kiro CLI chats. It " +
-    `is a Kiro CLI setting for all your projects. ${KIRO_CLI_RESTART_STEP} You can turn it back on any time.`;
+  return (
+    "Turned Kiro CLI's Workflows feature off, so AI-DLC's reviews and helpers run in your Kiro CLI chats. It " +
+    `is a Kiro CLI setting for all your projects. ${KIRO_CLI_RESTART_STEP} You can turn it back on any time.`
+  );
 }
 
 export function kiroCliWorkflowsOnLine(): string {
@@ -384,18 +423,24 @@ export function kiroCliWorkflowsAlreadyOffLine(): string {
 }
 
 export function kiroCliWorkflowsKeptLine(invoke: string): string {
-  return "Kept Kiro CLI's Workflows feature on; AI-DLC will not ask again. To turn it off later: " +
-    `\`${invoke} config trust --kiro-cli-workflows off\`.`;
+  return (
+    "Kept Kiro CLI's Workflows feature on; AI-DLC will not ask again. To turn it off later: " +
+    `\`${invoke} config trust --kiro-cli-workflows off\`.`
+  );
 }
 
 export function kiroCliWorkflowsIssueMessage(): string {
-  return "Kiro CLI's Workflows feature is on, so AI-DLC's reviews and helpers do not run in your Kiro CLI chats " +
-    "(Kiro CLI takes away the tool AI-DLC hands them to)";
+  return (
+    "Kiro CLI's Workflows feature is on, so AI-DLC's reviews and helpers do not run in your Kiro CLI chats " +
+    '(Kiro CLI takes away the tool AI-DLC hands them to)'
+  );
 }
 
 export function kiroCliWorkflowsFix(invoke: string): string {
-  return `ask the agent to turn Kiro CLI Workflows off, or run \`${invoke} config trust --kiro-cli-workflows off\` ` +
-    "(a Kiro CLI setting for all your projects); then quit Kiro CLI and start `kiro-cli --v3` again in this project";
+  return (
+    `ask the agent to turn Kiro CLI Workflows off, or run \`${invoke} config trust --kiro-cli-workflows off\` ` +
+    '(a Kiro CLI setting for all your projects); then quit Kiro CLI and start `kiro-cli --v3` again in this project'
+  );
 }
 
 /**
@@ -404,16 +449,20 @@ export function kiroCliWorkflowsFix(invoke: string): string {
  * IDE chat gets Kiro IDE's question instead (kiroIdeWorkflowsAsk).
  */
 export function kiroCliWorkflowsAsk(invoke: string, env: NodeJS.ProcessEnv = process.env): string {
-  if (insideKiroIde(env) || !kiroCliWorkflowsQuestionDue(env)) return "";
+  if (insideKiroIde(env) || !kiroCliWorkflowsQuestionDue(env)) return '';
   try {
-    recordKiroCliWorkflowsAnswer("asked");
+    recordKiroCliWorkflowsAnswer('asked');
   } catch {
     // Not asked rather than asked in every chat.
-    return "";
+    return '';
   }
-  return "ASK ONCE: " + ALREADY_ANSWERED + "Otherwise, after you answer their message, ask them this in their language: " +
+  return (
+    'ASK ONCE: ' +
+    ALREADY_ANSWERED +
+    'Otherwise, after you answer their message, ask them this in their language: ' +
     "\"Kiro CLI's Workflows feature is on, and it stops AI-DLC's reviews and helpers from running in this chat. " +
-    "Do you want me to turn Workflows off? It is a Kiro CLI setting for all your projects; you can turn it back on " +
+    'Do you want me to turn Workflows off? It is a Kiro CLI setting for all your projects; you can turn it back on ' +
     `any time." On yes, run \`${invoke} config trust --kiro-cli-workflows off --yes\` and tell them what it prints. ` +
-    "On no, leave it. Do not ask again.";
+    'On no, leave it. Do not ask again.'
+  );
 }

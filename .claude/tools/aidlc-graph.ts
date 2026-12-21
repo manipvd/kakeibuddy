@@ -46,17 +46,27 @@
 //
 // See docs/reference/16-artifact-vocabulary.md for artifact naming.
 
-import { constants as fsConstants, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { basename, dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import {
+  constants as fsConstants,
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   aidlcToolInvocation,
   refuseLinkOnTheWay,
   resolveDistributionPath,
   resolveHarnessPath,
   runtimeProjectDir,
-} from "./aidlc-runtime-paths.ts";
-import { TEAM_MEMORY_FILES } from "./aidlc-distribution.ts";
+} from './aidlc-runtime-paths.ts';
+import { TEAM_MEMORY_FILES } from './aidlc-distribution.ts';
 import {
   agentFileText,
   _resetAgentsForTests,
@@ -125,19 +135,19 @@ import {
   escapeRegex,
   getField,
   parseCheckboxes,
-} from "./aidlc-lib.ts";
+} from './aidlc-lib.ts';
 import {
   parseRuleFrontmatter,
   type RuleFrontmatter,
   validateRuleFrontmatter,
-} from "./aidlc-rule-schema.ts";
-import { isMarkerArtifact } from "./aidlc-artifact-vocabulary.ts";
-import { PLUGIN_RULES_OPENING } from "./aidlc-plugin-rules.ts";
+} from './aidlc-rule-schema.ts';
+import { isMarkerArtifact } from './aidlc-artifact-vocabulary.ts';
+import { PLUGIN_RULES_OPENING } from './aidlc-plugin-rules.ts';
 import {
   parseSensorManifest,
   type SensorManifest,
   validateSensorManifest,
-} from "./aidlc-sensor-schema.ts";
+} from './aidlc-sensor-schema.ts';
 import {
   ARS_COMPONENT_KEYS,
   ARS_COST_MAX,
@@ -149,14 +159,14 @@ import {
   type StageArsPrior,
   type StageFrontmatter,
   validateStageFrontmatter,
-} from "./aidlc-stage-schema.ts";
+} from './aidlc-stage-schema.ts';
 
 // --- Types ---
 
 export interface Consume {
   artifact: string;
   required: boolean;
-  conditional_on?: "brownfield" | "greenfield";
+  conditional_on?: 'brownfield' | 'greenfield';
 }
 
 // Per-rule resolution row baked into each stage's rules_in_context.
@@ -167,7 +177,7 @@ export interface Consume {
 // the resolver, not by runtime drop logic.
 export interface RuleResolution {
   path: string;
-  scope: "org" | "team" | "project" | "phase";
+  scope: 'org' | 'team' | 'project' | 'phase';
 }
 
 // Per-sensor resolution row baked into each stage's sensors_applicable.
@@ -179,8 +189,8 @@ export interface RuleResolution {
 export interface SensorResolution {
   id: string;
   path: string;
-  fire_on: "write" | "gate";
-  default_severity: "advisory" | "blocking";
+  fire_on: 'write' | 'gate';
+  default_severity: 'advisory' | 'blocking';
   category?: string;
   matches?: string;
 }
@@ -263,9 +273,9 @@ export interface GraphStage extends StageEntry {
   // is present (the pre-class behavior). Absent when no reviewer. The
   // EFFECTIVE class at runtime may be lowered by the scope's review_cap or a
   // run override — resolveReviewClass in aidlc-lib.ts owns that resolution.
-  review_class?: "adversarial" | "advisory";
+  review_class?: 'adversarial' | 'advisory';
   // Deterministic pre-generation consolidated-summary checkpoint policy.
-  summary_confirmation?: "required" | "if-present";
+  summary_confirmation?: 'required' | 'if-present';
 }
 
 /** A stage a custom plan skips and the stages it keeps that use what it makes (none when no kept stage does). */
@@ -307,7 +317,7 @@ export interface ScopeValidation {
   // The routing a front/report proposal named (`--matched <stock>` or
   // `--custom`), echoed once it passes so the composer copies its mode and
   // scope name from the validator.
-  routing?: "matched" | "custom";
+  routing?: 'matched' | 'custom';
   matched_scope?: string;
   // The per-work settings a passing proposal changes from the stock scope it
   // runs on (its matched scope, or a custom plan's base), as typed values the
@@ -320,7 +330,7 @@ export interface ScopeValidation {
   plan_changes?: PlanChanges;
   // The depth a custom plan runs at, when it differs from its base scope's:
   // the conductor passes it as --depth at creation.
-  creation_depth?: "minimal" | "standard" | "comprehensive";
+  creation_depth?: 'minimal' | 'standard' | 'comprehensive';
   // The Guard Policy and settings a custom plan starts from, echoed on every
   // run that is not --matched so the composer copies them before it routes.
   // Absent when the classic scope is not enabled here.
@@ -334,7 +344,7 @@ export interface ScopeValidation {
 
 export type MatchedPlanStart = {
   scope: string;
-  depth?: "minimal" | "standard" | "comprehensive";
+  depth?: 'minimal' | 'standard' | 'comprehensive';
   guard_policy: GuardPolicy;
   scope_settings: ScopeSettings;
 };
@@ -342,31 +352,30 @@ export type MatchedPlanStart = {
 // The scope-file settings a composer proposal carries beside its grid. The keys
 // are the scope frontmatter spellings, so the approved values are copied into
 // the custom scope file unchanged.
-export const SCOPE_SETTING_KEYS = [...CEREMONY_KEYS, "review_cap"] as const;
+export const SCOPE_SETTING_KEYS = [...CEREMONY_KEYS, 'review_cap'] as const;
 export type ScopeSettings = Record<CeremonyKey, CeremonySetting> & { review_cap: ReviewClass };
 // Per-work setting changes as typed values: each key maps to one fixed flag
 // (`--sensors`, `--learnings`, `--summary-confirmation`, `--plan-approval`,
 // `--review`), so no command text ever travels between the composer and the
 // conductor.
-export type SettingsChanges = Partial<Record<CeremonyKey, CeremonySetting> & { review: ReviewClass }>;
+export type SettingsChanges = Partial<
+  Record<CeremonyKey, CeremonySetting> & { review: ReviewClass }
+>;
 
 // --- Module-local state ---
 
 const __FILE_DIR = dirname(fileURLToPath(import.meta.url));
 
 function resolveDataDir(): string {
-  return resolveHarnessPath(["tools", "data"]);
+  return resolveHarnessPath(['tools', 'data']);
 }
 
 function mutableDataDir(projectDir: string): string {
-  return resolveHarnessPath(["tools", "data"], { mutable: true, projectDir });
+  return resolveHarnessPath(['tools', 'data'], { mutable: true, projectDir });
 }
 
 function requireInstalledHarness(projectDir: string): void {
-  const installedLib = resolveHarnessPath(
-    ["tools", "aidlc-lib.ts"],
-    { mutable: true, projectDir },
-  );
+  const installedLib = resolveHarnessPath(['tools', 'aidlc-lib.ts'], { mutable: true, projectDir });
   if (!existsSync(installedLib)) {
     throw new Error(
       `compile requires an installed project harness at ${dirname(dirname(installedLib))}`,
@@ -380,8 +389,7 @@ function requireInstalledHarness(projectDir: string): void {
  *  scenarios where no stage may declare any imports). Evaluated at call
  *  time. */
 function stagesDir(): string {
-  return process.env.AIDLC_STAGES_DIR
-    ?? resolveHarnessPath(["aidlc-common", "stages"]);
+  return process.env.AIDLC_STAGES_DIR ?? resolveHarnessPath(['aidlc-common', 'stages']);
 }
 
 /** Resolve the stage-graph.json path. Mirrors lib.ts:loadStageGraph()'s
@@ -389,12 +397,11 @@ function stagesDir(): string {
  *  loader and compile-check at a temp file. Evaluated at call time so tests
  *  that set/unset the env mid-process see the change. */
 function stageGraphPath(): string {
-  return process.env.AIDLC_STAGE_GRAPH ?? join(resolveDataDir(), "stage-graph.json");
+  return process.env.AIDLC_STAGE_GRAPH ?? join(resolveDataDir(), 'stage-graph.json');
 }
 
 function mutableStageGraphPath(projectDir: string): string {
-  return process.env.AIDLC_STAGE_GRAPH
-    ?? join(mutableDataDir(projectDir), "stage-graph.json");
+  return process.env.AIDLC_STAGE_GRAPH ?? join(mutableDataDir(projectDir), 'stage-graph.json');
 }
 
 // The relocated method ("memory") is harness-neutral and lives at the
@@ -415,15 +422,15 @@ function mutableStageGraphPath(projectDir: string): string {
 //     learning promoted while active-space=teamB lands under teamB/memory, and
 //     the templates sensor reads teamB's templates. A cursorless resolve still
 //     yields `default` (activeSpace() falls back to DEFAULT_SPACE).
-const MEMORY_SPACE = "default";
-const MEMORY_SEGMENTS = ["aidlc", "spaces", MEMORY_SPACE, "memory"] as const;
+const MEMORY_SPACE = 'default';
+const MEMORY_SEGMENTS = ['aidlc', 'spaces', MEMORY_SPACE, 'memory'] as const;
 
 /** Method ("memory") path segments for an explicit space — the active-space
  *  analog of the default-pinned MEMORY_SEGMENTS. Keeps the `aidlc/spaces/<space>/
  *  memory` shape in one place so the project-family resolvers can never drift
  *  from the compile/display family's layout. */
 function memorySegmentsForSpace(space: string): string[] {
-  return ["aidlc", "spaces", space, "memory"];
+  return ['aidlc', 'spaces', space, 'memory'];
 }
 
 /** Resolve the method ("memory") directory — the single source of truth for
@@ -438,7 +445,7 @@ function rulesDir(): string {
   if (process.env.AIDLC_RULES_DIR) return process.env.AIDLC_RULES_DIR;
   const projectRules = join(runtimeProjectDir(), ...MEMORY_SEGMENTS);
   if (existsSync(projectRules)) return projectRules;
-  const moduleRules = join(__FILE_DIR, "..", "..", ...MEMORY_SEGMENTS);
+  const moduleRules = join(__FILE_DIR, '..', '..', ...MEMORY_SEGMENTS);
   if (existsSync(moduleRules)) return moduleRules;
   return resolveDistributionPath(MEMORY_SEGMENTS);
 }
@@ -464,8 +471,7 @@ function memoryDisplayPath(rel: string): string {
  *  `memorySegmentsForSpace`. (The TPL templates dir is this + "templates"; see
  *  `memoryTemplatesDir`.) */
 export function memoryDirFor(projectDir: string, space?: string): string {
-  const resolvedSpace =
-    space ?? resolveWorkflowSelection(projectDir).space;
+  const resolvedSpace = space ?? resolveWorkflowSelection(projectDir).space;
   return join(projectDir, ...memorySegmentsForSpace(resolvedSpace));
 }
 
@@ -474,9 +480,9 @@ export function memoryDirFor(projectDir: string, space?: string): string {
  *  scopes (practiceFilePath, aidlc-learnings.ts, writes the same files). A
  *  claimed Unit's candidate carries it like the Unit's source
  *  (candidateBoundary, aidlc-unit.ts). */
-export const KEPT_RULE_SCOPES = ["project", "team"] as const;
+export const KEPT_RULE_SCOPES = ['project', 'team'] as const;
 export function keptRuleFile(space: string, scope: (typeof KEPT_RULE_SCOPES)[number]): string {
-  return [...memorySegmentsForSpace(space), `${scope}.md`].join("/");
+  return [...memorySegmentsForSpace(space), `${scope}.md`].join('/');
 }
 
 /** The TPL template-override source-of-truth dir for a workspace:
@@ -488,9 +494,8 @@ export function keptRuleFile(space: string, scope: (typeof KEPT_RULE_SCOPES)[num
  *  gets teamB's templates. Kept here (not hardcoded in the dispatcher) so it
  *  stays byte-aligned with where the packager emits and the resolver reads. */
 export function memoryTemplatesDir(projectDir: string, space?: string): string {
-  const resolvedSpace =
-    space ?? resolveWorkflowSelection(projectDir).space;
-  return join(projectDir, ...memorySegmentsForSpace(resolvedSpace), "templates");
+  const resolvedSpace = space ?? resolveWorkflowSelection(projectDir).space;
+  return join(projectDir, ...memorySegmentsForSpace(resolvedSpace), 'templates');
 }
 
 /** The FRAMEWORK-DEFAULT templates dir — the read-only, engine-shipped middle
@@ -505,7 +510,7 @@ export function memoryTemplatesDir(projectDir: string, space?: string): string {
  *  no heading is required. AIDLC_FRAMEWORK_TEMPLATES_DIR is a test/relocation
  *  seam mirroring AIDLC_TEMPLATES_DIR. */
 export function frameworkTemplatesDir(): string {
-  return process.env.AIDLC_FRAMEWORK_TEMPLATES_DIR ?? join(resolveDataDir(), "templates");
+  return process.env.AIDLC_FRAMEWORK_TEMPLATES_DIR ?? join(resolveDataDir(), 'templates');
 }
 
 /** Engine-only-install self-heal: the ENGINE-BUNDLED method ("memory") seed — the
@@ -518,7 +523,7 @@ export function frameworkTemplatesDir(): string {
  *  like frameworkTemplatesDir, so it is harness-correct on every harness.
  *  AIDLC_MEMORY_SEED_DIR is a test/relocation seam mirroring AIDLC_FRAMEWORK_TEMPLATES_DIR. */
 export function frameworkMemorySeedDir(): string {
-  return process.env.AIDLC_MEMORY_SEED_DIR ?? join(resolveDataDir(), "memory-seed");
+  return process.env.AIDLC_MEMORY_SEED_DIR ?? join(resolveDataDir(), 'memory-seed');
 }
 
 /** The framework's phase rule files (the seed's phases/), copied into a space's
@@ -527,9 +532,9 @@ export function frameworkMemorySeedDir(): string {
  *  space made before they shipped when a stage needs one (restoreSpacePhaseRules
  *  in aidlc-steering.ts). Returns the names it wrote. */
 export function copyFrameworkPhaseRules(memoryDir: string): string[] {
-  const seed = join(frameworkMemorySeedDir(), "phases");
+  const seed = join(frameworkMemorySeedDir(), 'phases');
   if (!existsSync(seed)) return [];
-  const phases = join(memoryDir, "phases");
+  const phases = join(memoryDir, 'phases');
   mkdirSync(phases, { recursive: true });
   const written: string[] = [];
   for (const entry of readdirSync(seed, { withFileTypes: true })) {
@@ -538,7 +543,7 @@ export function copyFrameworkPhaseRules(memoryDir: string): string[] {
       copyFileSync(join(seed, entry.name), join(phases, entry.name), fsConstants.COPYFILE_EXCL);
       written.push(entry.name);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     }
   }
   return written.sort();
@@ -548,7 +553,7 @@ export function copyFrameworkPhaseRules(memoryDir: string): string[] {
  *  AIDLC_RULES_DIR so t89's fixture-driven import tests can isolate from
  *  the real .claude/sensors/ tree. Evaluated at call time. */
 function sensorsDir(): string {
-  return process.env.AIDLC_SENSORS_DIR ?? resolveHarnessPath(["sensors"]);
+  return process.env.AIDLC_SENSORS_DIR ?? resolveHarnessPath(['sensors']);
 }
 
 /** Resolve the compiled scope-grid.json path. Mirrors stageGraphPath()'s
@@ -556,12 +561,11 @@ function sensorsDir(): string {
  *  point `compile --check` at a tempfile without touching the real grid.
  *  Evaluated at call time so tests that set/unset mid-process see it. */
 function scopeGridPath(): string {
-  return process.env.AIDLC_SCOPE_GRID ?? join(resolveDataDir(), "scope-grid.json");
+  return process.env.AIDLC_SCOPE_GRID ?? join(resolveDataDir(), 'scope-grid.json');
 }
 
 function mutableScopeGridPath(projectDir: string): string {
-  return process.env.AIDLC_SCOPE_GRID
-    ?? join(mutableDataDir(projectDir), "scope-grid.json");
+  return process.env.AIDLC_SCOPE_GRID ?? join(mutableDataDir(projectDir), 'scope-grid.json');
 }
 
 // --- Composed-scope records (the durable, harness-neutral source) ---
@@ -580,7 +584,7 @@ function mutableScopeGridPath(projectDir: string): string {
 // global (`/aidlc --scope <name>` is not space-qualified), so this placement
 // matches today's semantics exactly instead of layering a behavior change onto a
 // durability fix.
-const COMPOSED_SCOPES_SEGMENTS = ["aidlc", "scopes"] as const;
+const COMPOSED_SCOPES_SEGMENTS = ['aidlc', 'scopes'] as const;
 
 /** Resolve the composed-scope record directory. AIDLC_COMPOSED_SCOPES_DIR is the
  *  env seam (mirrors AIDLC_RULES_DIR / AIDLC_SCOPE_GRID) so fixture tests can
@@ -592,7 +596,7 @@ function composedScopesDir(): string {
   if (process.env.AIDLC_COMPOSED_SCOPES_DIR) return process.env.AIDLC_COMPOSED_SCOPES_DIR;
   const projectRecords = join(runtimeProjectDir(), ...COMPOSED_SCOPES_SEGMENTS);
   if (existsSync(projectRecords)) return projectRecords;
-  const moduleRecords = join(__FILE_DIR, "..", "..", ...COMPOSED_SCOPES_SEGMENTS);
+  const moduleRecords = join(__FILE_DIR, '..', '..', ...COMPOSED_SCOPES_SEGMENTS);
   if (existsSync(moduleRecords)) return moduleRecords;
   return resolveDistributionPath(COMPOSED_SCOPES_SEGMENTS);
 }
@@ -624,8 +628,8 @@ function composedScopesDir(): string {
 // generated regions inside authored files (tables.md's `<!-- BEGIN: compiled ... -->`
 // blocks, the scope-stage matrix in the guide, plugin prose fragments).
 const COMPOSED_GRID_BEGIN =
-  "<!-- BEGIN aidlc composed-scope-grid: generated by `aidlc engine graph compile` — reshape the plan through /aidlc compose, not by editing here -->";
-const COMPOSED_GRID_END = "<!-- END aidlc composed-scope-grid -->";
+  '<!-- BEGIN aidlc composed-scope-grid: generated by `aidlc engine graph compile` — reshape the plan through /aidlc compose, not by editing here -->';
+const COMPOSED_GRID_END = '<!-- END aidlc composed-scope-grid -->';
 
 export interface ComposedScopeRecord {
   /** The scope name from frontmatter (the grid key and `--scope` argument). */
@@ -633,7 +637,7 @@ export interface ComposedScopeRecord {
   /** The harness-tree projection: everything above the generated grid region. */
   identity: string;
   /** The EXECUTE/SKIP grid this scope resolves to. */
-  stages: Record<string, "EXECUTE" | "SKIP">;
+  stages: Record<string, 'EXECUTE' | 'SKIP'>;
 }
 
 export { isScopeName };
@@ -651,13 +655,10 @@ function fileInside(dir: string, file: string): string {
  *  offending path named on any malformed input: a record is user data whose whole
  *  purpose is to survive, so a silent skip would reintroduce exactly the quiet
  *  loss this mechanism exists to prevent. */
-export function parseComposedScopeRecord(
-  body: string,
-  filePath: string,
-): ComposedScopeRecord {
+export function parseComposedScopeRecord(body: string, filePath: string): ComposedScopeRecord {
   const fm = frontmatterBlock(body);
   if (fm === null) throw new Error(`Composed scope record missing frontmatter: ${filePath}`);
-  const name = scalarField(fm, "name");
+  const name = scalarField(fm, 'name');
   if (!name) {
     throw new Error(`Composed scope record ${filePath} missing required frontmatter: name`);
   }
@@ -705,7 +706,7 @@ export function parseComposedScopeRecord(
   if (fence === null) {
     throw new Error(
       `Composed scope record ${filePath} has a generated grid region with no ` +
-        "```json fence inside it.",
+        '```json fence inside it.',
     );
   }
   let parsed: unknown;
@@ -717,15 +718,15 @@ export function parseComposedScopeRecord(
     );
   }
   const stagesRaw = (parsed as { stages?: unknown } | null)?.stages;
-  if (typeof stagesRaw !== "object" || stagesRaw === null || Array.isArray(stagesRaw)) {
+  if (typeof stagesRaw !== 'object' || stagesRaw === null || Array.isArray(stagesRaw)) {
     throw new Error(
       `Composed scope record ${filePath}: the grid fence must be an object with a ` +
         `"stages" member mapping stage slugs to EXECUTE or SKIP.`,
     );
   }
-  const stages: Record<string, "EXECUTE" | "SKIP"> = {};
+  const stages: Record<string, 'EXECUTE' | 'SKIP'> = {};
   for (const [slug, action] of Object.entries(stagesRaw as Record<string, unknown>)) {
-    if (action !== "EXECUTE" && action !== "SKIP") {
+    if (action !== 'EXECUTE' && action !== 'SKIP') {
       throw new Error(
         `Composed scope record ${filePath}: stage "${slug}" has invalid action ` +
           `${JSON.stringify(action)} (expected EXECUTE or SKIP).`,
@@ -733,7 +734,7 @@ export function parseComposedScopeRecord(
     }
     stages[slug] = action;
   }
-  return { name, identity: body.slice(0, beginAt).replace(/\n+$/, "\n"), stages };
+  return { name, identity: body.slice(0, beginAt).replace(/\n+$/, '\n'), stages };
 }
 
 /** Render a record from a harness identity `.md` plus a grid — the back-fill and
@@ -745,7 +746,7 @@ export function parseComposedScopeRecord(
  *  cause at the point the bad input arrives. */
 export function renderComposedScopeRecord(
   identity: string,
-  stages: Record<string, "EXECUTE" | "SKIP">,
+  stages: Record<string, 'EXECUTE' | 'SKIP'>,
   identityPath?: string,
 ): string {
   if (identity.includes(COMPOSED_GRID_BEGIN) || identity.includes(COMPOSED_GRID_END)) {
@@ -754,13 +755,13 @@ export function renderComposedScopeRecord(
     // compile fails the same way and this message is all the user gets. The caller
     // is reading the offending file, so it can always say which one.
     throw new Error(
-      `Composed scope identity${identityPath === undefined ? "" : ` ${identityPath}`}` +
-        " already contains an aidlc composed-scope-grid sentinel; " +
-        "it must hold only the authored scope file, not a generated grid region.",
+      `Composed scope identity${identityPath === undefined ? '' : ` ${identityPath}`}` +
+        ' already contains an aidlc composed-scope-grid sentinel; ' +
+        'it must hold only the authored scope file, not a generated grid region.',
     );
   }
   const grid = `${JSON.stringify({ stages }, null, 2)}\n`;
-  return `${identity.replace(/\n+$/, "")}\n\n${COMPOSED_GRID_BEGIN}\n\n\`\`\`json\n${grid}\`\`\`\n\n${COMPOSED_GRID_END}\n`;
+  return `${identity.replace(/\n+$/, '')}\n\n${COMPOSED_GRID_BEGIN}\n\n\`\`\`json\n${grid}\`\`\`\n\n${COMPOSED_GRID_END}\n`;
 }
 
 /** Load every composed-scope record, keyed by scope name. Absent directory → {}
@@ -770,14 +771,16 @@ export function loadComposedScopeRecords(): Record<string, ComposedScopeRecord> 
   const dir = composedScopesDir();
   let files: string[];
   try {
-    files = readdirSync(dir).filter((f) => f.endsWith(".md")).sort();
+    files = readdirSync(dir)
+      .filter((f) => f.endsWith('.md'))
+      .sort();
   } catch {
     return {};
   }
   const out: Record<string, ComposedScopeRecord> = {};
   for (const f of files) {
     const filePath = join(dir, f);
-    const record = parseComposedScopeRecord(readFileSync(filePath, "utf-8"), filePath);
+    const record = parseComposedScopeRecord(readFileSync(filePath, 'utf-8'), filePath);
     const previous = out[record.name];
     if (previous) {
       throw new Error(
@@ -801,8 +804,9 @@ function mutableComposedScopesDir(projectDir: string): string {
 }
 
 function mutableScopesDir(projectDir: string): string {
-  return process.env.AIDLC_SCOPES_DIR
-    ?? resolveHarnessPath(["scopes"], { mutable: true, projectDir });
+  return (
+    process.env.AIDLC_SCOPES_DIR ?? resolveHarnessPath(['scopes'], { mutable: true, projectDir })
+  );
 }
 
 /** May compile WRITE the record ⇄ projection pair?
@@ -816,8 +820,10 @@ function mutableScopesDir(projectDir: string): string {
  *  impossible; reads are unaffected, so the grid fold-back still works under a
  *  half-isolated fixture. */
 function composedScopeWritesEnabled(): boolean {
-  return (process.env.AIDLC_SCOPES_DIR !== undefined) ===
-    (process.env.AIDLC_COMPOSED_SCOPES_DIR !== undefined);
+  return (
+    (process.env.AIDLC_SCOPES_DIR !== undefined) ===
+    (process.env.AIDLC_COMPOSED_SCOPES_DIR !== undefined)
+  );
 }
 
 /** Locate the harness scope identity file declaring `name`. Matches on
@@ -828,15 +834,17 @@ function harnessScopeFileFor(projectDir: string, name: string): string | null {
   const dir = mutableScopesDir(projectDir);
   let files: string[];
   try {
-    files = readdirSync(dir).filter((f) => f.endsWith(".md")).sort();
+    files = readdirSync(dir)
+      .filter((f) => f.endsWith('.md'))
+      .sort();
   } catch {
     return null;
   }
   for (const f of files) {
     const path = join(dir, f);
     try {
-      const fm = frontmatterBlock(readFileSync(path, "utf-8"));
-      if (fm !== null && scalarField(fm, "name") === name) return path;
+      const fm = frontmatterBlock(readFileSync(path, 'utf-8'));
+      if (fm !== null && scalarField(fm, 'name') === name) return path;
     } catch {
       /* unreadable file: the schema checks own it */
     }
@@ -908,8 +916,8 @@ export function backfillComposedScopeRecords(
     writeFileAtomic(
       recordPath,
       renderComposedScopeRecord(
-        readFileSync(identityPath, "utf-8"),
-        stages as Record<string, "EXECUTE" | "SKIP">,
+        readFileSync(identityPath, 'utf-8'),
+        stages as Record<string, 'EXECUTE' | 'SKIP'>,
         identityPath,
       ),
     );
@@ -927,7 +935,9 @@ export function backfillComposedScopeRecords(
  *  reader never observes a scope half-restored. */
 export function writeCompiledGraphLocked(projectDir: string): void {
   if (materializeComposedScopeIdentities(projectDir).length > 0) __resetGraphCache();
-  const { json, gridJson, composedScopes } = compileStageGraph({ teamFolders: teamRuleFolders(projectDir) });
+  const { json, gridJson, composedScopes } = compileStageGraph({
+    teamFolders: teamRuleFolders(projectDir),
+  });
   writeFileAtomic(mutableStageGraphPath(projectDir), json);
   writeFileAtomic(mutableScopeGridPath(projectDir), gridJson);
   backfillComposedScopeRecords(projectDir, composedScopes.gridOnlyNames, gridJson);
@@ -942,18 +952,19 @@ export function writeCompiledGraphLocked(projectDir: string): void {
 export function saveComposedScope(
   projectDir: string,
   identity: string,
-  stages: Record<string, "EXECUTE" | "SKIP">,
+  stages: Record<string, 'EXECUTE' | 'SKIP'>,
   name: string,
   record: () => void = () => {},
 ): string {
   if (!composedScopeWritesEnabled()) {
     throw new Error(
-      "Cannot save a scope while only one of AIDLC_SCOPES_DIR and AIDLC_COMPOSED_SCOPES_DIR is set; set both or neither.",
+      'Cannot save a scope while only one of AIDLC_SCOPES_DIR and AIDLC_COMPOSED_SCOPES_DIR is set; set both or neither.',
     );
   }
   const dir = mutableComposedScopesDir(projectDir);
   const recordPath = join(dir, `${name}.md`);
-  if (existsSync(recordPath)) throw new Error(`A saved scope record already exists at ${recordPath}.`);
+  if (existsSync(recordPath))
+    throw new Error(`A saved scope record already exists at ${recordPath}.`);
   mkdirSync(dir, { recursive: true });
   writeFileAtomic(recordPath, renderComposedScopeRecord(identity, stages, recordPath));
   __resetGraphCache();
@@ -963,7 +974,7 @@ export function saveComposedScope(
   } catch (error) {
     // Roll back so the name stays free and a retry starts clean: the record,
     // the identity file this save projected, and a compile without them.
-    let rollback = "";
+    let rollback = '';
     try {
       rmSync(recordPath, { force: true });
       const projected = harnessScopeFileFor(projectDir, name);
@@ -971,7 +982,8 @@ export function saveComposedScope(
       __resetGraphCache();
       writeCompiledGraphLocked(projectDir);
     } catch (rollbackError) {
-      rollback = ` Undoing the save also failed (${errorMessage(rollbackError)}); ` +
+      rollback =
+        ` Undoing the save also failed (${errorMessage(rollbackError)}); ` +
         `remove ${recordPath} if it is still there, then run \`aidlc engine graph compile\`.`;
     }
     throw new Error(`${errorMessage(error)}${rollback}`);
@@ -1024,7 +1036,7 @@ export function loadScopeGrid(): ScopeGrid {
   }
   const p = scopeGridPath();
   try {
-    _scopeGrid = JSON.parse(readFileSync(p, "utf-8")) as ScopeGrid;
+    _scopeGrid = JSON.parse(readFileSync(p, 'utf-8')) as ScopeGrid;
   } catch {
     // Derive on the fly from the loaded graph when no compiled grid exists.
     _scopeGrid = transposeScopeGrid(loadGraph());
@@ -1035,37 +1047,37 @@ export function loadScopeGrid(): ScopeGrid {
 // --- Field-order pin for canonical JSON emission ---
 
 const FIELD_ORDER = [
-  "slug",
-  "number",
-  "name",
-  "plugin",
-  "enabled",
-  "phase",
-  "execution",
-  "condition",
-  "lead_agent",
-  "support_agents",
-  "mode",
-  "for_each",
-  "workspace_requires",
-  "produces",
-  "optional_produces",
-  "produces_kinds",
-  "consumes",
-  "cites",
-  "requires_stage",
-  "sensors",
-  "scopes",
-  "ars",
-  "reviewer",
-  "review_artifact",
-  "reviewer_max_iterations",
-  "review_class",
-  "summary_confirmation",
-  "inputs",
-  "outputs",
-  "rules_in_context",
-  "sensors_applicable",
+  'slug',
+  'number',
+  'name',
+  'plugin',
+  'enabled',
+  'phase',
+  'execution',
+  'condition',
+  'lead_agent',
+  'support_agents',
+  'mode',
+  'for_each',
+  'workspace_requires',
+  'produces',
+  'optional_produces',
+  'produces_kinds',
+  'consumes',
+  'cites',
+  'requires_stage',
+  'sensors',
+  'scopes',
+  'ars',
+  'reviewer',
+  'review_artifact',
+  'reviewer_max_iterations',
+  'review_class',
+  'summary_confirmation',
+  'inputs',
+  'outputs',
+  'rules_in_context',
+  'sensors_applicable',
 ] as const;
 
 // --- Rule resolution ---
@@ -1085,9 +1097,9 @@ const FIELD_ORDER = [
 // surface and no fractional override tier.
 
 export interface RuleFile {
-  path: string;          // "aidlc/spaces/default/memory/org.md"
-  scope: "org" | "team" | "project" | "phase";
-  phase?: string;        // populated only when scope === "phase"
+  path: string; // "aidlc/spaces/default/memory/org.md"
+  scope: 'org' | 'team' | 'project' | 'phase';
+  phase?: string; // populated only when scope === "phase"
   frontmatter: RuleFrontmatter;
   // `## <heading>` -> concatenated body text, surfaced from the same `raw`
   // loadRules() already reads. The doctor rule-drift check reads this
@@ -1107,16 +1119,16 @@ export interface RuleFile {
 const RULE_FILE_REGEX = /^(org|team|project)\.md$/;
 // Phase rule files live in phases/<phase>.md (the flat aidlc-phase-<phase>.md
 // scheme moved under a nested phases/ dir in the aidlc/memory/ relocation).
-const PHASE_RULES_SUBDIR = "phases";
+const PHASE_RULES_SUBDIR = 'phases';
 const PHASE_FILE_REGEX = /^([a-z][a-z0-9-]*)\.md$/;
 
 // Scope-priority for the deterministic sort — the resolved chain reads
 // org → team → project → phase (a clean four-layer additive chain).
 const SCOPE_PRIORITY: Record<string, number> = {
-  "org": 0,
-  "team": 1,
-  "project": 2,
-  "phase": 3,
+  org: 0,
+  team: 1,
+  project: 2,
+  phase: 3,
 };
 
 /** Split a rule-file body into `## <heading>` -> concatenated body text.
@@ -1130,8 +1142,8 @@ const SCOPE_PRIORITY: Record<string, number> = {
  *  Private — surfaced to the doctor rule-drift check via RuleFile.headings. */
 function parseRuleHeadings(raw: string): Map<string, string> {
   const out = new Map<string, string>();
-  const normalized = raw.replace(/^﻿/, "").replace(/\r\n/g, "\n");
-  const lines = normalized.split("\n");
+  const normalized = raw.replace(/^﻿/, '').replace(/\r\n/g, '\n');
+  const lines = normalized.split('\n');
 
   let current: string | null = null;
   let inFence = false;
@@ -1151,10 +1163,10 @@ function parseRuleHeadings(raw: string): Map<string, string> {
     // filter below. A line that opens without closing flips inComment;
     // the closing line flips it back. Interior lines never count as body.
     if (inComment) {
-      if (trimmed.includes("-->")) inComment = false;
+      if (trimmed.includes('-->')) inComment = false;
       continue;
     }
-    if (trimmed.startsWith("<!--") && !trimmed.includes("-->")) {
+    if (trimmed.startsWith('<!--') && !trimmed.includes('-->')) {
       inComment = true;
       continue;
     }
@@ -1162,20 +1174,20 @@ function parseRuleHeadings(raw: string): Map<string, string> {
     if (/^## /.test(line)) {
       // A plugin's rules section says whose it is, so doctor's overlap row
       // names the plugin, not the file's own layer, as the source.
-      const owner = PLUGIN_RULES_OPENING.exec(lines[index + 1]?.trim() ?? "")?.[1];
-      current = `${line.slice(3).trim()}${owner ? ` (plugin ${owner})` : ""}`;
-      if (!out.has(current)) out.set(current, "");
+      const owner = PLUGIN_RULES_OPENING.exec(lines[index + 1]?.trim() ?? '')?.[1];
+      current = `${line.slice(3).trim()}${owner ? ` (plugin ${owner})` : ''}`;
+      if (!out.has(current)) out.set(current, '');
       continue;
     }
 
     if (current === null) continue;
 
-    if (trimmed === "") continue;
+    if (trimmed === '') continue;
     if (/^>/.test(trimmed)) continue;
     if (/^<!--.*-->\s*$/.test(trimmed)) continue;
 
-    const prior = out.get(current) ?? "";
-    out.set(current, prior === "" ? trimmed : `${prior}\n${trimmed}`);
+    const prior = out.get(current) ?? '';
+    out.set(current, prior === '' ? trimmed : `${prior}\n${trimmed}`);
   }
 
   return out;
@@ -1220,7 +1232,7 @@ export function loadRules(teamFolders: readonly string[] = []): RuleFile[] {
   type Candidate = {
     rel: string;
     filePath: string;
-    scope: RuleFile["scope"];
+    scope: RuleFile['scope'];
     phase?: string;
   };
   const candidates: Candidate[] = [];
@@ -1230,17 +1242,19 @@ export function loadRules(teamFolders: readonly string[] = []): RuleFile[] {
     const m = f.match(RULE_FILE_REGEX);
     if (!m) continue;
     const scopeKey = m[1];
-    if (scopeKey !== "org" && scopeKey !== "team" && scopeKey !== "project") {
+    if (scopeKey !== 'org' && scopeKey !== 'team' && scopeKey !== 'project') {
       continue; // unreachable given the regex, but keep the guard explicit
     }
     candidates.push({ rel: f, filePath: join(dir, f), scope: scopeKey });
   }
   for (const name of TEAM_MEMORY_FILES) {
     if (candidates.some((c) => c.rel === name)) continue;
-    const filePath = teamFolders.map((folder) => join(folder, name))
+    const filePath = teamFolders
+      .map((folder) => join(folder, name))
       .find((path) => lstatSync(path, { throwIfNoEntry: false })?.isFile());
     const scope = name.match(RULE_FILE_REGEX)?.[1];
-    if (filePath && (scope === "team" || scope === "project")) candidates.push({ rel: name, filePath, scope });
+    if (filePath && (scope === 'team' || scope === 'project'))
+      candidates.push({ rel: name, filePath, scope });
   }
 
   // 2. Phase-scoped files nested under phases/<phase>.md.
@@ -1252,7 +1266,7 @@ export function loadRules(teamFolders: readonly string[] = []): RuleFile[] {
       candidates.push({
         rel: toPosix(join(PHASE_RULES_SUBDIR, f)),
         filePath: join(phasesDir, f),
-        scope: "phase",
+        scope: 'phase',
         phase: m[1],
       });
     }
@@ -1260,7 +1274,7 @@ export function loadRules(teamFolders: readonly string[] = []): RuleFile[] {
 
   const matched: RuleFile[] = [];
   for (const c of candidates) {
-    const raw = readFileSync(c.filePath, "utf-8");
+    const raw = readFileSync(c.filePath, 'utf-8');
     const fm = parseRuleFrontmatter(raw);
     validateRuleFrontmatter(fm, c.filePath);
     const headings = parseRuleHeadings(raw);
@@ -1296,15 +1310,12 @@ export function loadRules(teamFolders: readonly string[] = []): RuleFile[] {
  *  (universal-default tier); the matching phase rule attaches because
  *  the stage already declared `phase: <name>` in its frontmatter — that
  *  declaration is the pull import. No glob filter on the rule side. */
-export function resolveRulesForStage(
-  stage: GraphStage,
-  rules: RuleFile[],
-): RuleResolution[] {
+export function resolveRulesForStage(stage: GraphStage, rules: RuleFile[]): RuleResolution[] {
   const out: RuleResolution[] = [];
   for (const r of rules) {
-    if (r.scope === "org" || r.scope === "team" || r.scope === "project") {
+    if (r.scope === 'org' || r.scope === 'team' || r.scope === 'project') {
       out.push({ path: r.path, scope: r.scope });
-    } else if (r.scope === "phase" && r.phase === stage.phase) {
+    } else if (r.scope === 'phase' && r.phase === stage.phase) {
       out.push({ path: r.path, scope: r.scope });
     }
   }
@@ -1324,7 +1335,7 @@ export function resolveRulesForStage(
 
 export interface SensorFile {
   id: string;
-  path: string;        // ".claude/sensors/aidlc-<id>.md"
+  path: string; // ".claude/sensors/aidlc-<id>.md"
   manifest: SensorManifest;
 }
 
@@ -1351,7 +1362,7 @@ export function loadSensors(): Map<string, SensorFile> {
 
     const filenameId = m[1];
     const filePath = join(dir, f);
-    const raw = readFileSync(filePath, "utf-8");
+    const raw = readFileSync(filePath, 'utf-8');
 
     let manifest: SensorManifest;
     try {
@@ -1364,8 +1375,8 @@ export function loadSensors(): Map<string, SensorFile> {
     // the same id surface the duplicate error, not a downstream
     // id↔filename mismatch on the second file. The check uses the parsed
     // id (which the schema later cross-validates against the filename).
-    if (typeof manifest.id === "string" && out.has(manifest.id)) {
-      const previous = mustGet(out, manifest.id, "sensor-manifest dup");
+    if (typeof manifest.id === 'string' && out.has(manifest.id)) {
+      const previous = mustGet(out, manifest.id, 'sensor-manifest dup');
       throw new Error(
         `${filePath}: duplicate sensor id "${manifest.id}" - also declared ` +
           `in ${previous.path}. Rename one of them.`,
@@ -1376,7 +1387,7 @@ export function loadSensors(): Map<string, SensorFile> {
 
     out.set(manifest.id, {
       id: manifest.id,
-      path: toPosix(join(harnessDir(), "sensors", f)),
+      path: toPosix(join(harnessDir(), 'sensors', f)),
       manifest,
     });
   }
@@ -1397,10 +1408,9 @@ export function resolveSensorsForStage(
   for (const id of ids) {
     const sensor = sensorsById.get(id);
     if (!sensor) {
-      const known = [...sensorsById.keys()].sort().join(", ") || "(none)";
+      const known = [...sensorsById.keys()].sort().join(', ') || '(none)';
       throw new Error(
-        `Stage "${stage.slug}" imports unknown sensor id "${id}". ` +
-          `Known ids: ${known}`,
+        `Stage "${stage.slug}" imports unknown sensor id "${id}". ` + `Known ids: ${known}`,
       );
     }
     const entry: SensorResolution = {
@@ -1454,27 +1464,35 @@ export function withStageProgressRow(content: string, slug: string): string {
   const at = graph.findIndex((stage) => stage.slug === slug);
   if (at === -1) return content;
   const phase = graph[at].phase;
-  const lines = content.split("\n");
+  const lines = content.split('\n');
   const rowsOf = (stages: GraphStage[]) =>
     stages
       .filter((stage) => stage.phase === phase)
-      .map((stage) => lines.findIndex((line) => new RegExp(`^- \\[[ xSR?-]\\] ${escapeRegex(stage.slug)} —`).test(line)))
+      .map((stage) =>
+        lines.findIndex((line) =>
+          new RegExp(`^- \\[[ xSR?-]\\] ${escapeRegex(stage.slug)} —`).test(line),
+        ),
+      )
       .filter((row) => row !== -1);
   const before = rowsOf(graph.slice(0, at));
   const after = rowsOf(graph.slice(at + 1));
-  const insertAt = before.length > 0 ? Math.max(...before) + 1 : after.length > 0 ? Math.min(...after) : -1;
+  const insertAt =
+    before.length > 0 ? Math.max(...before) + 1 : after.length > 0 ? Math.min(...after) : -1;
   if (insertAt === -1) return content;
-  const eol = lines[before.length > 0 ? insertAt - 1 : insertAt].endsWith("\r") ? "\r" : "";
-  const action = effectivePlanAction(slug, getField(content, "Scope"), content) ?? "EXECUTE";
+  const eol = lines[before.length > 0 ? insertAt - 1 : insertAt].endsWith('\r') ? '\r' : '';
+  const action = effectivePlanAction(slug, getField(content, 'Scope'), content) ?? 'EXECUTE';
   lines.splice(insertAt, 0, `- [ ] ${slug} — ${action}${eol}`);
-  return lines.join("\n");
+  return lines.join('\n');
 }
 
 // True when `slug` runs before the first per-Unit stage of `stages` (a graph in
 // run order): Inception and earlier, where the Unit plan itself is made. A team
 // that goes back there is changing its Unit plan, which leaves each Unit's own
 // work to its claim. False for a slug the graph does not know.
-export function beforePerUnitBlock(stages: readonly { slug: string; for_each?: string }[], slug: string): boolean {
+export function beforePerUnitBlock(
+  stages: readonly { slug: string; for_each?: string }[],
+  slug: string,
+): boolean {
   const at = stages.findIndex((stage) => stage.slug === slug);
   const firstPerUnit = stages.findIndex((stage) => isPerUnitStage(stage));
   return at !== -1 && firstPerUnit !== -1 && at < firstPerUnit;
@@ -1486,17 +1504,13 @@ export function beforePerUnitBlock(stages: readonly { slug: string; for_each?: s
  *  its producer stage. */
 export function producersOf(artifact: string): GraphStage[] {
   return loadGraph().filter(
-    (s) =>
-      (s.produces ?? []).includes(artifact) ||
-      (s.optional_produces ?? []).includes(artifact)
+    (s) => (s.produces ?? []).includes(artifact) || (s.optional_produces ?? []).includes(artifact),
   );
 }
 
 /** Stages that consume the given artifact. */
 export function consumersOf(artifact: string): GraphStage[] {
-  return loadGraph().filter((s) =>
-    (s.consumes ?? []).some((c) => c.artifact === artifact)
-  );
+  return loadGraph().filter((s) => (s.consumes ?? []).some((c) => c.artifact === artifact));
 }
 
 /** Consumed artifacts with more than one loaded producer. Runtime resolution
@@ -1509,9 +1523,7 @@ export function consumedArtifactProducerCollisions(): {
 }[] {
   const consumedArtifacts = [
     ...new Set(
-      loadGraph().flatMap((stage) =>
-        (stage.consumes ?? []).map((consume) => consume.artifact)
-      )
+      loadGraph().flatMap((stage) => (stage.consumes ?? []).map((consume) => consume.artifact)),
     ),
   ].sort();
 
@@ -1519,7 +1531,9 @@ export function consumedArtifactProducerCollisions(): {
     .map((artifact) => ({
       artifact,
       producers: producersOf(artifact).map((stage) => stage.slug),
-      consumers: consumersOf(artifact).map((stage) => stage.slug).sort(),
+      consumers: consumersOf(artifact)
+        .map((stage) => stage.slug)
+        .sort(),
     }))
     .filter(({ producers }) => producers.length >= 2);
 }
@@ -1543,18 +1557,24 @@ export function consumedArtifactProducerCollisions(): {
  *  evaluates every declared deliverable in that file's folder (the dispatcher
  *  threads --deliverables for them), so one evaluation per folder is the
  *  stage's verdict. The dispatcher and the gate both read this set. */
-export const STAGE_WIDE_SENSOR_IDS: ReadonlySet<string> = new Set(["upstream-coverage", "claim-sources"]);
+export const STAGE_WIDE_SENSOR_IDS: ReadonlySet<string> = new Set([
+  'upstream-coverage',
+  'claim-sources',
+]);
 
 /** The sensors whose script evaluates a set of output paths handed on stdin
  *  (`--paths-stdin json`), each path as it would evaluate it alone. At a codekb
  *  stage, whose outputs span one folder per repository, the gate fires each of
  *  these once for the stage over every repository's files instead of once per
  *  file or folder; every other stage keeps its fires. */
-export const PATH_SET_SENSOR_IDS: ReadonlySet<string> = new Set(["required-sections", "upstream-coverage"]);
+export const PATH_SET_SENSOR_IDS: ReadonlySet<string> = new Set([
+  'required-sections',
+  'upstream-coverage',
+]);
 
 export function templateEligibleArtifacts(produces: string[]): string[] {
   return (produces ?? []).filter(
-    (a) => typeof a === "string" && a.length > 0 && !isMarkerArtifact(a)
+    (a) => typeof a === 'string' && a.length > 0 && !isMarkerArtifact(a),
   );
 }
 
@@ -1582,7 +1602,7 @@ export function topoSort(stages: GraphStage[]): string[] {
 
   const result: string[] = [];
   while (ready.length > 0) {
-    const next = mustShift(ready, "topoSort.ready");
+    const next = mustShift(ready, 'topoSort.ready');
     result.push(next.slug);
     for (const s of stages) {
       if (!(s.requires_stage ?? []).includes(next.slug)) continue;
@@ -1591,10 +1611,7 @@ export function topoSort(stages: GraphStage[]): string[] {
       if (remaining === 0) {
         // Insert in numeric order.
         let i = 0;
-        while (
-          i < ready.length &&
-          numericStageOrder(ready[i].number, s.number) < 0
-        ) {
+        while (i < ready.length && numericStageOrder(ready[i].number, s.number) < 0) {
           i++;
         }
         ready.splice(i, 0, s);
@@ -1605,7 +1622,7 @@ export function topoSort(stages: GraphStage[]): string[] {
   if (result.length !== stages.length) {
     throw new Error(
       `topoSort: cycle detected. Processed ${result.length} of ` +
-        `${stages.length} nodes. Use findCycles() to enumerate.`
+        `${stages.length} nodes. Use findCycles() to enumerate.`,
     );
   }
   return result;
@@ -1640,17 +1657,14 @@ export function findCycles(stages: GraphStage[]): string[][] {
         lowlink.set(
           v,
           Math.min(
-            mustGet(lowlink, v, "Tarjan.lowlink[v]"),
-            mustGet(lowlink, w, "Tarjan.lowlink[w]")
-          )
+            mustGet(lowlink, v, 'Tarjan.lowlink[v]'),
+            mustGet(lowlink, w, 'Tarjan.lowlink[w]'),
+          ),
         );
       } else if (onStack.has(w)) {
         lowlink.set(
           v,
-          Math.min(
-            mustGet(lowlink, v, "Tarjan.lowlink[v]"),
-            mustGet(index, w, "Tarjan.index[w]")
-          )
+          Math.min(mustGet(lowlink, v, 'Tarjan.lowlink[v]'), mustGet(index, w, 'Tarjan.index[w]')),
         );
       }
     }
@@ -1659,7 +1673,7 @@ export function findCycles(stages: GraphStage[]): string[][] {
       const scc: string[] = [];
       let w: string;
       do {
-        w = mustPop(stack, "Tarjan.stack");
+        w = mustPop(stack, 'Tarjan.stack');
         onStack.delete(w);
         scc.push(w);
       } while (w !== v);
@@ -1698,15 +1712,13 @@ export function findCycles(stages: GraphStage[]): string[][] {
  *  zero-EXECUTE scope, not an unknown one. */
 export function subgraphForScope(scope: string): GraphStage[] {
   if (!validScopes().has(scope)) {
-    throw new Error(
-      `Unknown scope: "${scope}". Valid scopes: ${[...validScopes()].join(", ")}`
-    );
+    throw new Error(`Unknown scope: "${scope}". Valid scopes: ${[...validScopes()].join(', ')}`);
   }
   const entry = loadScopeGrid()[scope];
   const executeSlugs = new Set(
     Object.entries(entry?.stages ?? {})
-      .filter(([, action]) => action === "EXECUTE")
-      .map(([slug]) => slug)
+      .filter(([, action]) => action === 'EXECUTE')
+      .map(([slug]) => slug),
   );
   return loadGraph().filter((s) => executeSlugs.has(s.slug));
 }
@@ -1722,29 +1734,28 @@ export function subgraphForScope(scope: string): GraphStage[] {
 /** The stock scopes a code-findings report can run on (`validate-grid
  *  --report`): the composer contract's report rule, bugfix, or security-patch
  *  when a hotspot must deploy. */
-const REPORT_FIX_SCOPES: readonly string[] = ["bugfix", "security-patch"];
+const REPORT_FIX_SCOPES: readonly string[] = ['bugfix', 'security-patch'];
 
 export function nearestStockScopes(
-  grid: Record<string, "EXECUTE" | "SKIP">
+  grid: Record<string, 'EXECUTE' | 'SKIP'>,
 ): Array<{ scope: string; diff: number; differs: string[] }> {
   const stockScopeNames = stageDeclaredScopeNames(loadGraph());
-  return Object.entries(loadScopeGrid())
-    // Composer-authored scopes are appended only to scope-grid.json; no stage
-    // declares them. They remain runnable but must never become stock-match
-    // candidates for an unrelated later composition.
-    .filter(([scope]) => stockScopeNames.has(scope))
-    .map(([scope, def]) => {
-      const differs: string[] = [];
-      const slugs = new Set([
-        ...Object.keys(def.stages),
-        ...Object.keys(grid),
-      ]);
-      for (const slug of slugs) {
-        if (grid[slug] !== def.stages[slug]) differs.push(slug);
-      }
-      return { scope, diff: differs.length, differs };
-    })
-    .sort((a, b) => a.diff - b.diff || a.scope.localeCompare(b.scope));
+  return (
+    Object.entries(loadScopeGrid())
+      // Composer-authored scopes are appended only to scope-grid.json; no stage
+      // declares them. They remain runnable but must never become stock-match
+      // candidates for an unrelated later composition.
+      .filter(([scope]) => stockScopeNames.has(scope))
+      .map(([scope, def]) => {
+        const differs: string[] = [];
+        const slugs = new Set([...Object.keys(def.stages), ...Object.keys(grid)]);
+        for (const slug of slugs) {
+          if (grid[slug] !== def.stages[slug]) differs.push(slug);
+        }
+        return { scope, diff: differs.length, differs };
+      })
+      .sort((a, b) => a.diff - b.diff || a.scope.localeCompare(b.scope))
+  );
 }
 
 /** Resolve a scope's plan: the EXECUTE/SKIP slice over the full graph in
@@ -1753,21 +1764,18 @@ export function nearestStockScopes(
  *  `aidlc-graph resolve` subcommand writes this to .aidlc-engine/plan.json. The
  *  parity test asserts this matches the legacy plan across all 11 scopes. */
 export function resolvePlanForScope(
-  scope: string
-): Array<{ slug: string; phase: string; action: "EXECUTE" | "SKIP" }> {
+  scope: string,
+): Array<{ slug: string; phase: string; action: 'EXECUTE' | 'SKIP' }> {
   if (!validScopes().has(scope)) {
-    throw new Error(
-      `Unknown scope: "${scope}". Valid scopes: ${[...validScopes()].join(", ")}`
-    );
+    throw new Error(`Unknown scope: "${scope}". Valid scopes: ${[...validScopes()].join(', ')}`);
   }
   const entry = loadScopeGrid()[scope];
   const stages = entry?.stages ?? {};
-  return loadGraph()
-    .map((s) => ({
-      slug: s.slug,
-      phase: s.phase,
-      action: stages[s.slug] === "EXECUTE" ? ("EXECUTE" as const) : ("SKIP" as const),
-    }));
+  return loadGraph().map((s) => ({
+    slug: s.slug,
+    phase: s.phase,
+    action: stages[s.slug] === 'EXECUTE' ? ('EXECUTE' as const) : ('SKIP' as const),
+  }));
 }
 
 /** Validate a scope's sub-DAG. Returns structured result so callers
@@ -1790,15 +1798,15 @@ export function resolvePlanForScope(
  *  contributors extend opts rather than adding a new function. */
 export function validateScope(
   scope: string,
-  opts?: { projectType?: "brownfield" | "greenfield" }
+  opts?: { projectType?: 'brownfield' | 'greenfield' },
 ): ScopeValidation {
   // Delegate to the arbitrary-grid core over the named scope's EXECUTE set.
   // Default (lenient) mode preserves this function's historical behavior
   // byte-for-byte: off-path producers advise, only a TRUE orphan errors.
   const subgraph = subgraphForScope(scope); // throws on unknown scope (unchanged)
-  const grid: Record<string, "EXECUTE" | "SKIP"> = {};
-  for (const s of loadGraph()) grid[s.slug] = "SKIP";
-  for (const s of subgraph) grid[s.slug] = "EXECUTE";
+  const grid: Record<string, 'EXECUTE' | 'SKIP'> = {};
+  for (const s of loadGraph()) grid[s.slug] = 'SKIP';
+  for (const s of subgraph) grid[s.slug] = 'EXECUTE';
   return validateGrid(grid, { ...opts, label: scope });
 }
 
@@ -1825,12 +1833,12 @@ export function validateScope(
 export function validateGrid(
   grid: Record<string, string>,
   opts?: {
-    projectType?: "brownfield" | "greenfield";
+    projectType?: 'brownfield' | 'greenfield';
     strict?: boolean;
     label?: string;
-  }
+  },
 ): ScopeValidation {
-  const label = opts?.label ?? "proposed grid";
+  const label = opts?.label ?? 'proposed grid';
   const graph = loadGraph();
   const knownSlugs = new Set(graph.map((s) => s.slug));
   const errors: string[] = [];
@@ -1840,24 +1848,20 @@ export function validateGrid(
   // validate a different plan than the one proposed).
   for (const slug of Object.keys(grid)) {
     if (!knownSlugs.has(slug)) {
-      errors.push(
-        `Grid names unknown stage "${slug}" - not in the compiled stage graph.`
-      );
+      errors.push(`Grid names unknown stage "${slug}" - not in the compiled stage graph.`);
     }
     const action = grid[slug];
-    if (action !== "EXECUTE" && action !== "SKIP") {
+    if (action !== 'EXECUTE' && action !== 'SKIP') {
       errors.push(
-        `Grid entry "${slug}" has invalid action "${action}" (expected EXECUTE or SKIP).`
+        `Grid entry "${slug}" has invalid action "${action}" (expected EXECUTE or SKIP).`,
       );
     }
   }
-  const missingSlugs = graph
-    .map((stage) => stage.slug)
-    .filter((slug) => !(slug in grid));
+  const missingSlugs = graph.map((stage) => stage.slug).filter((slug) => !(slug in grid));
   if (missingSlugs.length > 0) {
     errors.push(
-      `Grid is missing ${missingSlugs.length} compiled stage entr${missingSlugs.length === 1 ? "y" : "ies"}: ` +
-        `${missingSlugs.join(", ")}. Every compiled stage must be explicitly EXECUTE or SKIP.`,
+      `Grid is missing ${missingSlugs.length} compiled stage entr${missingSlugs.length === 1 ? 'y' : 'ies'}: ` +
+        `${missingSlugs.join(', ')}. Every compiled stage must be explicitly EXECUTE or SKIP.`,
     );
   }
 
@@ -1865,18 +1869,16 @@ export function validateGrid(
     if (producers.length === 0) {
       errors.push(
         `Stage "${stage.slug}" requires artifact "${artifact}" ` +
-          `but no stage in the graph produces it.`
+          `but no stage in the graph produces it.`,
       );
       continue;
     }
     const message =
       `Stage "${stage.slug}" requires artifact "${artifact}" ` +
-      `whose producer(s) [${producers.map((p) => p.slug).join(", ")}] ` +
+      `whose producer(s) [${producers.map((p) => p.slug).join(', ')}] ` +
       `are not on the "${label}" path.`;
     if (opts?.strict) {
-      errors.push(
-        `${message} Strict (recompose) mode rejects a starved required input.`
-      );
+      errors.push(`${message} Strict (recompose) mode rejects a starved required input.`);
     } else {
       advisories.push(`${message} Ensure existing artifact is current.`);
     }
@@ -1888,15 +1890,13 @@ export function validateGrid(
   // total/execute per gridCostSummary's graph-lookup guard. Counted as
   // creation runs the grid, so the offer's numbers are the ones creation prints.
   const summary = gridCostSummary(
-    asCreated(grid, opts?.projectType) as Record<string, "EXECUTE" | "SKIP">,
+    asCreated(grid, opts?.projectType) as Record<string, 'EXECUTE' | 'SKIP'>,
   );
   // Distance to each stock scope travels with the validation for the same
   // reason as summary: the match decision must ride the validator's numbers.
   // Unknown and missing slugs already errored above; the ranking still counts
   // them so an invalid partial grid can never look like an exact stock match.
-  const nearest_stock = nearestStockScopes(
-    grid as Record<string, "EXECUTE" | "SKIP">,
-  );
+  const nearest_stock = nearestStockScopes(grid as Record<string, 'EXECUTE' | 'SKIP'>);
   return { valid: errors.length === 0, errors, advisories, summary, nearest_stock };
 }
 
@@ -1904,10 +1904,10 @@ export function validateGrid(
  *  the plan offer's counts and its skip line leave it out there too. */
 function asCreated(
   grid: Record<string, string>,
-  projectType?: "brownfield" | "greenfield",
+  projectType?: 'brownfield' | 'greenfield',
 ): Record<string, string> {
-  return projectType === "greenfield" && grid["reverse-engineering"] === "EXECUTE"
-    ? { ...grid, "reverse-engineering": "SKIP" }
+  return projectType === 'greenfield' && grid['reverse-engineering'] === 'EXECUTE'
+    ? { ...grid, 'reverse-engineering': 'SKIP' }
     : grid;
 }
 
@@ -1919,10 +1919,10 @@ function asCreated(
  *  required: false is silent; projectType filters conditional_on consumes. */
 function unmadeInputs(
   grid: Record<string, string>,
-  projectType?: "brownfield" | "greenfield",
+  projectType?: 'brownfield' | 'greenfield',
 ): Array<{ stage: GraphStage; artifact: string; producers: GraphStage[] }> {
   const graph = loadGraph();
-  const onPath = new Set(graph.filter((s) => grid[s.slug] === "EXECUTE").map((s) => s.slug));
+  const onPath = new Set(graph.filter((s) => grid[s.slug] === 'EXECUTE').map((s) => s.slug));
   const subgraph = graph
     .filter((s) => onPath.has(s.slug))
     .sort((a, b) => numericStageOrder(a.number, b.number));
@@ -1956,26 +1956,32 @@ export function planChangeStarvation(
   label: string,
 ): { errors: string[]; stages: string[]; from: string[] } {
   const base: Record<string, string> = {};
-  for (const stage of loadGraph()) base[stage.slug] = plan(stage.slug) === "EXECUTE" ? "EXECUTE" : "SKIP";
+  for (const stage of loadGraph())
+    base[stage.slug] = plan(stage.slug) === 'EXECUTE' ? 'EXECUTE' : 'SKIP';
   const proposed: Record<string, string> = { ...base };
-  for (const slug of change.skip) proposed[slug] = "SKIP";
-  for (const slug of change.add) proposed[slug] = "EXECUTE";
+  for (const slug of change.skip) proposed[slug] = 'SKIP';
+  for (const slug of change.add) proposed[slug] = 'EXECUTE';
   for (const box of parseCheckboxes(stateContent)) {
-    if (box.state !== "completed") continue;
-    base[box.slug] = "EXECUTE";
-    proposed[box.slug] = "EXECUTE";
+    if (box.state !== 'completed') continue;
+    base[box.slug] = 'EXECUTE';
+    proposed[box.slug] = 'EXECUTE';
   }
-  for (const slug of change.add) if (change.putBack?.has(slug)) base[slug] = "EXECUTE";
-  const declared = (getField(stateContent, "Project Type") || "").toLowerCase();
-  const projectType = declared === "brownfield" || declared === "greenfield" ? declared : undefined;
+  for (const slug of change.add) if (change.putBack?.has(slug)) base[slug] = 'EXECUTE';
+  const declared = (getField(stateContent, 'Project Type') || '').toLowerCase();
+  const projectType = declared === 'brownfield' || declared === 'greenfield' ? declared : undefined;
   const before = new Set(validateGrid(base, { strict: true, projectType, label }).errors);
-  const key = (gap: { stage: GraphStage; artifact: string }): string => `${gap.stage.slug} ${gap.artifact}`;
+  const key = (gap: { stage: GraphStage; artifact: string }): string =>
+    `${gap.stage.slug} ${gap.artifact}`;
   const had = new Set(unmadeInputs(base, projectType).map(key));
   const gaps = unmadeInputs(proposed, projectType).filter((gap) => !had.has(key(gap)));
   return {
-    errors: validateGrid(proposed, { strict: true, projectType, label }).errors.filter((error) => !before.has(error)),
+    errors: validateGrid(proposed, { strict: true, projectType, label }).errors.filter(
+      (error) => !before.has(error),
+    ),
     stages: [...new Set(gaps.map((gap) => gap.stage.slug))],
-    from: change.skip.filter((slug) => gaps.some((gap) => gap.producers.some((producer) => producer.slug === slug))),
+    from: change.skip.filter((slug) =>
+      gaps.some((gap) => gap.producers.some((producer) => producer.slug === slug)),
+    ),
   };
 }
 
@@ -1989,28 +1995,35 @@ export function planChangeStarvation(
  *  Display names, in stage order. */
 function skippedInputs(
   plan: Record<string, string>,
-  base: Record<string, "EXECUTE" | "SKIP">,
-  projectType?: "brownfield" | "greenfield",
+  base: Record<string, 'EXECUTE' | 'SKIP'>,
+  projectType?: 'brownfield' | 'greenfield',
 ): SkippedInput[] {
-  const key = (gap: { stage: GraphStage; artifact: string }): string => `${gap.stage.slug} ${gap.artifact}`;
+  const key = (gap: { stage: GraphStage; artifact: string }): string =>
+    `${gap.stage.slug} ${gap.artifact}`;
   const onBase = new Set(unmadeInputs(base, projectType).map(key));
   const gaps = unmadeInputs(plan, projectType).filter((gap) => gap.producers.length > 0);
   const dropped = planChangesBetween(
-    asCreated(base, projectType) as Record<string, "EXECUTE" | "SKIP">,
+    asCreated(base, projectType) as Record<string, 'EXECUTE' | 'SKIP'>,
     asCreated(plan, projectType),
   ).skip;
   const named = new Set([
     ...dropped,
-    ...gaps.filter((gap) => !onBase.has(key(gap))).flatMap((gap) => gap.producers.map((p) => p.slug)),
+    ...gaps
+      .filter((gap) => !onBase.has(key(gap)))
+      .flatMap((gap) => gap.producers.map((p) => p.slug)),
   ]);
   return loadGraph()
     .filter((s) => named.has(s.slug))
     .sort((a, b) => numericStageOrder(a.number, b.number))
     .map((producer) => ({
       stage: producer.name,
-      used_by: [...new Set(
-        gaps.filter((gap) => gap.producers.some((p) => p.slug === producer.slug)).map((gap) => gap.stage.name),
-      )],
+      used_by: [
+        ...new Set(
+          gaps
+            .filter((gap) => gap.producers.some((p) => p.slug === producer.slug))
+            .map((gap) => gap.stage.name),
+        ),
+      ],
     }));
 }
 
@@ -2023,8 +2036,8 @@ export function validateScopeSettings(raw: unknown): {
   settings: ScopeSettings | null;
   errors: string[];
 } {
-  const expected = SCOPE_SETTING_KEYS.join(", ");
-  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+  const expected = SCOPE_SETTING_KEYS.join(', ');
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     return { settings: null, errors: [`Scope settings must be an object naming ${expected}.`] };
   }
   const entries = raw as Record<string, unknown>;
@@ -2036,20 +2049,24 @@ export function validateScopeSettings(raw: unknown): {
   }
   const missing = SCOPE_SETTING_KEYS.filter((key) => entries[key] === undefined);
   if (missing.length > 0) {
-    errors.push(`Scope settings are missing ${missing.join(", ")}. Name every setting.`);
+    errors.push(`Scope settings are missing ${missing.join(', ')}. Name every setting.`);
   }
   for (const key of SCOPE_SETTING_KEYS) {
     const value = entries[key];
     if (value === undefined) continue;
-    const allowed = key === "review_cap" ? ["adversarial", "advisory", "none"] : ["on", "off"];
-    if (typeof value !== "string" || !allowed.includes(value)) {
-      errors.push(`Scope setting ${key} must be one of: ${allowed.join(", ")} (got ${JSON.stringify(value)}).`);
+    const allowed = key === 'review_cap' ? ['adversarial', 'advisory', 'none'] : ['on', 'off'];
+    if (typeof value !== 'string' || !allowed.includes(value)) {
+      errors.push(
+        `Scope setting ${key} must be one of: ${allowed.join(', ')} (got ${JSON.stringify(value)}).`,
+      );
     }
   }
   if (errors.length > 0) return { settings: null, errors };
   // Rebuilt in key order so the echo reads the same whatever order the proposal used.
   return {
-    settings: Object.fromEntries(SCOPE_SETTING_KEYS.map((key) => [key, entries[key]])) as ScopeSettings,
+    settings: Object.fromEntries(
+      SCOPE_SETTING_KEYS.map((key) => [key, entries[key]]),
+    ) as ScopeSettings,
     errors,
   };
 }
@@ -2060,12 +2077,12 @@ export function scopeSettingsOf(scope: string): ScopeSettings | null {
   const meta = loadScopeMetadata()[scope];
   if (!meta) return null;
   return {
-    sensors: meta.ceremony?.sensors ?? "on",
-    learnings: meta.ceremony?.learnings ?? "on",
-    summary_confirmation: meta.ceremony?.summary_confirmation ?? "on",
-    plan_approval: meta.ceremony?.plan_approval ?? "on",
-    collaborators: meta.ceremony?.collaborators ?? "on",
-    review_cap: meta.reviewCap ?? "adversarial",
+    sensors: meta.ceremony?.sensors ?? 'on',
+    learnings: meta.ceremony?.learnings ?? 'on',
+    summary_confirmation: meta.ceremony?.summary_confirmation ?? 'on',
+    plan_approval: meta.ceremony?.plan_approval ?? 'on',
+    collaborators: meta.ceremony?.collaborators ?? 'on',
+    review_cap: meta.reviewCap ?? 'adversarial',
   };
 }
 
@@ -2073,10 +2090,13 @@ export function scopeSettingsOf(scope: string): ScopeSettings | null {
  *  settings, the ceremony a person gets without composing, whichever stock
  *  scope the plan then runs on. Its stages stay the composer's own. Null when
  *  classic is not an enabled scope here. */
-export function customPlanStart(): { guard_policy: GuardPolicy; scope_settings: ScopeSettings } | null {
-  const settings = scopeSettingsOf("classic");
+export function customPlanStart(): {
+  guard_policy: GuardPolicy;
+  scope_settings: ScopeSettings;
+} | null {
+  const settings = scopeSettingsOf('classic');
   if (settings === null) return null;
-  return { guard_policy: scopeGuardPolicyDefault("classic"), scope_settings: settings };
+  return { guard_policy: scopeGuardPolicyDefault('classic'), scope_settings: settings };
 }
 
 /** What a matched plan starts from: its stock scope's own depth, Guard Policy
@@ -2085,10 +2105,10 @@ export function customPlanStart(): { guard_policy: GuardPolicy; scope_settings: 
 export function matchedPlanStart(scope: string): MatchedPlanStart | null {
   const settings = scopeSettingsOf(scope);
   if (settings === null) return null;
-  const depth = (loadScopeMapping()[scope]?.depth ?? "").toLowerCase();
+  const depth = (loadScopeMapping()[scope]?.depth ?? '').toLowerCase();
   return {
     scope,
-    ...(depth === "minimal" || depth === "standard" || depth === "comprehensive" ? { depth } : {}),
+    ...(depth === 'minimal' || depth === 'standard' || depth === 'comprehensive' ? { depth } : {}),
     guard_policy: scopeGuardPolicyDefault(scope),
     scope_settings: settings,
   };
@@ -2109,13 +2129,15 @@ export function composerProposalErrors(
   nearest: ReadonlyArray<{ scope: string; diff: number; differs: string[] }>,
   settings: ScopeSettings | null = null,
 ): string[] {
-  const route = matched === null ? "custom" : "matched";
+  const route = matched === null ? 'custom' : 'matched';
   const errors: string[] = [];
   if (!given.scopeSettings) {
-    errors.push(`A ${route} proposal must carry scopeSettings (${SCOPE_SETTING_KEYS.join(", ")}).`);
+    errors.push(`A ${route} proposal must carry scopeSettings (${SCOPE_SETTING_KEYS.join(', ')}).`);
   }
   if (!given.guardPolicy) {
-    errors.push(`A ${route} proposal must carry a Guard Policy (--guard-policy or a guardPolicy member).`);
+    errors.push(
+      `A ${route} proposal must carry a Guard Policy (--guard-policy or a guardPolicy member).`,
+    );
   }
   if (matched === null) return errors;
   const entry = nearest.find((candidate) => candidate.scope === matched);
@@ -2125,8 +2147,8 @@ export function composerProposalErrors(
   }
   if (entry.diff > 0) {
     errors.push(
-      `A matched proposal carries stock scope "${matched}"'s grid verbatim; this grid differs on ${entry.differs.join(", ")}. ` +
-        "Adopt the stock grid, or propose it as custom.",
+      `A matched proposal carries stock scope "${matched}"'s grid verbatim; this grid differs on ${entry.differs.join(', ')}. ` +
+        'Adopt the stock grid, or propose it as custom.',
     );
   }
   if (guardPolicy !== null) {
@@ -2135,7 +2157,7 @@ export function composerProposalErrors(
     if (!guardPolicyAtLeast(guardPolicy, stockPolicy)) {
       errors.push(
         `Stock scope "${matched}" defaults Guard Policy to ${stockPolicy}, but the proposal shows ${guardPolicy}. ` +
-          `Show ${stockPolicy}${stockPolicy === "strict" ? "" : " (or a stricter value, which creation applies)"}, or propose it as custom.`,
+          `Show ${stockPolicy}${stockPolicy === 'strict' ? '' : ' (or a stricter value, which creation applies)'}, or propose it as custom.`,
       );
     }
   }
@@ -2150,11 +2172,17 @@ export function composerProposalErrors(
  * off, so a proposal keeps the value of the scope it runs on (the matched
  * scope, or a custom plan's base).
  */
-export function planApprovalLoweringError(scope: string, settings: ScopeSettings | null): string | null {
-  if (settings?.plan_approval !== "off" || scopeSettingsOf(scope)?.plan_approval !== "on") return null;
-  return `Stock scope "${scope}" asks the person to approve each code plan, but the proposal shows plan_approval off. ` +
-    "Show on: only the person turns plan approval off, and their own words at the gate are recorded and " +
-    "applied when the work is created.";
+export function planApprovalLoweringError(
+  scope: string,
+  settings: ScopeSettings | null,
+): string | null {
+  if (settings?.plan_approval !== 'off' || scopeSettingsOf(scope)?.plan_approval !== 'on')
+    return null;
+  return (
+    `Stock scope "${scope}" asks the person to approve each code plan, but the proposal shows plan_approval off. ` +
+    'Show on: only the person turns plan approval off, and their own words at the gate are recorded and ' +
+    'applied when the work is created.'
+  );
 }
 
 /** The settings a proposal changes from the stock scope it runs on (its
@@ -2189,24 +2217,30 @@ export function customPlanBase(
   guardPolicy: GuardPolicy,
   nearest: ReadonlyArray<{ scope: string; diff: number; differs: string[] }>,
   depth?: string,
-  projectType?: "brownfield" | "greenfield",
+  projectType?: 'brownfield' | 'greenfield',
 ): { scope: string; changes: PlanChanges } | { error: string } {
   const init = loadGraph()
-    .filter((s) => s.phase === "initialization" && grid[s.slug] !== "EXECUTE")
+    .filter((s) => s.phase === 'initialization' && grid[s.slug] !== 'EXECUTE')
     .map((s) => s.slug);
   if (init.length > 0) {
-    return { error: `A plan cannot skip initialization stages (${init.join(", ")}); they always run.` };
+    return {
+      error: `A plan cannot skip initialization stages (${init.join(', ')}); they always run.`,
+    };
   }
   const mapping = loadScopeMapping();
   const addsNothing = (scope: string): boolean => {
     const testStrategy = mapping[scope]?.testStrategy?.toLowerCase();
-    return mapping[scope]?.skeleton !== true &&
-      (testStrategy === undefined || testStrategy === depth?.toLowerCase());
+    return (
+      mapping[scope]?.skeleton !== true &&
+      (testStrategy === undefined || testStrategy === depth?.toLowerCase())
+    );
   };
   const qualifies = (scope: string): boolean =>
     guardPolicyAtLeast(guardPolicy, scopeGuardPolicyDefault(scope)) && addsNothing(scope);
-  const fitsNewWork = (scope: string): boolean => projectType !== "greenfield" || mapping[scope]?.existingCode !== true;
-  const base = nearest.find((candidate) => qualifies(candidate.scope) && fitsNewWork(candidate.scope)) ??
+  const fitsNewWork = (scope: string): boolean =>
+    projectType !== 'greenfield' || mapping[scope]?.existingCode !== true;
+  const base =
+    nearest.find((candidate) => qualifies(candidate.scope) && fitsNewWork(candidate.scope)) ??
     nearest.find((candidate) => qualifies(candidate.scope));
   if (base === undefined) {
     return {
@@ -2227,11 +2261,11 @@ export function killSwitchAdvisories(
   env: NodeJS.ProcessEnv = process.env,
 ): string[] {
   return CEREMONY_KEYS.filter(
-    (key) => settings[key] === "on" && resolveProjectFlag(CEREMONY_ENV[key], env) === "1",
+    (key) => settings[key] === 'on' && resolveProjectFlag(CEREMONY_ENV[key], env) === '1',
   ).map(
     (key) =>
       `${key} is on in these settings, but ${CEREMONY_ENV[key]} forces it off on this machine; ` +
-      "the scope still stores on, and the ceremony runs once that switch is cleared.",
+      'the scope still stores on, and the ceremony runs once that switch is cleared.',
   );
 }
 
@@ -2262,10 +2296,14 @@ export function keywordCollisions(granted: string[]): string[] {
   for (const kw of granted) {
     const holders = all.get(kw.toLowerCase()) ?? [];
     if (holders.length === 1) {
-      notes.push(`The hint "${kw}" is also ${holders[0]}'s; the plan proposal lists it under both.`);
+      notes.push(
+        `The hint "${kw}" is also ${holders[0]}'s; the plan proposal lists it under both.`,
+      );
     } else if (holders.length > 1) {
-      const named = `${holders.slice(0, -1).join(", ")} and ${holders[holders.length - 1]}`;
-      notes.push(`The hint "${kw}" is also a hint of ${named}; the plan proposal lists it under each.`);
+      const named = `${holders.slice(0, -1).join(', ')} and ${holders[holders.length - 1]}`;
+      notes.push(
+        `The hint "${kw}" is also a hint of ${named}; the plan proposal lists it under each.`,
+      );
     }
   }
   return notes;
@@ -2311,8 +2349,8 @@ interface ExportBundle {
   agents: AgentMetadata[];
 }
 
-const TOP_EXPORT_ORDER = ["stages", "scopes", "artifacts", "agents"] as const;
-const AGENT_FIELD_ORDER = ["slug", "display_name", "examples"] as const;
+const TOP_EXPORT_ORDER = ['stages', 'scopes', 'artifacts', 'agents'] as const;
+const AGENT_FIELD_ORDER = ['slug', 'display_name', 'examples'] as const;
 
 /** Union the live graph + scopes + artifacts + agents into a single
  *  object. Pure — no I/O beyond what the underlying loaders already do.
@@ -2357,8 +2395,8 @@ export function canonicalExportJson(b: ExportBundle): string {
   });
   const ordered: Record<string, unknown> = {};
   for (const key of TOP_EXPORT_ORDER) {
-    if (key === "stages") ordered[key] = orderedStages;
-    else if (key === "agents") ordered[key] = orderedAgents;
+    if (key === 'stages') ordered[key] = orderedStages;
+    else if (key === 'agents') ordered[key] = orderedAgents;
     else ordered[key] = b[key];
   }
   return `${JSON.stringify(ordered, null, 2)}\n`;
@@ -2397,7 +2435,7 @@ export function canonicalStageGraphJson(stages: GraphStage[]): string {
 // in `.claude/scopes/aidlc-<name>.md`, not here.
 
 export interface ScopeGrid {
-  [scope: string]: { stages: Record<string, "EXECUTE" | "SKIP"> };
+  [scope: string]: { stages: Record<string, 'EXECUTE' | 'SKIP'> };
 }
 
 /** Transpose the per-stage `scopes:` lists into the EXECUTE/SKIP grid.
@@ -2420,12 +2458,10 @@ export function transposeScopeGrid(
   }
   const grid: ScopeGrid = {};
   for (const scope of [...scopeNames].sort()) {
-    const stagesMap: Record<string, "EXECUTE" | "SKIP"> = {};
+    const stagesMap: Record<string, 'EXECUTE' | 'SKIP'> = {};
     for (const s of stages) {
       stagesMap[s.slug] =
-        s.phase === "initialization" || (s.scopes ?? []).includes(scope)
-          ? "EXECUTE"
-          : "SKIP";
+        s.phase === 'initialization' || (s.scopes ?? []).includes(scope) ? 'EXECUTE' : 'SKIP';
     }
     grid[scope] = { stages: stagesMap };
   }
@@ -2465,14 +2501,16 @@ export function mergeComposedScopes(
   } catch {
     return fresh;
   }
-  if (typeof onDisk !== "object" || onDisk === null || Array.isArray(onDisk)) return fresh;
+  if (typeof onDisk !== 'object' || onDisk === null || Array.isArray(onDisk)) return fresh;
   const merged: ScopeGrid = { ...fresh };
   for (const [name, entry] of Object.entries(onDisk as Record<string, unknown>)) {
     if (name in merged) continue;
     if (preserveNames !== undefined && !preserveNames.has(name)) continue;
     if (
-      typeof entry === "object" && entry !== null && !Array.isArray(entry) &&
-      typeof (entry as { stages?: unknown }).stages === "object"
+      typeof entry === 'object' &&
+      entry !== null &&
+      !Array.isArray(entry) &&
+      typeof (entry as { stages?: unknown }).stages === 'object'
     ) {
       merged[name] = entry as ScopeGrid[string];
     }
@@ -2493,7 +2531,7 @@ function composedScopeNames(
   } catch {
     return new Set();
   }
-  if (typeof onDisk !== "object" || onDisk === null || Array.isArray(onDisk)) {
+  if (typeof onDisk !== 'object' || onDisk === null || Array.isArray(onDisk)) {
     return new Set();
   }
   return new Set(
@@ -2543,7 +2581,7 @@ export function composedFoldBack(
   if (onDiskJson) {
     try {
       const parsed: unknown = JSON.parse(onDiskJson);
-      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
         onDisk = parsed as Record<string, unknown>;
       }
     } catch {
@@ -2554,8 +2592,10 @@ export function composedFoldBack(
   for (const name of [...gridOnlyNames].sort()) {
     const entry = onDisk[name];
     if (
-      typeof entry === "object" && entry !== null && !Array.isArray(entry) &&
-      typeof (entry as { stages?: unknown }).stages === "object"
+      typeof entry === 'object' &&
+      entry !== null &&
+      !Array.isArray(entry) &&
+      typeof (entry as { stages?: unknown }).stages === 'object'
     ) {
       merged[name] = entry as ScopeGrid[string];
     }
@@ -2571,7 +2611,9 @@ export function composedFoldBack(
   };
 }
 
-function stageDeclaredScopeNames(stages: readonly Pick<GraphStage, "scopes">[]): ReadonlySet<string> {
+function stageDeclaredScopeNames(
+  stages: readonly Pick<GraphStage, 'scopes'>[],
+): ReadonlySet<string> {
   const names = new Set<string>();
   for (const stage of stages) {
     for (const name of stage.scopes ?? []) names.add(name);
@@ -2604,15 +2646,18 @@ function enabledScopeNames(): ReadonlySet<string> | null {
 // highest, so a plugin's per-Unit stage can be numbered after Build and Test;
 // it still runs with its Unit. compileStageGraph writes stage-graph.json in this
 // order and refuses a requires_stage edge it would break.
-export function stageRouteOrder<T extends { slug: string; number: string; phase: string; for_each?: string }>(
-  stages: readonly T[],
-): T[] {
+export function stageRouteOrder<
+  T extends { slug: string; number: string; phase: string; for_each?: string },
+>(stages: readonly T[]): T[] {
   const byNumber = [...stages].sort((a, b) => numericStageOrder(a.number, b.number));
   const routed: T[] = [];
   for (const stage of byNumber) {
     if (routed.includes(stage)) continue;
     if (!isPerUnitStage(stage)) routed.push(stage);
-    else routed.push(...byNumber.filter((other) => other.phase === stage.phase && isPerUnitStage(other)));
+    else
+      routed.push(
+        ...byNumber.filter((other) => other.phase === stage.phase && isPerUnitStage(other)),
+      );
   }
   return routed;
 }
@@ -2620,8 +2665,8 @@ export function stageRouteOrder<T extends { slug: string; number: string; phase:
 /** Parse a numeric stage identifier like "3.5" into a tuple [phase, index]
  *  for total-ordering comparison. Returns negative, zero, or positive. */
 export function numericStageOrder(a: string, b: string): number {
-  const [aP, aI] = a.split(".").map((x) => parseInt(x, 10));
-  const [bP, bI] = b.split(".").map((x) => parseInt(x, 10));
+  const [aP, aI] = a.split('.').map((x) => parseInt(x, 10));
+  const [bP, bI] = b.split('.').map((x) => parseInt(x, 10));
   if (aP !== bP) return aP - bP;
   return aI - bI;
 }
@@ -2657,7 +2702,7 @@ export function stageGraphDrift(): {
     const dir = join(root, phase);
     if (!existsSync(dir)) continue;
     for (const f of readdirSync(dir)) {
-      if (f.endsWith(".md")) diskSlugs.add(f.replace(/\.md$/, ""));
+      if (f.endsWith('.md')) diskSlugs.add(f.replace(/\.md$/, ''));
     }
   }
   return {
@@ -2706,13 +2751,13 @@ export function recompileForRuleFiles(projectDir: string): void {
  *  there afterwards (e.g. "NFR Requirements") and the next compile keeps it. */
 function titleCaseSlug(slug: string): string {
   return slug
-    .split("-")
+    .split('-')
     .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
-    .join(" ");
+    .join(' ');
 }
 
-function stagePluginOwner(stage: Pick<GraphStage, "plugin">): string {
-  return stage.plugin ?? "aidlc";
+function stagePluginOwner(stage: Pick<GraphStage, 'plugin'>): string {
+  return stage.plugin ?? 'aidlc';
 }
 
 function applyPluginSelection(stages: GraphStage[]): void {
@@ -2742,12 +2787,12 @@ function validateSelectionClosure(stages: GraphStage[]): void {
       const producerList = producers
         .map((p) => `${p.slug} (${stagePluginOwner(p)})`)
         .sort()
-        .join(", ");
+        .join(', ');
       const disabledPlugins = [...new Set(producers.map(stagePluginOwner))].sort();
       throw new Error(
         `Plugin selection closure failed: enabled stage "${stage.slug}" consumes required artifact "${consume.artifact}", ` +
           `but its only producer(s) are disabled: ${producerList}. ` +
-          `Enable plugin(s) ${disabledPlugins.join(", ")} or disable the consuming stage.`
+          `Enable plugin(s) ${disabledPlugins.join(', ')} or disable the consuming stage.`,
       );
     }
   }
@@ -2817,12 +2862,9 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
   // assigns distinct, contiguous indices rather than colliding.
   const maxIndexByPhasePrefix = new Map<number, number>();
   for (const s of existing) {
-    const [prefix, index] = s.number.split(".").map((n) => parseInt(n, 10));
+    const [prefix, index] = s.number.split('.').map((n) => parseInt(n, 10));
     if (!Number.isFinite(prefix) || !Number.isFinite(index)) continue;
-    maxIndexByPhasePrefix.set(
-      prefix,
-      Math.max(maxIndexByPhasePrefix.get(prefix) ?? 0, index)
-    );
+    maxIndexByPhasePrefix.set(prefix, Math.max(maxIndexByPhasePrefix.get(prefix) ?? 0, index));
   }
   const stages: GraphStage[] = [];
   // NEW slugs (no pinned row yet), grouped by phase prefix for the
@@ -2846,9 +2888,11 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
   for (const phase of readdirSync(stagesRoot)) {
     const pdir = join(stagesRoot, phase);
     if (!statSync(pdir).isDirectory()) continue;
-    for (const f of readdirSync(pdir).filter((f) => f.endsWith(".md")).sort()) {
+    for (const f of readdirSync(pdir)
+      .filter((f) => f.endsWith('.md'))
+      .sort()) {
       const filePath = join(pdir, f);
-      const raw = readFileSync(filePath, "utf-8");
+      const raw = readFileSync(filePath, 'utf-8');
 
       // Wrap parse in filename context — parseStageFrontmatter's default
       // error messages don't include the file path, which makes debugging
@@ -2869,38 +2913,36 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
       // lead_agent / support_agent fails here, not at runtime.
       const validation = validateStageFrontmatter(parsed, { agents: knownAgents });
       if (!validation.valid) {
-        throw new Error(
-          `${filePath}: schema validation failed: ${validation.errors.join("; ")}`
-        );
+        throw new Error(`${filePath}: schema validation failed: ${validation.errors.join('; ')}`);
       }
       const slug = validation.data.slug;
       const plugin = validation.data.plugin;
       if (plugin !== undefined) {
-        if (plugin === "aidlc") {
+        if (plugin === 'aidlc') {
           throw new Error(
-            `${filePath}: stage "${slug}" declares plugin "aidlc"; omit plugin for core stages.`
+            `${filePath}: stage "${slug}" declares plugin "aidlc"; omit plugin for core stages.`,
           );
         }
         // `aidlc-` is core's namespace: runner dirs are `aidlc-<slug>` for core
         // but the bare slug for plugin stages, so a plugin named `aidlc-<x>`
         // generates runner paths identical to core's and silently clobbers them
         // (/aidlc-<x>-... routes to the wrong stage).
-        if (plugin.startsWith("aidlc-")) {
+        if (plugin.startsWith('aidlc-')) {
           throw new Error(
-            `${filePath}: stage "${slug}" declares plugin "${plugin}"; the "aidlc-" prefix is reserved for core (a plugin named aidlc-<x> collides with core runner paths). Rename the plugin.`
+            `${filePath}: stage "${slug}" declares plugin "${plugin}"; the "aidlc-" prefix is reserved for core (a plugin named aidlc-<x> collides with core runner paths). Rename the plugin.`,
           );
         }
         if (!slug.startsWith(`${plugin}-`)) {
           throw new Error(
-            `${filePath}: stage "${slug}" declares plugin "${plugin}", but plugin-owned stage slugs must start with "${plugin}-". Rename the slug or fix the plugin field.`
+            `${filePath}: stage "${slug}" declares plugin "${plugin}", but plugin-owned stage slugs must start with "${plugin}-". Rename the slug or fix the plugin field.`,
           );
         }
       }
 
-      const filenameStem = basename(filePath, ".md");
+      const filenameStem = basename(filePath, '.md');
       if (filenameStem !== slug) {
         throw new Error(
-          `${filePath}: stage filename stem "${filenameStem}" does not match frontmatter slug "${slug}". Rename the file or fix the slug.`
+          `${filePath}: stage filename stem "${filenameStem}" does not match frontmatter slug "${slug}". Rename the file or fix the slug.`,
         );
       }
 
@@ -2911,7 +2953,7 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
       if (previousFile) {
         throw new Error(
           `Duplicate stage slug "${slug}" in ${filePath} - already declared ` +
-            `in ${previousFile}. Rename one of them.`
+            `in ${previousFile}. Rename one of them.`,
         );
       }
       slugToFile.set(slug, filePath);
@@ -2951,12 +2993,11 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
         // than invent a prefix.
         throw new Error(
           `Stage "${slug}" (${filePath}) is in an unknown phase directory ` +
-            `"${phase}". Stage phase directories must be one of: ${PHASES.join(", ")}.`
+            `"${phase}". Stage phase directories must be one of: ${PHASES.join(', ')}.`,
         );
       }
       const number = numberBySlug.get(slug);
-      const name =
-        nameBySlug.get(slug) ?? validation.data.name ?? titleCaseSlug(slug);
+      const name = nameBySlug.get(slug) ?? validation.data.name ?? titleCaseSlug(slug);
       if (number) {
         stages.push(buildGraphStage(validation.data, phase, number, name));
       } else {
@@ -2974,13 +3015,11 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
     // Shared artifact names are legal when unconsumed: traceability is
     // produced by nine stages and consumed by none, so only consumed names
     // require a unique producer.
-    const producerList = producers
-      .map(({ file, slug }) => `${file} (stage "${slug}")`)
-      .join(", ");
+    const producerList = producers.map(({ file, slug }) => `${file} (stage "${slug}")`).join(', ');
     throw new Error(
       `Duplicate producers for consumed artifact "${artifact}" in ${producerList} - ` +
         `consumed by stage "${consumer.slug}" in ${consumer.file}. ` +
-        `Rename one produced artifact or update the consumer.`
+        `Rename one produced artifact or update the consumer.`,
     );
   }
 
@@ -3012,7 +3051,7 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
     const hint = (e: NewStageSeed): number => {
       const authored = e.data.number;
       if (!authored) return Number.POSITIVE_INFINITY;
-      const idx = parseInt(authored.split(".")[1], 10);
+      const idx = parseInt(authored.split('.')[1], 10);
       return Number.isFinite(idx) ? idx : Number.POSITIVE_INFINITY;
     };
     const byHintThenSlug = (a: NewStageSeed, b: NewStageSeed): number =>
@@ -3039,7 +3078,7 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
       const stuck = batch.filter((e) => !seeded.includes(e)).map((e) => e.data.slug);
       throw new Error(
         `Cannot seed stage numbers for phase "${batch[0].phase}": ` +
-          `requires_stage cycle among new stages (stuck: ${stuck.join(", ")}). Break the cycle.`
+          `requires_stage cycle among new stages (stuck: ${stuck.join(', ')}). Break the cycle.`,
       );
     }
     for (const e of seeded) {
@@ -3066,7 +3105,8 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
     includingScopes.push(meta.name);
     for (const slug of meta.includeStages) {
       const stage = bySlug.get(slug);
-      if (stage && !(stage.scopes ?? []).includes(meta.name)) stage.scopes = [...(stage.scopes ?? []), meta.name];
+      if (stage && !(stage.scopes ?? []).includes(meta.name))
+        stage.scopes = [...(stage.scopes ?? []), meta.name];
     }
   }
   const stockScopeNames = new Set([...stageDeclaredScopeNames(stages), ...includingScopes]);
@@ -3107,7 +3147,7 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
       if (!depNum) {
         throw new Error(
           `Unknown requires_stage: "${dep}" on stage "${stage.slug}". ` +
-            `Every requires_stage entry must reference a known stage slug.`
+            `Every requires_stage entry must reference a known stage slug.`,
         );
       }
       if (numericStageOrder(depNum, stage.number) >= 0) {
@@ -3115,7 +3155,7 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
           `Compile invariant violated: stage "${stage.slug}" (${stage.number}) ` +
             `requires "${dep}" (${depNum}) - dependency must be lower-numbered. ` +
             `Fix: either renumber in stage-graph.json to match the dependency ` +
-            `direction, or remove the offending requires_stage edge.`
+            `direction, or remove the offending requires_stage edge.`,
         );
       }
     }
@@ -3132,7 +3172,7 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
       throw new Error(
         `Stage "${stage.slug}" runs once per Unit of Work, but it requires "${dep}", ` +
           `which runs once for the whole intent after the Units. ` +
-          `Fix: remove "${dep}" from its requires_stage, or drop its for_each: unit-of-work.`
+          `Fix: remove "${dep}" from its requires_stage, or drop its for_each: unit-of-work.`,
       );
     }
   }
@@ -3147,16 +3187,16 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
   // compile --check parity is untouched.
   for (const stage of stages) {
     if (
-      stage.phase === "construction" &&
-      stage.for_each === "unit-of-work" &&
+      stage.phase === 'construction' &&
+      stage.for_each === 'unit-of-work' &&
       stage.workspace_requires === true &&
-      stage.mode !== "subagent"
+      stage.mode !== 'subagent'
     ) {
       console.error(
         `[advisory] stage "${stage.slug}" is the per-unit build stage ` +
           `(for_each: unit-of-work + workspace_requires) but mode is ` +
           `"${stage.mode}", not "subagent" - the autonomous Construction ` +
-          `swarm will NOT fire for it; units build serially.`
+          `swarm will NOT fire for it; units build serially.`,
       );
     }
   }
@@ -3168,7 +3208,7 @@ export function compileStageGraph(options: { teamFolders?: readonly string[] } =
   // a recompile must never destroy an approved composed scope.
   let onDiskGrid: string | null = null;
   try {
-    onDiskGrid = readFileSync(scopeGridPath(), "utf-8");
+    onDiskGrid = readFileSync(scopeGridPath(), 'utf-8');
   } catch {
     /* first compile: no grid on disk yet */
   }
@@ -3214,7 +3254,7 @@ function buildGraphStage(
   parsed: StageFrontmatter,
   phase: string,
   number: string,
-  name: string
+  name: string,
 ): GraphStage {
   const slug = parsed.slug;
   // Support_agents + produces + requires_stage are always arrays
@@ -3249,8 +3289,8 @@ function buildGraphStage(
     produces,
     consumes,
     requires_stage,
-    inputs: parsed.inputs ?? "",
-    outputs: parsed.outputs ?? "",
+    inputs: parsed.inputs ?? '',
+    outputs: parsed.outputs ?? '',
     // Filled by resolveRulesForStage in compileStageGraph after the
     // sort. The field is REQUIRED on GraphStage; assigning [] here
     // keeps the type honest until resolution runs.
@@ -3301,17 +3341,12 @@ function buildGraphStage(
     // letting NaN reach stage-graph.json.
     const cap = Number(parsed.reviewer_max_iterations);
     stage.reviewer_max_iterations =
-      parsed.reviewer_max_iterations !== undefined &&
-      Number.isInteger(cap) &&
-      cap >= 1
-        ? cap
-        : 2;
+      parsed.reviewer_max_iterations !== undefined && Number.isInteger(cap) && cap >= 1 ? cap : 2;
     // Default the class to "adversarial" (the pre-class behavior) when a
     // reviewer is declared without one. Schema (V2) rejects any value other
     // than adversarial/advisory upstream; keep the coercion defensive so a
     // bad value degrades to the strict default rather than leaking through.
-    stage.review_class =
-      parsed.review_class === "advisory" ? "advisory" : "adversarial";
+    stage.review_class = parsed.review_class === 'advisory' ? 'advisory' : 'adversarial';
   }
   if (parsed.summary_confirmation !== undefined) {
     stage.summary_confirmation = parsed.summary_confirmation;
@@ -3320,11 +3355,13 @@ function buildGraphStage(
 }
 
 function runCompileCheck(): void {
-  const { json, gridJson } = compileStageGraph({ teamFolders: teamRuleFolders(resolveProjectDir()) });
-  const graphOnDisk = readFileSync(stageGraphPath(), "utf-8");
+  const { json, gridJson } = compileStageGraph({
+    teamFolders: teamRuleFolders(resolveProjectDir()),
+  });
+  const graphOnDisk = readFileSync(stageGraphPath(), 'utf-8');
   if (json !== graphOnDisk) {
     console.error(
-      `stage-graph.json is out of date. Run \`${aidlcToolInvocation("graph", undefined, false)} compile\` to regenerate.`
+      `stage-graph.json is out of date. Run \`${aidlcToolInvocation('graph', undefined, false)} compile\` to regenerate.`,
     );
     process.exit(1);
   }
@@ -3340,9 +3377,9 @@ function runCompileCheck(): void {
   // scope, a stage set) fails the check.
   let gridOnDisk: string;
   try {
-    gridOnDisk = readFileSync(scopeGridPath(), "utf-8");
+    gridOnDisk = readFileSync(scopeGridPath(), 'utf-8');
   } catch {
-    gridOnDisk = "";
+    gridOnDisk = '';
   }
   try {
     const parsed = JSON.parse(gridOnDisk) as ScopeGrid;
@@ -3354,7 +3391,7 @@ function runCompileCheck(): void {
   }
   if (gridJson !== gridOnDisk) {
     console.error(
-      `scope-grid.json is out of date. Run \`${aidlcToolInvocation("graph", undefined, false)} compile\` to regenerate.`
+      `scope-grid.json is out of date. Run \`${aidlcToolInvocation('graph', undefined, false)} compile\` to regenerate.`,
     );
     process.exit(1);
   }
@@ -3365,7 +3402,7 @@ function runCompileCheck(): void {
 type Handler = (args: string[]) => Promise<void> | void;
 
 function requireArg(args: string[], label: string): string {
-  if (args.length === 0 || args[0].startsWith("--")) {
+  if (args.length === 0 || args[0].startsWith('--')) {
     throw new Error(`Missing required argument: <${label}>`);
   }
   return args[0];
@@ -3375,7 +3412,7 @@ function requireArg(args: string[], label: string): string {
 // its value slot is missing/another flag.
 function requireFlag(args: string[], flag: string): string {
   const idx = args.indexOf(flag);
-  if (idx === -1 || idx + 1 >= args.length || args[idx + 1].startsWith("--")) {
+  if (idx === -1 || idx + 1 >= args.length || args[idx + 1].startsWith('--')) {
     throw new Error(`Missing required flag: ${flag} <value>`);
   }
   return args[idx + 1];
@@ -3401,15 +3438,15 @@ function printSlugs(stages: GraphStage[]): void {
 // (a stage's own `ars:` block is validated against the same lists).
 const ARS_COMPONENTS = ARS_COMPONENT_KEYS;
 export type ArsComponent = ArsComponentKey;
-type ArsBand = "LOW" | "MED" | "HIGH";
-type ArsDecision = "EXECUTE" | "SKIP" | "COMPLETED";
+type ArsBand = 'LOW' | 'MED' | 'HIGH';
+type ArsDecision = 'EXECUTE' | 'SKIP' | 'COMPLETED';
 const ARS_PROJECT_TYPES = ARS_PROJECT_TYPE_KEYS;
 type ArsProjectType = ArsProjectTypeKey;
 // The shipped priors' roles: a stage block's, plus `project-type`, which only
 // reverse-engineering carries (its own store check decides whether to scan,
 // so a judged CSU never drops it, #2575). A plugin stage's project_types keeps
 // its component arithmetic on its own kind.
-const ARS_PRIOR_ROLES: readonly string[] = [...ARS_ROLES, "project-type"];
+const ARS_PRIOR_ROLES: readonly string[] = [...ARS_ROLES, 'project-type'];
 
 /** IEEE summation of the weighted terms can land a hair under an exact
  *  half-point - 0.75 + 12.45 + 7.3 evaluates to 20.499999999999996, which
@@ -3447,18 +3484,18 @@ export interface ArsScreenRow {
   number: string;
   decision: ArsDecision;
   screen:
-    | "component"
-    | "initialization"
-    | "core"
-    | "phase-gate"
-    | "structural"
-    | "project-type"
-    | "no-cost-prior"
-    | "no-prior"
-    | "completed";
+    | 'component'
+    | 'initialization'
+    | 'core'
+    | 'phase-gate'
+    | 'structural'
+    | 'project-type'
+    | 'no-cost-prior'
+    | 'no-prior'
+    | 'completed';
   // Where the row's prior came from: the shipped priors file, the stage's own
   // `ars:` frontmatter block (plugin stages), or nowhere (`no-prior`).
-  priorSource: "shipped" | "stage" | null;
+  priorSource: 'shipped' | 'stage' | null;
   targets: ArsComponent[];
   cost: number | null;
   maxTargetScore: number | null;
@@ -3471,7 +3508,7 @@ export interface ArsResult {
   components: Record<ArsComponent, { name: string; score: number; band: ArsBand }>;
   composite: { raw: number; total: number; label: string; shape: string };
   evScreen: ArsScreenRow[];
-  screenGrid: Record<string, "EXECUTE" | "SKIP">;
+  screenGrid: Record<string, 'EXECUTE' | 'SKIP'>;
   nearestScopes: Array<{ scope: string; diff: number; differs: string[] }>;
   completed: string[];
   projectType: ArsProjectType | null;
@@ -3481,7 +3518,7 @@ export interface ArsResult {
 /** Resolve tools/data/ars-priors.json. AIDLC_ARS_PRIORS mirrors the
  *  AIDLC_SCOPE_GRID test seam. Evaluated at call time. */
 function arsPriorsPath(): string {
-  return process.env.AIDLC_ARS_PRIORS ?? join(resolveDataDir(), "ars-priors.json");
+  return process.env.AIDLC_ARS_PRIORS ?? join(resolveDataDir(), 'ars-priors.json');
 }
 
 /** Load + schema-validate the priors file. Throws (-> exit 1 via main's
@@ -3491,27 +3528,27 @@ export function loadArsPriors(): ArsPriors {
   const p = arsPriorsPath();
   let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(p, "utf-8"));
+    parsed = JSON.parse(readFileSync(p, 'utf-8'));
   } catch (err) {
     throw new Error(`cannot read ars priors at ${p}: ${errorMessage(err)}`);
   }
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error(`ars priors at ${p}: not a JSON object.`);
   }
   const priors = parsed as ArsPriors;
   if (priors.schemaVersion !== 1) {
     throw new Error(
-      `ars priors at ${p}: unsupported schemaVersion ${String(priors.schemaVersion)} (expected 1).`
+      `ars priors at ${p}: unsupported schemaVersion ${String(priors.schemaVersion)} (expected 1).`,
     );
   }
   let weightSum = 0;
   for (const c of ARS_COMPONENTS) {
     const w = priors.weights?.[c];
-    if (typeof w !== "number" || w < 0 || w > 1) {
+    if (typeof w !== 'number' || w < 0 || w > 1) {
       throw new Error(`ars priors: weights.${c} must be a number in [0,1].`);
     }
     weightSum += w;
-    if (typeof priors.componentInfo?.[c]?.name !== "string") {
+    if (typeof priors.componentInfo?.[c]?.name !== 'string') {
       throw new Error(`ars priors: componentInfo.${c}.name is missing.`);
     }
   }
@@ -3521,33 +3558,35 @@ export function loadArsPriors(): ArsPriors {
   const lowMax = priors.componentBands?.lowMax;
   const medMax = priors.componentBands?.medMax;
   if (
-    typeof lowMax !== "number" ||
-    typeof medMax !== "number" ||
+    typeof lowMax !== 'number' ||
+    typeof medMax !== 'number' ||
     !(0 < lowMax && lowMax < medMax && medMax <= 1)
   ) {
-    throw new Error("ars priors: componentBands must satisfy 0 < lowMax < medMax <= 1.");
+    throw new Error('ars priors: componentBands must satisfy 0 < lowMax < medMax <= 1.');
   }
   if (!Array.isArray(priors.compositeBands) || priors.compositeBands.length === 0) {
-    throw new Error("ars priors: compositeBands must be a non-empty array.");
+    throw new Error('ars priors: compositeBands must be a non-empty array.');
   }
   let expectMin = 0;
   for (const b of priors.compositeBands) {
     if (
       b.min !== expectMin ||
-      typeof b.max !== "number" ||
+      typeof b.max !== 'number' ||
       b.max < b.min ||
-      typeof b.label !== "string" ||
-      typeof b.shape !== "string"
+      typeof b.label !== 'string' ||
+      typeof b.shape !== 'string'
     ) {
-      throw new Error("ars priors: compositeBands must tile 0..100 contiguously with label + shape.");
+      throw new Error(
+        'ars priors: compositeBands must tile 0..100 contiguously with label + shape.',
+      );
     }
     expectMin = b.max + 1;
   }
   if (expectMin !== 101) {
-    throw new Error("ars priors: compositeBands must end at 100.");
+    throw new Error('ars priors: compositeBands must end at 100.');
   }
   for (const [key, t] of Object.entries(priors.evThresholds ?? {})) {
-    if (typeof t !== "number" || t < 0 || t > 1) {
+    if (typeof t !== 'number' || t < 0 || t > 1) {
       throw new Error(`ars priors: evThresholds["${key}"] must be a number in [0,1].`);
     }
   }
@@ -3562,34 +3601,39 @@ export function loadArsPriors(): ArsPriors {
       hasRepeats(st.targets)
     ) {
       throw new Error(
-        `ars priors: stages.${slug}.targets must be a subset of {${ARS_COMPONENTS.join(", ")}}, without repeats.`
+        `ars priors: stages.${slug}.targets must be a subset of {${ARS_COMPONENTS.join(', ')}}, without repeats.`,
       );
     }
     if (st.role !== undefined && !ARS_PRIOR_ROLES.includes(st.role)) {
       throw new Error(
-        `ars priors: stages.${slug}.role must be one of {${ARS_PRIOR_ROLES.join(", ")}}.`
+        `ars priors: stages.${slug}.role must be one of {${ARS_PRIOR_ROLES.join(', ')}}.`,
       );
     }
-    if (st.role === "project-type" && st.projectTypes === undefined) {
+    if (st.role === 'project-type' && st.projectTypes === undefined) {
       throw new Error(
-        `ars priors: stages.${slug}.role project-type needs projectTypes (the project types the stage runs on).`
+        `ars priors: stages.${slug}.role project-type needs projectTypes (the project types the stage runs on).`,
       );
     }
     // Type before lookup: `String(cost) in evThresholds` alone accepts the
     // STRING "1", which then leaks into the result JSON's cost fields and
     // breaks the `number | null` contract this interface declares.
-    if (st.cost !== null && typeof st.cost !== "number") {
+    if (st.cost !== null && typeof st.cost !== 'number') {
       throw new Error(
-        `ars priors: stages.${slug}.cost must be a number or null (got ${typeof st.cost}).`
+        `ars priors: stages.${slug}.cost must be a number or null (got ${typeof st.cost}).`,
       );
     }
-    if (st.cost !== null && !(Number.isInteger(st.cost) && st.cost >= ARS_COST_MIN && st.cost <= ARS_COST_MAX)) {
+    if (
+      st.cost !== null &&
+      !(Number.isInteger(st.cost) && st.cost >= ARS_COST_MIN && st.cost <= ARS_COST_MAX)
+    ) {
       throw new Error(
-        `ars priors: stages.${slug}.cost must be null or an integer ${ARS_COST_MIN}..${ARS_COST_MAX} (got ${st.cost}).`
+        `ars priors: stages.${slug}.cost must be null or an integer ${ARS_COST_MIN}..${ARS_COST_MAX} (got ${st.cost}).`,
       );
     }
     if (st.cost !== null && !(String(st.cost) in (priors.evThresholds ?? {}))) {
-      throw new Error(`ars priors: stages.${slug}.cost ${String(st.cost)} has no evThresholds entry.`);
+      throw new Error(
+        `ars priors: stages.${slug}.cost ${String(st.cost)} has no evThresholds entry.`,
+      );
     }
     if (st.projectTypes !== undefined) {
       if (
@@ -3599,7 +3643,7 @@ export function loadArsPriors(): ArsPriors {
         hasRepeats(st.projectTypes)
       ) {
         throw new Error(
-          `ars priors: stages.${slug}.projectTypes must be a non-empty subset of {${ARS_PROJECT_TYPES.join(", ")}}, without repeats.`
+          `ars priors: stages.${slug}.projectTypes must be a non-empty subset of {${ARS_PROJECT_TYPES.join(', ')}}, without repeats.`,
         );
       }
     }
@@ -3613,12 +3657,12 @@ export function loadArsPriors(): ArsPriors {
  *  slugs (same typo discipline as validate-grid). */
 export function computeArs(
   scores: Record<ArsComponent, number>,
-  opts?: { completed?: string[]; projectType?: ArsProjectType }
+  opts?: { completed?: string[]; projectType?: ArsProjectType },
 ): ArsResult {
   const priors = loadArsPriors();
   for (const c of ARS_COMPONENTS) {
     const v = scores[c];
-    if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 1) {
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) {
       throw new Error(`--${c} must be a number in [0.00, 1.00] (got ${String(v)}).`);
     }
     // The rubric and every rendered table speak in two decimals. Banding reads
@@ -3635,7 +3679,9 @@ export function computeArs(
   const completed = opts?.completed ?? [];
   for (const slug of completed) {
     if (!knownSlugs.has(slug)) {
-      throw new Error(`--completed names unknown stage "${slug}" - not in the compiled stage graph.`);
+      throw new Error(
+        `--completed names unknown stage "${slug}" - not in the compiled stage graph.`,
+      );
     }
   }
   // Same discipline for the priors themselves: an entry naming a stage the
@@ -3653,18 +3699,18 @@ export function computeArs(
   }
 
   const band = (v: number): ArsBand =>
-    v < priors.componentBands.lowMax ? "LOW" : v < priors.componentBands.medMax ? "MED" : "HIGH";
+    v < priors.componentBands.lowMax ? 'LOW' : v < priors.componentBands.medMax ? 'MED' : 'HIGH';
   const fmt = (v: number): string => v.toFixed(2);
   const sym = (c: ArsComponent): string => c.toUpperCase();
 
-  const components = {} as ArsResult["components"];
+  const components = {} as ArsResult['components'];
   for (const c of ARS_COMPONENTS) {
     components[c] = { name: priors.componentInfo[c].name, score: scores[c], band: band(scores[c]) };
   }
   const raw = Number(
     (100 * ARS_COMPONENTS.reduce((acc, c) => acc + priors.weights[c] * scores[c], 0)).toFixed(
-      ARS_RAW_PRECISION
-    )
+      ARS_RAW_PRECISION,
+    ),
   );
   const total = Math.round(raw);
   const compositeBand = priors.compositeBands.find((b) => total >= b.min && total <= b.max);
@@ -3693,24 +3739,24 @@ export function computeArs(
   // evThresholds here because the stage schema validates the block's shape,
   // not its coupling to this file - and a cost with no threshold would
   // otherwise decide EXECUTE/SKIP against `undefined`, silently.
-  type StagePrior = ArsPriors["stages"][string];
-  const priorOf = new Map<string, { prior: StagePrior; source: "shipped" | "stage" }>();
+  type StagePrior = ArsPriors['stages'][string];
+  const priorOf = new Map<string, { prior: StagePrior; source: 'shipped' | 'stage' }>();
   for (const s of graph) {
     const shipped = priors.stages[s.slug];
     if (shipped !== undefined) {
-      priorOf.set(s.slug, { prior: shipped, source: "shipped" });
+      priorOf.set(s.slug, { prior: shipped, source: 'shipped' });
       continue;
     }
     if (s.ars === undefined) continue;
     if (s.ars.cost !== null && !(String(s.ars.cost) in (priors.evThresholds ?? {}))) {
       throw new Error(
-        `stage ${s.slug}: ars.cost ${String(s.ars.cost)} has no evThresholds entry in ars-priors.json.`
+        `stage ${s.slug}: ars.cost ${String(s.ars.cost)} has no evThresholds entry in ars-priors.json.`,
       );
     }
     const prior: StagePrior = { targets: s.ars.targets, cost: s.ars.cost };
     if (s.ars.role !== undefined) prior.role = s.ars.role;
     if (s.ars.project_types !== undefined) prior.projectTypes = s.ars.project_types;
-    priorOf.set(s.slug, { prior, source: "stage" });
+    priorOf.set(s.slug, { prior, source: 'stage' });
   }
 
   const decisionOf = new Map<string, ArsDecision>();
@@ -3718,19 +3764,19 @@ export function computeArs(
   for (const s of graph) {
     const p = priorOf.get(s.slug)?.prior;
     if (completedSet.has(s.slug)) {
-      decisionOf.set(s.slug, "COMPLETED");
+      decisionOf.set(s.slug, 'COMPLETED');
     } else if (offProjectType(p)) {
-      decisionOf.set(s.slug, "SKIP");
-    } else if (p?.role === "phase-gate") {
+      decisionOf.set(s.slug, 'SKIP');
+    } else if (p?.role === 'phase-gate') {
       deferred.add(s.slug);
-    } else if (p?.role === "initialization" || p?.role === "core" || p?.role === "project-type") {
-      decisionOf.set(s.slug, "EXECUTE");
-    } else if (!p || p.role === "structural" || p.cost === null) {
-      decisionOf.set(s.slug, "SKIP");
+    } else if (p?.role === 'initialization' || p?.role === 'core' || p?.role === 'project-type') {
+      decisionOf.set(s.slug, 'EXECUTE');
+    } else if (!p || p.role === 'structural' || p.cost === null) {
+      decisionOf.set(s.slug, 'SKIP');
     } else {
       const maxTarget = p.targets.length > 0 ? Math.max(...p.targets.map((t) => scores[t])) : 0;
       const threshold = priors.evThresholds[String(p.cost)];
-      decisionOf.set(s.slug, maxTarget > threshold ? "EXECUTE" : "SKIP");
+      decisionOf.set(s.slug, maxTarget > threshold ? 'EXECUTE' : 'SKIP');
     }
   }
   // Pass 2 - a phase-gate executes iff other work in its phase executes or
@@ -3743,13 +3789,16 @@ export function computeArs(
     graph
       .filter((o) => {
         const decision = decisionOf.get(o.slug);
-        return priorOf.get(o.slug)?.prior.role !== "phase-gate" &&
-          (decision === "EXECUTE" || decision === "COMPLETED");
+        return (
+          priorOf.get(o.slug)?.prior.role !== 'phase-gate' &&
+          (decision === 'EXECUTE' || decision === 'COMPLETED')
+        );
       })
-      .map((o) => o.phase)
+      .map((o) => o.phase),
   );
   for (const s of graph) {
-    if (deferred.has(s.slug)) decisionOf.set(s.slug, activePhases.has(s.phase) ? "EXECUTE" : "SKIP");
+    if (deferred.has(s.slug))
+      decisionOf.set(s.slug, activePhases.has(s.phase) ? 'EXECUTE' : 'SKIP');
   }
 
   // Pass 3 - render the screen rows in graph order with the reasoning the
@@ -3769,60 +3818,67 @@ export function computeArs(
       maxTargetScore: null as number | null,
       threshold: null as number | null,
     };
-    if (decision === "COMPLETED") {
+    if (decision === 'COMPLETED') {
       evScreen.push({
         ...base,
-        screen: "completed",
-        reason: "completed - in-flight evidence; kept as EXECUTE in the derived grid",
+        screen: 'completed',
+        reason: 'completed - in-flight evidence; kept as EXECUTE in the derived grid',
       });
     } else if (!p) {
       evScreen.push({
         ...base,
-        screen: "no-prior",
-        reason: "no entry in ars-priors.json and no ars: block on the stage - not screenable",
+        screen: 'no-prior',
+        reason: 'no entry in ars-priors.json and no ars: block on the stage - not screenable',
       });
     } else if (offProjectType(p)) {
       evScreen.push({
         ...base,
-        screen: "project-type",
-        reason: `project is ${String(projectType)} - the stage's compiled condition restricts it to ${(p.projectTypes ?? []).join("/")} projects`,
+        screen: 'project-type',
+        reason: `project is ${String(projectType)} - the stage's compiled condition restricts it to ${(p.projectTypes ?? []).join('/')} projects`,
       });
-    } else if (p.role === "project-type") {
+    } else if (p.role === 'project-type') {
       // Today only reverse-engineering, whose own store check runs first.
       const reuse = "when an earlier scan's code map is still current it asks whether to reuse it";
       evScreen.push({
         ...base,
-        screen: "project-type",
-        reason: projectType === undefined
-          ? `no project type given - existing code always gets this stage and a new project leaves it out; ${reuse}`
-          : `project is ${projectType} - existing code always gets this stage; ${reuse}`,
+        screen: 'project-type',
+        reason:
+          projectType === undefined
+            ? `no project type given - existing code always gets this stage and a new project leaves it out; ${reuse}`
+            : `project is ${projectType} - existing code always gets this stage; ${reuse}`,
       });
-    } else if (p.role === "initialization") {
-      evScreen.push({ ...base, screen: "initialization", reason: "initialization - always runs" });
-    } else if (p.role === "core") {
-      evScreen.push({ ...base, screen: "core", reason: "spine - always (core implementation / verification)" });
-    } else if (p.role === "phase-gate") {
+    } else if (p.role === 'initialization') {
+      evScreen.push({ ...base, screen: 'initialization', reason: 'initialization - always runs' });
+    } else if (p.role === 'core') {
       evScreen.push({
         ...base,
-        screen: "phase-gate",
+        screen: 'core',
+        reason: 'spine - always (core implementation / verification)',
+      });
+    } else if (p.role === 'phase-gate') {
+      evScreen.push({
+        ...base,
+        screen: 'phase-gate',
         reason:
-          decision === "EXECUTE"
+          decision === 'EXECUTE'
             ? `phase gate - other ${s.phase} stages execute, so the boundary exists`
             : `phase gate - every other ${s.phase} stage folds away, so the boundary does not exist`,
       });
-    } else if (p.role === "structural") {
+    } else if (p.role === 'structural') {
       evScreen.push({
         ...base,
-        screen: "structural",
-        reason: "structural (decomposition) - not numerically screenable; mechanical default SKIP, human judgment at the gate",
+        screen: 'structural',
+        reason:
+          'structural (decomposition) - not numerically screenable; mechanical default SKIP, human judgment at the gate',
       });
     } else if (p.cost === null) {
-      const noCost = resolved?.source === "stage"
-        ? "the stage's ars: block declares no cost"
-        : "no cost prior in the shipped table";
+      const noCost =
+        resolved?.source === 'stage'
+          ? "the stage's ars: block declares no cost"
+          : 'no cost prior in the shipped table';
       evScreen.push({
         ...base,
-        screen: "no-cost-prior",
+        screen: 'no-cost-prior',
         reason: `${noCost} - not numerically screenable; human judgment at the gate`,
       });
     } else if (p.targets.length === 0) {
@@ -3835,7 +3891,7 @@ export function computeArs(
       evScreen.push({
         ...base,
         threshold,
-        screen: "component",
+        screen: 'component',
         reason: `no target component - nothing can clear threshold ${threshold} (cost ${p.cost}); mechanical default SKIP, human judgment at the gate`,
       });
     } else {
@@ -3846,18 +3902,18 @@ export function computeArs(
         ...base,
         maxTargetScore: maxTarget,
         threshold,
-        screen: "component",
+        screen: 'component',
         reason:
-          decision === "EXECUTE"
+          decision === 'EXECUTE'
             ? `reduces ${sym(maxSym)}=${fmt(maxTarget)} > threshold ${threshold} (cost ${p.cost})`
             : `max target ${sym(maxSym)}=${fmt(maxTarget)} <= threshold ${threshold} (cost ${p.cost})`,
       });
     }
   }
 
-  const screenGrid: Record<string, "EXECUTE" | "SKIP"> = {};
+  const screenGrid: Record<string, 'EXECUTE' | 'SKIP'> = {};
   for (const s of graph) {
-    screenGrid[s.slug] = decisionOf.get(s.slug) === "SKIP" ? "SKIP" : "EXECUTE";
+    screenGrid[s.slug] = decisionOf.get(s.slug) === 'SKIP' ? 'SKIP' : 'EXECUTE';
   }
 
   // Nearest stock scopes by grid diff count against the mechanical screen
@@ -3866,18 +3922,18 @@ export function computeArs(
   const nearestScopes = nearestStockScopes(screenGrid);
 
   const arsScores = [
-    "| Component | Symbol | Score | Band |",
-    "|-----------|--------|-------|------|",
+    '| Component | Symbol | Score | Band |',
+    '|-----------|--------|-------|------|',
     ...ARS_COMPONENTS.map(
-      (c) => `| ${components[c].name} | ${sym(c)} | ${fmt(scores[c])} | ${components[c].band} |`
+      (c) => `| ${components[c].name} | ${sym(c)} | ${fmt(scores[c])} | ${components[c].band} |`,
     ),
     `| **Composite ARS (advisory)** | - | **${total} / 100** | **${compositeBand.label}** |`,
-  ].join("\n");
+  ].join('\n');
   const stageDecisions = [
-    "| # | Stage | Decision | Reasoning |",
-    "|---|-------|----------|-----------|",
+    '| # | Stage | Decision | Reasoning |',
+    '|---|-------|----------|-----------|',
     ...evScreen.map((r) => `| ${r.number} | ${r.stage} | ${r.decision} | ${r.reason} |`),
-  ].join("\n");
+  ].join('\n');
 
   return {
     schemaVersion: 1,
@@ -3908,8 +3964,8 @@ export function computeArs(
 // chat) never stands in for the plan they saw (keptComposerPlans). It sits
 // beside the proposal, in the space's gitignored engine dir. Every step is
 // best-effort: a record that cannot be read or written records nothing.
-export type ArsMethod = "codekb" | "fallback";
-type ProjectTypeWord = "brownfield" | "greenfield";
+export type ArsMethod = 'codekb' | 'fallback';
+type ProjectTypeWord = 'brownfield' | 'greenfield';
 interface ComposerScores {
   request: string;
   scanned?: ProjectTypeWord;
@@ -3921,7 +3977,8 @@ interface ComposerScores {
   // Creation named the approval of the plan the person saw (markComposerPlanNamed).
   named?: true;
 }
-const isProjectTypeWord = (value: unknown): value is ProjectTypeWord => value === "brownfield" || value === "greenfield";
+const isProjectTypeWord = (value: unknown): value is ProjectTypeWord =>
+  value === 'brownfield' || value === 'greenfield';
 export interface KeptComposerPlan {
   scope: string;
   changes: PlanChanges;
@@ -3935,17 +3992,22 @@ export interface KeptComposerPlan {
   at?: string;
 }
 const KEPT_EARLIER_MAX = 8;
-type CreationDepth = NonNullable<ScopeValidation["creation_depth"]>;
-const CREATION_DEPTHS: readonly CreationDepth[] = ["minimal", "standard", "comprehensive"];
+type CreationDepth = NonNullable<ScopeValidation['creation_depth']>;
+const CREATION_DEPTHS: readonly CreationDepth[] = ['minimal', 'standard', 'comprehensive'];
 
 /** A kept settings record whose every key is a setting and every value one of
  *  its words, or null: a record edited by hand never reaches a command. */
 function keptSettings(value: unknown): SettingsChanges | null {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
   const settings: SettingsChanges = {};
   for (const [key, word] of Object.entries(value)) {
-    if (key === "review" && (REVIEW_CLASSES as readonly unknown[]).includes(word)) settings.review = word as ReviewClass;
-    else if ((CEREMONY_KEYS as readonly string[]).includes(key) && (word === "on" || word === "off")) settings[key as CeremonyKey] = word;
+    if (key === 'review' && (REVIEW_CLASSES as readonly unknown[]).includes(word))
+      settings.review = word as ReviewClass;
+    else if (
+      (CEREMONY_KEYS as readonly string[]).includes(key) &&
+      (word === 'on' || word === 'off')
+    )
+      settings[key as CeremonyKey] = word;
     else return null;
   }
   return settings;
@@ -3954,7 +4016,7 @@ function keptSettings(value: unknown): SettingsChanges | null {
 const KEPT_SLUG = /^[a-z0-9][a-z0-9-]*$/;
 
 export function composerScoresPath(projectDir: string): string {
-  return join(dirname(composerProposalPath(projectDir)), "composer-scores.json");
+  return join(dirname(composerProposalPath(projectDir)), 'composer-scores.json');
 }
 
 function composerScoresRel(projectDir: string): string {
@@ -3964,20 +4026,30 @@ function composerScoresRel(projectDir: string): string {
 function readComposerScores(projectDir: string): ComposerScores | null {
   try {
     const parsed = JSON.parse(
-      readFileSync(recordFileTargetOrThrow(projectDir, composerScoresRel(projectDir)), "utf-8"),
+      readFileSync(recordFileTargetOrThrow(projectDir, composerScoresRel(projectDir)), 'utf-8'),
     ) as Partial<ComposerScores> | null;
-    if (typeof parsed?.request !== "string" || parsed.request === "") return null;
+    if (typeof parsed?.request !== 'string' || parsed.request === '') return null;
     const record: ComposerScores = { request: parsed.request };
     if (isProjectTypeWord(parsed.scanned)) record.scanned = parsed.scanned;
     const scores = parsed.scores;
     if (scores !== undefined) {
-      if (!ARS_COMPONENTS.every((c) => typeof scores?.[c] === "number" && scores[c] >= 0 && scores[c] <= 1)) return null;
-      record.scores = Object.fromEntries(ARS_COMPONENTS.map((c) => [c, scores[c]])) as Record<ArsComponent, number>;
+      if (
+        !ARS_COMPONENTS.every(
+          (c) => typeof scores?.[c] === 'number' && scores[c] >= 0 && scores[c] <= 1,
+        )
+      )
+        return null;
+      record.scores = Object.fromEntries(ARS_COMPONENTS.map((c) => [c, scores[c]])) as Record<
+        ArsComponent,
+        number
+      >;
     }
-    if (parsed.method === "codekb" || parsed.method === "fallback") record.method = parsed.method;
+    if (parsed.method === 'codekb' || parsed.method === 'fallback') record.method = parsed.method;
     const plan = keptPlanOf(parsed.plan);
     if (plan !== null) record.plan = plan;
-    const earlier = Array.isArray(parsed.earlier) ? parsed.earlier.flatMap((entry) => keptPlanOf(entry) ?? []) : [];
+    const earlier = Array.isArray(parsed.earlier)
+      ? parsed.earlier.flatMap((entry) => keptPlanOf(entry) ?? [])
+      : [];
     if (plan !== null && earlier.length > 0) record.earlier = earlier.slice(-KEPT_EARLIER_MAX);
     if (plan !== null && parsed.named === true) record.named = true;
     return record;
@@ -3988,36 +4060,59 @@ function readComposerScores(projectDir: string): ComposerScores | null {
 
 function keptPlanOf(plan: KeptComposerPlan | undefined): KeptComposerPlan | null {
   const slugs = (list: unknown): list is string[] =>
-    Array.isArray(list) && list.every((slug) => typeof slug === "string" && KEPT_SLUG.test(slug));
-  if (typeof plan?.scope !== "string" || !KEPT_SLUG.test(plan.scope) || !slugs(plan.changes?.skip) || !slugs(plan.changes?.add)) {
+    Array.isArray(list) && list.every((slug) => typeof slug === 'string' && KEPT_SLUG.test(slug));
+  if (
+    typeof plan?.scope !== 'string' ||
+    !KEPT_SLUG.test(plan.scope) ||
+    !slugs(plan.changes?.skip) ||
+    !slugs(plan.changes?.add)
+  ) {
     return null;
   }
-  const kept: KeptComposerPlan = { scope: plan.scope, changes: { skip: plan.changes.skip, add: plan.changes.add } };
+  const kept: KeptComposerPlan = {
+    scope: plan.scope,
+    changes: { skip: plan.changes.skip, add: plan.changes.add },
+  };
   if (isProjectTypeWord(plan.projectType)) kept.projectType = plan.projectType;
   if ((CREATION_DEPTHS as readonly unknown[]).includes(plan.depth)) kept.depth = plan.depth;
   const settings = keptSettings(plan.settings);
   if (settings !== null) kept.settings = settings;
-  if (plan.guardPolicy === "strict" || plan.guardPolicy === "relaxed") kept.guardPolicy = plan.guardPolicy;
-  if (typeof plan.at === "string" && !Number.isNaN(Date.parse(plan.at))) kept.at = plan.at;
+  if (plan.guardPolicy === 'strict' || plan.guardPolicy === 'relaxed')
+    kept.guardPolicy = plan.guardPolicy;
+  if (typeof plan.at === 'string' && !Number.isNaN(Date.parse(plan.at))) kept.at = plan.at;
   return kept;
 }
 
 /** The same plan, whenever it was kept. */
 function sameKeptPlan(a: KeptComposerPlan, b: KeptComposerPlan): boolean {
-  const key = (plan: KeptComposerPlan): string => JSON.stringify([
-    plan.scope, [...plan.changes.skip].sort(), [...plan.changes.add].sort(), plan.projectType ?? null, plan.depth ?? null,
-    Object.entries(plan.settings ?? {}).sort(([x], [y]) => x.localeCompare(y)), plan.guardPolicy ?? null,
-  ]);
+  const key = (plan: KeptComposerPlan): string =>
+    JSON.stringify([
+      plan.scope,
+      [...plan.changes.skip].sort(),
+      [...plan.changes.add].sort(),
+      plan.projectType ?? null,
+      plan.depth ?? null,
+      Object.entries(plan.settings ?? {}).sort(([x], [y]) => x.localeCompare(y)),
+      plan.guardPolicy ?? null,
+    ]);
   return key(a) === key(b);
 }
 
 /** A front compose dispatch for `request` opens a fresh record, replacing any
  *  an earlier composition left, with the project type the scan found as it
  *  dispatched (none when the scan could not say). */
-export function openComposerScores(projectDir: string, request: string, scanned?: string | null): void {
+export function openComposerScores(
+  projectDir: string,
+  request: string,
+  scanned?: string | null,
+): void {
   const record: ComposerScores = { request, ...(isProjectTypeWord(scanned) ? { scanned } : {}) };
   try {
-    writeRecordFileNoFollow(projectDir, composerScoresRel(projectDir), `${JSON.stringify(record)}\n`);
+    writeRecordFileNoFollow(
+      projectDir,
+      composerScoresRel(projectDir),
+      `${JSON.stringify(record)}\n`,
+    );
   } catch {
     // No record: the plan's creation records no scores.
   }
@@ -4025,20 +4120,31 @@ export function openComposerScores(projectDir: string, request: string, scanned?
 
 /** `ars` keeps its scores only in a record a dispatch opened; with none open
  *  (an in-flight compose, a run by hand) it writes nothing. */
-function fillComposerScores(projectDir: string, scores: Record<ArsComponent, number>, method?: ArsMethod): void {
+function fillComposerScores(
+  projectDir: string,
+  scores: Record<ArsComponent, number>,
+  method?: ArsMethod,
+): void {
   const open = readComposerScores(projectDir);
   if (open === null) return;
   const record: ComposerScores = {
     request: open.request,
     ...(open.scanned ? { scanned: open.scanned } : {}),
-    scores: Object.fromEntries(ARS_COMPONENTS.map((c) => [c, scores[c]])) as Record<ArsComponent, number>,
+    scores: Object.fromEntries(ARS_COMPONENTS.map((c) => [c, scores[c]])) as Record<
+      ArsComponent,
+      number
+    >,
     ...(method ? { method } : {}),
     ...(open.plan ? { plan: open.plan } : {}),
     ...(open.earlier ? { earlier: open.earlier } : {}),
     ...(open.named ? { named: open.named } : {}),
   };
   try {
-    writeRecordFileNoFollow(projectDir, composerScoresRel(projectDir), `${JSON.stringify(record)}\n`);
+    writeRecordFileNoFollow(
+      projectDir,
+      composerScoresRel(projectDir),
+      `${JSON.stringify(record)}\n`,
+    );
   } catch {
     // Unwritten: creation records no scores.
   }
@@ -4055,10 +4161,16 @@ function keepComposerPlan(projectDir: string, plan: KeptComposerPlan): void {
   const record: ComposerScores = {
     ...kept,
     plan: { ...plan, at: new Date().toISOString() },
-    ...(open.plan ? { earlier: [...(open.earlier ?? []), open.plan].slice(-KEPT_EARLIER_MAX) } : {}),
+    ...(open.plan
+      ? { earlier: [...(open.earlier ?? []), open.plan].slice(-KEPT_EARLIER_MAX) }
+      : {}),
   };
   try {
-    writeRecordFileNoFollow(projectDir, composerScoresRel(projectDir), `${JSON.stringify(record)}\n`);
+    writeRecordFileNoFollow(
+      projectDir,
+      composerScoresRel(projectDir),
+      `${JSON.stringify(record)}\n`,
+    );
   } catch {
     // Unwritten: creation takes the stage changes and type the command carries.
   }
@@ -4077,7 +4189,10 @@ export function keptComposerPlans(
 ): { shown: KeptComposerPlan | null; unseen: KeptComposerPlan | null; named: boolean } | null {
   const record = readComposerScores(projectDir);
   if (record?.plan === undefined || !requests.includes(record.request)) return null;
-  return { ...shownAndUnseen(record.plan, record.earlier ?? [], seen), named: record.named === true };
+  return {
+    ...shownAndUnseen(record.plan, record.earlier ?? [], seen),
+    named: record.named === true,
+  };
 }
 
 /** Creation named the approval of the plan the person saw for one of
@@ -4087,7 +4202,11 @@ export function markComposerPlanNamed(projectDir: string, requests: readonly str
   const record = readComposerScores(projectDir);
   if (record?.plan === undefined || !requests.includes(record.request) || record.named) return;
   try {
-    writeRecordFileNoFollow(projectDir, composerScoresRel(projectDir), `${JSON.stringify({ ...record, named: true })}\n`);
+    writeRecordFileNoFollow(
+      projectDir,
+      composerScoresRel(projectDir),
+      `${JSON.stringify({ ...record, named: true })}\n`,
+    );
   } catch {
     // Unwritten: the step is said again at the next creation.
   }
@@ -4124,7 +4243,10 @@ export function approvedComposerPlan(
   const plan = shownAndUnseen(record.plan, record.earlier ?? [], seen).shown;
   if (plan === null || plan.scope !== scope) return null;
   const { changes, depth, settings, guardPolicy } = plan;
-  const theirs = plan.projectType !== undefined && record.scanned !== undefined && plan.projectType !== record.scanned;
+  const theirs =
+    plan.projectType !== undefined &&
+    record.scanned !== undefined &&
+    plan.projectType !== record.scanned;
   return {
     changes,
     ...(theirs ? { projectType: plan.projectType } : {}),
@@ -4133,7 +4255,7 @@ export function approvedComposerPlan(
     ...(guardPolicy ? { guardPolicy } : {}),
   };
 }
-export type ApprovedComposerPlan = Omit<KeptComposerPlan, "scope" | "at">;
+export type ApprovedComposerPlan = Omit<KeptComposerPlan, 'scope' | 'at'>;
 
 /** The WORKFLOW_STARTED fields for a plan being created for `requests` (its
  *  request id and the one it was composed from): the composer's scores when
@@ -4144,7 +4266,7 @@ export type ApprovedComposerPlan = Omit<KeptComposerPlan, "scope" | "at">;
 export function takeComposerScores(
   projectDir: string,
   requests: readonly string[],
-  plannedStages: Record<string, "EXECUTE" | "SKIP">,
+  plannedStages: Record<string, 'EXECUTE' | 'SKIP'>,
 ): Record<string, string> {
   const record = readComposerScores(projectDir);
   if (record === null || !requests.includes(record.request)) return {};
@@ -4156,19 +4278,22 @@ export function takeComposerScores(
   if (record.scores === undefined) return {};
   let proposal: unknown;
   try {
-    proposal = JSON.parse(readFileSync(composerProposalPath(projectDir), "utf-8"));
+    proposal = JSON.parse(readFileSync(composerProposalPath(projectDir), 'utf-8'));
   } catch {
     return {};
   }
   const stages = (proposal as { stages?: unknown } | null)?.stages;
-  const grid = stages !== null && typeof stages === "object" && !Array.isArray(stages) ? stages : proposal;
-  if (grid === null || typeof grid !== "object" || Array.isArray(grid)) return {};
+  const grid =
+    stages !== null && typeof stages === 'object' && !Array.isArray(stages) ? stages : proposal;
+  if (grid === null || typeof grid !== 'object' || Array.isArray(grid)) return {};
   const changes = planChangesBetween(plannedStages, grid as Record<string, string>);
   if (changes.skip.length > 0 || changes.add.length > 0) return {};
   const scores = record.scores;
   return {
-    "ARS Scores": ARS_COMPONENTS.map((c) => `${c.toUpperCase()} ${scores[c].toFixed(2)}`).join(", "),
-    ...(record.method ? { "ARS Method": record.method } : {}),
+    'ARS Scores': ARS_COMPONENTS.map((c) => `${c.toUpperCase()} ${scores[c].toFixed(2)}`).join(
+      ', ',
+    ),
+    ...(record.method ? { 'ARS Method': record.method } : {}),
   };
 }
 
@@ -4179,31 +4304,29 @@ const COMMANDS: Record<string, Handler> = {
     }
   },
   producers: (args) => {
-    printSlugs(producersOf(requireArg(args, "artifact")));
+    printSlugs(producersOf(requireArg(args, 'artifact')));
   },
   consumers: (args) => {
-    printSlugs(consumersOf(requireArg(args, "artifact")));
+    printSlugs(consumersOf(requireArg(args, 'artifact')));
   },
   topo: () => {
     for (const slug of topoSort(loadGraph())) console.log(slug);
   },
   cycles: (args) => {
     // `cycles` -> full graph; `cycles --scope <name>` -> per-scope sub-DAG.
-    const scopeIdx = args.indexOf("--scope");
+    const scopeIdx = args.indexOf('--scope');
     const stages =
-      scopeIdx >= 0 && args[scopeIdx + 1]
-        ? subgraphForScope(args[scopeIdx + 1])
-        : loadGraph();
+      scopeIdx >= 0 && args[scopeIdx + 1] ? subgraphForScope(args[scopeIdx + 1]) : loadGraph();
     const cs = findCycles(stages);
     if (cs.length === 0) return;
-    for (const c of cs) console.log(c.join(" -> "));
+    for (const c of cs) console.log(c.join(' -> '));
     process.exit(1);
   },
   scope: (args) => {
-    printSlugs(subgraphForScope(requireArg(args, "scope")));
+    printSlugs(subgraphForScope(requireArg(args, 'scope')));
   },
-  "validate-scope": (args) => {
-    const r = validateScope(requireArg(args, "scope"));
+  'validate-scope': (args) => {
+    const r = validateScope(requireArg(args, 'scope'));
     for (const a of r.advisories) console.error(`[advisory] ${a}`);
     if (!r.valid) {
       for (const e of r.errors) console.error(`[error] ${e}`);
@@ -4233,7 +4356,7 @@ const COMMANDS: Record<string, Handler> = {
     for (const c of ARS_COMPONENTS) {
       const rawScore = requireFlag(args, `--${c}`);
       const v = Number(rawScore);
-      if (rawScore.trim() === "" || !Number.isFinite(v) || v < 0 || v > 1) {
+      if (rawScore.trim() === '' || !Number.isFinite(v) || v < 0 || v > 1) {
         console.error(`ars: --${c} must be a number in [0.00, 1.00] (got "${rawScore}").`);
         process.exit(1);
       }
@@ -4243,17 +4366,20 @@ const COMMANDS: Record<string, Handler> = {
       }
       scores[c] = v;
     }
-    const compIdx = args.indexOf("--completed");
+    const compIdx = args.indexOf('--completed');
     const compRaw = compIdx >= 0 ? args[compIdx + 1] : undefined;
-    if (compIdx >= 0 && (compRaw === undefined || compRaw.startsWith("--"))) {
-      console.error("ars: --completed requires a comma-separated value.");
+    if (compIdx >= 0 && (compRaw === undefined || compRaw.startsWith('--'))) {
+      console.error('ars: --completed requires a comma-separated value.');
       process.exit(1);
     }
     const completed =
       compRaw === undefined
         ? undefined
-        : compRaw.split(",").map((s) => s.trim()).filter(Boolean);
-    const ptIdx = args.indexOf("--project-type");
+        : compRaw
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+    const ptIdx = args.indexOf('--project-type');
     const ptRaw = ptIdx >= 0 ? args[ptIdx + 1] : undefined;
     // Same shape as the --completed guard one screen up: a trailing flag with
     // no value must not fall through to "unset". Silently ignoring it would
@@ -4261,22 +4387,24 @@ const COMMANDS: Record<string, Handler> = {
     // (A flag-as-value, `--project-type --completed x`, is already rejected by
     // the enum check below, which names what it read.)
     if (ptIdx >= 0 && ptRaw === undefined) {
-      console.error("ars: --project-type requires a value (brownfield or greenfield).");
+      console.error('ars: --project-type requires a value (brownfield or greenfield).');
       process.exit(1);
     }
     let projectType: ArsProjectType | undefined;
     if (ptRaw !== undefined) {
       const lowered = ptRaw.toLowerCase();
-      if (lowered !== "brownfield" && lowered !== "greenfield") {
+      if (lowered !== 'brownfield' && lowered !== 'greenfield') {
         console.error(`ars: --project-type must be brownfield or greenfield (got "${ptRaw}").`);
         process.exit(1);
       }
       projectType = lowered;
     }
-    const methodIdx = args.indexOf("--method");
+    const methodIdx = args.indexOf('--method');
     const methodRaw = methodIdx >= 0 ? args[methodIdx + 1] : undefined;
-    if (methodIdx >= 0 && methodRaw !== "codekb" && methodRaw !== "fallback") {
-      console.error(`ars: --method must be codekb or fallback (got ${methodRaw === undefined ? "no value" : `"${methodRaw}"`}).`);
+    if (methodIdx >= 0 && methodRaw !== 'codekb' && methodRaw !== 'fallback') {
+      console.error(
+        `ars: --method must be codekb or fallback (got ${methodRaw === undefined ? 'no value' : `"${methodRaw}"`}).`,
+      );
       process.exit(1);
     }
     const result = computeArs(scores, { completed, projectType });
@@ -4297,37 +4425,37 @@ const COMMANDS: Record<string, Handler> = {
   // validates. Prints a JSON ScopeValidation on stdout; exit 1
   // iff invalid - callers branch on the exit code and read the reasons off
   // stdout.
-  "validate-grid": (args) => {
-    const explicitProposal = args.includes("--proposal");
+  'validate-grid': (args) => {
+    const explicitProposal = args.includes('--proposal');
     const proposalPath = explicitProposal
-      ? requireFlag(args, "--proposal")
+      ? requireFlag(args, '--proposal')
       : composerProposalPath(resolveProjectDir());
-    const strict = args.includes("--strict");
-    const matchedIdx = args.indexOf("--matched");
+    const strict = args.includes('--strict');
+    const matchedIdx = args.indexOf('--matched');
     const matched = matchedIdx >= 0 ? args[matchedIdx + 1] : undefined;
-    const custom = args.includes("--custom");
-    if (matchedIdx >= 0 && (matched === undefined || matched.startsWith("--"))) {
-      console.error("validate-grid: --matched requires <stock-scope>.");
+    const custom = args.includes('--custom');
+    if (matchedIdx >= 0 && (matched === undefined || matched.startsWith('--'))) {
+      console.error('validate-grid: --matched requires <stock-scope>.');
       process.exit(1);
     }
     if (matched !== undefined && custom) {
-      console.error("validate-grid: pass --matched <stock-scope> or --custom, not both.");
+      console.error('validate-grid: pass --matched <stock-scope> or --custom, not both.');
       process.exit(1);
     }
-    const kwIdx = args.indexOf("--keywords");
+    const kwIdx = args.indexOf('--keywords');
     const kwRaw = kwIdx >= 0 ? args[kwIdx + 1] : undefined;
-    if (kwIdx >= 0 && (kwRaw === undefined || kwRaw.startsWith("--"))) {
-      console.error("validate-grid: --keywords requires a comma-separated value.");
+    if (kwIdx >= 0 && (kwRaw === undefined || kwRaw.startsWith('--'))) {
+      console.error('validate-grid: --keywords requires a comma-separated value.');
       process.exit(1);
     }
-    const ptIdx = args.indexOf("--project-type");
+    const ptIdx = args.indexOf('--project-type');
     const ptRaw = ptIdx >= 0 ? args[ptIdx + 1] : undefined;
-    let projectType: "brownfield" | "greenfield" | undefined;
+    let projectType: 'brownfield' | 'greenfield' | undefined;
     if (ptRaw !== undefined) {
       const lowered = ptRaw.toLowerCase();
-      if (lowered !== "brownfield" && lowered !== "greenfield") {
+      if (lowered !== 'brownfield' && lowered !== 'greenfield') {
         console.error(
-          `validate-grid: --project-type must be brownfield or greenfield (got "${ptRaw}").`
+          `validate-grid: --project-type must be brownfield or greenfield (got "${ptRaw}").`,
         );
         process.exit(1);
       }
@@ -4337,14 +4465,14 @@ const COMMANDS: Record<string, Handler> = {
     try {
       // A proposal piped in (`--proposal /dev/stdin` or `-`) is read from the
       // command's own input to its end, whatever kind of pipe carries it.
-      const fromStdin = proposalPath === "/dev/stdin" || proposalPath === "-";
+      const fromStdin = proposalPath === '/dev/stdin' || proposalPath === '-';
       parsed = JSON.parse(agentFileText(readFileSync(fromStdin ? 0 : proposalPath)));
     } catch (err) {
       console.error(
         `validate-grid: cannot read ${proposalPath}: ${errorMessage(err)}` +
           (explicitProposal
-            ? ""
-            : ". Write the grid to the proposalPath that `workspace detect --json` prints, or pass --proposal <path>."),
+            ? ''
+            : '. Write the grid to the proposalPath that `workspace detect --json` prints, or pass --proposal <path>.'),
       );
       process.exit(1);
     }
@@ -4352,12 +4480,15 @@ const COMMANDS: Record<string, Handler> = {
     // (the shape of a scope-grid.json entry / the composer's proposal.grid).
     const obj = parsed as Record<string, unknown>;
     const gridRaw =
-      obj !== null && typeof obj === "object" && typeof obj.stages === "object" && obj.stages !== null
+      obj !== null &&
+      typeof obj === 'object' &&
+      typeof obj.stages === 'object' &&
+      obj.stages !== null
         ? (obj.stages as Record<string, unknown>)
         : obj;
-    if (gridRaw === null || typeof gridRaw !== "object" || Array.isArray(gridRaw)) {
+    if (gridRaw === null || typeof gridRaw !== 'object' || Array.isArray(gridRaw)) {
       console.error(
-        "validate-grid: proposal must be a JSON object of {\"<stage-slug>\": \"EXECUTE\"|\"SKIP\"} (or {stages: {...}})."
+        'validate-grid: proposal must be a JSON object of {"<stage-slug>": "EXECUTE"|"SKIP"} (or {stages: {...}}).',
       );
       process.exit(1);
     }
@@ -4367,19 +4498,22 @@ const COMMANDS: Record<string, Handler> = {
     // A code-findings report is a fix: its stock match, and a custom plan's
     // base, come only from the fix scopes, never from a lighter scope whose
     // grid happens to sit nearer (express has no reviewers or plan approval).
-    const report = args.includes("--report");
+    const report = args.includes('--report');
     const nearestAll = r.nearest_stock ?? [];
     if (report) {
       r.nearest_stock = nearestAll.filter((row) => REPORT_FIX_SCOPES.includes(row.scope));
       if (matched !== undefined && !REPORT_FIX_SCOPES.includes(matched)) {
         r.errors.push(
-          `A code-findings report runs on ${REPORT_FIX_SCOPES.join(" or ")}, so it cannot be matched to "${matched}". ` +
-            "Adopt the nearest of those, or propose it as custom.",
+          `A code-findings report runs on ${REPORT_FIX_SCOPES.join(' or ')}, so it cannot be matched to "${matched}". ` +
+            'Adopt the nearest of those, or propose it as custom.',
         );
       }
     }
     if (kwRaw !== undefined) {
-      const granted = kwRaw.split(",").map((k) => k.trim()).filter(Boolean);
+      const granted = kwRaw
+        .split(',')
+        .map((k) => k.trim())
+        .filter(Boolean);
       // A hint another plan already has is a note; the grid still validates.
       for (const note of keywordCollisions(granted)) r.advisories.push(note);
     }
@@ -4388,20 +4522,20 @@ const COMMANDS: Record<string, Handler> = {
     // (retired `changeControl`) beside `stages`. It must be one of the three
     // values, and a memory layer that declares strict refuses a relaxed or off
     // proposal here, before the gate, naming that file.
-    const gpIdx = args.indexOf("--guard-policy");
-    const legacyIdx = args.indexOf("--change-control");
+    const gpIdx = args.indexOf('--guard-policy');
+    const legacyIdx = args.indexOf('--change-control');
     const ccIdx = gpIdx >= 0 ? gpIdx : legacyIdx;
-    const ccFlag = gpIdx >= 0 ? "--guard-policy" : "--change-control";
+    const ccFlag = gpIdx >= 0 ? '--guard-policy' : '--change-control';
     if (gpIdx < 0 && legacyIdx >= 0) noteGuardPolicyRename();
     const ccRaw =
       ccIdx >= 0
         ? args[ccIdx + 1]
-        : typeof obj.guardPolicy === "string"
+        : typeof obj.guardPolicy === 'string'
           ? obj.guardPolicy
-          : typeof obj.changeControl === "string"
+          : typeof obj.changeControl === 'string'
             ? obj.changeControl
             : undefined;
-    if (ccIdx >= 0 && (ccRaw === undefined || ccRaw.startsWith("--"))) {
+    if (ccIdx >= 0 && (ccRaw === undefined || ccRaw.startsWith('--'))) {
       console.error(`validate-grid: ${ccFlag} requires <strict|relaxed|off>.`);
       process.exit(1);
     }
@@ -4409,19 +4543,19 @@ const COMMANDS: Record<string, Handler> = {
       const changeControl = parseGuardPolicy(ccRaw);
       if (changeControl === null) {
         r.errors.push(
-          `Guard Policy must be one of: ${GUARD_POLICY_VALUES.join(", ")} (got "${ccRaw}").`,
+          `Guard Policy must be one of: ${GUARD_POLICY_VALUES.join(', ')} (got "${ccRaw}").`,
         );
       } else {
         r.change_control = changeControl;
         r.guard_policy = changeControl;
-        if (changeControl !== "strict") {
+        if (changeControl !== 'strict') {
           const projectDir = resolveProjectDir();
-          const intentIdx = args.indexOf("--intent");
-          const spaceIdx = args.indexOf("--space");
+          const intentIdx = args.indexOf('--intent');
+          const spaceIdx = args.indexOf('--space');
           const memoryStrict = memoryGuardPolicyDeclarations(projectDir, {
             intent: intentIdx >= 0 ? args[intentIdx + 1] : undefined,
             space: spaceIdx >= 0 ? args[spaceIdx + 1] : undefined,
-          }).find((declaration) => declaration.value === "strict");
+          }).find((declaration) => declaration.value === 'strict');
           if (memoryStrict) r.errors.push(guardPolicyMemoryStrictRefusal(memoryStrict));
         }
       }
@@ -4434,7 +4568,8 @@ const COMMANDS: Record<string, Handler> = {
       r.errors.push(...checked.errors);
       if (checked.settings !== null) {
         r.scope_settings = checked.settings;
-        if (r.summary) r.summary.off = scopeSettingsOffList(checked.settings.review_cap, checked.settings);
+        if (r.summary)
+          r.summary.off = scopeSettingsOffList(checked.settings.review_cap, checked.settings);
         r.advisories.push(...killSwitchAdvisories(checked.settings));
       }
     }
@@ -4456,47 +4591,63 @@ const COMMANDS: Record<string, Handler> = {
       r.errors.push(...routeErrors);
       // A custom plan names its own depth: its base is picked by grid distance
       // and Guard Policy, so the base's depth may not be the one it needs.
-      const depthWord = typeof obj.depth === "string" ? obj.depth.trim().toLowerCase() : "";
-      const planDepth = (["minimal", "standard", "comprehensive"] as const).find((word) => word === depthWord);
+      const depthWord = typeof obj.depth === 'string' ? obj.depth.trim().toLowerCase() : '';
+      const planDepth = (['minimal', 'standard', 'comprehensive'] as const).find(
+        (word) => word === depthWord,
+      );
       if (matched === undefined && planDepth === undefined) {
-        r.errors.push("A custom proposal must carry its depth: a depth member of minimal, standard, or comprehensive.");
+        r.errors.push(
+          'A custom proposal must carry its depth: a depth member of minimal, standard, or comprehensive.',
+        );
       }
-      const base = routeErrors.length === 0 && matched === undefined && r.guard_policy !== undefined && planDepth !== undefined
-        ? customPlanBase(grid, r.guard_policy, r.nearest_stock ?? [], planDepth, projectType)
-        : null;
-      if (base !== null && "error" in base) r.errors.push(base.error);
-      if (base !== null && !("error" in base)) {
+      const base =
+        routeErrors.length === 0 &&
+        matched === undefined &&
+        r.guard_policy !== undefined &&
+        planDepth !== undefined
+          ? customPlanBase(grid, r.guard_policy, r.nearest_stock ?? [], planDepth, projectType)
+          : null;
+      if (base !== null && 'error' in base) r.errors.push(base.error);
+      if (base !== null && !('error' in base)) {
         const planApproval = planApprovalLoweringError(base.scope, r.scope_settings ?? null);
         if (planApproval !== null) r.errors.push(planApproval);
       }
       if (r.errors.length === 0 && routeErrors.length === 0 && r.scope_settings !== undefined) {
-        r.routing = matched === undefined ? "custom" : "matched";
+        r.routing = matched === undefined ? 'custom' : 'matched';
         if (matched !== undefined) {
           r.matched_scope = matched;
           r.creation_settings = creationSettingsFor(matched, r.scope_settings);
-        } else if (base !== null && !("error" in base)) {
+        } else if (base !== null && !('error' in base)) {
           r.base_scope = base.scope;
           r.plan_changes = base.changes;
-          const skipped = skippedInputs(grid, loadScopeGrid()[base.scope]?.stages ?? {}, projectType);
+          const skipped = skippedInputs(
+            grid,
+            loadScopeGrid()[base.scope]?.stages ?? {},
+            projectType,
+          );
           if (skipped.length > 0 && r.summary) r.summary.skipped_inputs = skipped;
           r.creation_settings = creationSettingsFor(base.scope, r.scope_settings);
-          const baseDepth = (loadScopeMapping()[base.scope]?.depth ?? "").toLowerCase();
+          const baseDepth = (loadScopeMapping()[base.scope]?.depth ?? '').toLowerCase();
           if (planDepth !== undefined && planDepth !== baseDepth) r.creation_depth = planDepth;
         }
       }
     }
     r.valid = r.errors.length === 0;
     if (r.valid && r.routing !== undefined) {
-      const kept = r.routing === "matched" ? r.matched_scope : r.base_scope;
+      const kept = r.routing === 'matched' ? r.matched_scope : r.base_scope;
       if (kept !== undefined) {
-        const raised = r.guard_policy !== undefined && r.guard_policy !== scopeGuardPolicyDefault(kept) &&
+        const raised =
+          r.guard_policy !== undefined &&
+          r.guard_policy !== scopeGuardPolicyDefault(kept) &&
           guardPolicyAtLeast(r.guard_policy, scopeGuardPolicyDefault(kept));
         keepComposerPlan(resolveProjectDir(), {
           scope: kept,
           changes: r.plan_changes ?? { skip: [], add: [] },
           ...(projectType ? { projectType } : {}),
           ...(r.creation_depth ? { depth: r.creation_depth } : {}),
-          ...(r.creation_settings && Object.keys(r.creation_settings).length > 0 ? { settings: r.creation_settings } : {}),
+          ...(r.creation_settings && Object.keys(r.creation_settings).length > 0
+            ? { settings: r.creation_settings }
+            : {}),
           ...(raised ? { guardPolicy: r.guard_policy } : {}),
         });
       }
@@ -4505,7 +4656,7 @@ const COMMANDS: Record<string, Handler> = {
     if (!r.valid) process.exit(1);
   },
   compile: (args) => {
-    if (args.includes("--check")) return runCompileCheck();
+    if (args.includes('--check')) return runCompileCheck();
     // Concurrency-safe write per the explainer's "from day one" stance:
     //   - withAuditLock serialises concurrent compiles. The second waits
     //     for the first; both run against fresh source state.
@@ -4521,12 +4672,9 @@ const COMMANDS: Record<string, Handler> = {
     const inheritedOwnerRaw = process.env.AIDLC_WORKSPACE_LOCK_OWNER_PID;
     if (inheritedOwnerRaw !== undefined) {
       const inheritedOwner = Number(inheritedOwnerRaw);
-      if (
-        inheritedOwner !== process.ppid ||
-        !auditLockOwnedByProcess(pd, inheritedOwner)
-      ) {
+      if (inheritedOwner !== process.ppid || !auditLockOwnedByProcess(pd, inheritedOwner)) {
         throw new Error(
-          "Refusing inherited workspace lock: the declared owner is not this process's live parent lock holder."
+          "Refusing inherited workspace lock: the declared owner is not this process's live parent lock holder.",
         );
       }
       writeCompiledGraph();
@@ -4540,23 +4688,20 @@ const COMMANDS: Record<string, Handler> = {
     // derived from the compiled grid (the same transpose runtime reads).
     // Feature-flagged via AIDLC_GRAPH_RESOLVE=1 so it ships
     // behind a gate until the orchestrator opts into engine-side resolution.
-    if (process.env.AIDLC_GRAPH_RESOLVE !== "1") {
-      console.error(
-        "aidlc-graph resolve is gated behind AIDLC_GRAPH_RESOLVE=1 (rollout flag)."
-      );
+    if (process.env.AIDLC_GRAPH_RESOLVE !== '1') {
+      console.error('aidlc-graph resolve is gated behind AIDLC_GRAPH_RESOLVE=1 (rollout flag).');
       process.exit(1);
     }
-    const scope = requireArg(args, "scope");
+    const scope = requireArg(args, 'scope');
     const plan = resolvePlanForScope(scope);
     const pd = resolveProjectDir();
-    const outPath =
-      process.env.AIDLC_PLAN_PATH ?? planFilePath(pd);
+    const outPath = process.env.AIDLC_PLAN_PATH ?? planFilePath(pd);
     const planJson = `${JSON.stringify(plan, null, 2)}\n`;
-    if (args.includes("--stdout")) {
+    if (args.includes('--stdout')) {
       process.stdout.write(planJson);
       return;
     }
-    refuseEngineObserverWrite("writeFileAtomic");
+    refuseEngineObserverWrite('writeFileAtomic');
     if (process.env.AIDLC_PLAN_PATH === undefined) {
       mkdirSync(dirname(outPath), { recursive: true });
     }
@@ -4565,11 +4710,11 @@ const COMMANDS: Record<string, Handler> = {
   },
   export: (args) => {
     const json = canonicalExportJson(exportBundle());
-    if (args.includes("--check")) {
+    if (args.includes('--check')) {
       const fixturePath = exportFixturePath();
       let expected: string;
       try {
-        expected = readFileSync(fixturePath, "utf-8");
+        expected = readFileSync(fixturePath, 'utf-8');
       } catch {
         console.error(`export --check: fixture not found at ${fixturePath}`);
         process.exit(1);
@@ -4577,9 +4722,11 @@ const COMMANDS: Record<string, Handler> = {
       if (json !== expected) {
         console.error(
           `export --check: bundle drift vs ${fixturePath}. ` +
-            `Regenerate with: ${
-              aidlcToolInvocation("graph", undefined, false)
-            } export > ${fixturePath}`
+            `Regenerate with: ${aidlcToolInvocation(
+              'graph',
+              undefined,
+              false,
+            )} export > ${fixturePath}`,
         );
         process.exit(1);
       }
@@ -4600,12 +4747,12 @@ const COMMANDS: Record<string, Handler> = {
 function exportFixturePath(): string {
   const envPath = process.env.AIDLC_EXPORT_FIXTURE;
   if (envPath) return envPath;
-  const repoRoot = join(__FILE_DIR, "..", "..", "..", "..");
-  return join(repoRoot, "tests", "fixtures", "designer-export", "export.json");
+  const repoRoot = join(__FILE_DIR, '..', '..', '..', '..');
+  return join(repoRoot, 'tests', 'fixtures', 'designer-export', 'export.json');
 }
 
 function printHelp(): void {
-  const available = Object.keys(COMMANDS).sort().join(", ");
+  const available = Object.keys(COMMANDS).sort().join(', ');
   console.log(`Usage: aidlc-graph <subcommand>
 
 Subcommands:
@@ -4642,25 +4789,23 @@ See https://awslabs.github.io/aidlc-workflows/reference/16-artifact-vocabulary/ 
 
 export async function main(argv: string[]): Promise<void> {
   const [cmd, ...args] = argv;
-  if (cmd === "--help" || cmd === "-h") {
+  if (cmd === '--help' || cmd === '-h') {
     printHelp();
     return;
   }
   if (cmd === undefined) {
     // No subcommand — print usage hint to stderr and exit 1. t63 asserts
     // this shape (stderr-only, mentions "artifacts" to aid discovery).
-    const available = Object.keys(COMMANDS).sort().join(", ");
+    const available = Object.keys(COMMANDS).sort().join(', ');
     console.error(
-      `Usage: aidlc-graph <subcommand>. Valid: ${available}. Run with --help for detail.`
+      `Usage: aidlc-graph <subcommand>. Valid: ${available}. Run with --help for detail.`,
     );
     process.exit(1);
   }
   const handler = COMMANDS[cmd];
   if (!handler) {
-    const available = Object.keys(COMMANDS).sort().join(", ");
-    console.error(
-      `Unknown subcommand: ${cmd}. Valid: ${available}`
-    );
+    const available = Object.keys(COMMANDS).sort().join(', ');
+    console.error(`Unknown subcommand: ${cmd}. Valid: ${available}`);
     process.exit(1);
   }
   try {

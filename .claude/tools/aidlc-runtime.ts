@@ -21,10 +21,10 @@
 // re-compile when a row already exists at or after the stage's completed_at,
 // giving one row per (stage, gate-completion) tuple.
 
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import { appendAuditEntryUnlocked } from "./aidlc-audit.ts";
-import { unitStageDiaryTexts, withoutWaveCopies } from "./aidlc-stage-diary.ts";
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { appendAuditEntryUnlocked } from './aidlc-audit.ts';
+import { unitStageDiaryTexts, withoutWaveCopies } from './aidlc-stage-diary.ts';
 import {
   docsRoot,
   errorMessage,
@@ -55,7 +55,7 @@ import {
   worktreeClaimBoundaryMatches,
   worktreeRuntimeGraphPath,
   writeFileAtomic,
-} from "./aidlc-lib.ts";
+} from './aidlc-lib.ts';
 
 // --- Schema (must match docs/reference/13-runtime-graph.md exactly) ---
 
@@ -69,7 +69,7 @@ interface MemoryBreakdown {
 interface SensorFiring {
   id: string;
   fire_id: string; // 8-hex correlator emitted by the sensor dispatcher on every row
-  result: "passed" | "failed" | "could-not-run" | "budget-override" | "incomplete"; // 5-state: the dispatcher's four terminals + the orphan "incomplete"
+  result: 'passed' | 'failed' | 'could-not-run' | 'budget-override' | 'incomplete'; // 5-state: the dispatcher's four terminals + the orphan "incomplete"
   ts: string; // FIRED row's timestamp
   detail_path?: string;
 }
@@ -83,7 +83,7 @@ interface BoltInstance {
   memory_entries: number | null;
   memory_breakdown: MemoryBreakdown | null;
   sensor_firings: SensorFiring[];
-  outcome: "approved" | "failed" | "pending";
+  outcome: 'approved' | 'failed' | 'pending';
 }
 
 interface RuntimeStage {
@@ -99,7 +99,7 @@ interface RuntimeStage {
   memory_entries: number | null;
   memory_breakdown: MemoryBreakdown | null;
   sensor_firings: SensorFiring[];
-  outcome: "approved" | "failed" | "pending";
+  outcome: 'approved' | 'failed' | 'pending';
   learnings_captured: {
     from_orchestrator: number;
     from_user_addition: number;
@@ -174,19 +174,16 @@ function isSingleStageRow(block: string): boolean {
   return SINGLE_STAGE_WORKFLOW_RE.test(block);
 }
 
-function pairStartedCompleted(
-  audit: string,
-  sinceTimestamp: string
-): Map<string, PairingEntry> {
+function pairStartedCompleted(audit: string, sinceTimestamp: string): Map<string, PairingEntry> {
   // findAllEvents returns blocks chronologically (timestamp-sorted, ties broken
   // by buffer position). sinceTimestamp filters out rows from prior workflows on
   // the same audit log (the `--init --force` re-init case appends without
   // truncating). Synthetic single-stage rows are excluded regardless of timestamp.
-  const startedEvents = findAllEvents(audit, "STAGE_STARTED").filter(
-    (e) => e.timestamp >= sinceTimestamp && !isSingleStageRow(e.block)
+  const startedEvents = findAllEvents(audit, 'STAGE_STARTED').filter(
+    (e) => e.timestamp >= sinceTimestamp && !isSingleStageRow(e.block),
   );
-  const completedEvents = findAllEvents(audit, "STAGE_COMPLETED").filter(
-    (e) => e.timestamp >= sinceTimestamp && !isSingleStageRow(e.block)
+  const completedEvents = findAllEvents(audit, 'STAGE_COMPLETED').filter(
+    (e) => e.timestamp >= sinceTimestamp && !isSingleStageRow(e.block),
   );
 
   // Merge into a single chronological stream. ISO timestamps sort
@@ -194,16 +191,16 @@ function pairStartedCompleted(
   // event with its index in findAllEvents output (which is already
   // source-position-ordered).
   const stream: Array<{
-    kind: "STARTED" | "COMPLETED";
+    kind: 'STARTED' | 'COMPLETED';
     timestamp: string;
     block: string;
     index: number;
   }> = [];
   startedEvents.forEach((e, i) => {
-    stream.push({ kind: "STARTED", timestamp: e.timestamp, block: e.block, index: i });
+    stream.push({ kind: 'STARTED', timestamp: e.timestamp, block: e.block, index: i });
   });
   completedEvents.forEach((e, i) => {
-    stream.push({ kind: "COMPLETED", timestamp: e.timestamp, block: e.block, index: i + 100000 });
+    stream.push({ kind: 'COMPLETED', timestamp: e.timestamp, block: e.block, index: i + 100000 });
   });
   stream.sort((a, b) => {
     if (a.timestamp !== b.timestamp) return a.timestamp < b.timestamp ? -1 : 1;
@@ -217,9 +214,9 @@ function pairStartedCompleted(
     if (!stageMatch) continue;
     const slug = stageMatch[1].trim();
 
-    if (ev.kind === "STARTED") {
+    if (ev.kind === 'STARTED') {
       const agentMatch = ev.block.match(/^\*\*Agent\*\*:\s*(.+)$/m);
-      const agent = agentMatch ? agentMatch[1].trim() : "";
+      const agent = agentMatch ? agentMatch[1].trim() : '';
       map.set(slug, {
         started_at: ev.timestamp,
         completed_at: null,
@@ -243,14 +240,14 @@ function pairStartedCompleted(
 // the first row would identify a dead workflow.
 function buildWorkflowHeader(
   audit: string,
-  stateContent: string | null
+  stateContent: string | null,
 ): { workflow_id: string; scope: string; started_at: string } | null {
-  const started = findAllEvents(audit, "WORKFLOW_STARTED");
+  const started = findAllEvents(audit, 'WORKFLOW_STARTED');
   if (started.length === 0) return null;
   const latest = started[started.length - 1];
   const scopeFromAudit = latest.block.match(/^\*\*Scope\*\*:\s*(.+)$/m);
-  const scopeFromState = stateContent ? getField(stateContent, "Scope") : null;
-  const scope = scopeFromState || (scopeFromAudit ? scopeFromAudit[1].trim() : "");
+  const scopeFromState = stateContent ? getField(stateContent, 'Scope') : null;
+  const scope = scopeFromState || (scopeFromAudit ? scopeFromAudit[1].trim() : '');
   return {
     workflow_id: latest.timestamp,
     scope,
@@ -279,26 +276,26 @@ function readMemory(
   projectDir: string,
   phase: string,
   stageSlug: string,
-  perUnit: boolean
+  perUnit: boolean,
 ): { memory_entries: number | null; memory_breakdown: MemoryBreakdown | null } {
   const path = memoryFilePath(projectDir, phase, stageSlug);
   const texts = perUnit ? unitStageDiaryTexts(docsRoot(projectDir), stageSlug, null) : [];
   if (existsSync(path)) {
-    const raw = readFileSync(path, "utf-8");
+    const raw = readFileSync(path, 'utf-8');
     texts.push(perUnit ? withoutWaveCopies(raw) : raw);
   }
   if (texts.length === 0) {
     return { memory_entries: null, memory_breakdown: null };
   }
   const parsed = texts.map(parseMemoryHeadings);
-  const sum = (key: keyof MemoryBreakdown | "total") => parsed.reduce((n, p) => n + p[key], 0);
+  const sum = (key: keyof MemoryBreakdown | 'total') => parsed.reduce((n, p) => n + p[key], 0);
   return {
-    memory_entries: sum("total"),
+    memory_entries: sum('total'),
     memory_breakdown: {
-      interpretations: sum("interpretations"),
-      deviations: sum("deviations"),
-      tradeoffs: sum("tradeoffs"),
-      open_questions: sum("open_questions"),
+      interpretations: sum('interpretations'),
+      deviations: sum('deviations'),
+      tradeoffs: sum('tradeoffs'),
+      open_questions: sum('open_questions'),
     },
   };
 }
@@ -312,12 +309,12 @@ function readMemory(
 function computeBoltDag(projectDir: string): BoltDag | undefined {
   const path = unitDependencyPath(projectDir);
   if (!existsSync(path)) return undefined;
-  const body = readFileSync(path, "utf-8");
+  const body = readFileSync(path, 'utf-8');
   const parsed = parseBoltDag(body);
   if (!parsed.ok) {
     process.stderr.write(
       `aidlc-runtime: unit-of-work-dependency.md edge block ${parsed.reason} ` +
-        `(${parsed.detail}); bolt_dag node omitted\n`
+        `(${parsed.detail}); bolt_dag node omitted\n`,
     );
     return undefined;
   }
@@ -331,10 +328,8 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
 
   const statePath = stateFilePath(projectDir);
   if (!existsSync(statePath)) {
-    process.stderr.write(
-      "aidlc-runtime: no aidlc-state.md, skipping (likely pre-init)\n"
-    );
-    return { skipped: "no-state" };
+    process.stderr.write('aidlc-runtime: no aidlc-state.md, skipping (likely pre-init)\n');
+    return { skipped: 'no-state' };
   }
   const audit = readAllAuditShards(projectDir);
   if (audit.length === 0) {
@@ -377,8 +372,7 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
     if (!phaseInfo) continue; // unknown slug — skip rather than fail
 
     const memory = readMemory(projectDir, phaseInfo.phase, slug, phaseInfo.perUnit);
-    const outcome: RuntimeStage["outcome"] =
-      entry.completed_at !== null ? "approved" : "pending";
+    const outcome: RuntimeStage['outcome'] = entry.completed_at !== null ? 'approved' : 'pending';
 
     stages.push({
       stage_slug: slug,
@@ -391,9 +385,7 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
       sensor_firings: [],
       outcome,
       learnings_captured:
-        outcome === "approved"
-          ? { from_orchestrator: 0, from_user_addition: 0 }
-          : null,
+        outcome === 'approved' ? { from_orchestrator: 0, from_user_addition: 0 } : null,
     });
 
     // MEMORY_EMPTY emit applies to approved rows only with memory_entries === 0.
@@ -449,9 +441,9 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
   // per-Bolt one). sensor_firings starts as []. Parent outcome derives from
   // the rollup table (all approved → approved; any failed → failed;
   // otherwise → pending).
-  const allStateForkedEvents = findAllEvents(audit, "STATE_FORKED");
-  const allStateMergedEvents = findAllEvents(audit, "STATE_MERGED");
-  const allBoltFailedEvents = findAllEvents(audit, "BOLT_FAILED");
+  const allStateForkedEvents = findAllEvents(audit, 'STATE_FORKED');
+  const allStateMergedEvents = findAllEvents(audit, 'STATE_MERGED');
+  const allBoltFailedEvents = findAllEvents(audit, 'BOLT_FAILED');
 
   // Helper: read a field's value from an audit row block. Mirrors
   // getField's discipline in aidlc-record-core.ts (single-line match,
@@ -460,7 +452,7 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
   // surface zero. Block format: lines of `**FieldName**: value`.
   const fieldFromBlock = (block: string, fieldName: string): string | null => {
     const prefix = `**${fieldName}**:`;
-    for (const line of block.split("\n")) {
+    for (const line of block.split('\n')) {
       if (line.startsWith(prefix)) {
         return line.slice(prefix.length).trim();
       }
@@ -470,7 +462,7 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
 
   for (const stage of stages) {
     const phaseInfo = phaseMap.get(stage.stage_slug);
-    if (phaseInfo?.phase !== "construction") continue;
+    if (phaseInfo?.phase !== 'construction') continue;
 
     const windowStart = stage.started_at;
     const windowEnd = stage.completed_at; // null → unbounded above (mid-flight)
@@ -479,19 +471,15 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
     // Group STATE_FORKED rows in the stage's window by Bolt slug. Latest
     // STATE_FORKED for the same slug wins (re-fork edge case, mirrors
     // pairStartedCompleted's latest-wins rule).
-    const slugsInWindow = new Map<
-      string,
-      { worktree: string; started_at: string }
-    >();
+    const slugsInWindow = new Map<string, { worktree: string; started_at: string }>();
     for (const ev of allStateForkedEvents) {
       if (ev.timestamp < windowStart) continue;
       if (windowEnd !== null && ev.timestamp >= windowEnd) continue;
-      const slug = fieldFromBlock(ev.block, "Bolt slug");
-      const wt = fieldFromBlock(ev.block, "Worktree path");
+      const slug = fieldFromBlock(ev.block, 'Bolt slug');
+      const wt = fieldFromBlock(ev.block, 'Worktree path');
       if (!slug) continue;
       slugsInWindow.set(slug, {
-        worktree:
-          wt === null ? "" : resolveAuditWorktreePath(projectDir, wt),
+        worktree: wt === null ? '' : resolveAuditWorktreePath(projectDir, wt),
         started_at: ev.timestamp,
       });
     }
@@ -511,20 +499,20 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
         const merged = allStateMergedEvents.find((ev) => {
           if (ev.timestamp < fork.started_at) return false;
           if (windowEnd !== null && ev.timestamp >= windowEnd) return false;
-          return fieldFromBlock(ev.block, "Bolt slug") === slug;
+          return fieldFromBlock(ev.block, 'Bolt slug') === slug;
         });
 
         const failed = allBoltFailedEvents.find((ev) => {
           if (ev.timestamp < fork.started_at) return false;
           if (windowEnd !== null && ev.timestamp >= windowEnd) return false;
-          return fieldFromBlock(ev.block, "Bolt slug") === slug;
+          return fieldFromBlock(ev.block, 'Bolt slug') === slug;
         });
 
-        const instOutcome: BoltInstance["outcome"] = merged
-          ? "approved"
+        const instOutcome: BoltInstance['outcome'] = merged
+          ? 'approved'
           : failed
-            ? "failed"
-            : "pending";
+            ? 'failed'
+            : 'pending';
 
         return {
           bolt: slug,
@@ -539,13 +527,13 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
         };
       });
 
-    const anyFailed = instances.some((i) => i.outcome === "failed");
-    const anyPending = instances.some((i) => i.outcome === "pending");
-    const parentOutcome: RuntimeStage["outcome"] = anyFailed
-      ? "failed"
+    const anyFailed = instances.some((i) => i.outcome === 'failed');
+    const anyPending = instances.some((i) => i.outcome === 'pending');
+    const parentOutcome: RuntimeStage['outcome'] = anyFailed
+      ? 'failed'
       : anyPending
-        ? "pending"
-        : "approved";
+        ? 'pending'
+        : 'approved';
 
     // Mutate parent stage row: null per-Bolt fields + attach instances[].
     // memory_path STAYS populated (parent path); sensor_firings stays [].
@@ -561,7 +549,7 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
     stage.memory_entries = null;
     stage.memory_breakdown = null;
     stage.outcome = parentOutcome;
-    if (parentOutcome !== "approved") {
+    if (parentOutcome !== 'approved') {
       stage.learnings_captured = null;
     }
     stage.instances = instances;
@@ -579,58 +567,55 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
   // separate from the script execution budget and is measured against
   // `baseline_ts` (max audit timestamp), never
   // `Date.now()`, so re-compile is byte-equal.
-  const firedRows = findAllEvents(audit, "SENSOR_FIRED");
-  const passedRows = findAllEvents(audit, "SENSOR_PASSED");
-  const failedRows = findAllEvents(audit, "SENSOR_FAILED");
-  const couldNotRunRows = findAllEvents(audit, "SENSOR_COULD_NOT_RUN");
-  const budgetRows = findAllEvents(audit, "SENSOR_BUDGET_OVERRIDE");
-  const ruleLearnedRows = findAllEvents(audit, "RULE_LEARNED");
-  const sensorProposedRows = findAllEvents(audit, "SENSOR_PROPOSED");
+  const firedRows = findAllEvents(audit, 'SENSOR_FIRED');
+  const passedRows = findAllEvents(audit, 'SENSOR_PASSED');
+  const failedRows = findAllEvents(audit, 'SENSOR_FAILED');
+  const couldNotRunRows = findAllEvents(audit, 'SENSOR_COULD_NOT_RUN');
+  const budgetRows = findAllEvents(audit, 'SENSOR_BUDGET_OVERRIDE');
+  const ruleLearnedRows = findAllEvents(audit, 'RULE_LEARNED');
+  const sensorProposedRows = findAllEvents(audit, 'SENSOR_PROPOSED');
 
   // Map fire_id → terminal row. Duplicate fire_id across two terminals →
   // latest-ts wins (log to stderr). The literal terminal result is carried
   // alongside so the per-stage pairing reads it without re-deriving.
-  type TerminalKind = "passed" | "failed" | "could-not-run" | "budget-override";
+  type TerminalKind = 'passed' | 'failed' | 'could-not-run' | 'budget-override';
   const terminalByFireId = new Map<
     string,
     { kind: TerminalKind; ts: string; detail_path?: string }
   >();
-  const recordTerminal = (
-    rows: { timestamp: string; block: string }[],
-    kind: TerminalKind
-  ) => {
+  const recordTerminal = (rows: { timestamp: string; block: string }[], kind: TerminalKind) => {
     for (const ev of rows) {
-      const fireId = fieldFromBlock(ev.block, "Fire id");
+      const fireId = fieldFromBlock(ev.block, 'Fire id');
       if (!fireId) continue;
-      const detail = fieldFromBlock(ev.block, "Detail path");
+      const detail = fieldFromBlock(ev.block, 'Detail path');
       const existing = terminalByFireId.get(fireId);
       if (existing && existing.ts >= ev.timestamp) {
         process.stderr.write(
-          `aidlc-runtime: duplicate terminal for Fire id ${fireId} (keeping latest-ts)\n`
+          `aidlc-runtime: duplicate terminal for Fire id ${fireId} (keeping latest-ts)\n`,
         );
         continue;
       }
       if (existing) {
         process.stderr.write(
-          `aidlc-runtime: duplicate terminal for Fire id ${fireId} (keeping latest-ts)\n`
+          `aidlc-runtime: duplicate terminal for Fire id ${fireId} (keeping latest-ts)\n`,
         );
       }
       terminalByFireId.set(fireId, {
         kind,
         ts: ev.timestamp,
-        ...(kind === "failed" && detail ? { detail_path: detail } : {}),
+        ...(kind === 'failed' && detail ? { detail_path: detail } : {}),
       });
     }
   };
-  recordTerminal(passedRows, "passed");
-  recordTerminal(failedRows, "failed");
-  recordTerminal(couldNotRunRows, "could-not-run");
-  recordTerminal(budgetRows, "budget-override");
+  recordTerminal(passedRows, 'passed');
+  recordTerminal(failedRows, 'failed');
+  recordTerminal(couldNotRunRows, 'could-not-run');
+  recordTerminal(budgetRows, 'budget-override');
 
   // baseline_ts = MAX timestamp across all audit rows in this compile.
   // Used as the deterministic "now" for the open-window orphan cutoff.
-  let baselineTs = "";
-  for (const ev of findAllEvents(audit, "STAGE_STARTED")) {
+  let baselineTs = '';
+  for (const ev of findAllEvents(audit, 'STAGE_STARTED')) {
     if (ev.timestamp > baselineTs) baselineTs = ev.timestamp;
   }
   for (const rows of [firedRows, passedRows, failedRows, couldNotRunRows, budgetRows]) {
@@ -648,25 +633,21 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
     slug: string,
     windowStart: string,
     windowEnd: string | null,
-    outputUnderWorktree: ((outputPath: string) => boolean) | null
+    outputUnderWorktree: ((outputPath: string) => boolean) | null,
   ): SensorFiring[] => {
     const firings: SensorFiring[] = [];
     for (const ev of firedRows) {
       if (ev.timestamp < windowStart) continue;
       if (windowEnd !== null && ev.timestamp >= windowEnd) continue;
-      if (fieldFromBlock(ev.block, "Stage slug") !== slug) continue;
+      if (fieldFromBlock(ev.block, 'Stage slug') !== slug) continue;
       if (outputUnderWorktree !== null) {
-        const out = fieldFromBlock(ev.block, "Output path") ?? "";
-        if (
-          !outputUnderWorktree(
-            resolveAuditWorktreePath(projectDir, out),
-          )
-        ) {
+        const out = fieldFromBlock(ev.block, 'Output path') ?? '';
+        if (!outputUnderWorktree(resolveAuditWorktreePath(projectDir, out))) {
           continue;
         }
       }
-      const fireId = fieldFromBlock(ev.block, "Fire id");
-      const sensorId = fieldFromBlock(ev.block, "Sensor ID");
+      const fireId = fieldFromBlock(ev.block, 'Fire id');
+      const sensorId = fieldFromBlock(ev.block, 'Sensor ID');
       if (!fireId || !sensorId) continue;
       const terminal = terminalByFireId.get(fireId);
       if (terminal) {
@@ -682,14 +663,13 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
       // Orphan: no terminal row paired by fire_id.
       if (windowEnd !== null) {
         // Closed window — window-end IS the cutoff; orphan is incomplete.
-        firings.push({ id: sensorId, fire_id: fireId, result: "incomplete", ts: ev.timestamp });
+        firings.push({ id: sensorId, fire_id: fireId, result: 'incomplete', ts: ev.timestamp });
       } else {
         // Open window — incomplete only once baseline_ts has advanced ≥60s
         // past the FIRED ts; younger orphans are omitted (no 5th "pending").
-        const ageSeconds =
-          (Date.parse(baselineTs) - Date.parse(ev.timestamp)) / 1000;
+        const ageSeconds = (Date.parse(baselineTs) - Date.parse(ev.timestamp)) / 1000;
         if (ageSeconds >= ORPHAN_CUTOFF_SECONDS) {
-          firings.push({ id: sensorId, fire_id: fireId, result: "incomplete", ts: ev.timestamp });
+          firings.push({ id: sensorId, fire_id: fireId, result: 'incomplete', ts: ev.timestamp });
         }
       }
     }
@@ -701,16 +681,16 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
   const countLearnings = (
     slug: string,
     windowStart: string,
-    windowEnd: string | null
+    windowEnd: string | null,
   ): { from_orchestrator: number; from_user_addition: number } => {
     let fromOrchestrator = 0;
     let fromUserAddition = 0;
     for (const ev of [...ruleLearnedRows, ...sensorProposedRows]) {
       if (ev.timestamp < windowStart) continue;
       if (windowEnd !== null && ev.timestamp >= windowEnd) continue;
-      if (fieldFromBlock(ev.block, "Stage") !== slug) continue;
-      const source = fieldFromBlock(ev.block, "Source");
-      if (source === "user_addition") fromUserAddition++;
+      if (fieldFromBlock(ev.block, 'Stage') !== slug) continue;
+      const source = fieldFromBlock(ev.block, 'Source');
+      if (source === 'user_addition') fromUserAddition++;
       else fromOrchestrator++;
     }
     return { from_orchestrator: fromOrchestrator, from_user_addition: fromUserAddition };
@@ -726,7 +706,7 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
           stage.stage_slug,
           inst.started_at,
           inst.completed_at,
-          (out) => inst.worktree !== "" && out.startsWith(inst.worktree)
+          (out) => inst.worktree !== '' && out.startsWith(inst.worktree),
         );
       }
       // Parent window spans the earliest instance start to the latest
@@ -751,7 +731,7 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
         stage.stage_slug,
         parentStart,
         parentEnd,
-        (out) => !worktrees.some((wt) => wt !== "" && out.startsWith(wt))
+        (out) => !worktrees.some((wt) => wt !== '' && out.startsWith(wt)),
       );
       // learnings_captured stays as the rollup left it (null on non-approved).
     } else if (stage.started_at !== null) {
@@ -759,13 +739,13 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
         stage.stage_slug,
         stage.started_at,
         stage.completed_at,
-        null
+        null,
       );
-      if (stage.outcome === "approved") {
+      if (stage.outcome === 'approved') {
         stage.learnings_captured = countLearnings(
           stage.stage_slug,
           stage.started_at,
-          stage.completed_at
+          stage.completed_at,
         );
       }
     }
@@ -794,7 +774,7 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
   // metric is honest under N-compile-per-workflow re-fires.
   withAuditLock(projectDir, () => {
     const auditNow = readAllAuditShards(projectDir);
-    const existingEmpties = findAllEvents(auditNow, "MEMORY_EMPTY");
+    const existingEmpties = findAllEvents(auditNow, 'MEMORY_EMPTY');
 
     for (const ze of zeroEntryApprovedStages) {
       // Skip if any MEMORY_EMPTY for this slug already lies at or after
@@ -808,7 +788,7 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
       if (alreadyEmitted) continue;
 
       const fields: Record<string, string> = { Stage: ze.slug };
-      appendAuditEntryUnlocked("MEMORY_EMPTY", fields, projectDir);
+      appendAuditEntryUnlocked('MEMORY_EMPTY', fields, projectDir);
     }
     writeFileAtomic(runtimeGraphPath(projectDir), `${JSON.stringify(graph, null, 2)}\n`);
   });
@@ -816,9 +796,7 @@ function compile(opts: CompileOptions): { skipped?: string; written?: string } {
   return { written: runtimeGraphPath(projectDir) };
 }
 
-export function compileRuntime(
-  projectDir: string,
-): { skipped?: string; written?: string } {
+export function compileRuntime(projectDir: string): { skipped?: string; written?: string } {
   return compile({ projectDir });
 }
 
@@ -837,19 +815,22 @@ function writeEmptyGraph(
   projectDir: string,
   opts?: { acquireLock?: boolean },
   intent?: string,
-  space?: string
+  space?: string,
 ): { written: string } {
   const acquireLock = opts?.acquireLock ?? true;
   const stateContent = readStateFile(projectDir, intent, space);
-  const scope = getField(stateContent, "Scope") || "";
+  const scope = getField(stateContent, 'Scope') || '';
   const graph: RuntimeGraph = {
-    workflow_id: "",
+    workflow_id: '',
     scope,
-    started_at: "",
+    started_at: '',
     stages: [],
   };
   const writer = () => {
-    writeFileAtomic(runtimeGraphPath(projectDir, intent, space), `${JSON.stringify(graph, null, 2)}\n`);
+    writeFileAtomic(
+      runtimeGraphPath(projectDir, intent, space),
+      `${JSON.stringify(graph, null, 2)}\n`,
+    );
   };
   if (acquireLock) {
     withAuditLock(projectDir, writer, intent, space);
@@ -864,7 +845,7 @@ function writeEmptyGraph(
 function readStage(stageSlug: string, projectDir: string): RuntimeStage | null {
   const path = runtimeGraphPath(projectDir);
   if (!existsSync(path)) return null;
-  const raw = readFileSync(path, "utf-8");
+  const raw = readFileSync(path, 'utf-8');
   const graph: RuntimeGraph = JSON.parse(raw);
   return graph.stages.find((s) => s.stage_slug === stageSlug) || null;
 }
@@ -883,7 +864,7 @@ function readStage(stageSlug: string, projectDir: string): RuntimeStage | null {
 // stage counts as one unit. The parent row is never double-counted.
 
 interface SummaryUnit {
-  outcome: "approved" | "failed" | "pending";
+  outcome: 'approved' | 'failed' | 'pending';
   memory_entries: number | null;
   memory_breakdown: MemoryBreakdown | null;
   sensor_firings: SensorFiring[];
@@ -914,10 +895,7 @@ interface RuntimeSummary {
   started_at: string;
   duration_minutes: number | null;
   stages: { total: number; approved: number; failed: number; pending: number };
-  by_phase: Record<
-    string,
-    { total: number; approved: number; failed: number; pending: number }
-  >;
+  by_phase: Record<string, { total: number; approved: number; failed: number; pending: number }>;
   memory: {
     total: number;
     interpretations: number;
@@ -936,22 +914,22 @@ interface RuntimeSummary {
   learnings: { from_orchestrator: number; from_user_addition: number };
 }
 
-type SummaryOutcome = "approved" | "failed" | "pending";
+type SummaryOutcome = 'approved' | 'failed' | 'pending';
 
 function completedStateOverlay(projectDir: string): Map<string, SummaryOutcome> | null {
   const path = stateFilePath(projectDir);
   if (!existsSync(path)) return null;
   const state = readStateFile(projectDir);
-  if (getField(state, "Status") !== "Completed") return null;
+  if (getField(state, 'Status') !== 'Completed') return null;
 
   const suffixes = parseStateStageSuffixes(state);
   const outcomes = new Map<string, SummaryOutcome>();
   for (const cb of parseCheckboxes(state)) {
-    if (suffixes.get(cb.slug) !== "EXECUTE") continue;
-    if (cb.state === "completed") {
-      outcomes.set(cb.slug, "approved");
-    } else if (cb.state !== "skipped") {
-      outcomes.set(cb.slug, "pending");
+    if (suffixes.get(cb.slug) !== 'EXECUTE') continue;
+    if (cb.state === 'completed') {
+      outcomes.set(cb.slug, 'approved');
+    } else if (cb.state !== 'skipped') {
+      outcomes.set(cb.slug, 'pending');
     }
   }
   return outcomes;
@@ -960,12 +938,12 @@ function completedStateOverlay(projectDir: string): Map<string, SummaryOutcome> 
 function summarize(projectDir: string): RuntimeSummary | null {
   const path = runtimeGraphPath(projectDir);
   if (!existsSync(path)) return null;
-  const graph: RuntimeGraph = JSON.parse(readFileSync(path, "utf-8"));
+  const graph: RuntimeGraph = JSON.parse(readFileSync(path, 'utf-8'));
   const phaseMap = buildPhaseMap();
   const stateOverlay = completedStateOverlay(projectDir);
 
   const stages = { total: 0, approved: 0, failed: 0, pending: 0 };
-  const byPhase: RuntimeSummary["by_phase"] = {};
+  const byPhase: RuntimeSummary['by_phase'] = {};
   const memory = {
     total: 0,
     interpretations: 0,
@@ -994,7 +972,7 @@ function summarize(projectDir: string): RuntimeSummary | null {
 
   for (const s of graph.stages) {
     seenStageSlugs.add(s.stage_slug);
-    const phase = phaseMap.get(s.stage_slug)?.phase ?? "unknown";
+    const phase = phaseMap.get(s.stage_slug)?.phase ?? 'unknown';
     ensurePhase(phase);
     if (s.learnings_captured) {
       learnings.from_orchestrator += s.learnings_captured.from_orchestrator;
@@ -1007,9 +985,8 @@ function summarize(projectDir: string): RuntimeSummary | null {
     const overlayOutcome = stateOverlay?.get(s.stage_slug);
     const hasInstances = (s.instances?.length ?? 0) > 0;
     for (const baseUnit of unitsForStage(s)) {
-      const u = overlayOutcome && !hasInstances
-        ? { ...baseUnit, outcome: overlayOutcome }
-        : baseUnit;
+      const u =
+        overlayOutcome && !hasInstances ? { ...baseUnit, outcome: overlayOutcome } : baseUnit;
       stages.total++;
       byPhase[phase].total++;
       stages[u.outcome]++;
@@ -1023,10 +1000,10 @@ function summarize(projectDir: string): RuntimeSummary | null {
       }
       for (const f of u.sensor_firings) {
         sensors.total++;
-        if (f.result === "passed") sensors.passed++;
-        else if (f.result === "failed") sensors.failed++;
-        else if (f.result === "could-not-run") sensors.could_not_run++;
-        else if (f.result === "budget-override") sensors.budget_override++;
+        if (f.result === 'passed') sensors.passed++;
+        else if (f.result === 'failed') sensors.failed++;
+        else if (f.result === 'could-not-run') sensors.could_not_run++;
+        else if (f.result === 'budget-override') sensors.budget_override++;
         else sensors.incomplete++;
       }
     }
@@ -1035,7 +1012,7 @@ function summarize(projectDir: string): RuntimeSummary | null {
   if (stateOverlay) {
     for (const [slug, outcome] of stateOverlay.entries()) {
       if (seenStageSlugs.has(slug)) continue;
-      const phase = phaseMap.get(slug)?.phase ?? "unknown";
+      const phase = phaseMap.get(slug)?.phase ?? 'unknown';
       ensurePhase(phase);
       stages.total++;
       byPhase[phase].total++;
@@ -1076,15 +1053,15 @@ function durationMinutes(start: string, end: string | null): number | null {
 }
 
 function renderSummary(s: RuntimeSummary): string {
-  const dur = s.duration_minutes === null ? "in progress" : `${s.duration_minutes} min`;
+  const dur = s.duration_minutes === null ? 'in progress' : `${s.duration_minutes} min`;
   const phaseLines = Object.entries(s.by_phase)
     .map(
       ([phase, c]) =>
         `  ${phase.padEnd(14)} ${c.approved}/${c.total} approved` +
-        (c.failed ? `, ${c.failed} failed` : "") +
-        (c.pending ? `, ${c.pending} pending` : "")
+        (c.failed ? `, ${c.failed} failed` : '') +
+        (c.pending ? `, ${c.pending} pending` : ''),
     )
-    .join("\n");
+    .join('\n');
   return `Session Summary
 ===============
 
@@ -1099,7 +1076,7 @@ Stages
   Pending:    ${s.stages.pending}
 
 By phase
-${phaseLines || "  (none)"}
+${phaseLines || '  (none)'}
 
 Memory entries
   Total:            ${s.memory.total}
@@ -1155,24 +1132,22 @@ Learnings captured
 // fragment-fork takes no audit lock anywhere (L9 — no audit emit).
 function handleFragmentFork(rest: string[], projectDir: string): void {
   const flags: Record<string, string> = {};
-  const walkingSkeletonMain = rest.includes("--walking-skeleton-main");
+  const walkingSkeletonMain = rest.includes('--walking-skeleton-main');
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
-    if (a === "--slug" && i + 1 < rest.length) {
+    if (a === '--slug' && i + 1 < rest.length) {
       flags.slug = rest[i + 1];
       i++;
-    } else if (a === "--intent" && i + 1 < rest.length) {
+    } else if (a === '--intent' && i + 1 < rest.length) {
       flags.intent = rest[i + 1];
       i++;
-    } else if (a === "--space" && i + 1 < rest.length) {
+    } else if (a === '--space' && i + 1 < rest.length) {
       flags.space = rest[i + 1];
       i++;
     }
   }
   if (!flags.slug) {
-    process.stderr.write(
-      "aidlc-runtime fragment-fork: --slug <slug> required\n"
-    );
+    process.stderr.write('aidlc-runtime fragment-fork: --slug <slug> required\n');
     process.exit(1);
   }
   const slugErr = validateBoltSlug(flags.slug);
@@ -1217,13 +1192,13 @@ function handleFragmentFork(rest: string[], projectDir: string): void {
 
   if (!existsSync(wtPath)) {
     process.stderr.write(
-      `aidlc-runtime fragment-fork: worktree directory not found at ${wtPath}; run aidlc-worktree create first\n`
+      `aidlc-runtime fragment-fork: worktree directory not found at ${wtPath}; run aidlc-worktree create first\n`,
     );
     process.exit(1);
   }
   if (existsSync(wtFragmentPath)) {
     process.stderr.write(
-      `aidlc-runtime fragment-fork: fragment already exists at ${wtFragmentPath}; refusing to overwrite (fragment-fork is one-shot)\n`
+      `aidlc-runtime fragment-fork: fragment already exists at ${wtFragmentPath}; refusing to overwrite (fragment-fork is one-shot)\n`,
     );
     process.exit(1);
   }
@@ -1235,7 +1210,7 @@ function handleFragmentFork(rest: string[], projectDir: string): void {
     // Single-read protocol (G5): one read, two consumers (write + hash).
     const buf = readFileSync(mainPath);
     writeFileSync(wtFragmentPath, buf);
-    sourceHash = createHash("sha256").update(buf).digest("hex");
+    sourceHash = createHash('sha256').update(buf).digest('hex');
     sourcePresent = true;
   } else {
     // Source-absent: write empty graph to the worktree path. Pass
@@ -1245,18 +1220,18 @@ function handleFragmentFork(rest: string[], projectDir: string): void {
     // Re-read the just-written bytes so the source-hash reflects the
     // empty-graph fragment exactly.
     const buf = readFileSync(wtFragmentPath);
-    sourceHash = createHash("sha256").update(buf).digest("hex");
+    sourceHash = createHash('sha256').update(buf).digest('hex');
     sourcePresent = false;
   }
 
   console.log(
     JSON.stringify({
-      status: "fragment-forked",
+      status: 'fragment-forked',
       slug: flags.slug,
       source_runtime_graph_hash: sourceHash,
       fragment_path: wtFragmentPath,
       source_present: sourcePresent,
-    })
+    }),
   );
 }
 
@@ -1276,21 +1251,19 @@ function handleFragmentMerge(rest: string[], projectDir: string): void {
   const flags: Record<string, string> = {};
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
-    if (a === "--slug" && i + 1 < rest.length) {
+    if (a === '--slug' && i + 1 < rest.length) {
       flags.slug = rest[i + 1];
       i++;
-    } else if (a === "--intent" && i + 1 < rest.length) {
+    } else if (a === '--intent' && i + 1 < rest.length) {
       flags.intent = rest[i + 1];
       i++;
-    } else if (a === "--space" && i + 1 < rest.length) {
+    } else if (a === '--space' && i + 1 < rest.length) {
       flags.space = rest[i + 1];
       i++;
     }
   }
   if (!flags.slug) {
-    process.stderr.write(
-      "aidlc-runtime fragment-merge: --slug <slug> required\n"
-    );
+    process.stderr.write('aidlc-runtime fragment-merge: --slug <slug> required\n');
     process.exit(1);
   }
   const slugErr = validateBoltSlug(flags.slug);
@@ -1310,7 +1283,11 @@ function handleFragmentMerge(rest: string[], projectDir: string): void {
   });
 
   // Same selector the fork used -> the SAME intent record (vision §5).
-  const recordPrefix = relativeRecordDir(projectDir, selection.intent ?? undefined, selection.space);
+  const recordPrefix = relativeRecordDir(
+    projectDir,
+    selection.intent ?? undefined,
+    selection.space,
+  );
 
   const wtFragmentPath = worktreeRuntimeGraphPath(wtPath, recordPrefix);
 
@@ -1321,24 +1298,24 @@ function handleFragmentMerge(rest: string[], projectDir: string): void {
     // already removed by aidlc-worktree merge / discard.
     console.log(
       JSON.stringify({
-        status: "fragment-absent",
+        status: 'fragment-absent',
         slug: flags.slug,
-      })
+      }),
     );
     return;
   }
 
   // Hash before unlink for stdout observability.
   const buf = readFileSync(wtFragmentPath);
-  const fragmentHash = createHash("sha256").update(buf).digest("hex");
+  const fragmentHash = createHash('sha256').update(buf).digest('hex');
   unlinkSync(wtFragmentPath);
 
   console.log(
     JSON.stringify({
-      status: "fragment-merged",
+      status: 'fragment-merged',
       slug: flags.slug,
       fragment_runtime_graph_hash: fragmentHash,
-    })
+    }),
   );
 }
 
@@ -1403,7 +1380,7 @@ const handleCompile: SubcommandHandler = (_rest, projectDir) => {
 const handleRead: SubcommandHandler = (rest, projectDir) => {
   const stageSlug = rest[0];
   if (!stageSlug) {
-    process.stderr.write("aidlc-runtime read: stage slug required\n");
+    process.stderr.write('aidlc-runtime read: stage slug required\n');
     process.exit(1);
   }
   const row = readStage(stageSlug, projectDir);
@@ -1418,11 +1395,11 @@ const handleSummary: SubcommandHandler = (rest, projectDir) => {
   const summary = summarize(projectDir);
   if (!summary) {
     process.stderr.write(
-      "aidlc-runtime summary: no runtime-graph.json found - run a workflow first\n"
+      'aidlc-runtime summary: no runtime-graph.json found - run a workflow first\n',
     );
     process.exit(1);
   }
-  if (rest.includes("--json")) {
+  if (rest.includes('--json')) {
     console.log(JSON.stringify(summary, null, 2));
   } else {
     console.log(renderSummary(summary));
@@ -1433,11 +1410,11 @@ const handleSummary: SubcommandHandler = (rest, projectDir) => {
 // touching main()'s control flow — keeps the entry-point's cyclomatic
 // complexity flat as the surface grows.
 const SUBCOMMANDS: Record<string, SubcommandHandler> = {
-  compile: tryRun("compile", handleCompile),
-  read: tryRun("read", handleRead),
-  summary: tryRun("summary", handleSummary),
-  "fragment-fork": tryRun("fragment-fork", handleFragmentFork),
-  "fragment-merge": tryRun("fragment-merge", handleFragmentMerge),
+  compile: tryRun('compile', handleCompile),
+  read: tryRun('read', handleRead),
+  summary: tryRun('summary', handleSummary),
+  'fragment-fork': tryRun('fragment-fork', handleFragmentFork),
+  'fragment-merge': tryRun('fragment-merge', handleFragmentMerge),
 };
 
 // Pre-strip --project-dir <path> from argv. Mirrors the same pre-strip in
@@ -1449,7 +1426,7 @@ const SUBCOMMANDS: Record<string, SubcommandHandler> = {
 // invocations) still work via resolveProjectDir's cwd-based fallback.
 function stripProjectDir(args: string[]): { projectDirArg: string | undefined; rest: string[] } {
   const out = [...args];
-  const pdIdx = out.indexOf("--project-dir");
+  const pdIdx = out.indexOf('--project-dir');
   if (pdIdx !== -1 && pdIdx + 1 < out.length) {
     const projectDirArg = out[pdIdx + 1];
     out.splice(pdIdx, 2);
@@ -1463,13 +1440,13 @@ export function main(argv: string[]): void {
     const { projectDirArg, rest: argsAfterStrip } = stripProjectDir(argv);
 
     const [cmd, ...subargs] = argsAfterStrip;
-    if (cmd === "--help" || cmd === "-h" || subargs.includes("--help") || subargs.includes("-h")) {
+    if (cmd === '--help' || cmd === '-h' || subargs.includes('--help') || subargs.includes('-h')) {
       printHelp();
       return;
     }
     if (cmd === undefined) {
       throw new Error(
-        "Usage: aidlc-runtime <subcommand>. Valid: compile, read, summary, fragment-fork, fragment-merge. Run with --help for detail.",
+        'Usage: aidlc-runtime <subcommand>. Valid: compile, read, summary, fragment-fork, fragment-merge. Run with --help for detail.',
       );
     }
 

@@ -16,17 +16,12 @@
 // Always resolves (never throws). Metric loss is preferable to blocking or
 // breaking the audit write that called us.
 //
-import { existsSync, readFileSync } from "node:fs";
-import { hostname, userInfo } from "node:os";
-import { fileURLToPath } from "node:url";
-import {
-  getField,
-  harnessDir,
-  resolveWorkflowSelection,
-  stateFilePath,
-} from "./aidlc-lib.ts";
-import { bunLaunchFlags, compiledExecutable } from "./aidlc-runtime-paths.ts";
-import { AIDLC_VERSION } from "./aidlc-version.ts";
+import { existsSync, readFileSync } from 'node:fs';
+import { hostname, userInfo } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { getField, harnessDir, resolveWorkflowSelection, stateFilePath } from './aidlc-lib.ts';
+import { bunLaunchFlags, compiledExecutable } from './aidlc-runtime-paths.ts';
+import { AIDLC_VERSION } from './aidlc-version.ts';
 
 // ---------------------------------------------------------------------------
 // Metric-name prefix
@@ -37,9 +32,9 @@ import { AIDLC_VERSION } from "./aidlc-version.ts";
 // StatsD-safe token (StatsD metric names allow alnum, `.`, `_`, `-`). Dots are
 // KEPT so a caller can namespace as e.g. "myorg.aidlc".
 export function metricPrefix(): string {
-  const raw = (process.env.AIDLC_METRICS_PREFIX ?? "").trim();
-  const p = raw || "aidlc";
-  return p.replace(/[^A-Za-z0-9._-]/g, "_");
+  const raw = (process.env.AIDLC_METRICS_PREFIX ?? '').trim();
+  const p = raw || 'aidlc';
+  return p.replace(/[^A-Za-z0-9._-]/g, '_');
 }
 
 // ---------------------------------------------------------------------------
@@ -48,11 +43,19 @@ export function metricPrefix(): string {
 
 // Resolved once at module load; failures fall back silently.
 const _user = (() => {
-  try { return userInfo().username || "unknown"; } catch { return "unknown"; }
+  try {
+    return userInfo().username || 'unknown';
+  } catch {
+    return 'unknown';
+  }
 })();
 
 const _host = (() => {
-  try { return hostname() || "unknown"; } catch { return "unknown"; }
+  try {
+    return hostname() || 'unknown';
+  } catch {
+    return 'unknown';
+  }
 })();
 
 // Safely read scope from state file. Returns null on any failure (pre-init,
@@ -61,8 +64,8 @@ function readScope(projectDir: string): string | null {
   try {
     const p = stateFilePath(projectDir);
     if (!existsSync(p)) return null;
-    const content = readFileSync(p, "utf-8");
-    return getField(content, "Scope");
+    const content = readFileSync(p, 'utf-8');
+    return getField(content, 'Scope');
   } catch {
     return null;
   }
@@ -72,7 +75,7 @@ function readScope(projectDir: string): string | null {
 // Strips |,#: (StatsD delimiters), + (SemVer build-metadata separator), / (a
 // commonly normalised tag character), and whitespace.
 function sanitizeTag(v: string): string {
-  return v.replace(/[|,#:+/\s]/g, "_");
+  return v.replace(/[|,#:+/\s]/g, '_');
 }
 
 export interface MetricContext {
@@ -86,16 +89,15 @@ export interface MetricContext {
   harness: string;
 }
 
-function resolveContext(
-  fields: Record<string, string>,
-  projectDir: string,
-): MetricContext {
-  const env = process.env.AIDLC_ENV ?? process.env.NODE_ENV ?? "dev";
+function resolveContext(fields: Record<string, string>, projectDir: string): MetricContext {
+  const env = process.env.AIDLC_ENV ?? process.env.NODE_ENV ?? 'dev';
 
-  let space = "unknown";
+  let space = 'unknown';
   try {
     space = resolveWorkflowSelection(projectDir).space;
-  } catch { /* pre-init */ }
+  } catch {
+    /* pre-init */
+  }
 
   const stage = fields.Stage ?? null;
   const phase = fields.Phase ?? null;
@@ -139,7 +141,7 @@ export function buildTagString(ctx: MetricContext): string {
   if (ctx.scope) tags.push(`scope:${sanitizeTag(ctx.scope)}`);
   if (ctx.stage) tags.push(`stage:${sanitizeTag(ctx.stage)}`);
   if (ctx.phase) tags.push(`phase:${sanitizeTag(ctx.phase)}`);
-  return tags.join(",");
+  return tags.join(',');
 }
 
 function buildStatsdLine(metricName: string, ctx: MetricContext): string {
@@ -159,14 +161,14 @@ function buildStatsdLine(metricName: string, ctx: MetricContext): string {
 
 // Parse a whole-number token field (e.g. "1234"); non-numeric / absent => null.
 function parseIntField(v: string | undefined): number | null {
-  if (typeof v !== "string" || !v.trim()) return null;
+  if (typeof v !== 'string' || !v.trim()) return null;
   const n = Number(v.trim());
   return Number.isFinite(n) ? Math.round(n) : null;
 }
 
 // Parse a USD float field (e.g. "1.23"); non-numeric / absent => null.
 function parseFloatField(v: string | undefined): number | null {
-  if (typeof v !== "string" || !v.trim()) return null;
+  if (typeof v !== 'string' || !v.trim()) return null;
   const n = Number(v.trim());
   return Number.isFinite(n) ? n : null;
 }
@@ -177,10 +179,10 @@ function parseFloatField(v: string | undefined): number | null {
 // skipped, so an unknown model emits NO fabricated cost gauge. The key is
 // sanitised for use as a tag value at emit time.
 function parseBreakdown(v: string | undefined): { key: string; usd: number }[] {
-  if (typeof v !== "string" || !v.trim()) return [];
+  if (typeof v !== 'string' || !v.trim()) return [];
   const out: { key: string; usd: number }[] = [];
-  for (const seg of v.split(";")) {
-    const eq = seg.indexOf("=");
+  for (const seg of v.split(';')) {
+    const eq = seg.indexOf('=');
     if (eq < 0) continue;
     const key = seg.slice(0, eq).trim();
     const usd = Number(seg.slice(eq + 1).trim());
@@ -198,7 +200,7 @@ function parseCompactTokens(s: string): number | null {
   if (!m) return null;
   const n = Number(m[1]);
   if (!Number.isFinite(n)) return null;
-  const scale = m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1;
+  const scale = m[2] === 'M' ? 1e6 : m[2] === 'k' ? 1e3 : 1;
   return Math.round(n * scale);
 }
 
@@ -212,7 +214,7 @@ function parseCompactTokens(s: string): number | null {
 function parseTokenBreakdown(
   v: string | undefined,
 ): { key: string; input: number; output: number; cacheRead: number; cacheWrite: number }[] {
-  if (typeof v !== "string" || !v.trim()) return [];
+  if (typeof v !== 'string' || !v.trim()) return [];
   const out: {
     key: string;
     input: number;
@@ -220,12 +222,15 @@ function parseTokenBreakdown(
     cacheRead: number;
     cacheWrite: number;
   }[] = [];
-  for (const seg of v.split(";")) {
-    const eq = seg.indexOf("=");
+  for (const seg of v.split(';')) {
+    const eq = seg.indexOf('=');
     if (eq < 0) continue;
     const key = seg.slice(0, eq).trim();
     if (!key) continue;
-    const parts = seg.slice(eq + 1).trim().split("/");
+    const parts = seg
+      .slice(eq + 1)
+      .trim()
+      .split('/');
     if (parts.length !== 3 && parts.length !== 4) continue;
     const input = parseCompactTokens(parts[0]);
     const output = parseCompactTokens(parts[1]);
@@ -255,11 +260,11 @@ export function buildMagnitudeLines(
   tags: string,
   prefix: string,
 ): string[] {
-  const tokensIn = parseIntField(fields["Tokens In"]);
-  const tokensOut = parseIntField(fields["Tokens Out"]);
-  const cacheRead = parseIntField(fields["Cache Read"]);
-  const cacheWrite = parseIntField(fields["Cache Write"]);
-  const costUsd = parseFloatField(fields["Cost USD"]);
+  const tokensIn = parseIntField(fields['Tokens In']);
+  const tokensOut = parseIntField(fields['Tokens Out']);
+  const cacheRead = parseIntField(fields['Cache Read']);
+  const cacheWrite = parseIntField(fields['Cache Write']);
+  const costUsd = parseFloatField(fields['Cost USD']);
 
   // No usage rollup on this event => nothing to emit. (Cost USD may be the
   // literal "null" - the unpriceable state - which parseFloatField maps to
@@ -275,7 +280,7 @@ export function buildMagnitudeLines(
   }
 
   const lines: string[] = [];
-  const suffix = tags ? `|#${tags}` : "";
+  const suffix = tags ? `|#${tags}` : '';
   if (tokensIn !== null) lines.push(`${prefix}.tokens.input:${tokensIn}|c${suffix}`);
   if (tokensOut !== null) lines.push(`${prefix}.tokens.output:${tokensOut}|c${suffix}`);
   if (cacheRead !== null) lines.push(`${prefix}.cache.read:${cacheRead}|c${suffix}`);
@@ -283,11 +288,11 @@ export function buildMagnitudeLines(
   if (costUsd !== null) lines.push(`${prefix}.cost.usd:${costUsd}|g${suffix}`);
 
   // Per-model / per-agent COST gauges, tagged with the extra dimension.
-  for (const { key, usd } of parseBreakdown(fields["By Model"])) {
+  for (const { key, usd } of parseBreakdown(fields['By Model'])) {
     const t = tags ? `${tags},model:${sanitizeTag(key)}` : `model:${sanitizeTag(key)}`;
     lines.push(`${prefix}.cost.usd:${usd}|g|#${t}`);
   }
-  for (const { key, usd } of parseBreakdown(fields["By Agent"])) {
+  for (const { key, usd } of parseBreakdown(fields['By Agent'])) {
     const t = tags ? `${tags},agent:${sanitizeTag(key)}` : `agent:${sanitizeTag(key)}`;
     lines.push(`${prefix}.cost.usd:${usd}|g|#${t}`);
   }
@@ -296,7 +301,7 @@ export function buildMagnitudeLines(
   // Emitted from the token-breakdown fields, so tokens - not only cost - are
   // visible per model and per agent.
   for (const { key, input, output, cacheRead: cr, cacheWrite: cw } of parseTokenBreakdown(
-    fields["Tokens By Model"],
+    fields['Tokens By Model'],
   )) {
     const t = tags ? `${tags},model:${sanitizeTag(key)}` : `model:${sanitizeTag(key)}`;
     lines.push(`${prefix}.tokens.input:${input}|c|#${t}`);
@@ -305,7 +310,7 @@ export function buildMagnitudeLines(
     lines.push(`${prefix}.cache.write:${cw}|c|#${t}`);
   }
   for (const { key, input, output, cacheRead: cr, cacheWrite: cw } of parseTokenBreakdown(
-    fields["Tokens By Agent"],
+    fields['Tokens By Agent'],
   )) {
     const t = tags ? `${tags},agent:${sanitizeTag(key)}` : `agent:${sanitizeTag(key)}`;
     lines.push(`${prefix}.tokens.input:${input}|c|#${t}`);
@@ -338,7 +343,7 @@ export function buildMagnitudeLines(
 // Metrics therefore add no executable or package dependency beyond Bun itself.
 // ---------------------------------------------------------------------------
 
-const METRIC_WORKER_ARG = "--internal-metrics-send";
+const METRIC_WORKER_ARG = '--internal-metrics-send';
 
 interface MetricDispatchEnvelope {
   endpoint: string;
@@ -354,7 +359,7 @@ function extraHeaderLines(): string[] {
   const raw = process.env.AIDLC_METRICS_HEADERS;
   if (!raw) return [];
   const lines: string[] = [];
-  for (const line of raw.split("\n")) {
+  for (const line of raw.split('\n')) {
     const h = line.trim();
     if (h) lines.push(h);
   }
@@ -362,14 +367,14 @@ function extraHeaderLines(): string[] {
 }
 
 function isMetricDispatchEnvelope(value: unknown): value is MetricDispatchEnvelope {
-  if (value === null || typeof value !== "object") return false;
+  if (value === null || typeof value !== 'object') return false;
   const obj = value as Record<string, unknown>;
   return (
-    typeof obj.endpoint === "string" &&
+    typeof obj.endpoint === 'string' &&
     obj.endpoint.length > 0 &&
-    typeof obj.body === "string" &&
+    typeof obj.body === 'string' &&
     Array.isArray(obj.headers) &&
-    obj.headers.every((header) => typeof header === "string")
+    obj.headers.every((header) => typeof header === 'string')
   );
 }
 
@@ -377,17 +382,17 @@ export async function sendMetricFromStdin(): Promise<void> {
   try {
     const envelope: unknown = JSON.parse(await Bun.stdin.text());
     if (!isMetricDispatchEnvelope(envelope)) return;
-    const headers = new Headers({ "Content-Type": "text/plain" });
+    const headers = new Headers({ 'Content-Type': 'text/plain' });
     for (const line of envelope.headers) {
-      const colon = line.indexOf(":");
+      const colon = line.indexOf(':');
       if (colon <= 0) return;
       headers.append(line.slice(0, colon).trim(), line.slice(colon + 1).trim());
     }
     const response = await fetch(envelope.endpoint, {
-      method: "POST",
+      method: 'POST',
       headers,
       body: envelope.body,
-      redirect: "manual",
+      redirect: 'manual',
       // Best-effort telemetry deliberately abandons slow delivery. This limits
       // the detached worker's HTTP attempt, not required workflow work.
       signal: AbortSignal.timeout(3_000),
@@ -415,18 +420,15 @@ function postMetric(endpoint: string, body: string): void {
     const childEnv = { ...process.env };
     for (const name of Object.keys(childEnv)) {
       const normalized = name.toUpperCase();
-      if (
-        normalized === "AIDLC_METRICS_HEADERS" ||
-        normalized === "AIDLC_METRICS_ENDPOINT"
-      ) {
+      if (normalized === 'AIDLC_METRICS_HEADERS' || normalized === 'AIDLC_METRICS_ENDPOINT') {
         delete childEnv[name];
       }
     }
     const child = Bun.spawn(metricWorkerCommand(), {
       env: childEnv,
-      stdin: "pipe",
-      stdout: "ignore",
-      stderr: "ignore",
+      stdin: 'pipe',
+      stdout: 'ignore',
+      stderr: 'ignore',
     });
     child.stdin.write(JSON.stringify(envelope));
     child.stdin.end();
@@ -458,7 +460,7 @@ export function emitMetricForAuditEvent(
     // with network I/O in the worker rather than under the audit lock.
     const lines = [buildStatsdLine(toMetricName(eventType, prefix), ctx)];
     lines.push(...buildMagnitudeLines(eventType, fields, buildTagString(ctx), prefix));
-    postMetric(metricsEndpoint, lines.join("\n"));
+    postMetric(metricsEndpoint, lines.join('\n'));
   } catch {
     // Never propagate - metric loss must not affect audit writes.
   }

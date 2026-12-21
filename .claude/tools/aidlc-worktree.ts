@@ -13,13 +13,28 @@
 // through matching provenance; new worktrees never use legacy names.
 // Nested checkouts are refused; external linked worktrees remain supported.
 
-import { gitSubmoduleNames, inProject, projectInRepo } from "./aidlc-git.ts";
-import { type SpawnSyncReturns, spawnSync } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
-import { chmodSync, closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { appendAuditEntry } from "./aidlc-audit.ts";
+import { gitSubmoduleNames, inProject, projectInRepo } from './aidlc-git.ts';
+import { type SpawnSyncReturns, spawnSync } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  chmodSync,
+  closeSync,
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { appendAuditEntry } from './aidlc-audit.ts';
 import {
   addPendingPersonLines,
   auditBlockField,
@@ -96,16 +111,27 @@ import {
   findStageBySlug,
   asksForHelp,
   printUsageAndExit,
-} from "./aidlc-lib.js";
-import { afterApprovedSkeleton, autonomyGrantedOnRecord } from "./aidlc-construction-checkpoints.ts";
-import { quoted } from "./aidlc-brought-files.ts";
-import { mainCheckoutChangeStep } from "./aidlc-message-store.ts";
-import { reviewedSourceMoved, swarmSourceChanged, swarmSourceChangedSince } from "./aidlc-swarm-source.ts";
-import { aidlcDispatcherInvocation } from "./aidlc-runtime-paths.ts";
-import { captureCodeGenerationDiscardApproval } from "./aidlc-testing-posture.ts";
+} from './aidlc-lib.js';
 import {
-  landingListUncheckedLine, STAGE_START_UNAVAILABLE, stageStartHeldLine, stageStartUncheckedLine, teamGuardPolicyLock,
-} from "./aidlc-swarm-source.ts";
+  afterApprovedSkeleton,
+  autonomyGrantedOnRecord,
+} from './aidlc-construction-checkpoints.ts';
+import { quoted } from './aidlc-brought-files.ts';
+import { mainCheckoutChangeStep } from './aidlc-message-store.ts';
+import {
+  reviewedSourceMoved,
+  swarmSourceChanged,
+  swarmSourceChangedSince,
+} from './aidlc-swarm-source.ts';
+import { aidlcDispatcherInvocation } from './aidlc-runtime-paths.ts';
+import { captureCodeGenerationDiscardApproval } from './aidlc-testing-posture.ts';
+import {
+  landingListUncheckedLine,
+  STAGE_START_UNAVAILABLE,
+  stageStartHeldLine,
+  stageStartUncheckedLine,
+  teamGuardPolicyLock,
+} from './aidlc-swarm-source.ts';
 
 // kebab-case slug shape: lowercase letter, then lowercase letters / digits /
 // hyphens. Mirrors SLUG_RE in aidlc-stage-schema.ts: the codebase already
@@ -115,14 +141,10 @@ const SLUG_RE = /^[a-z][a-z0-9-]*$/;
 // The emitter uses isoTimestamp() (YYYY-MM-DDTHH:MM:SSZ); fixtures may carry fractional seconds.
 const AUDIT_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/;
 
-const VALID_STRATEGIES = new Set(["squash", "merge", "rebase"]);
-const WORKTREE_META_FILENAME = "worktree-meta.json";
-const WORKTREE_BASE_LISTING_FILENAME = "base-source-listing.tsv";
-const VALID_VERIFY_EVENTS = new Set([
-  "WORKTREE_CREATED",
-  "WORKTREE_MERGED",
-  "WORKTREE_DISCARDED",
-]);
+const VALID_STRATEGIES = new Set(['squash', 'merge', 'rebase']);
+const WORKTREE_META_FILENAME = 'worktree-meta.json';
+const WORKTREE_BASE_LISTING_FILENAME = 'base-source-listing.tsv';
+const VALID_VERIFY_EVENTS = new Set(['WORKTREE_CREATED', 'WORKTREE_MERGED', 'WORKTREE_DISCARDED']);
 
 // --- Flag parsing (mirrors aidlc-bolt.ts parseFlags) ---
 
@@ -130,12 +152,12 @@ function parseFlags(args: string[]): Record<string, string> {
   const flags: Record<string, string> = {};
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (!a.startsWith("--")) continue;
+    if (!a.startsWith('--')) continue;
     if (i + 1 >= args.length) {
       error(`${a} expects a value, got end of arguments.`);
     }
     const val = args[i + 1];
-    if (val.startsWith("--")) {
+    if (val.startsWith('--')) {
       error(`${a} expects a value, got another flag: "${val}". Did you forget the value?`);
     }
     flags[a.slice(2)] = val;
@@ -145,10 +167,10 @@ function parseFlags(args: string[]): Record<string, string> {
 }
 
 const RECOVERY_FLAGS: Record<string, readonly string[]> = {
-  restore: ["slug", "parked", "raw", "repo", "intent", "space", "project-dir"],
-  purge: ["slug", "parked", "older-than", "repo", "intent", "space", "project-dir"],
-  list: ["project-dir"],
-  info: ["slug", "intent", "space", "project-dir"],
+  restore: ['slug', 'parked', 'raw', 'repo', 'intent', 'space', 'project-dir'],
+  purge: ['slug', 'parked', 'older-than', 'repo', 'intent', 'space', 'project-dir'],
+  list: ['project-dir'],
+  info: ['slug', 'intent', 'space', 'project-dir'],
 };
 
 // The verb is the one word these commands take. Any other word is refused: a
@@ -156,11 +178,11 @@ const RECOVERY_FLAGS: Record<string, readonly string[]> = {
 // deleting every parked attempt and restore taking the newest.
 function validateRecoveryFlags(args: string[], valid: readonly string[], verb: string): void {
   const seen = new Set<string>();
-  const validFlags = valid.map((flag) => `--${flag}`).join(", ");
+  const validFlags = valid.map((flag) => `--${flag}`).join(', ');
   let verbRead = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (!arg.startsWith("--")) {
+    if (!arg.startsWith('--')) {
       if (!verbRead) {
         verbRead = true;
         continue;
@@ -171,10 +193,11 @@ function validateRecoveryFlags(args: string[], valid: readonly string[], verb: s
     if (!valid.includes(name)) error(`Unknown flag ${arg}. Valid flags: ${validFlags}`);
     if (seen.has(name)) error(`Duplicate flag ${arg}.`);
     seen.add(name);
-    if (name === "raw") continue;
+    if (name === 'raw') continue;
     const value = args[++i];
     if (value === undefined) error(`${arg} expects a value, got end of arguments.`);
-    if (value.startsWith("--")) error(`${arg} expects a value, got another flag: "${value}". Did you forget the value?`);
+    if (value.startsWith('--'))
+      error(`${arg} expects a value, got another flag: "${value}". Did you forget the value?`);
   }
 }
 
@@ -185,7 +208,7 @@ function emitAudit(
   eventType: string,
   fields: Record<string, string>,
   intent?: string,
-  space?: string
+  space?: string,
 ): string {
   const result = appendAuditEntry(eventType, fields, pd, intent, space);
   return result.timestamp;
@@ -205,17 +228,17 @@ interface GitResult {
 
 // Every Git call runGit makes carries GIT_PLATFORM_ARGS (see aidlc-lib).
 function runGit(args: string[], cwd?: string, env?: NodeJS.ProcessEnv): GitResult {
-  const r = spawnSync("git", [...GIT_PLATFORM_ARGS, ...args], {
+  const r = spawnSync('git', [...GIT_PLATFORM_ARGS, ...args], {
     cwd,
-    encoding: "utf-8",
+    encoding: 'utf-8',
     // Index and diff listings grow with the checkout.
     maxBuffer: 512 * 1024 * 1024,
-    env: { ...process.env, EDITOR: process.env.EDITOR ?? "false", ...env },
+    env: { ...process.env, EDITOR: process.env.EDITOR ?? 'false', ...env },
   });
   return {
     ok: r.status === 0 && !r.error,
-    stdout: (r.stdout ?? "").toString(),
-    stderr: (r.stderr ?? "").toString(),
+    stdout: (r.stdout ?? '').toString(),
+    stderr: (r.stderr ?? '').toString(),
     code: r.status ?? 1,
     status: r.status,
     signal: r.signal,
@@ -225,14 +248,23 @@ function runGit(args: string[], cwd?: string, env?: NodeJS.ProcessEnv): GitResul
 
 // git's bytes as they are: a path need not be UTF-8, and an index entry put
 // back has to name exactly the path git gave.
-function gitBytes(args: string[], cwd: string, input?: Buffer, env?: NodeJS.ProcessEnv): { ok: boolean; stdout: Buffer; stderr: string } {
-  const r = spawnSync("git", [...GIT_PLATFORM_ARGS, ...args], {
+function gitBytes(
+  args: string[],
+  cwd: string,
+  input?: Buffer,
+  env?: NodeJS.ProcessEnv,
+): { ok: boolean; stdout: Buffer; stderr: string } {
+  const r = spawnSync('git', [...GIT_PLATFORM_ARGS, ...args], {
     cwd,
     input,
     maxBuffer: 512 * 1024 * 1024,
-    env: { ...process.env, EDITOR: process.env.EDITOR ?? "false", ...env },
+    env: { ...process.env, EDITOR: process.env.EDITOR ?? 'false', ...env },
   });
-  return { ok: r.status === 0 && !r.error, stdout: r.stdout ?? Buffer.alloc(0), stderr: (r.stderr ?? "").toString() };
+  return {
+    ok: r.status === 0 && !r.error,
+    stdout: r.stdout ?? Buffer.alloc(0),
+    stderr: (r.stderr ?? '').toString(),
+  };
 }
 
 // --- Submodules in a Bolt worktree ---
@@ -246,31 +278,37 @@ function gitBytes(args: string[], cwd: string, input?: Buffer, env?: NodeJS.Proc
 
 function initializedCheckout(dir: string): boolean {
   try {
-    return lstatSync(dir).isDirectory() && existsSync(join(dir, ".git"));
+    return lstatSync(dir).isDirectory() && existsSync(join(dir, '.git'));
   } catch {
     return false;
   }
 }
 
 function gitlinkPaths(checkoutDir: string, label: string): string[] | { error: string } {
-  const listed = runGit(["ls-files", "-s", "-z"], checkoutDir);
+  const listed = runGit(['ls-files', '-s', '-z'], checkoutDir);
   if (!listed.ok) {
     const detail = listed.error || listed.stderr.trim() || `exit ${listed.code}`;
     return { error: `cannot list the submodules of ${label} (${detail})` };
   }
   const paths: string[] = [];
-  for (const record of listed.stdout.split("\0")) {
-    if (!record.startsWith("160000 ")) continue;
-    const tab = record.indexOf("\t");
+  for (const record of listed.stdout.split('\0')) {
+    if (!record.startsWith('160000 ')) continue;
+    const tab = record.indexOf('\t');
     if (tab !== -1) paths.push(record.slice(tab + 1));
   }
   return paths;
 }
 
-function initializeBoltSubmodules(sourceDir: string, worktreeDir: string, prefix = "", depth = 1): string | null {
-  if (depth > 16) return `submodules nest more than 16 levels deep under ${prefix || "the worktree"}`;
-  const paths = gitlinkPaths(worktreeDir, prefix || "the worktree");
-  if ("error" in paths) return paths.error;
+function initializeBoltSubmodules(
+  sourceDir: string,
+  worktreeDir: string,
+  prefix = '',
+  depth = 1,
+): string | null {
+  if (depth > 16)
+    return `submodules nest more than 16 levels deep under ${prefix || 'the worktree'}`;
+  const paths = gitlinkPaths(worktreeDir, prefix || 'the worktree');
+  if ('error' in paths) return paths.error;
   const names = gitSubmoduleNames(worktreeDir, GIT_PLATFORM_ARGS);
   for (const path of paths) {
     const source = join(sourceDir, path);
@@ -282,23 +320,40 @@ function initializeBoltSubmodules(sourceDir: string, worktreeDir: string, prefix
     // The URL override travels as a separate key and value, so no submodule
     // name (one holding `=`, say) can fall back to the configured remote; and
     // every transport except a local path is refused outright.
-    const configured = Number.parseInt(process.env.GIT_CONFIG_COUNT ?? "0", 10);
+    const configured = Number.parseInt(process.env.GIT_CONFIG_COUNT ?? '0', 10);
     const index = Number.isSafeInteger(configured) && configured > 0 ? configured : 0;
-    const update = runGit([
-      "-c", "protocol.allow=never",
-      "-c", "protocol.file.allow=always",
-      "submodule", "update", "--init", "--", path,
-    ], worktreeDir, {
-      GIT_TERMINAL_PROMPT: "0",
-      GIT_CONFIG_COUNT: String(index + 1),
-      [`GIT_CONFIG_KEY_${index}`]: `submodule.${name}.url`,
-      [`GIT_CONFIG_VALUE_${index}`]: realpathSync(source),
-    });
+    const update = runGit(
+      [
+        '-c',
+        'protocol.allow=never',
+        '-c',
+        'protocol.file.allow=always',
+        'submodule',
+        'update',
+        '--init',
+        '--',
+        path,
+      ],
+      worktreeDir,
+      {
+        GIT_TERMINAL_PROMPT: '0',
+        GIT_CONFIG_COUNT: String(index + 1),
+        [`GIT_CONFIG_KEY_${index}`]: `submodule.${name}.url`,
+        [`GIT_CONFIG_VALUE_${index}`]: realpathSync(source),
+      },
+    );
     if (!update.ok) {
-      return `cannot set up submodule ${display} from the main checkout's copy: ` +
-        `${update.stderr.trim() || `exit ${update.code}`}`;
+      return (
+        `cannot set up submodule ${display} from the main checkout's copy: ` +
+        `${update.stderr.trim() || `exit ${update.code}`}`
+      );
     }
-    const nested = initializeBoltSubmodules(source, join(worktreeDir, path), `${display}/`, depth + 1);
+    const nested = initializeBoltSubmodules(
+      source,
+      join(worktreeDir, path),
+      `${display}/`,
+      depth + 1,
+    );
     if (nested !== null) return nested;
   }
   return null;
@@ -319,12 +374,13 @@ function boltSubmoduleCopies(
   sourceDir: string,
   worktreeDir: string,
   copies: BoltSubmoduleCopy[],
-  prefix = "",
+  prefix = '',
   depth = 1,
 ): string | null {
-  if (depth > 16) return `submodules nest more than 16 levels deep under ${prefix || "the worktree"}`;
-  const paths = gitlinkPaths(worktreeDir, prefix || "the worktree");
-  if ("error" in paths) return paths.error;
+  if (depth > 16)
+    return `submodules nest more than 16 levels deep under ${prefix || 'the worktree'}`;
+  const paths = gitlinkPaths(worktreeDir, prefix || 'the worktree');
+  if ('error' in paths) return paths.error;
   for (const path of paths) {
     const copy = join(worktreeDir, path);
     if (!initializedCheckout(copy)) continue;
@@ -332,38 +388,50 @@ function boltSubmoduleCopies(
     const source = join(sourceDir, path);
     if (!initializedCheckout(source)) {
       if (depth === 1) continue;
-      return `submodule ${display} in the worktree is not in the main checkout; ` +
-        "land or remove it there, then retry";
+      return (
+        `submodule ${display} in the worktree is not in the main checkout; ` +
+        'land or remove it there, then retry'
+      );
     }
     const status = runGit(
-      ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none"],
+      ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignore-submodules=none'],
       copy,
     );
     if (!status.ok) return `cannot check submodule ${display} in the worktree`;
     if (status.stdout.length > 0) {
-      return `submodule ${display} in the worktree has changes that are not committed; ` +
-        "commit or discard them there, then retry";
+      return (
+        `submodule ${display} in the worktree has changes that are not committed; ` +
+        'commit or discard them there, then retry'
+      );
     }
-    const head = runGit(["rev-parse", "--verify", "HEAD^{commit}"], copy);
+    const head = runGit(['rev-parse', '--verify', 'HEAD^{commit}'], copy);
     const commit = head.stdout.trim();
-    if (!head.ok || !runGit(["cat-file", "-e", `${commit}^{commit}`], source).ok) {
-      return `submodule ${display} in the worktree is at commit ${commit || "(unknown)"}, which the main ` +
-        `checkout's copy does not have; fetch it into ${display} there, then retry`;
+    if (!head.ok || !runGit(['cat-file', '-e', `${commit}^{commit}`], source).ok) {
+      return (
+        `submodule ${display} in the worktree is at commit ${commit || '(unknown)'}, which the main ` +
+        `checkout's copy does not have; fetch it into ${display} there, then retry`
+      );
     }
     // A branch, tag, stash or other ref made in the copy can hold commits that
     // exist nowhere else; releasing the copy would lose them.
-    const refs = runGit(["for-each-ref", "--format=%(objectname) %(refname:short)"], copy);
+    const refs = runGit(['for-each-ref', '--format=%(objectname) %(refname:short)'], copy);
     if (!refs.ok) return `cannot list the branches of submodule ${display} in the worktree`;
-    const unshared = refs.stdout.split("\n").filter(Boolean).filter((line) => {
-      const oid = line.slice(0, line.indexOf(" "));
-      // Any object a ref names (a tag can name a tree or a blob) counts.
-      return !runGit(["cat-file", "-e", oid], source).ok;
-    }).map((line) => line.slice(line.indexOf(" ") + 1));
+    const unshared = refs.stdout
+      .split('\n')
+      .filter(Boolean)
+      .filter((line) => {
+        const oid = line.slice(0, line.indexOf(' '));
+        // Any object a ref names (a tag can name a tree or a blob) counts.
+        return !runGit(['cat-file', '-e', oid], source).ok;
+      })
+      .map((line) => line.slice(line.indexOf(' ') + 1));
     if (unshared.length > 0) {
-      return `submodule ${display} in the worktree has work the main checkout's copy does not have ` +
-        `(${unshared.join(", ")}); fetch it into ${display} there, then retry`;
+      return (
+        `submodule ${display} in the worktree has work the main checkout's copy does not have ` +
+        `(${unshared.join(', ')}); fetch it into ${display} there, then retry`
+      );
     }
-    const gitDir = runGit(["rev-parse", "--absolute-git-dir"], copy);
+    const gitDir = runGit(['rev-parse', '--absolute-git-dir'], copy);
     if (!gitDir.ok) return `cannot locate the git data of submodule ${display} in the worktree`;
     const nested = boltSubmoduleCopies(source, copy, copies, `${display}/`, depth + 1);
     if (nested !== null) return nested;
@@ -377,16 +445,16 @@ function releaseBoltSubmodules(repoCwd: string, wtPath: string): string | null {
   const blocked = boltSubmoduleCopies(repoCwd, wtPath, copies);
   if (blocked !== null) return blocked;
   if (copies.length === 0) return null;
-  const adminDir = runGit(["rev-parse", "--absolute-git-dir"], wtPath);
+  const adminDir = runGit(['rev-parse', '--absolute-git-dir'], wtPath);
   if (!adminDir.ok) return "cannot locate the worktree's git data";
-  const modulesDir = resolve(adminDir.stdout.trim(), "modules");
+  const modulesDir = resolve(adminDir.stdout.trim(), 'modules');
   const within = (root: string, path: string): boolean => {
     const rel = relative(root, path);
-    return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
+    return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
   };
   for (const { copy, gitDir } of copies) {
     if (!within(modulesDir, gitDir) && !within(copy, gitDir)) {
-      return `submodule ${relative(wtPath, copy).split(sep).join("/")} keeps its git data outside the worktree; remove it by hand`;
+      return `submodule ${relative(wtPath, copy).split(sep).join('/')} keeps its git data outside the worktree; remove it by hand`;
     }
   }
   // Innermost first, so a nested copy is gone before its parent directory is.
@@ -397,7 +465,11 @@ function releaseBoltSubmodules(repoCwd: string, wtPath: string): string | null {
     // A submodule name can hold slashes (`modules/vendor/sub`). Git reads any
     // `modules` directory as "has submodules", even an empty one, so empty
     // parents up to and including it go too.
-    for (let dir = dirname(gitDir); dir === modulesDir || within(modulesDir, dir); dir = dirname(dir)) {
+    for (
+      let dir = dirname(gitDir);
+      dir === modulesDir || within(modulesDir, dir);
+      dir = dirname(dir)
+    ) {
       try {
         if (readdirSync(dir).length > 0) break;
         rmSync(dir, { recursive: true, force: true });
@@ -417,15 +489,12 @@ interface RetainedSourceRef {
 
 function retainedSourceRefs(repoCwd: string, identity: BoltIdentity): RetainedSourceRef[] | null {
   const prefix = identity.reviewedSourceRefPrefix;
-  const listed = runGit(
-    ["for-each-ref", "--format=%(refname)%09%(objectname)", prefix],
-    repoCwd,
-  );
+  const listed = runGit(['for-each-ref', '--format=%(refname)%09%(objectname)', prefix], repoCwd);
   if (!listed.ok) return null;
   const refs: RetainedSourceRef[] = [];
   for (const line of listed.stdout.split(/\r?\n/)) {
     if (!line) continue;
-    const tab = line.indexOf("\t");
+    const tab = line.indexOf('\t');
     if (tab === -1) return null;
     const ref = line.slice(0, tab);
     const oid = line.slice(tab + 1);
@@ -436,36 +505,30 @@ function retainedSourceRefs(repoCwd: string, identity: BoltIdentity): RetainedSo
   return refs;
 }
 
-function recordedWorktreeSelector(
-  identity: BoltIdentity,
-): {
+function recordedWorktreeSelector(identity: BoltIdentity): {
   intent?: string;
   space?: string;
   repoSelector?: string | null;
 } | null {
-  const path = join(identity.dir, ".aidlc", WORKTREE_META_FILENAME);
+  const path = join(identity.dir, '.aidlc', WORKTREE_META_FILENAME);
   if (!existsSync(path)) return null;
   try {
-    const parsed = JSON.parse(readFileSync(path, "utf-8")) as {
+    const parsed = JSON.parse(readFileSync(path, 'utf-8')) as {
       intentRecord?: unknown;
       repoSelector?: unknown;
     };
     const matched =
-      typeof parsed.intentRecord === "string"
-        ? /^aidlc\/spaces\/([^/]+)\/intents\/([^/]+)$/.exec(
-            parsed.intentRecord,
-          )
+      typeof parsed.intentRecord === 'string'
+        ? /^aidlc\/spaces\/([^/]+)\/intents\/([^/]+)$/.exec(parsed.intentRecord)
         : null;
     if (
-      "repoSelector" in parsed &&
+      'repoSelector' in parsed &&
       parsed.repoSelector !== null &&
-      typeof parsed.repoSelector !== "string"
+      typeof parsed.repoSelector !== 'string'
     ) {
-      return matched === null
-        ? null
-        : { space: matched[1], intent: matched[2] };
+      return matched === null ? null : { space: matched[1], intent: matched[2] };
     }
-    if (matched === null && !("repoSelector" in parsed)) return null;
+    if (matched === null && !('repoSelector' in parsed)) return null;
     return {
       ...(matched === null
         ? {}
@@ -473,9 +536,7 @@ function recordedWorktreeSelector(
             space: matched[1],
             intent: matched[2],
           }),
-      ...("repoSelector" in parsed
-        ? { repoSelector: parsed.repoSelector as string | null }
-        : {}),
+      ...('repoSelector' in parsed ? { repoSelector: parsed.repoSelector as string | null } : {}),
     };
   } catch {
     return null;
@@ -488,15 +549,22 @@ function landingRepo(
   requested: string | undefined,
   recorded: ReturnType<typeof recordedWorktreeSelector>,
 ): string | undefined {
-  return requested ?? (typeof recorded?.repoSelector === "string" ? recorded.repoSelector : undefined);
+  return (
+    requested ?? (typeof recorded?.repoSelector === 'string' ? recorded.repoSelector : undefined)
+  );
 }
 
 // Compare-and-delete each ref: if another process moved one after enumeration,
 // preserve it and report a cleanup failure instead of deleting newer evidence.
-function deleteRetainedSourceRefs(repoCwd: string, identity: BoltIdentity, refs: RetainedSourceRef[], tag: string): string | null {
+function deleteRetainedSourceRefs(
+  repoCwd: string,
+  identity: BoltIdentity,
+  refs: RetainedSourceRef[],
+  tag: string,
+): string | null {
   assertBoltBranchOwnedHere(repoCwd, identity, tag);
   for (const retained of refs) {
-    const deleted = runGit(["update-ref", "-d", retained.ref, retained.oid], repoCwd);
+    const deleted = runGit(['update-ref', '-d', retained.ref, retained.oid], repoCwd);
     if (!deleted.ok) {
       return deleted.stderr.trim() || deleted.stdout.trim() || `cannot delete ${retained.ref}`;
     }
@@ -537,20 +605,20 @@ function deleteRetainedSourceRefs(repoCwd: string, identity: BoltIdentity, refs:
 function isNestedInside(parent: string, child: string): boolean {
   if (child === parent) return false;
   const rel = relative(parent, child);
-  if (rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return false;
+  if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return false;
   return true;
 }
 
 function assertNotSiblingWorktree(repoCwd?: string): void {
-  const top = runGit(["rev-parse", "--show-toplevel"], repoCwd);
+  const top = runGit(['rev-parse', '--show-toplevel'], repoCwd);
   if (!top.ok) {
-    error("Not a git repository (or any of the parent directories).");
+    error('Not a git repository (or any of the parent directories).');
   }
   const cwdTop = canonicalise(top.stdout.trim());
 
-  const common = runGit(["rev-parse", "--git-common-dir"], repoCwd);
+  const common = runGit(['rev-parse', '--git-common-dir'], repoCwd);
   if (!common.ok) {
-    error("Cannot resolve git common dir.");
+    error('Cannot resolve git common dir.');
   }
   const commonRaw = common.stdout.trim();
   const commonAbs = resolve(cwdTop, commonRaw);
@@ -558,7 +626,7 @@ function assertNotSiblingWorktree(repoCwd?: string): void {
 
   if (cwdTop !== mainCheckout && isNestedInside(mainCheckout, cwdTop)) {
     error(
-      `aidlc-worktree must run from the main repo checkout or a worktree outside it, not from a worktree nested inside it at ${cwdTop}. Bolt worktrees live under the invoking checkout's .aidlc/worktrees/, so creating one from a nested checkout would put a worktree inside another worktree's tracked tree.`
+      `aidlc-worktree must run from the main repo checkout or a worktree outside it, not from a worktree nested inside it at ${cwdTop}. Bolt worktrees live under the invoking checkout's .aidlc/worktrees/, so creating one from a nested checkout would put a worktree inside another worktree's tracked tree.`,
     );
   }
 }
@@ -572,20 +640,28 @@ function canonicalise(p: string): string {
 }
 
 function gitCommonDirRealpath(cwd: string, onFailure?: (detail: string) => void): string | null {
-  const top = runGit(["rev-parse", "--show-toplevel"], cwd);
-  const common = runGit(["rev-parse", "--git-common-dir"], cwd);
+  const top = runGit(['rev-parse', '--show-toplevel'], cwd);
+  const common = runGit(['rev-parse', '--git-common-dir'], cwd);
   const commandDetail = (args: string[], result: GitResult) => ({
-    command: ["git", ...args], ...result,
-    stdoutBytes: Buffer.byteLength(result.stdout), stderrBytes: Buffer.byteLength(result.stderr),
-    stdout: result.stdout.slice(0, 4096), stderr: result.stderr.slice(0, 4096),
+    command: ['git', ...args],
+    ...result,
+    stdoutBytes: Buffer.byteLength(result.stdout),
+    stderrBytes: Buffer.byteLength(result.stderr),
+    stdout: result.stdout.slice(0, 4096),
+    stderr: result.stderr.slice(0, 4096),
   });
-  const report = (reason: string, resolvedPath?: string) => onFailure?.(JSON.stringify({
-    cwd, reason, resolvedPath,
-    top: commandDetail(["rev-parse", "--show-toplevel"], top),
-    common: commandDetail(["rev-parse", "--git-common-dir"], common),
-  }));
+  const report = (reason: string, resolvedPath?: string) =>
+    onFailure?.(
+      JSON.stringify({
+        cwd,
+        reason,
+        resolvedPath,
+        top: commandDetail(['rev-parse', '--show-toplevel'], top),
+        common: commandDetail(['rev-parse', '--git-common-dir'], common),
+      }),
+    );
   if (!top.ok || !common.ok) {
-    report("Git repository path probe failed");
+    report('Git repository path probe failed');
     return null;
   }
   let resolvedPath: string | undefined;
@@ -599,35 +675,33 @@ function gitCommonDirRealpath(cwd: string, onFailure?: (detail: string) => void)
 }
 
 function pathKey(p: string): string {
-  const normalised = canonicalise(resolve(p)).replace(/\\/g, "/");
-  return process.platform === "win32" ? normalised.toLowerCase() : normalised;
+  const normalised = canonicalise(resolve(p)).replace(/\\/g, '/');
+  return process.platform === 'win32' ? normalised.toLowerCase() : normalised;
 }
 
 function gitCommonDirHash(path: string): string {
-  return createHash("sha256").update(pathKey(path)).digest("hex");
+  return createHash('sha256').update(pathKey(path)).digest('hex');
 }
 
 function auditWorktreePath(pd: string, path: string): string {
-  return relative(pd, path).replaceAll("\\", "/");
+  return relative(pd, path).replaceAll('\\', '/');
 }
 
 // --- Validation helpers ---
 
 function validateSlug(slug: string | undefined): string {
-  if (!slug) error("Missing --slug <slug>");
+  if (!slug) error('Missing --slug <slug>');
   if (!SLUG_RE.test(slug)) {
-    error(
-      `Invalid --slug: "${slug}". Must be kebab-case (lowercase letter then [a-z0-9-]).`
-    );
+    error(`Invalid --slug: "${slug}". Must be kebab-case (lowercase letter then [a-z0-9-]).`);
   }
   return slug;
 }
 
 function validateStrategy(strategy: string | undefined): string {
-  if (!strategy) error(`Missing --strategy <${[...VALID_STRATEGIES].join("|")}>`);
+  if (!strategy) error(`Missing --strategy <${[...VALID_STRATEGIES].join('|')}>`);
   if (!VALID_STRATEGIES.has(strategy)) {
     error(
-      `Invalid --strategy: "${strategy}". Must be one of: ${[...VALID_STRATEGIES].join(", ")}.`
+      `Invalid --strategy: "${strategy}". Must be one of: ${[...VALID_STRATEGIES].join(', ')}.`,
     );
   }
   return strategy;
@@ -688,40 +762,42 @@ function rawBaseSourceListing(
     }
     const serialized = serializeSourceListing(listing);
     if (parseSourceListing(serialized) === null) {
-      return { ok: false, detail: "Serialized raw source listing failed validation" };
+      return { ok: false, detail: 'Serialized raw source listing failed validation' };
     }
     return { ok: true, serialized, hash: `sha256:${sourceListingSha256(serialized)}` };
   } catch (error) {
-    return { ok: false, detail: `${errorMessage(error)}; source failure: ${JSON.stringify(lastWorkspaceSourceFailure())}` };
+    return {
+      ok: false,
+      detail: `${errorMessage(error)}; source failure: ${JSON.stringify(lastWorkspaceSourceFailure())}`,
+    };
   }
 }
 
 function handleCreate(args: string[]): void {
   const flags = parseFlags(args);
   const slug = validateSlug(flags.slug);
-  if (!flags.base) errorWithSlug(slug, "Missing --base <branch>");
+  if (!flags.base) errorWithSlug(slug, 'Missing --base <branch>');
   const swarmValues = [
-    flags["swarm-unit"],
-    flags["swarm-batch"],
-    flags["swarm-stage"],
-    flags["swarm-floor"],
+    flags['swarm-unit'],
+    flags['swarm-batch'],
+    flags['swarm-stage'],
+    flags['swarm-floor'],
   ];
   const hasSwarmValue = swarmValues.some((value) => value !== undefined);
   if (hasSwarmValue && swarmValues.some((value) => value === undefined)) {
     errorWithSlug(
       slug,
-      "Swarm worktree creation requires --swarm-unit, --swarm-batch, --swarm-stage, and --swarm-floor together",
+      'Swarm worktree creation requires --swarm-unit, --swarm-batch, --swarm-stage, and --swarm-floor together',
     );
   }
-  const swarm =
-    hasSwarmValue
-      ? {
-          unit: flags["swarm-unit"],
-          batch: flags["swarm-batch"],
-          stage: flags["swarm-stage"],
-          floor: flags["swarm-floor"],
-        }
-      : null;
+  const swarm = hasSwarmValue
+    ? {
+        unit: flags['swarm-unit'],
+        batch: flags['swarm-batch'],
+        stage: flags['swarm-stage'],
+        floor: flags['swarm-floor'],
+      }
+    : null;
   if (swarm !== null) {
     const unitError = validateUnitName(swarm.unit);
     if (unitError !== null) errorWithSlug(slug, unitError);
@@ -732,10 +808,10 @@ function handleCreate(args: string[]): void {
       );
     }
     if (!/^[1-9][0-9]*$/.test(swarm.batch)) {
-      errorWithSlug(slug, "Swarm batch must be a positive integer");
+      errorWithSlug(slug, 'Swarm batch must be a positive integer');
     }
     if (!swarm.stage || !swarm.floor) {
-      errorWithSlug(slug, "Swarm stage and run floor must be non-empty");
+      errorWithSlug(slug, 'Swarm stage and run floor must be non-empty');
     }
   }
 
@@ -754,31 +830,34 @@ function handleCreate(args: string[]): void {
     creatingCommonDirFailure = detail;
   });
   if (creatingGitCommonDir === null) {
-    errorWithSlug(slug, `Cannot resolve the creating repository common dir. ${creatingCommonDirFailure ?? ""}`);
+    errorWithSlug(
+      slug,
+      `Cannot resolve the creating repository common dir. ${creatingCommonDirFailure ?? ''}`,
+    );
   }
   // A pre-upgrade audit-first create that died between its WORKTREE_CREATED
   // row and `git worktree add` leaves an open legacy creation with no directory,
   // branch, registration or retained ref. That phantom is doctor's to reconcile;
   // it must not make the slug uncreatable, so with no durable git evidence the
   // new Bolt takes the intent-scoped identity instead of "adopting" nothing.
-  if (identity.legacy && !existsSync(identity.dir) &&
-    !repositoryBoltEvidence(pd, repoTarget.repo, identity).durable) {
+  if (
+    identity.legacy &&
+    !existsSync(identity.dir) &&
+    !repositoryBoltEvidence(pd, repoTarget.repo, identity).durable
+  ) {
     identity = newBoltIdentity(pd, identity.intentId8, slug);
   }
   assertNotSiblingWorktree(repoCwd);
 
   // Pre-audit checks: every failure here exits without emitting.
-  const baseExists = runGit(["rev-parse", "--verify", flags.base], repoCwd);
+  const baseExists = runGit(['rev-parse', '--verify', flags.base], repoCwd);
   if (!baseExists.ok) {
     errorWithSlug(slug, `Base branch does not exist locally: ${flags.base}`);
   }
   // Resolve the exact commit object before emitting or creating anything. The
   // durable per-worktree metadata lets swarm finalize read the fork point even
   // if the human-readable base branch moves later.
-  const baseCommitResult = runGit(
-    ["rev-parse", "--verify", `${flags.base}^{commit}`],
-    repoCwd,
-  );
+  const baseCommitResult = runGit(['rev-parse', '--verify', `${flags.base}^{commit}`], repoCwd);
   if (!baseCommitResult.ok) {
     errorWithSlug(slug, `Base branch does not resolve to a commit: ${flags.base}`);
   }
@@ -786,49 +865,51 @@ function handleCreate(args: string[]): void {
   if (!/^[0-9a-f]{40,64}$/.test(baseCommit)) {
     errorWithSlug(slug, `Base branch resolved to an invalid commit id: ${flags.base}`);
   }
-  const rawBase = rawBaseSourceListing(
-    repoCwd,
-    baseCommit,
-    repoTarget.repo === null,
-  );
+  const rawBase = rawBaseSourceListing(repoCwd, baseCommit, repoTarget.repo === null);
   if (!rawBase.ok) {
-    errorWithSlug(slug, `Base source listing could not be computed for: ${flags.base} (commit ${baseCommit}); ${rawBase.detail}`);
+    errorWithSlug(
+      slug,
+      `Base source listing could not be computed for: ${flags.base} (commit ${baseCommit}); ${rawBase.detail}`,
+    );
   }
 
   const wtPath = identity.dir;
   if (identity.legacy && !existsSync(wtPath)) {
     const retained = retainedSourceRefs(repoCwd, identity);
-    if (retained === null) errorWithSlug(slug, "reviewed-source ref enumeration failed");
+    if (retained === null) errorWithSlug(slug, 'reviewed-source ref enumeration failed');
     errorWithSlug(
       slug,
-      `Legacy Bolt ${slug} left branch ${identity.branch}${retained.length > 0 ? ` and ${retained.length} retained refs` : ""} behind; run discard --slug ${slug} under its intent to park and clean them before creating a new Bolt.`,
+      `Legacy Bolt ${slug} left branch ${identity.branch}${retained.length > 0 ? ` and ${retained.length} retained refs` : ''} behind; run discard --slug ${slug} under its intent to park and clean them before creating a new Bolt.`,
     );
   }
   if (existsSync(wtPath)) {
     errorWithSlug(
       slug,
       `Worktree directory already exists: ${wtPath}. If BOLT_COMPLETED was recorded ` +
-        "without AUDIT_MERGED, finish the existing Bolt complete/merge and audit-merge " +
-        "path instead of creating another worktree.",
+        'without AUDIT_MERGED, finish the existing Bolt complete/merge and audit-merge ' +
+        'path instead of creating another worktree.',
     );
   }
 
   const branchName = identity.branch;
-  const branchExists = runGit(["rev-parse", "--verify", `refs/heads/${branchName}`], repoCwd);
+  const branchExists = runGit(['rev-parse', '--verify', `refs/heads/${branchName}`], repoCwd);
   if (branchExists.ok) {
-    const listed = runGit(["worktree", "list", "--porcelain"], repoCwd);
+    const listed = runGit(['worktree', 'list', '--porcelain'], repoCwd);
     const owner = listed.ok
       ? worktreeCheckedOutAt(listed.stdout, `refs/heads/${branchName}`)
       : null;
     const prefix = `Branch already exists: ${branchName}`;
-    const guidance = ". Bolt branches are shared by every worktree of this repository; finish or discard the Bolt that owns it, or rename the Unit.";
+    const guidance =
+      '. Bolt branches are shared by every worktree of this repository; finish or discard the Bolt that owns it, or rename the Unit.';
     // The owner lives outside this project dir, so the audit row must not carry its absolute path.
     errorWithSlug(
       slug,
-      owner === null ? `${prefix}${guidance}` : {
-        message: `${prefix} (checked out at ${owner})${guidance}`,
-        auditMessage: `${prefix} (checked out in another worktree of this repository)${guidance}`,
-      },
+      owner === null
+        ? `${prefix}${guidance}`
+        : {
+            message: `${prefix} (checked out at ${owner})${guidance}`,
+            auditMessage: `${prefix} (checked out in another worktree of this repository)${guidance}`,
+          },
     );
   }
 
@@ -837,24 +918,30 @@ function handleCreate(args: string[]): void {
   // semantics — see docs/reference/12-state-machine.md).
   let auditTs: string;
   try {
-    auditTs = emitAudit(pd, "WORKTREE_CREATED", {
-      "Bolt slug": slug,
-      "Worktree path": auditWorktreePath(pd, wtPath),
-      "Branch name": branchName,
-      "Base branch": flags.base,
-      "Base commit": baseCommit,
-      "Base Source Listing": rawBase.hash,
-      Repo: repoTarget.repo ?? "-",
-      ...(intentRecord ? { "Intent record": intentRecord } : {}),
-      ...(swarm
-        ? {
-            "Swarm Unit": swarm.unit,
-            "Swarm Batch": swarm.batch,
-            "Swarm Stage": swarm.stage,
-            "Swarm Run floor": swarm.floor,
-          }
-        : {}),
-    }, flags.intent, flags.space);
+    auditTs = emitAudit(
+      pd,
+      'WORKTREE_CREATED',
+      {
+        'Bolt slug': slug,
+        'Worktree path': auditWorktreePath(pd, wtPath),
+        'Branch name': branchName,
+        'Base branch': flags.base,
+        'Base commit': baseCommit,
+        'Base Source Listing': rawBase.hash,
+        Repo: repoTarget.repo ?? '-',
+        ...(intentRecord ? { 'Intent record': intentRecord } : {}),
+        ...(swarm
+          ? {
+              'Swarm Unit': swarm.unit,
+              'Swarm Batch': swarm.batch,
+              'Swarm Stage': swarm.stage,
+              'Swarm Run floor': swarm.floor,
+            }
+          : {}),
+      },
+      flags.intent,
+      flags.space,
+    );
   } catch (e) {
     errorWithSlug(slug, `Audit emission failed: ${errorMessage(e)}`);
   }
@@ -862,37 +949,28 @@ function handleCreate(args: string[]): void {
   // Create from the immutable object just attested above. Keeping flags.base
   // here would allow a concurrently-moved branch to fork a different tree than
   // WORKTREE_CREATED/worktree-meta.json record.
-  const add = runGit(["worktree", "add", wtPath, "-b", branchName, baseCommit], repoCwd);
+  const add = runGit(['worktree', 'add', wtPath, '-b', branchName, baseCommit], repoCwd);
   const submoduleSetup = add.ok ? initializeBoltSubmodules(repoCwd, wtPath) : null;
   if (!add.ok || submoduleSetup !== null) {
-    assertBoltBranchOwnedHere(repoCwd, identity, "Failed-create cleanup");
-    if (
-      existsSync(wtPath) ||
-      repositoryRegistersBoltWorktree(pd, repoCwd, identity)
-    ) {
-      runGit(["worktree", "remove", "--force", wtPath], repoCwd);
+    assertBoltBranchOwnedHere(repoCwd, identity, 'Failed-create cleanup');
+    if (existsSync(wtPath) || repositoryRegistersBoltWorktree(pd, repoCwd, identity)) {
+      runGit(['worktree', 'remove', '--force', wtPath], repoCwd);
     }
-    const leakedBranch = runGit(
-      ["rev-parse", "--verify", `refs/heads/${branchName}`],
-      repoCwd,
-    );
+    const leakedBranch = runGit(['rev-parse', '--verify', `refs/heads/${branchName}`], repoCwd);
     if (leakedBranch.ok && leakedBranch.stdout.trim() === baseCommit) {
-      assertBoltBranchOwnedHere(repoCwd, identity, "Failed-create cleanup");
-      runGit(
-        ["update-ref", "-d", `refs/heads/${branchName}`, baseCommit],
-        repoCwd,
-      );
+      assertBoltBranchOwnedHere(repoCwd, identity, 'Failed-create cleanup');
+      runGit(['update-ref', '-d', `refs/heads/${branchName}`, baseCommit], repoCwd);
     }
     errorWithSlug(
       slug,
       submoduleSetup !== null
         ? `worktree not created: ${submoduleSetup}`
-        : `git worktree add failed: ${add.stderr.trim() || add.stdout.trim() || `exit ${add.code}`}`
+        : `git worktree add failed: ${add.stderr.trim() || add.stdout.trim() || `exit ${add.code}`}`,
     );
   }
 
-  const metaPath = join(wtPath, ".aidlc", WORKTREE_META_FILENAME);
-  const listingPath = join(wtPath, ".aidlc", WORKTREE_BASE_LISTING_FILENAME);
+  const metaPath = join(wtPath, '.aidlc', WORKTREE_META_FILENAME);
+  const listingPath = join(wtPath, '.aidlc', WORKTREE_BASE_LISTING_FILENAME);
   try {
     mkdirSync(dirname(metaPath), { recursive: true });
     writeFileAtomic(listingPath, rawBase.serialized);
@@ -929,7 +1007,7 @@ function handleCreate(args: string[]): void {
 
   console.log(
     JSON.stringify({
-      emitted: "WORKTREE_CREATED",
+      emitted: 'WORKTREE_CREATED',
       slug,
       worktree_path: wtPath,
       branch: branchName,
@@ -937,7 +1015,7 @@ function handleCreate(args: string[]): void {
       base_commit: baseCommit,
       base_source_listing: rawBase.hash,
       audit_timestamp: auditTs,
-    })
+    }),
   );
 }
 
@@ -954,7 +1032,7 @@ function handleCreate(args: string[]): void {
 // convergence row from before this field existed carries no fingerprint and
 // keeps the pre-existing behaviour. Off-switch: AIDLC_SKIP_SOURCE_FRESHNESS=1.
 interface BoundConvergedSourceRecord {
-  kind: "bound";
+  kind: 'bound';
   fingerprint: string;
   commit: string;
   unit: string;
@@ -964,25 +1042,18 @@ interface BoundConvergedSourceRecord {
 }
 
 interface BypassedConvergedSourceRecord {
-  kind: "bypass";
+  kind: 'bypass';
   unit: string;
   batch: string;
   stage: string;
   floor: string;
 }
 
-type ConvergedSourceRecord =
-  | BoundConvergedSourceRecord
-  | BypassedConvergedSourceRecord;
+type ConvergedSourceRecord = BoundConvergedSourceRecord | BypassedConvergedSourceRecord;
 
-function convergedUnitName(
-  pd: string,
-  slug: string,
-  intent?: string,
-  space?: string,
-): string {
+function convergedUnitName(pd: string, slug: string, intent?: string, space?: string): string {
   const resolution = resolveBoltDag(pd, intent, space);
-  if (resolution.state !== "ok") return slug;
+  if (resolution.state !== 'ok') return slug;
   const match = resolution.units.find((unit) => boltSlugForUnit(unit) === slug);
   return match ?? slug;
 }
@@ -1029,21 +1100,25 @@ function selectedWorktreeAuditRows(
   selection: WorkflowSelection,
 ): { rows: ScopedWorktreeAuditRow[]; unreadableShards: string[] } {
   const unreadableShards: string[] = [];
-  const rows = readAuditShardEvents(pd, selection.intent ?? undefined, selection.space, unreadableShards)
-    .map((row) => ({
-      ...row,
-      authoritySpace: selection.space,
-      ...(selection.intent === null ? {} : { authorityIntent: selection.intent }),
-    }));
+  const rows = readAuditShardEvents(
+    pd,
+    selection.intent ?? undefined,
+    selection.space,
+    unreadableShards,
+  ).map((row) => ({
+    ...row,
+    authoritySpace: selection.space,
+    ...(selection.intent === null ? {} : { authorityIntent: selection.intent }),
+  }));
   return { rows, unreadableShards };
 }
 
 function repoSelectorKey(repo: string | null): string {
-  return repo ?? "\0root";
+  return repo ?? '\0root';
 }
 
 function repoSelectorLabel(repo: string | null): string {
-  return repo ?? "-";
+  return repo ?? '-';
 }
 
 interface RepositoryBoltEvidence {
@@ -1058,16 +1133,19 @@ function worktreeCheckedOutAt(porcelain: string, branchRef: string): string | nu
   for (const block of porcelain.split(/\r?\n\r?\n/)) {
     const lines = block.split(/\r?\n/);
     if (lines.includes(`branch ${branchRef}`)) {
-      return lines.find((line) => line.startsWith("worktree "))?.slice(9) ?? null;
+      return lines.find((line) => line.startsWith('worktree '))?.slice(9) ?? null;
     }
   }
   return null;
 }
 
 function assertBoltBranchOwnedHere(repoCwd: string, identity: BoltIdentity, tag: string): void {
-  const listed = runGit(["worktree", "list", "--porcelain"], repoCwd);
+  const listed = runGit(['worktree', 'list', '--porcelain'], repoCwd);
   if (!listed.ok) {
-    errorWithSlug(identity.slug, `${tag} cannot verify Bolt branch ownership: ${listed.stderr.trim() || `exit ${listed.code}`}`);
+    errorWithSlug(
+      identity.slug,
+      `${tag} cannot verify Bolt branch ownership: ${listed.stderr.trim() || `exit ${listed.code}`}`,
+    );
   }
   const owner = worktreeCheckedOutAt(listed.stdout, `refs/heads/${identity.branch}`);
   if (owner !== null && pathKey(owner) !== pathKey(identity.dir)) {
@@ -1085,11 +1163,14 @@ function repositoryRegistersBoltWorktree(
   repoCwd: string,
   identity: BoltIdentity,
 ): boolean {
-  const listed = runGit(["worktree", "list", "--porcelain"], repoCwd);
+  const listed = runGit(['worktree', 'list', '--porcelain'], repoCwd);
   if (!listed.ok) return false;
   const expectedPath = pathKey(identity.dir);
   for (const block of listed.stdout.split(/\r?\n\r?\n/)) {
-    const path = block.split(/\r?\n/).find((line) => line.startsWith("worktree "))?.slice(9);
+    const path = block
+      .split(/\r?\n/)
+      .find((line) => line.startsWith('worktree '))
+      ?.slice(9);
     if (path !== undefined && pathKey(path) === expectedPath) return true;
   }
   return false;
@@ -1101,7 +1182,7 @@ function repositoryBoltEvidence(
   identity: BoltIdentity,
 ): RepositoryBoltEvidence {
   const cwd = repo === null ? pd : repoDir(pd, repo);
-  if (!runGit(["rev-parse", "--git-dir"], cwd).ok) {
+  if (!runGit(['rev-parse', '--git-dir'], cwd).ok) {
     return {
       branch: false,
       durable: false,
@@ -1110,10 +1191,7 @@ function repositoryBoltEvidence(
     };
   }
   const branchName = identity.branch;
-  const branch = runGit(
-    ["rev-parse", "--verify", `refs/heads/${branchName}`],
-    cwd,
-  ).ok;
+  const branch = runGit(['rev-parse', '--verify', `refs/heads/${branchName}`], cwd).ok;
   const retained = retainedSourceRefs(cwd, identity);
   const retainedPresent = retained !== null && retained.length > 0;
   const registered = repositoryRegistersBoltWorktree(pd, cwd, identity);
@@ -1157,17 +1235,14 @@ function discardCreationAuthority(
   const audit = selectedWorktreeAuditRows(pd, selection);
   const creationRows = audit.rows.filter(
     (row) =>
-      row.event === "WORKTREE_CREATED" &&
+      row.event === 'WORKTREE_CREATED' &&
       row.authoritySpace === selection.space &&
       row.authorityIntent === selection.intent &&
-      auditBlockField(row.block, "Bolt slug") === slug,
+      auditBlockField(row.block, 'Bolt slug') === slug,
   );
   const selectors = worktreeRepoCandidates(pd, audit.rows, slug);
   if (recorded?.repoSelector !== undefined) {
-    selectors.set(
-      repoSelectorKey(recorded.repoSelector),
-      recorded.repoSelector,
-    );
+    selectors.set(repoSelectorKey(recorded.repoSelector), recorded.repoSelector);
   }
   if (explicitRepo !== undefined && isValidRepoName(explicitRepo)) {
     selectors.set(repoSelectorKey(explicitRepo), explicitRepo);
@@ -1178,17 +1253,15 @@ function discardCreationAuthority(
     evidence.set(key, repositoryBoltEvidence(pd, repo, identity));
   }
   const evidenceExists =
-    existsSync(identity.dir) ||
-    [...evidence.values()].some((value) => value.durable);
+    existsSync(identity.dir) || [...evidence.values()].some((value) => value.durable);
   if (!evidenceExists) return { evidenceExists: false };
 
   const wellShapedRows = creationRows.filter((row) => {
-    const recordedPath = auditBlockField(row.block, "Worktree path");
-    const branch = auditBlockField(row.block, "Branch name");
+    const recordedPath = auditBlockField(row.block, 'Worktree path');
+    const branch = auditBlockField(row.block, 'Branch name');
     return (
       recordedPath !== null &&
-      pathKey(resolveAuditWorktreePath(pd, recordedPath)) ===
-        pathKey(identity.dir) &&
+      pathKey(resolveAuditWorktreePath(pd, recordedPath)) === pathKey(identity.dir) &&
       branch === identity.branch
     );
   });
@@ -1202,17 +1275,10 @@ function discardCreationAuthority(
     const durableRepos = new Set<string>();
     const shards = new Set<string>();
     for (const row of tied) {
-      const field = auditBlockField(row.block, "Repo");
+      const field = auditBlockField(row.block, 'Repo');
       const repo =
-        field === "-"
-          ? null
-          : field !== null && isValidRepoName(field)
-            ? field
-            : undefined;
-      if (
-        repo !== undefined &&
-        evidence.get(repoSelectorKey(repo))?.durable === true
-      ) {
+        field === '-' ? null : field !== null && isValidRepoName(field) ? field : undefined;
+      if (repo !== undefined && evidence.get(repoSelectorKey(repo))?.durable === true) {
         durableRepos.add(repoSelectorKey(repo));
         shards.add(row.shard);
       }
@@ -1220,22 +1286,15 @@ function discardCreationAuthority(
     if (durableRepos.size > 1 && shards.size > 1) {
       errorWithSlug(
         slug,
-        "refusing to discard: same-second cross-shard WORKTREE_CREATED repository authority is ambiguous",
+        'refusing to discard: same-second cross-shard WORKTREE_CREATED repository authority is ambiguous',
       );
     }
   }
   const corroborated = wellShapedRows.filter((row) => {
-    const field = auditBlockField(row.block, "Repo");
+    const field = auditBlockField(row.block, 'Repo');
     const repo =
-      field === "-"
-        ? null
-        : field !== null && isValidRepoName(field)
-          ? field
-          : undefined;
-    return (
-      repo !== undefined &&
-      evidence.get(repoSelectorKey(repo))?.durable === true
-    );
+      field === '-' ? null : field !== null && isValidRepoName(field) ? field : undefined;
+    return repo !== undefined && evidence.get(repoSelectorKey(repo))?.durable === true;
   });
   // A namespaced Bolt is always created audit-first by this tool, so the
   // selected intent's own WORKTREE_CREATED must corroborate whatever git
@@ -1251,8 +1310,8 @@ function discardCreationAuthority(
   }
   const corroboratedRepos = new Map<string, string | null>();
   for (const row of corroborated) {
-    const field = auditBlockField(row.block, "Repo") as string;
-    const repo = field === "-" ? null : field;
+    const field = auditBlockField(row.block, 'Repo') as string;
+    const repo = field === '-' ? null : field;
     corroboratedRepos.set(repoSelectorKey(repo), repo);
   }
   if (corroboratedRepos.size > 1) {
@@ -1260,7 +1319,7 @@ function discardCreationAuthority(
       .map(repoSelectorLabel)
       .sort()
       .map((value) => JSON.stringify(value))
-      .join(", ");
+      .join(', ');
     errorWithSlug(
       slug,
       `refusing to discard: corroborated WORKTREE_CREATED rows disagree on the creating repository (${labels})`,
@@ -1269,44 +1328,34 @@ function discardCreationAuthority(
 
   let authority: ScopedWorktreeAuditRow | undefined;
   if (corroborated.length > 0) {
-    authority = [...corroborated].sort((a, b) => {
-      if (a.timestamp !== b.timestamp) {
-        return a.timestamp < b.timestamp ? -1 : 1;
-      }
-      if (a.shard !== b.shard) return a.shard < b.shard ? -1 : 1;
-      return a.pos - b.pos;
-    }).at(-1);
+    authority = [...corroborated]
+      .sort((a, b) => {
+        if (a.timestamp !== b.timestamp) {
+          return a.timestamp < b.timestamp ? -1 : 1;
+        }
+        if (a.shard !== b.shard) return a.shard < b.shard ? -1 : 1;
+        return a.pos - b.pos;
+      })
+      .at(-1);
   }
-  const repoField =
-    authority === undefined
-      ? null
-      : auditBlockField(authority.block, "Repo");
+  const repoField = authority === undefined ? null : auditBlockField(authority.block, 'Repo');
   const auditRepo =
-    repoField === "-"
+    repoField === '-'
       ? null
       : repoField !== null && isValidRepoName(repoField)
         ? repoField
         : undefined;
-  const hasRepoRow = creationRows.some(
-    (row) => auditBlockField(row.block, "Repo") !== null,
-  );
-  const retainedEvidence = [...evidence.values()].some(
-    (value) => value.retained,
-  );
-  const durableRepoEntries = [...evidence.entries()].filter(
-    ([, value]) => value.durable,
-  );
+  const hasRepoRow = creationRows.some((row) => auditBlockField(row.block, 'Repo') !== null);
+  const retainedEvidence = [...evidence.values()].some((value) => value.retained);
+  const durableRepoEntries = [...evidence.entries()].filter(([, value]) => value.durable);
   const durableRepos = durableRepoEntries.map(([key]) => key);
   const readableCreationRepos = [
     ...new Set(
       creationRows
-        .map((row) => auditBlockField(row.block, "Repo"))
+        .map((row) => auditBlockField(row.block, 'Repo'))
         .filter((repo): repo is string => repo !== null)
-        .map((repo) => (repo === "-" ? null : repo))
-        .filter(
-          (repo): repo is string | null =>
-            repo === null || isValidRepoName(repo),
-        ),
+        .map((repo) => (repo === '-' ? null : repo))
+        .filter((repo): repo is string | null => repo === null || isValidRepoName(repo)),
     ),
   ];
   const modernAuthority =
@@ -1314,14 +1363,11 @@ function discardCreationAuthority(
     hasRepoRow ||
     retainedEvidence ||
     audit.unreadableShards.length > 0;
-  if (
-    auditRepo === undefined &&
-    modernAuthority
-  ) {
+  if (auditRepo === undefined && modernAuthority) {
     if (audit.unreadableShards.length > 0) {
       errorWithSlug(
         slug,
-        "refusing to discard: durable Bolt evidence exists, but WORKTREE_CREATED Repo authority is unreadable; restore readable audit shards and retry",
+        'refusing to discard: durable Bolt evidence exists, but WORKTREE_CREATED Repo authority is unreadable; restore readable audit shards and retry',
       );
     }
     if (readableCreationRepos.length > 0) {
@@ -1329,7 +1375,7 @@ function discardCreationAuthority(
         .map(repoSelectorLabel)
         .sort()
         .map((repo) => JSON.stringify(repo))
-        .join(", ");
+        .join(', ');
       errorWithSlug(
         slug,
         `refusing to discard: a readable WORKTREE_CREATED record names ${repos}, but no worktree registration, ${identity.branch} branch, or retained reviewed-source ref remains there to corroborate it. If this Bolt was already discarded, this is expected; otherwise inspect ${repos} for the ${identity.branch} branch`,
@@ -1337,7 +1383,7 @@ function discardCreationAuthority(
     }
     errorWithSlug(
       slug,
-      "refusing to discard: durable Bolt evidence exists, but no corroborated WORKTREE_CREATED Repo authority is available",
+      'refusing to discard: durable Bolt evidence exists, but no corroborated WORKTREE_CREATED Repo authority is available',
     );
   }
   if (auditRepo === undefined && !modernAuthority) {
@@ -1345,14 +1391,8 @@ function discardCreationAuthority(
       const repos = durableRepoEntries
         .map(([key]) => repoSelectorLabel(selectors.get(key) ?? null))
         .sort();
-      const selectedKey =
-        explicitRepo === undefined
-          ? undefined
-          : repoSelectorKey(explicitRepo);
-      const selectedEvidence =
-        selectedKey === undefined
-          ? undefined
-          : evidence.get(selectedKey);
+      const selectedKey = explicitRepo === undefined ? undefined : repoSelectorKey(explicitRepo);
+      const selectedEvidence = selectedKey === undefined ? undefined : evidence.get(selectedKey);
       const creatingCandidates = durableRepoEntries.filter(
         ([, value]) => value.registered || value.retained,
       );
@@ -1363,7 +1403,7 @@ function discardCreationAuthority(
         creatingCandidates.length !== 1 ||
         creatingCandidates[0][0] !== selectedKey
       ) {
-        const labels = repos.map((repo) => JSON.stringify(repo)).join(", ");
+        const labels = repos.map((repo) => JSON.stringify(repo)).join(', ');
         errorWithSlug(
           slug,
           `refusing to discard: pre-upgrade Bolt evidence spans repositories ${labels} without WORKTREE_CREATED Repo authority. Delete the stray ${identity.branch} branch in the repository that is not the creating one, then retry with --repo <creating-repo>`,
@@ -1394,17 +1434,24 @@ function discardCreationAuthority(
   let legacyDiscardRef: string | null | undefined;
   let legacyMergeRecorded = false;
   if (identity.legacy && !existsSync(identity.dir)) {
-    const lifecycle = audit.rows.filter((row) =>
-      VALID_VERIFY_EVENTS.has(row.event) && auditBlockField(row.block, "Bolt slug") === slug);
+    const lifecycle = audit.rows.filter(
+      (row) =>
+        VALID_VERIFY_EVENTS.has(row.event) && auditBlockField(row.block, 'Bolt slug') === slug,
+    );
     const frontier = maximalAttemptEvents(lifecycle);
-    if (frontier.length === 1 && frontier[0].event !== "WORKTREE_CREATED") {
-      const discarded = maximalAttemptEvents(lifecycle.filter((row) => {
-        if (row.event !== "WORKTREE_DISCARDED") return false;
-        const path = auditBlockField(row.block, "Worktree path");
-        return path !== null && pathKey(resolveAuditWorktreePath(pd, path)) === pathKey(identity.dir);
-      }));
+    if (frontier.length === 1 && frontier[0].event !== 'WORKTREE_CREATED') {
+      const discarded = maximalAttemptEvents(
+        lifecycle.filter((row) => {
+          if (row.event !== 'WORKTREE_DISCARDED') return false;
+          const path = auditBlockField(row.block, 'Worktree path');
+          return (
+            path !== null && pathKey(resolveAuditWorktreePath(pd, path)) === pathKey(identity.dir)
+          );
+        }),
+      );
       if (discarded.length > 0) {
-        legacyDiscardRef = discarded.length === 1 ? auditBlockField(discarded[0].block, "Parked ref") : null;
+        legacyDiscardRef =
+          discarded.length === 1 ? auditBlockField(discarded[0].block, 'Parked ref') : null;
       } else {
         // The frontier is a WORKTREE_MERGED with no discard: this intent's Bolt
         // either merged completely or died mid-cleanup. Either way a leftover
@@ -1461,53 +1508,45 @@ function convergedSourceRecord(
     gitCommonDir?: string;
     gitCommonDirHash?: string;
   } | null = null;
-  const metaPath = join(wtPath, ".aidlc", WORKTREE_META_FILENAME);
+  const metaPath = join(wtPath, '.aidlc', WORKTREE_META_FILENAME);
   if (existsSync(metaPath)) {
     let parsed: unknown;
     try {
-      parsed = JSON.parse(readFileSync(metaPath, "utf-8"));
+      parsed = JSON.parse(readFileSync(metaPath, 'utf-8'));
     } catch {
-      errorWithSlug(
-        slug,
-        "refusing to merge: current worktree metadata is malformed",
-      );
+      errorWithSlug(slug, 'refusing to merge: current worktree metadata is malformed');
     }
     if (
-      typeof parsed !== "object" ||
+      typeof parsed !== 'object' ||
       parsed === null ||
       Array.isArray(parsed) ||
       (parsed as Record<string, unknown>).boltSlug !== slug ||
-      typeof (parsed as Record<string, unknown>).baseCommit !== "string" ||
-      typeof (parsed as Record<string, unknown>).baseSourceListing !== "string"
+      typeof (parsed as Record<string, unknown>).baseCommit !== 'string' ||
+      typeof (parsed as Record<string, unknown>).baseSourceListing !== 'string'
     ) {
-      errorWithSlug(
-        slug,
-        "refusing to merge: current worktree metadata is incomplete",
-      );
+      errorWithSlug(slug, 'refusing to merge: current worktree metadata is incomplete');
     }
     worktreeMeta = {
       boltSlug: slug,
       baseCommit: (parsed as Record<string, string>).baseCommit,
       baseSourceListing: (parsed as Record<string, string>).baseSourceListing,
-      ...(typeof (parsed as Record<string, unknown>).intentRecord === "string"
+      ...(typeof (parsed as Record<string, unknown>).intentRecord === 'string'
         ? { intentRecord: (parsed as Record<string, string>).intentRecord }
         : {}),
-      ...("repoSelector" in (parsed as Record<string, unknown>)
+      ...('repoSelector' in (parsed as Record<string, unknown>)
         ? {
-            repoSelector: (parsed as Record<string, unknown>)
-              .repoSelector as string | null,
+            repoSelector: (parsed as Record<string, unknown>).repoSelector as string | null,
           }
         : {}),
-      ...(typeof (parsed as Record<string, unknown>).gitCommonDir === "string"
+      ...(typeof (parsed as Record<string, unknown>).gitCommonDir === 'string'
         ? { gitCommonDir: (parsed as Record<string, string>).gitCommonDir }
         : {}),
-      ...(typeof (parsed as Record<string, unknown>).gitCommonDirHash === "string"
+      ...(typeof (parsed as Record<string, unknown>).gitCommonDirHash === 'string'
         ? {
-            gitCommonDirHash: (parsed as Record<string, string>)
-              .gitCommonDirHash,
+            gitCommonDirHash: (parsed as Record<string, string>).gitCommonDirHash,
           }
         : {}),
-      ...(typeof (parsed as Record<string, unknown>).swarmUnit === "string"
+      ...(typeof (parsed as Record<string, unknown>).swarmUnit === 'string'
         ? {
             swarmUnit: (parsed as Record<string, string>).swarmUnit,
             swarmBatch: (parsed as Record<string, string>).swarmBatch,
@@ -1522,20 +1561,17 @@ function convergedSourceRecord(
       worktreeMeta.swarmStage,
       worktreeMeta.swarmFloor,
     ];
-    const swarmMetaCount = swarmMetaFields.filter(
-      (value) => value !== undefined,
-    ).length;
+    const swarmMetaCount = swarmMetaFields.filter((value) => value !== undefined).length;
     if (
-      "intentRecord" in worktreeMeta &&
+      'intentRecord' in worktreeMeta &&
       (!worktreeMeta.intentRecord ||
         worktreeMeta.intentRecord !== relativeRecordDir(pd, intent, space))
     ) {
       const expected = recordedWorktreeSelector(identity);
       const recovery =
-        typeof expected?.space === "string" &&
-        typeof expected.intent === "string"
-        ? ` Retry with --space ${expected.space} --intent ${expected.intent}.`
-        : "";
+        typeof expected?.space === 'string' && typeof expected.intent === 'string'
+          ? ` Retry with --space ${expected.space} --intent ${expected.intent}.`
+          : '';
       errorWithSlug(
         slug,
         `refusing to merge: selected intent ${JSON.stringify(relativeRecordDir(pd, intent, space))} does not match worktree provenance ${JSON.stringify(worktreeMeta.intentRecord)}.${recovery}`,
@@ -1546,22 +1582,21 @@ function convergedSourceRecord(
       (worktreeMeta.swarmUnit !== undefined &&
         (validateUnitName(worktreeMeta.swarmUnit) !== null ||
           boltSlugForUnit(worktreeMeta.swarmUnit) !== slug ||
-          !/^[1-9][0-9]*$/.test(worktreeMeta.swarmBatch ?? "") ||
+          !/^[1-9][0-9]*$/.test(worktreeMeta.swarmBatch ?? '') ||
           !worktreeMeta.swarmStage ||
           !worktreeMeta.swarmFloor))
     ) {
       errorWithSlug(
         slug,
-        "refusing to merge: current worktree metadata selector/swarm provenance is invalid",
+        'refusing to merge: current worktree metadata selector/swarm provenance is invalid',
       );
     }
   }
   const retained = retainedSourceRefs(repoCwd, identity);
   if (retained === null) {
-    errorWithSlug(slug, "refusing to merge: reviewed-source ref enumeration failed");
+    errorWithSlug(slug, 'refusing to merge: reviewed-source ref enumeration failed');
   }
-  let requiresSwarmAuthority =
-    retained.length > 0 || worktreeMeta?.swarmUnit !== undefined;
+  let requiresSwarmAuthority = retained.length > 0 || worktreeMeta?.swarmUnit !== undefined;
   let rows: WorktreeAuditRow[];
   try {
     rows = readAuditShardEvents(pd, intent, space);
@@ -1569,7 +1604,7 @@ function convergedSourceRecord(
     if (requiresSwarmAuthority) {
       errorWithSlug(
         slug,
-        "refusing to merge: current modern worktree audit authority is unreadable",
+        'refusing to merge: current modern worktree audit authority is unreadable',
       );
     }
     return null;
@@ -1577,50 +1612,44 @@ function convergedSourceRecord(
 
   const creation = latestUnambiguousRow(
     slug,
-    "WORKTREE_CREATED",
+    'WORKTREE_CREATED',
     rows.filter(
       (row) =>
-        row.event === "WORKTREE_CREATED" &&
-        auditBlockField(row.block, "Bolt slug") === slug &&
+        row.event === 'WORKTREE_CREATED' &&
+        auditBlockField(row.block, 'Bolt slug') === slug &&
         (() => {
-          const recordedPath = auditBlockField(row.block, "Worktree path");
+          const recordedPath = auditBlockField(row.block, 'Worktree path');
           return (
             recordedPath !== null &&
-            pathKey(resolveAuditWorktreePath(pd, recordedPath)) ===
-              pathKey(wtPath)
+            pathKey(resolveAuditWorktreePath(pd, recordedPath)) === pathKey(wtPath)
           );
         })(),
     ),
     (row) =>
       [
-        auditBlockField(row.block, "Base commit") ?? "",
-        auditBlockField(row.block, "Base Source Listing") ?? "",
-        auditBlockField(row.block, "Branch name") ?? "",
-      ].join("\0"),
+        auditBlockField(row.block, 'Base commit') ?? '',
+        auditBlockField(row.block, 'Base Source Listing') ?? '',
+        auditBlockField(row.block, 'Branch name') ?? '',
+      ].join('\0'),
   );
   if (creation === null) {
     if (requiresSwarmAuthority) {
       errorWithSlug(
         slug,
-        "refusing to merge: current modern worktree has no WORKTREE_CREATED authority",
+        'refusing to merge: current modern worktree has no WORKTREE_CREATED authority',
       );
     }
     return null;
   }
   const creationSwarmFields = [
-    auditBlockField(creation.block, "Swarm Unit"),
-    auditBlockField(creation.block, "Swarm Batch"),
-    auditBlockField(creation.block, "Swarm Stage"),
-    auditBlockField(creation.block, "Swarm Run floor"),
+    auditBlockField(creation.block, 'Swarm Unit'),
+    auditBlockField(creation.block, 'Swarm Batch'),
+    auditBlockField(creation.block, 'Swarm Stage'),
+    auditBlockField(creation.block, 'Swarm Run floor'),
   ];
-  const creationSwarmCount = creationSwarmFields.filter(
-    (value) => value !== null,
-  ).length;
+  const creationSwarmCount = creationSwarmFields.filter((value) => value !== null).length;
   if (creationSwarmCount !== 0 && creationSwarmCount !== creationSwarmFields.length) {
-    errorWithSlug(
-      slug,
-      "refusing to merge: WORKTREE_CREATED carries incomplete swarm provenance",
-    );
+    errorWithSlug(slug, 'refusing to merge: WORKTREE_CREATED carries incomplete swarm provenance');
   }
   const creationSwarmUnit = creationSwarmFields[0] ?? undefined;
   const creationSwarmBatch = creationSwarmFields[1] ?? undefined;
@@ -1630,99 +1659,84 @@ function convergedSourceRecord(
     creationSwarmUnit !== undefined &&
     (validateUnitName(creationSwarmUnit) !== null ||
       boltSlugForUnit(creationSwarmUnit) !== slug ||
-      !/^[1-9][0-9]*$/.test(creationSwarmBatch ?? "") ||
+      !/^[1-9][0-9]*$/.test(creationSwarmBatch ?? '') ||
       !creationSwarmStage ||
       !creationSwarmFloor)
   ) {
-    errorWithSlug(
-      slug,
-      "refusing to merge: WORKTREE_CREATED swarm provenance is invalid",
-    );
+    errorWithSlug(slug, 'refusing to merge: WORKTREE_CREATED swarm provenance is invalid');
   }
   requiresSwarmAuthority ||= creationSwarmUnit !== undefined;
 
   const mappedUnits = new Set<string>();
   for (const row of rows) {
     if (!rowAfter(row, creation)) continue;
-    if (row.event === "SWARM_STARTED") {
-      for (const unit of (auditBlockField(row.block, "Unit names") ?? "")
-        .split(",")
+    if (row.event === 'SWARM_STARTED') {
+      for (const unit of (auditBlockField(row.block, 'Unit names') ?? '')
+        .split(',')
         .map((value) => value.trim())
         .filter(Boolean)) {
         if (boltSlugForUnit(unit) === slug) mappedUnits.add(unit);
       }
-    } else if (row.event === "SWARM_UNIT_CONVERGED") {
-      const unit = auditBlockField(row.block, "Unit name");
+    } else if (row.event === 'SWARM_UNIT_CONVERGED') {
+      const unit = auditBlockField(row.block, 'Unit name');
       if (unit && boltSlugForUnit(unit) === slug) mappedUnits.add(unit);
     }
   }
   if (mappedUnits.size > 1) {
-    errorWithSlug(
-      slug,
-      `refusing to merge: multiple swarm Units map to Bolt slug "${slug}"`,
-    );
+    errorWithSlug(slug, `refusing to merge: multiple swarm Units map to Bolt slug "${slug}"`);
   }
   requiresSwarmAuthority ||= mappedUnits.size > 0;
-  const creationBaseCommit = auditBlockField(creation.block, "Base commit");
-  const creationBaseListing = auditBlockField(
-    creation.block,
-    "Base Source Listing",
-  );
-  const creationModern =
-    creationBaseCommit !== null || creationBaseListing !== null;
+  const creationBaseCommit = auditBlockField(creation.block, 'Base commit');
+  const creationBaseListing = auditBlockField(creation.block, 'Base Source Listing');
+  const creationModern = creationBaseCommit !== null || creationBaseListing !== null;
   const durableModernWorktree = worktreeMeta !== null || retained.length > 0;
   const modernWorktree = durableModernWorktree || creationModern;
   if (modernWorktree && (!creationBaseCommit || !creationBaseListing)) {
     errorWithSlug(
       slug,
-      "refusing to merge: durable modern worktree evidence is inconsistent with the current WORKTREE_CREATED source attestation",
+      'refusing to merge: durable modern worktree evidence is inconsistent with the current WORKTREE_CREATED source attestation',
     );
   }
 
   if (modernWorktree) {
     if (worktreeMeta === null) {
-      errorWithSlug(
-        slug,
-        "refusing to merge: current worktree metadata is missing",
-      );
+      errorWithSlug(slug, 'refusing to merge: current worktree metadata is missing');
     }
     if (
-      !("repoSelector" in worktreeMeta) ||
-      (
-        typeof worktreeMeta.gitCommonDir !== "string" &&
-        typeof worktreeMeta.gitCommonDirHash !== "string"
-      )
+      !('repoSelector' in worktreeMeta) ||
+      (typeof worktreeMeta.gitCommonDir !== 'string' &&
+        typeof worktreeMeta.gitCommonDirHash !== 'string')
     ) {
       errorWithSlug(
         slug,
-        "refusing to merge: durable modern worktree evidence lacks creating-repository binding; restart the Bolt attempt",
+        'refusing to merge: durable modern worktree evidence lacks creating-repository binding; restart the Bolt attempt',
       );
     }
     const selectedCommonDir = gitCommonDirRealpath(repoCwd);
     const worktreeCommonDir = gitCommonDirRealpath(wtPath);
     const metadataCommonDirHash =
-      typeof worktreeMeta.gitCommonDirHash === "string" &&
+      typeof worktreeMeta.gitCommonDirHash === 'string' &&
       /^[0-9a-f]{64}$/.test(worktreeMeta.gitCommonDirHash)
         ? worktreeMeta.gitCommonDirHash
-        : typeof worktreeMeta.gitCommonDir === "string"
+        : typeof worktreeMeta.gitCommonDir === 'string'
           ? gitCommonDirHash(worktreeMeta.gitCommonDir)
           : null;
     if (worktreeMeta.repoSelector !== selectedRepo) {
       errorWithSlug(
         slug,
-        `refusing to merge: selected repository ${JSON.stringify(selectedRepo ?? "-")} does not match creating repository ${JSON.stringify(worktreeMeta.repoSelector ?? "-")}; retry with the creating --repo selector`,
+        `refusing to merge: selected repository ${JSON.stringify(selectedRepo ?? '-')} does not match creating repository ${JSON.stringify(worktreeMeta.repoSelector ?? '-')}; retry with the creating --repo selector`,
       );
     }
     if (selectedCommonDir === null) {
       errorWithSlug(
         slug,
-        `refusing to merge: could not resolve the selected checkout git directory for repository ${JSON.stringify(selectedRepo ?? "-")} after partial cleanup; restore the selected checkout registration, then retry`,
+        `refusing to merge: could not resolve the selected checkout git directory for repository ${JSON.stringify(selectedRepo ?? '-')} after partial cleanup; restore the selected checkout registration, then retry`,
       );
     }
     if (worktreeCommonDir === null) {
       errorWithSlug(
         slug,
-        "refusing to merge: could not resolve the Bolt worktree git directory after partial cleanup; restore the worktree registration or discard and restart the Bolt attempt",
+        'refusing to merge: could not resolve the Bolt worktree git directory after partial cleanup; restore the worktree registration or discard and restart the Bolt attempt',
       );
     }
     if (
@@ -1732,32 +1746,28 @@ function convergedSourceRecord(
     ) {
       errorWithSlug(
         slug,
-        "refusing to merge: recorded creating-repository provenance does not match the selected repository or Bolt worktree; restore the original repository/worktree binding or discard and restart the Bolt attempt",
+        'refusing to merge: recorded creating-repository provenance does not match the selected repository or Bolt worktree; restore the original repository/worktree binding or discard and restart the Bolt attempt',
       );
     }
-    if (
-      auditBlockField(creation.block, "Repo") !==
-      (worktreeMeta.repoSelector ?? "-")
-    ) {
+    if (auditBlockField(creation.block, 'Repo') !== (worktreeMeta.repoSelector ?? '-')) {
       errorWithSlug(
         slug,
-        "refusing to merge: WORKTREE_CREATED repository selector does not match worktree metadata",
+        'refusing to merge: WORKTREE_CREATED repository selector does not match worktree metadata',
       );
     }
     if (
       worktreeMeta.baseCommit !== creationBaseCommit ||
       worktreeMeta.baseSourceListing !== creationBaseListing ||
       (worktreeMeta.intentRecord !== undefined &&
-        auditBlockField(creation.block, "Intent record") !==
-          worktreeMeta.intentRecord) ||
-      (worktreeMeta.swarmUnit !== creationSwarmUnit ||
-        worktreeMeta.swarmBatch !== creationSwarmBatch ||
-        worktreeMeta.swarmStage !== creationSwarmStage ||
-        worktreeMeta.swarmFloor !== creationSwarmFloor)
+        auditBlockField(creation.block, 'Intent record') !== worktreeMeta.intentRecord) ||
+      worktreeMeta.swarmUnit !== creationSwarmUnit ||
+      worktreeMeta.swarmBatch !== creationSwarmBatch ||
+      worktreeMeta.swarmStage !== creationSwarmStage ||
+      worktreeMeta.swarmFloor !== creationSwarmFloor
     ) {
       errorWithSlug(
         slug,
-        "refusing to merge: current worktree metadata does not match WORKTREE_CREATED",
+        'refusing to merge: current worktree metadata does not match WORKTREE_CREATED',
       );
     }
   }
@@ -1769,72 +1779,64 @@ function convergedSourceRecord(
 
   const boltStart = latestUnambiguousRow(
     slug,
-    "BOLT_STARTED",
+    'BOLT_STARTED',
     rows.filter(
       (row) =>
-        row.event === "BOLT_STARTED" &&
-        auditBlockField(row.block, "Bolt slug") === slug &&
+        row.event === 'BOLT_STARTED' &&
+        auditBlockField(row.block, 'Bolt slug') === slug &&
         rowAfter(row, creation),
     ),
     (row) =>
       [
-        auditBlockField(row.block, "Batch number") ?? "",
-        auditBlockField(row.block, "Base commit") ?? "",
-        auditBlockField(row.block, "Base Source Listing") ?? "",
-      ].join("\0"),
+        auditBlockField(row.block, 'Batch number') ?? '',
+        auditBlockField(row.block, 'Base commit') ?? '',
+        auditBlockField(row.block, 'Base Source Listing') ?? '',
+      ].join('\0'),
   );
   if (boltStart === null) {
     if (requiresSwarmAuthority) {
       errorWithSlug(
         slug,
-        "refusing to merge: current modern worktree has no BOLT_STARTED authority",
+        'refusing to merge: current modern worktree has no BOLT_STARTED authority',
       );
     }
     return null;
   }
-  const batch = auditBlockField(boltStart.block, "Batch number");
-  const boltUnit = auditBlockField(boltStart.block, "Bolt names");
+  const batch = auditBlockField(boltStart.block, 'Batch number');
+  const boltUnit = auditBlockField(boltStart.block, 'Bolt names');
   if (!batch || !/^[1-9][0-9]*$/.test(batch)) {
-    errorWithSlug(
-      slug,
-      "refusing to merge: current BOLT_STARTED has no valid batch number",
-    );
+    errorWithSlug(slug, 'refusing to merge: current BOLT_STARTED has no valid batch number');
   }
   if (
     requiresSwarmAuthority &&
     (!boltUnit ||
-      boltUnit.includes(",") ||
+      boltUnit.includes(',') ||
       boltSlugForUnit(boltUnit) !== slug ||
       boltUnit !== unitName ||
-      (worktreeMeta?.swarmBatch !== undefined &&
-        worktreeMeta.swarmBatch !== batch))
+      (worktreeMeta?.swarmBatch !== undefined && worktreeMeta.swarmBatch !== batch))
   ) {
     errorWithSlug(
       slug,
-      "refusing to merge: current BOLT_STARTED does not match swarm worktree provenance",
+      'refusing to merge: current BOLT_STARTED does not match swarm worktree provenance',
     );
   }
   if (
     modernWorktree &&
-    (auditBlockField(boltStart.block, "Base commit") !== creationBaseCommit ||
-      auditBlockField(boltStart.block, "Base Source Listing") !==
-        creationBaseListing)
+    (auditBlockField(boltStart.block, 'Base commit') !== creationBaseCommit ||
+      auditBlockField(boltStart.block, 'Base Source Listing') !== creationBaseListing)
   ) {
-    errorWithSlug(
-      slug,
-      "refusing to merge: current BOLT_STARTED does not match WORKTREE_CREATED",
-    );
+    errorWithSlug(slug, 'refusing to merge: current BOLT_STARTED does not match WORKTREE_CREATED');
   }
 
   const swarmStart = latestUnambiguousRow(
     slug,
-    "SWARM_STARTED",
+    'SWARM_STARTED',
     rows.filter(
       (row) =>
-        row.event === "SWARM_STARTED" &&
-        auditBlockField(row.block, "Batch number") === batch &&
-        (auditBlockField(row.block, "Unit names") ?? "")
-          .split(",")
+        row.event === 'SWARM_STARTED' &&
+        auditBlockField(row.block, 'Batch number') === batch &&
+        (auditBlockField(row.block, 'Unit names') ?? '')
+          .split(',')
           .map((unit) => unit.trim())
           .includes(unitName) &&
         rowAfter(row, creation) &&
@@ -1842,27 +1844,27 @@ function convergedSourceRecord(
     ),
     (row) =>
       [
-        auditBlockField(row.block, "Stage") ?? "",
-        auditBlockField(row.block, "Run floor") ?? "",
-        auditBlockField(row.block, "Unit names") ?? "",
-      ].join("\0"),
+        auditBlockField(row.block, 'Stage') ?? '',
+        auditBlockField(row.block, 'Run floor') ?? '',
+        auditBlockField(row.block, 'Unit names') ?? '',
+      ].join('\0'),
   );
   if (swarmStart === null) {
     if (requiresSwarmAuthority) {
       errorWithSlug(
         slug,
-        "refusing to merge: current autonomous worktree has no SWARM_STARTED authority",
+        'refusing to merge: current autonomous worktree has no SWARM_STARTED authority',
       );
     }
     return null; // ordinary non-swarm Bolt
   }
-  const stage = auditBlockField(swarmStart.block, "Stage");
-  const floor = auditBlockField(swarmStart.block, "Run floor");
+  const stage = auditBlockField(swarmStart.block, 'Stage');
+  const floor = auditBlockField(swarmStart.block, 'Run floor');
   if (!stage || !floor) {
     if (!modernWorktree) return null; // pre-binding swarm migration
     errorWithSlug(
       slug,
-      "refusing to merge: current modern SWARM_STARTED lacks Stage/Run floor authority",
+      'refusing to merge: current modern SWARM_STARTED lacks Stage/Run floor authority',
     );
   }
   if (
@@ -1873,19 +1875,16 @@ function convergedSourceRecord(
   ) {
     errorWithSlug(
       slug,
-      "refusing to merge: current SWARM_STARTED does not match worktree provenance",
+      'refusing to merge: current SWARM_STARTED does not match worktree provenance',
     );
   }
   let selectedState: string;
   try {
     selectedState = readStateFile(pd, intent, space);
   } catch {
-    errorWithSlug(
-      slug,
-      "refusing to merge: current swarm state is unavailable",
-    );
+    errorWithSlug(slug, 'refusing to merge: current swarm state is unavailable');
   }
-  const currentStage = getField(selectedState, "Current Stage")?.trim();
+  const currentStage = getField(selectedState, 'Current Stage')?.trim();
   const currentFloor = latestMainWorkflowStageRunFloorForProject(
     pd,
     stage,
@@ -1896,95 +1895,90 @@ function convergedSourceRecord(
     space,
   );
   if (currentStage !== stage || currentFloor !== floor) {
-    errorWithSlug(
-      slug,
-      "refusing to merge: this convergence belongs to a stale stage attempt",
-    );
+    errorWithSlug(slug, 'refusing to merge: this convergence belongs to a stale stage attempt');
   }
 
   const latest = latestUnambiguousRow(
     slug,
-    "SWARM_UNIT_CONVERGED",
+    'SWARM_UNIT_CONVERGED',
     rows.filter(
       (row) =>
-        row.event === "SWARM_UNIT_CONVERGED" &&
-        auditBlockField(row.block, "Unit name") === unitName &&
-        auditBlockField(row.block, "Batch number") === batch &&
-        auditBlockField(row.block, "Stage") === stage &&
-        auditBlockField(row.block, "Run floor") === floor &&
+        row.event === 'SWARM_UNIT_CONVERGED' &&
+        auditBlockField(row.block, 'Unit name') === unitName &&
+        auditBlockField(row.block, 'Batch number') === batch &&
+        auditBlockField(row.block, 'Stage') === stage &&
+        auditBlockField(row.block, 'Run floor') === floor &&
         rowAfter(row, swarmStart),
     ),
     (row) =>
       [
-        auditBlockField(row.block, "Source Fingerprint") ?? "",
-        auditBlockField(row.block, "Source Commit") ?? "",
-        auditBlockField(row.block, "Source Freshness Bypass") ?? "",
-      ].join("\0"),
+        auditBlockField(row.block, 'Source Fingerprint') ?? '',
+        auditBlockField(row.block, 'Source Commit') ?? '',
+        auditBlockField(row.block, 'Source Freshness Bypass') ?? '',
+      ].join('\0'),
   );
   if (latest === null) {
     errorWithSlug(
       slug,
-      "refusing to merge: the current swarm worktree has no correlated convergence authority; rerun finalize",
+      'refusing to merge: the current swarm worktree has no correlated convergence authority; rerun finalize',
     );
   }
-  if (swarmUnitCheckpointRejections(rows, stage, floor, unitName, batch)
-    .some((rejection) => !rowAfter(latest, rejection))) {
+  if (
+    swarmUnitCheckpointRejections(rows, stage, floor, unitName, batch).some(
+      (rejection) => !rowAfter(latest, rejection),
+    )
+  ) {
     errorWithSlug(
       slug,
-      "refusing to merge: this Unit convergence predates its checkpoint rejection; prepare and finalize a fresh retry",
+      'refusing to merge: this Unit convergence predates its checkpoint rejection; prepare and finalize a fresh retry',
     );
   }
 
-  const bypass =
-    auditBlockField(latest.block, "Source Freshness Bypass") ?? undefined;
-  const fingerprint =
-    auditBlockField(latest.block, "Source Fingerprint") ?? undefined;
-  const commit = auditBlockField(latest.block, "Source Commit") ?? undefined;
+  const bypass = auditBlockField(latest.block, 'Source Freshness Bypass') ?? undefined;
+  const fingerprint = auditBlockField(latest.block, 'Source Fingerprint') ?? undefined;
+  const commit = auditBlockField(latest.block, 'Source Commit') ?? undefined;
   if (bypass !== undefined) {
-    if (bypass !== "true") {
+    if (bypass !== 'true') {
       errorWithSlug(slug, `refusing to merge: invalid Source Freshness Bypass marker "${bypass}"`);
     }
     if (fingerprint || commit) {
-      errorWithSlug(
-        slug,
-        "refusing to merge: convergence mixes bypass and bound source authority",
-      );
+      errorWithSlug(slug, 'refusing to merge: convergence mixes bypass and bound source authority');
     }
-    if (process.env.AIDLC_SKIP_SOURCE_FRESHNESS === "1") {
-      return { kind: "bypass", unit: unitName, batch, stage, floor };
+    if (process.env.AIDLC_SKIP_SOURCE_FRESHNESS === '1') {
+      return { kind: 'bypass', unit: unitName, batch, stage, floor };
     }
     errorWithSlug(
       slug,
       `refusing to merge: this convergence was finalized with source freshness bypassed; ` +
         `retry this merge with AIDLC_SKIP_SOURCE_FRESHNESS=1, or run ` +
-        `'${aidlcDispatcherInvocation("worktree discard")} --slug ${slug}' and redo the unit from prepare through review/finalize`,
+        `'${aidlcDispatcherInvocation('worktree discard')} --slug ${slug}' and redo the unit from prepare through review/finalize`,
     );
   }
-  if (process.env.AIDLC_SKIP_SOURCE_FRESHNESS === "1") return null;
+  if (process.env.AIDLC_SKIP_SOURCE_FRESHNESS === '1') return null;
   if (!fingerprint || !commit) {
     if (!modernWorktree && !fingerprint && !commit) return null;
     errorWithSlug(
       slug,
-      "refusing to merge: the current modern convergence row lacks complete immutable source authority; rerun finalize",
+      'refusing to merge: the current modern convergence row lacks complete immutable source authority; rerun finalize',
     );
   }
   if (fingerprint === UNBINDABLE_FINGERPRINT) {
-    errorWithSlug(slug, "refusing to merge: this convergence receipt is unbindable; re-run review and finalize with Git available");
-  }
-  if (!/^[0-9a-f]{40,64}$/.test(fingerprint) || !/^[0-9a-f]{40,64}$/.test(commit)) {
     errorWithSlug(
       slug,
-      "refusing to merge: the current convergence source authority is malformed",
+      'refusing to merge: this convergence receipt is unbindable; re-run review and finalize with Git available',
     );
+  }
+  if (!/^[0-9a-f]{40,64}$/.test(fingerprint) || !/^[0-9a-f]{40,64}$/.test(commit)) {
+    errorWithSlug(slug, 'refusing to merge: the current convergence source authority is malformed');
   }
   if (!creationBaseCommit) {
     errorWithSlug(
       slug,
-      "refusing to merge: bound convergence has no immutable worktree base commit authority",
+      'refusing to merge: bound convergence has no immutable worktree base commit authority',
     );
   }
   return {
-    kind: "bound",
+    kind: 'bound',
     fingerprint,
     commit,
     unit: unitName,
@@ -1999,12 +1993,20 @@ function assertConvergedSourceUnchanged(
   wtPath: string,
   record: ConvergedSourceRecord | null,
 ): string | null {
-  if (!record || record.kind === "bypass") return null;
+  if (!record || record.kind === 'bypass') return null;
   const current = workspaceSourceState(wtPath);
   // What finalize took as no change (files Git ignores and HEAD does not track
   // since the review this row binds) is none here either.
-  if (current === null || (!sameWorkspaceSource(record.fingerprint, current.fingerprint) &&
-    reviewedSourceMoved(wtPath, record.stage, readWorkspaceSourceSnapshot(wtPath, record.stage, record.fingerprint), current).moved)) {
+  if (
+    current === null ||
+    (!sameWorkspaceSource(record.fingerprint, current.fingerprint) &&
+      reviewedSourceMoved(
+        wtPath,
+        record.stage,
+        readWorkspaceSourceSnapshot(wtPath, record.stage, record.fingerprint),
+        current,
+      ).moved)
+  ) {
     errorWithSlug(
       slug,
       `refusing to merge: the worktree source no longer matches the state this unit ` +
@@ -2012,9 +2014,12 @@ function assertConvergedSourceUnchanged(
         `check for "${slug}" against the current worktree, or discard the worktree.`,
     );
   }
-  const object = runGit(["cat-file", "-e", `${record.commit}^{commit}`], wtPath);
+  const object = runGit(['cat-file', '-e', `${record.commit}^{commit}`], wtPath);
   if (!object.ok) {
-    errorWithSlug(slug, `refusing to merge: reviewed Source Commit ${record.commit} is unavailable`);
+    errorWithSlug(
+      slug,
+      `refusing to merge: reviewed Source Commit ${record.commit} is unavailable`,
+    );
   }
   return record.commit;
 }
@@ -2023,7 +2028,7 @@ function assertConvergedSourceUnchanged(
 // so the way on is theirs to pick, never an undo by the agent.
 const PERSON_DECIDES_CHANGES =
   "Those are the person's own changes, so they decide: keep them (with their go-ahead, set Guard Policy relaxed " +
-  "for this piece of work) or undo them themselves; then run the merge again.";
+  'for this piece of work) or undo them themselves; then run the merge again.';
 
 // A landing finished after it stopped staged (a clash, a refused commit) does
 // not compare the checkout again, so what it kept is the row its first run
@@ -2039,22 +2044,30 @@ function keptByStagedLanding(
   space?: string,
 ): { kept?: string; opened?: string; keptPaths?: string[] } {
   const rows = readAuditShardEvents(pd, intent, space);
-  const converged = sortWorktreeAuditRows(rows.filter((row) =>
-    row.event === "SWARM_UNIT_CONVERGED" &&
-    auditBlockField(row.block, "Unit name") === record.unit &&
-    auditBlockField(row.block, "Stage") === record.stage &&
-    auditBlockField(row.block, "Run floor") === record.floor)).at(-1);
+  const converged = sortWorktreeAuditRows(
+    rows.filter(
+      (row) =>
+        row.event === 'SWARM_UNIT_CONVERGED' &&
+        auditBlockField(row.block, 'Unit name') === record.unit &&
+        auditBlockField(row.block, 'Stage') === record.stage &&
+        auditBlockField(row.block, 'Run floor') === record.floor,
+    ),
+  ).at(-1);
   if (converged === undefined) return {};
-  const row = sortWorktreeAuditRows(rows.filter((candidate) =>
-    candidate.event === "CHANGE_ACCEPTED" &&
-    auditBlockField(candidate.block, "Checkpoint") === "swarm-batch" &&
-    auditBlockField(candidate.block, "Stage") === record.stage &&
-    auditBlockField(candidate.block, "Unit") === record.unit &&
-    auditBlockField(candidate.block, "Recorded") === recorded &&
-    !auditBlockField(candidate.block, "Message Id") &&
-    rowAfter(candidate, converged))).at(-1);
-  const kept = row === undefined ? null : auditBlockField(row.block, "Details");
-  const opened = row === undefined ? null : auditBlockField(row.block, "Current");
+  const row = sortWorktreeAuditRows(
+    rows.filter(
+      (candidate) =>
+        candidate.event === 'CHANGE_ACCEPTED' &&
+        auditBlockField(candidate.block, 'Checkpoint') === 'swarm-batch' &&
+        auditBlockField(candidate.block, 'Stage') === record.stage &&
+        auditBlockField(candidate.block, 'Unit') === record.unit &&
+        auditBlockField(candidate.block, 'Recorded') === recorded &&
+        !auditBlockField(candidate.block, 'Message Id') &&
+        rowAfter(candidate, converged),
+    ),
+  ).at(-1);
+  const kept = row === undefined ? null : auditBlockField(row.block, 'Details');
+  const opened = row === undefined ? null : auditBlockField(row.block, 'Current');
   const keptPaths = row === undefined ? null : keptRowPaths(row.block);
   return kept ? { kept, ...(opened ? { opened } : {}), ...(keptPaths ? { keptPaths } : {}) } : {};
 }
@@ -2062,31 +2075,46 @@ function keptByStagedLanding(
 // The files a kept row's line names, as recordAcceptedChanges wrote them (ten,
 // the tenth with its count of the rest); null when it could not list them.
 function keptRowPaths(block: string): string[] | null {
-  const listed = auditBlockField(block, "Changed");
-  return listed === null || listed === "(paths unavailable)" ? null : listed.split(", ");
+  const listed = auditBlockField(block, 'Changed');
+  return listed === null || listed === '(paths unavailable)' ? null : listed.split(', ');
 }
 
 // The files the kept rows of this Code Generation attempt name, whichever step
 // kept them (a landing, the batch check, completion). The rows carry no run
 // floor, so the attempt starts at its first convergence of a Unit at this stage.
-function keptInAttempt(pd: string, record: BoundConvergedSourceRecord, intent?: string, space?: string): Set<string> {
+function keptInAttempt(
+  pd: string,
+  record: BoundConvergedSourceRecord,
+  intent?: string,
+  space?: string,
+): Set<string> {
   const rows = readAuditShardEvents(pd, intent, space);
-  const first = sortWorktreeAuditRows(rows.filter((row) =>
-    row.event === "SWARM_UNIT_CONVERGED" &&
-    auditBlockField(row.block, "Stage") === record.stage &&
-    auditBlockField(row.block, "Run floor") === record.floor))[0];
+  const first = sortWorktreeAuditRows(
+    rows.filter(
+      (row) =>
+        row.event === 'SWARM_UNIT_CONVERGED' &&
+        auditBlockField(row.block, 'Stage') === record.stage &&
+        auditBlockField(row.block, 'Run floor') === record.floor,
+    ),
+  )[0];
   if (first === undefined) return new Set();
-  return new Set(rows.filter((row) =>
-    row.event === "CHANGE_ACCEPTED" &&
-    auditBlockField(row.block, "Checkpoint") === "swarm-batch" &&
-    auditBlockField(row.block, "Stage") === record.stage &&
-    rowAfter(row, first)).flatMap((row) => keptRowPaths(row.block) ?? []));
+  return new Set(
+    rows
+      .filter(
+        (row) =>
+          row.event === 'CHANGE_ACCEPTED' &&
+          auditBlockField(row.block, 'Checkpoint') === 'swarm-batch' &&
+          auditBlockField(row.block, 'Stage') === record.stage &&
+          rowAfter(row, first),
+      )
+      .flatMap((row) => keptRowPaths(row.block) ?? []),
+  );
 }
 
 // What a landing says of the person's own change it kept.
 function keptChangeLine(unit: string, changed: readonly string[] | null, asked: boolean): string {
   return changed && changed.length > 0
-    ? `You changed ${renderChangedPaths(changed)} during the build${asked ? ", as you asked" : ""}; kept them and merged unit ${unit}.`
+    ? `You changed ${renderChangedPaths(changed)} during the build${asked ? ', as you asked' : ''}; kept them and merged unit ${unit}.`
     : `The main checkout changed during the build; kept it and merged unit ${unit}.`;
 }
 
@@ -2109,7 +2137,7 @@ function assertAggregateSourceBeforeMerge(
   // The files that line names, when it names them (keptByStagedLanding).
   keptPaths?: string[];
 } | null {
-  if (!record || record.kind === "bypass") return null;
+  if (!record || record.kind === 'bypass') return null;
   const current = workspaceSourceState(pd, intent, space);
   // Under relaxed or off the person's own edits to the main checkout during
   // the build are kept: the merge starts from the checkout as it is, and the
@@ -2127,38 +2155,50 @@ function assertAggregateSourceBeforeMerge(
     asked: string[] | null = null,
     notice = keptChangeLine(record.unit, changed, asked !== null),
   ) => {
-    recordAcceptedChanges(pd, [{
-      checkpoint: "swarm-batch", stage: record.stage, unit: record.unit, changed,
-      recorded, current: current!.fingerprint, notice, ...(asked ? { messageIds: asked } : {}),
-    }], { intent, space });
-    return { state: current!, openingFingerprint: current!.fingerprint, ...(asked === null ? { kept: notice } : {}) };
+    recordAcceptedChanges(
+      pd,
+      [
+        {
+          checkpoint: 'swarm-batch',
+          stage: record.stage,
+          unit: record.unit,
+          changed,
+          recorded,
+          current: current!.fingerprint,
+          notice,
+          ...(asked ? { messageIds: asked } : {}),
+        },
+      ],
+      { intent, space },
+    );
+    return {
+      state: current!,
+      openingFingerprint: current!.fingerprint,
+      ...(asked === null ? { kept: notice } : {}),
+    };
   };
   // Under strict, the step for the person's own changes: theirs to keep, with
   // the message they asked in, or to undo.
   const personDecides = (changed: string[] | null): string =>
     changed && changed.length > 0
-      ? mainCheckoutChangeStep(pd, changed, PERSON_DECIDES_CHANGES, "run the merge again")
+      ? mainCheckoutChangeStep(pd, changed, PERSON_DECIDES_CHANGES, 'run the merge again')
       : PERSON_DECIDES_CHANGES;
-  const acceptsChanges = current !== null && guardPolicyAcceptsChanges(pd, undefined, { selection: { intent, space } });
+  const acceptsChanges =
+    current !== null && guardPolicyAcceptsChanges(pd, undefined, { selection: { intent, space } });
   if (current === null) {
     errorWithSlug(
       slug,
       `refusing to merge: the main checkout source aggregate is unbindable${workspaceSourceFailureSuffix()}`,
     );
   }
-  const chain = currentSwarmSourceMergeChain(
-    pd,
-    record.stage,
-    intent,
-    space,
-  );
-  if (chain.state === "invalid") {
+  const chain = currentSwarmSourceMergeChain(pd, record.stage, intent, space);
+  if (chain.state === 'invalid') {
     errorWithSlug(
       slug,
       `refusing to merge: the current swarm source-merge chain is invalid (${chain.reason})`,
     );
   }
-  if (chain.state === "ready") {
+  if (chain.state === 'ready') {
     if (chain.units.has(record.unit)) {
       errorWithSlug(
         slug,
@@ -2167,7 +2207,8 @@ function assertAggregateSourceBeforeMerge(
     }
     if (resuming) {
       return {
-        state: current, openingFingerprint: chain.fingerprint,
+        state: current,
+        openingFingerprint: chain.fingerprint,
         ...keptByStagedLanding(pd, record, chain.fingerprint, intent, space),
       };
     }
@@ -2175,15 +2216,16 @@ function assertAggregateSourceBeforeMerge(
       ? []
       : swarmSourceChangedSince(pd, record.stage, chain, current, intent, space);
     if (changed?.length !== 0) {
-      const unlisted = changed === null ? landingListUncheckedLine(pd, record.stage, chain, intent, space) : null;
+      const unlisted =
+        changed === null ? landingListUncheckedLine(pd, record.stage, chain, intent, space) : null;
       if (unlisted !== null) return keepChange(chain.fingerprint, null, null, unlisted);
       if (acceptsChanges) return keepChange(chain.fingerprint, changed);
       const asked = mainCheckoutChangeAllowed(pd, changed, { intent, space });
       if (asked !== null) return keepChange(chain.fingerprint, changed, asked);
       errorWithSlug(
         slug,
-        "refusing to merge: the main checkout source changed after the previous reviewed-source merge" +
-          `${changed && changed.length > 0 ? ` (${renderChangedPaths(changed)})` : ""}. ${personDecides(changed)}`,
+        'refusing to merge: the main checkout source changed after the previous reviewed-source merge' +
+          `${changed && changed.length > 0 ? ` (${renderChangedPaths(changed)})` : ''}. ${personDecides(changed)}`,
       );
     }
     return {
@@ -2192,22 +2234,21 @@ function assertAggregateSourceBeforeMerge(
     };
   }
 
-  const opening = currentSwarmSourceOpeningFingerprint(
-    pd,
-    record.stage,
-    intent,
-    space,
-  );
-  if (opening.state === "invalid") {
+  const opening = currentSwarmSourceOpeningFingerprint(pd, record.stage, intent, space);
+  if (opening.state === 'invalid') {
     // The record of what the stage started from cannot be read here: the
     // landing starts from the main checkout as it is, unless strict holds it.
     const stage = findStageBySlug(record.stage)?.name ?? record.stage;
     const baseline = opening.baseline;
-    const unchecked = baseline === undefined ? null : stageStartUncheckedLine(baseline, stage, acceptsChanges);
+    const unchecked =
+      baseline === undefined ? null : stageStartUncheckedLine(baseline, stage, acceptsChanges);
     if (unchecked !== null) {
       // A landing finished after it stopped staged opens where its first run did.
-      const opened = resuming ? keptByStagedLanding(pd, record, STAGE_START_UNAVAILABLE, intent, space).opened : undefined;
-      if (opened !== undefined) return { state: current, openingFingerprint: opened, kept: unchecked };
+      const opened = resuming
+        ? keptByStagedLanding(pd, record, STAGE_START_UNAVAILABLE, intent, space).opened
+        : undefined;
+      if (opened !== undefined)
+        return { state: current, openingFingerprint: opened, kept: unchecked };
       return keepChange(STAGE_START_UNAVAILABLE, null, null, unchecked);
     }
     if (baseline === undefined) {
@@ -2220,8 +2261,9 @@ function assertAggregateSourceBeforeMerge(
     // the team's lock that is a run of the merge once the team changed its
     // file, with the setter too when the work's own setting is strict as well.
     const lock = teamGuardPolicyLock(pd, undefined, { intent, space });
-    const setter = `run \`${aidlcDispatcherInvocation("config set guard-policy relaxed")} --message <id>\` with <id> the message ` +
-      "they said it in, then run the merge again.";
+    const setter =
+      `run \`${aidlcDispatcherInvocation('config set guard-policy relaxed')} --message <id>\` with <id> the message ` +
+      'they said it in, then run the merge again.';
     errorWithSlug(
       slug,
       `${stageStartHeldLine(baseline, { name: stage, slug: record.stage }, { mergeUnit: record.unit, lock })} ` +
@@ -2229,12 +2271,13 @@ function assertAggregateSourceBeforeMerge(
           ? `If they tell you to go ahead without it, ${setter}`
           : lock.ownStrict
             ? `If they tell you to go ahead once their team changed it, ${setter}`
-            : "If they tell you their team changed it, run the merge again."),
+            : 'If they tell you their team changed it, run the merge again.'),
     );
   }
   if (resuming) {
     return {
-      state: current, openingFingerprint: opening.fingerprint,
+      state: current,
+      openingFingerprint: opening.fingerprint,
       ...keptByStagedLanding(pd, record, opening.fingerprint, intent, space),
     };
   }
@@ -2242,39 +2285,45 @@ function assertAggregateSourceBeforeMerge(
   // swarm starts, never a change of theirs. The link this landing records still
   // opens at the stage baseline: the chain's first link, as earlier releases
   // recorded it, though the main checkout already held the skeleton.
-  const openingListing = opening.listing === undefined
-    ? undefined
-    : recordedSourceListingUnderCurrentBoundary(
-      opening.source === "stage-baseline"
-        ? afterApprovedSkeleton(pd, record.stage, opening.listing, intent, space)
-        : opening.listing,
-      current.listing,
-    );
+  const openingListing =
+    opening.listing === undefined
+      ? undefined
+      : recordedSourceListingUnderCurrentBoundary(
+          opening.source === 'stage-baseline'
+            ? afterApprovedSkeleton(pd, record.stage, opening.listing, intent, space)
+            : opening.listing,
+          current.listing,
+        );
   // An AI-DLC update the person took, or a file Git ignores (a dev server's
   // log), is nobody's source (aidlc-swarm-source.ts).
-  const changed = openingListing !== undefined
-    ? swarmSourceChanged(pd, openingListing, current.listing)
-    : [];
+  const changed =
+    openingListing !== undefined ? swarmSourceChanged(pd, openingListing, current.listing) : [];
   if (changed.length > 0) {
     if (acceptsChanges) return keepChange(opening.fingerprint, changed);
     const asked = mainCheckoutChangeAllowed(pd, changed, { intent, space });
     if (asked !== null) return keepChange(opening.fingerprint, changed, asked);
     errorWithSlug(
       slug,
-      (opening.source === "prior-accepted"
+      (opening.source === 'prior-accepted'
         ? "refusing to merge: the main checkout source does not match the prior attempt's final reviewed aggregate"
-        : "refusing to merge: the main checkout source changed since the stage-entry baseline") +
+        : 'refusing to merge: the main checkout source changed since the stage-entry baseline') +
         ` (${renderChangedPaths(changed)}). ${personDecides(changed)}`,
     );
   }
   // A rejection an earlier release wrote kept no listing: compare fingerprints.
   // One whose listing is not on this machine carries on, as the next landing does.
   if (
-    opening.source === "prior-accepted" &&
+    opening.source === 'prior-accepted' &&
     openingListing === undefined &&
     !sameWorkspaceSource(opening.fingerprint, current.fingerprint)
   ) {
-    const unlisted = landingListUncheckedLine(pd, record.stage, { listing: opening.keptListing }, intent, space);
+    const unlisted = landingListUncheckedLine(
+      pd,
+      record.stage,
+      { listing: opening.keptListing },
+      intent,
+      space,
+    );
     if (unlisted !== null) return keepChange(opening.fingerprint, null, null, unlisted);
     if (acceptsChanges) return keepChange(opening.fingerprint, null);
     errorWithSlug(
@@ -2289,8 +2338,8 @@ function assertAggregateSourceBeforeMerge(
 }
 
 function stagedTreeOid(repoCwd: string): string | null {
-  const tree = runGit(["write-tree"], repoCwd);
-  const oid = tree.ok ? tree.stdout.trim() : "";
+  const tree = runGit(['write-tree'], repoCwd);
+  const oid = tree.ok ? tree.stdout.trim() : '';
   return /^[0-9a-f]{40,64}$/.test(oid) ? oid : null;
 }
 
@@ -2334,17 +2383,28 @@ const indexRecord = (mode: string, oid: string, path: Buffer): Buffer =>
 // What is staged against the last commit, both sides of each record (a rename
 // is its two paths). An entry from `git add -N` is not a staged change.
 function stagedEntries(repoCwd: string): StagedEntry[] | null {
-  const listed = gitBytes(["diff-index", "--cached", "-z", "--no-renames", "--ita-invisible-in-index", "HEAD"], repoCwd);
+  const listed = gitBytes(
+    ['diff-index', '--cached', '-z', '--no-renames', '--ita-invisible-in-index', 'HEAD'],
+    repoCwd,
+  );
   if (!listed.ok) return null;
   const fields = nulFields(listed.stdout);
   const entries: StagedEntry[] = [];
   for (let at = 0; at + 1 < fields.length; at += 2) {
-    const [srcMode, dstMode, srcOid, dstOid, status] = fields[at].toString("latin1").slice(1).split(" ");
+    const [srcMode, dstMode, srcOid, dstOid, status] = fields[at]
+      .toString('latin1')
+      .slice(1)
+      .split(' ');
     const path = fields[at + 1];
     entries.push({
-      key: path.toString("latin1"), name: path.toString(), mode: dstMode, oid: dstOid,
-      deleted: /^0+$/.test(dstMode), unmerged: status === "U",
-      head: indexRecord(srcMode, srcOid, path), staged: indexRecord(dstMode, dstOid, path),
+      key: path.toString('latin1'),
+      name: path.toString(),
+      mode: dstMode,
+      oid: dstOid,
+      deleted: /^0+$/.test(dstMode),
+      unmerged: status === 'U',
+      head: indexRecord(srcMode, srcOid, path),
+      staged: indexRecord(dstMode, dstOid, path),
     });
   }
   return entries;
@@ -2352,34 +2412,54 @@ function stagedEntries(repoCwd: string): StagedEntry[] | null {
 
 // Every path the Unit's landing changes; null when git cannot say.
 function unitChangedPaths(repoCwd: string, tip: string): Set<string> | null {
-  const base = runGit(["merge-base", "HEAD", tip], repoCwd);
+  const base = runGit(['merge-base', 'HEAD', tip], repoCwd);
   if (!base.ok) return null;
-  const listed = gitBytes(["diff-tree", "-r", "-z", "--no-renames", "--name-only", base.stdout.trim(), tip], repoCwd);
-  return listed.ok ? new Set(nulFields(listed.stdout).map((path) => path.toString("latin1"))) : null;
+  const listed = gitBytes(
+    ['diff-tree', '-r', '-z', '--no-renames', '--name-only', base.stdout.trim(), tip],
+    repoCwd,
+  );
+  return listed.ok
+    ? new Set(nulFields(listed.stdout).map((path) => path.toString('latin1')))
+    : null;
 }
 
 // The person's staged files beside the Unit's own landing, at a stop.
-function stagedBesideLanding(repoCwd: string, tip: string): Array<StagedEntry & { changedSince: boolean }> {
+function stagedBesideLanding(
+  repoCwd: string,
+  tip: string,
+): Array<StagedEntry & { changedSince: boolean }> {
   const unit = unitChangedPaths(repoCwd, tip);
   const codes = statusPaths(repoCwd);
-  return unit === null ? [] : (stagedEntries(repoCwd) ?? []).filter((entry) => !entry.unmerged && !unit.has(entry.key))
-    .map((entry) => ({ ...entry, changedSince: changedSinceStaged(entry, codes) }));
+  return unit === null
+    ? []
+    : (stagedEntries(repoCwd) ?? [])
+        .filter((entry) => !entry.unmerged && !unit.has(entry.key))
+        .map((entry) => ({ ...entry, changedSince: changedSinceStaged(entry, codes) }));
 }
 
 // The file on disk is not the version staged: unstaging it drops that version.
-function changedSinceStaged(entry: StagedEntry, codes: ReadonlyMap<string, string> | null): boolean {
+function changedSinceStaged(
+  entry: StagedEntry,
+  codes: ReadonlyMap<string, string> | null,
+): boolean {
   const code = codes?.get(entry.name);
-  return !entry.deleted && code !== undefined && code[1] !== " ";
+  return !entry.deleted && code !== undefined && code[1] !== ' ';
 }
 
 // update-index writes the index once, so a failed call changes nothing. Another
 // program's git holds the index for a moment, so it is tried again for `waitMs`.
-function writeIndexEntries(repoCwd: string, records: Buffer, waitMs: number, env?: NodeJS.ProcessEnv): string | null {
+function writeIndexEntries(
+  repoCwd: string,
+  records: Buffer,
+  waitMs: number,
+  env?: NodeJS.ProcessEnv,
+): string | null {
   const until = Date.now() + waitMs;
   for (;;) {
-    const r = gitBytes(["update-index", "-z", "--index-info"], repoCwd, records, env);
+    const r = gitBytes(['update-index', '-z', '--index-info'], repoCwd, records, env);
     if (r.ok) return null;
-    if (Date.now() >= until) return r.stderr.trim().replace(/\s*\n\s*/g, " ") || "git update-index failed";
+    if (Date.now() >= until)
+      return r.stderr.trim().replace(/\s*\n\s*/g, ' ') || 'git update-index failed';
     Bun.sleepSync(100);
   }
 }
@@ -2391,16 +2471,25 @@ function writeIndexEntries(repoCwd: string, records: Buffer, waitMs: number, env
 // and a signal that stopped git ends the tool once the entries are back. A kill
 // nothing catches leaves them unstaged, every byte on disk. When they cannot be
 // set aside the merge runs over them, and git refuses in its own words.
-function mergeAroundStaged(repoCwd: string, entries: readonly StagedEntry[], args: string[]): { merge: GitResult; notBack: string | null } {
+function mergeAroundStaged(
+  repoCwd: string,
+  entries: readonly StagedEntry[],
+  args: string[],
+): { merge: GitResult; notBack: string | null } {
   let notBack: string | null | undefined;
   const putBack = () => {
-    notBack ??= writeIndexEntries(repoCwd, Buffer.concat(entries.map((entry) => entry.staged)), 10_000);
+    notBack ??= writeIndexEntries(
+      repoCwd,
+      Buffer.concat(entries.map((entry) => entry.staged)),
+      10_000,
+    );
   };
   const held = () => {};
-  const stops: NodeJS.Signals[] = process.platform === "win32" ? ["SIGINT"] : ["SIGINT", "SIGTERM", "SIGHUP"];
+  const stops: NodeJS.Signals[] =
+    process.platform === 'win32' ? ['SIGINT'] : ['SIGINT', 'SIGTERM', 'SIGHUP'];
   // Held before the set-aside too: a stop during it must not end the tool with their entries out.
   for (const signal of stops) process.on(signal, held);
-  process.on("exit", putBack);
+  process.on('exit', putBack);
   let merge: GitResult;
   try {
     if (writeIndexEntries(repoCwd, Buffer.concat(entries.map((entry) => entry.head)), 0) !== null) {
@@ -2411,7 +2500,7 @@ function mergeAroundStaged(repoCwd: string, entries: readonly StagedEntry[], arg
   } finally {
     putBack();
     for (const signal of stops) process.off(signal, held);
-    process.off("exit", putBack);
+    process.off('exit', putBack);
   }
   // A stop the tool held ends it once their entries are back; git ended any
   // other way (a crash, a kill) leaves the failure and the notice to be said.
@@ -2421,14 +2510,21 @@ function mergeAroundStaged(repoCwd: string, entries: readonly StagedEntry[], arg
   return { merge, notBack: notBack ?? null };
 }
 
-interface LandingIndex { index: string; tree: string }
+interface LandingIndex {
+  index: string;
+  tree: string;
+}
 
 // The landing's own index for its commit: a copy of the checkout's index (so
 // the commit and the hooks see what they see there) with the person's paths at
 // the last commit's, in a folder of its own in the system temp folder, gone on
 // every way out. Null `landing` when it cannot be made: the commit is then the
 // checkout's own.
-function withLandingIndex<T>(repoCwd: string, entries: readonly StagedEntry[], use: (landing: LandingIndex | null) => T): T {
+function withLandingIndex<T>(
+  repoCwd: string,
+  entries: readonly StagedEntry[],
+  use: (landing: LandingIndex | null) => T,
+): T {
   if (entries.length === 0) return use(null);
   let dir: string | null = null;
   const remove = () => {
@@ -2438,19 +2534,21 @@ function withLandingIndex<T>(repoCwd: string, entries: readonly StagedEntry[], u
       // Held open by another program: the folder stays in the system temp folder.
     }
   };
-  process.on("exit", remove);
+  process.on('exit', remove);
   try {
     let landing: LandingIndex | null = null;
     try {
-      dir = mkdtempSync(join(tmpdir(), "aidlc-landing-index-"));
-      const index = join(dir, "index");
-      const real = runGit(["rev-parse", "--git-path", "index"], repoCwd);
+      dir = mkdtempSync(join(tmpdir(), 'aidlc-landing-index-'));
+      const index = join(dir, 'index');
+      const real = runGit(['rev-parse', '--git-path', 'index'], repoCwd);
       if (real.ok) {
         copyFileSync(resolve(repoCwd, real.stdout.trim()), index);
         const env = { GIT_INDEX_FILE: index };
-        const tree = writeIndexEntries(repoCwd, Buffer.concat(entries.map((entry) => entry.head)), 0, env) === null
-          ? runGit(["write-tree"], repoCwd, env)
-          : null;
+        const tree =
+          writeIndexEntries(repoCwd, Buffer.concat(entries.map((entry) => entry.head)), 0, env) ===
+          null
+            ? runGit(['write-tree'], repoCwd, env)
+            : null;
         if (tree?.ok) landing = { index, tree: tree.stdout.trim() };
       }
     } catch {
@@ -2459,7 +2557,7 @@ function withLandingIndex<T>(repoCwd: string, entries: readonly StagedEntry[], u
     return use(landing);
   } finally {
     remove();
-    process.off("exit", remove);
+    process.off('exit', remove);
   }
 }
 
@@ -2468,48 +2566,69 @@ function withLandingIndex<T>(repoCwd: string, entries: readonly StagedEntry[], u
 // and would prune what they staged weeks ago: it waits for their next git
 // command. What a hook staged in that index, committed or refused, goes into
 // the checkout's index too, never over the person's own paths.
-interface Unsynced { records: Buffer[]; names: string[]; gitSaid: string }
+interface Unsynced {
+  records: Buffer[];
+  names: string[];
+  gitSaid: string;
+}
 
-function commitLanding(repoCwd: string, landing: LandingIndex, entries: readonly StagedEntry[], message: string, unsynced: Unsynced): GitResult {
+function commitLanding(
+  repoCwd: string,
+  landing: LandingIndex,
+  entries: readonly StagedEntry[],
+  message: string,
+  unsynced: Unsynced,
+): GitResult {
   const env = { GIT_INDEX_FILE: landing.index };
-  const commit = runGit(["-c", "gc.auto=0", "-c", "maintenance.auto=false", "commit", "-m", message], repoCwd, env);
+  const commit = runGit(
+    ['-c', 'gc.auto=0', '-c', 'maintenance.auto=false', 'commit', '-m', message],
+    repoCwd,
+    env,
+  );
   // The landing's own index after the commit holds what a post-commit hook staged, too.
-  const after = runGit(["write-tree"], repoCwd, env).stdout.trim() || (commit.ok ? "HEAD" : "");
-  const hooked = after ? gitBytes(["diff-tree", "-r", "-z", "--no-renames", landing.tree, after], repoCwd) : null;
+  const after = runGit(['write-tree'], repoCwd, env).stdout.trim() || (commit.ok ? 'HEAD' : '');
+  const hooked = after
+    ? gitBytes(['diff-tree', '-r', '-z', '--no-renames', landing.tree, after], repoCwd)
+    : null;
   if (hooked?.ok) {
     const theirs = new Set(entries.map((entry) => entry.key));
     const fields = nulFields(hooked.stdout);
     const records: Buffer[] = [];
     const names: string[] = [];
     for (let at = 0; at + 1 < fields.length; at += 2) {
-      const [, dstMode, , dstOid] = fields[at].toString("latin1").slice(1).split(" ");
-      if (theirs.has(fields[at + 1].toString("latin1"))) continue;
+      const [, dstMode, , dstOid] = fields[at].toString('latin1').slice(1).split(' ');
+      if (theirs.has(fields[at + 1].toString('latin1'))) continue;
       records.push(indexRecord(dstMode, dstOid, fields[at + 1]));
       names.push(fields[at + 1].toString());
     }
-    const gitSaid = records.length > 0 ? writeIndexEntries(repoCwd, Buffer.concat(records), 2_000) : null;
+    const gitSaid =
+      records.length > 0 ? writeIndexEntries(repoCwd, Buffer.concat(records), 2_000) : null;
     if (gitSaid !== null) Object.assign(unsynced, { records, names, gitSaid });
   }
   return commit;
 }
 
 function andNames(names: readonly string[]): string {
-  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
 // Names in a line, with "and N more" past the ones it names.
 function namedFiles(names: readonly string[]): string {
   const shown = names.slice(0, LANDED_PATHS_NAMED);
-  return names.length > shown.length ? `${shown.join(", ")} and ${names.length - shown.length} more` : shown.join(", ");
+  return names.length > shown.length
+    ? `${shown.join(', ')} and ${names.length - shown.length} more`
+    : shown.join(', ');
 }
 
 // ` -- <files>` for a command, or null when one cannot be quoted for every
 // shell or there are more than a line names (as `landingWayBack` does).
 function commandFiles(names: readonly string[]): string | null {
   // A name that is not UTF-8 reads with U+FFFD and names no file when typed.
-  if (names.some((name) => name.includes("\uFFFD"))) return null;
+  if (names.some((name) => name.includes('\uFFFD'))) return null;
   const quotedNames = names.map((name) => quoted(name));
-  return names.length <= LANDED_PATHS_NAMED && quotedNames.every((name) => name !== null) ? ` -- ${quotedNames.join(" ")}` : null;
+  return names.length <= LANDED_PATHS_NAMED && quotedNames.every((name) => name !== null)
+    ? ` -- ${quotedNames.join(' ')}`
+    : null;
 }
 
 const gitCommand = (command: string, names: readonly string[]): string => {
@@ -2522,81 +2641,115 @@ const gitCommand = (command: string, names: readonly string[]): string => {
 // delete a staged new file and put an edited one back. Unstaging first keeps
 // both ways safe; a file that is not the version staged (edited since, or
 // staged in part) gets a copy of that version first, which unstaging drops.
-function keepStagedOutSteps(unit: string, repoCwd: string, beside: ReadonlyArray<StagedEntry & { changedSince: boolean }>): string {
+function keepStagedOutSteps(
+  unit: string,
+  repoCwd: string,
+  beside: ReadonlyArray<StagedEntry & { changedSince: boolean }>,
+): string {
   const names = beside.map((entry) => entry.name);
-  const all = names.length === 1 ? { them: "it", files: "file", are: "is", stay: "stays" } : { them: "them", files: "files", are: "are", stay: "stay" };
+  const all =
+    names.length === 1
+      ? { them: 'it', files: 'file', are: 'is', stay: 'stays' }
+      : { them: 'them', files: 'files', are: 'are', stay: 'stay' };
   const changed = beside.filter((entry) => entry.changedSince).map((entry) => entry.name);
   const one = changed.length === 1;
-  const unstage = `${gitCommand("git restore --staged", names)} in ${repoCwd}: it only unstages ${all.them}, and the ${all.files} ${all.stay} exactly as ${all.them === "it" ? "it is" : "they are"} now.`;
-  const keep = changed.length === 0
-    ? `To keep ${all.them} out, first run ${unstage} To leave Unit ${unit}'s changes out instead, unstage your ${all.files} with that command first`
-    : `To keep ${all.them} out, unstage ${all.them}. ${andNames(changed)} ${one ? "is" : "are"} not the same as the version${one ? "" : "s"} you staged, and unstaging drops ${one ? "that version" : "those versions"}, ` +
-      `so if you want ${one ? "a copy of it" : "copies of them"}, first run ${gitCommand("git checkout-index --prefix=staged-versions/", changed)} in ${repoCwd}: ` +
-      `it writes ${one && commandFiles(changed) !== null ? `that version to staged-versions/${changed[0]}` : "them under staged-versions/"}. Then run ${unstage} ` +
-      `To leave Unit ${unit}'s changes out instead, take the same steps first`;
-  return `Finishing it commits everything staged in ${repoCwd}, so your own staged ${all.files} (${namedFiles(names)}) would be committed together with Unit ${unit}'s changes. ` +
+  const unstage = `${gitCommand('git restore --staged', names)} in ${repoCwd}: it only unstages ${all.them}, and the ${all.files} ${all.stay} exactly as ${all.them === 'it' ? 'it is' : 'they are'} now.`;
+  const keep =
+    changed.length === 0
+      ? `To keep ${all.them} out, first run ${unstage} To leave Unit ${unit}'s changes out instead, unstage your ${all.files} with that command first`
+      : `To keep ${all.them} out, unstage ${all.them}. ${andNames(changed)} ${one ? 'is' : 'are'} not the same as the version${one ? '' : 's'} you staged, and unstaging drops ${one ? 'that version' : 'those versions'}, ` +
+        `so if you want ${one ? 'a copy of it' : 'copies of them'}, first run ${gitCommand('git checkout-index --prefix=staged-versions/', changed)} in ${repoCwd}: ` +
+        `it writes ${one && commandFiles(changed) !== null ? `that version to staged-versions/${changed[0]}` : 'them under staged-versions/'}. Then run ${unstage} ` +
+        `To leave Unit ${unit}'s changes out instead, take the same steps first`;
+  return (
+    `Finishing it commits everything staged in ${repoCwd}, so your own staged ${all.files} (${namedFiles(names)}) would be committed together with Unit ${unit}'s changes. ` +
     `${keep}, because \`git reset --merge\` on its own would also wipe what you staged yourself (a new file deleted, an edited one put back to its last commit); ` +
-    `then run \`git reset --merge\` there. Once Unit ${unit}'s changes are committed or left out, stage your ${all.files} again whenever you like.`;
+    `then run \`git reset --merge\` there. Once Unit ${unit}'s changes are committed or left out, stage your ${all.files} again whenever you like.`
+  );
 }
 
 // A file of the Unit's a hook changed while it was committed, whose change
 // the checkout's index could not take: a plain commit of what is staged would
 // undo it, and `git add` keeps it.
-function hookChangeNotStagedLine(unit: string, repoCwd: string, names: readonly string[], stopped: boolean, either: boolean): string {
+function hookChangeNotStagedLine(
+  unit: string,
+  repoCwd: string,
+  names: readonly string[],
+  stopped: boolean,
+  either: boolean,
+): string {
   const one = names.length === 1;
-  const it = one ? "it" : "them";
+  const it = one ? 'it' : 'them';
   const step = stopped
-    ? `stage ${it} first with ${gitCommand("git add", names)} in ${repoCwd}, before Unit ${unit}'s changes go in or are left out, or they could go in without your hook's change.`
-    : `stage ${it} with ${gitCommand("git add", names)} in ${repoCwd} as soon as git lets you, or a plain commit of what is staged would undo your hook's change.`;
-  return `Your hook changed ${andNames(names)}, Unit ${unit}'s own file${one ? "" : "s"}, and git would not let me stage that change${either ? " either" : ""}: ${step}`;
+    ? `stage ${it} first with ${gitCommand('git add', names)} in ${repoCwd}, before Unit ${unit}'s changes go in or are left out, or they could go in without your hook's change.`
+    : `stage ${it} with ${gitCommand('git add', names)} in ${repoCwd} as soon as git lets you, or a plain commit of what is staged would undo your hook's change.`;
+  return `Your hook changed ${andNames(names)}, Unit ${unit}'s own file${one ? '' : 's'}, and git would not let me stage that change${either ? ' either' : ''}: ${step}`;
 }
 
 // The person's staged files could not be staged again after the merge: said
 // once, with the step that stages each again, the exact version they had
 // staged for a file that is not that version now.
-function notStagedAgainLine(unit: string, repoCwd: string, entries: readonly StagedEntry[], codes: ReadonlyMap<string, string> | null, gitSaid: string, stopped: boolean): string {
+function notStagedAgainLine(
+  unit: string,
+  repoCwd: string,
+  entries: readonly StagedEntry[],
+  codes: ReadonlyMap<string, string> | null,
+  gitSaid: string,
+  stopped: boolean,
+): string {
   const names = entries.map((entry) => entry.name);
   const pick = (count: number, it: string, them: string) => (count === 1 ? it : them);
-  const changed = entries.filter((entry) => changedSinceStaged(entry, codes) || (entry.deleted && codes?.get(entry.name)?.[1] === "?"));
+  const changed = entries.filter(
+    (entry) =>
+      changedSinceStaged(entry, codes) || (entry.deleted && codes?.get(entry.name)?.[1] === '?'),
+  );
   const same = names.filter((name) => !changed.some((entry) => entry.name === name));
-  const soon = stopped ? "" : " as soon as git lets you";
-  const after = `only after Unit ${unit}'s changes are in or you have left them out: staged sooner, your ${pick(names.length, "file", "files")} would go into Unit ${unit}'s commit`;
-  const unstaged = `To bring in Unit ${unit}'s changes I had to unstage ${andNames(names)} for a moment, and afterwards git would not let me stage ` +
-    `${pick(names.length, "it again, so it is", "them again, so they are")} no longer staged.`;
+  const soon = stopped ? '' : ' as soon as git lets you';
+  const after = `only after Unit ${unit}'s changes are in or you have left them out: staged sooner, your ${pick(names.length, 'file', 'files')} would go into Unit ${unit}'s commit`;
+  const unstaged =
+    `To bring in Unit ${unit}'s changes I had to unstage ${andNames(names)} for a moment, and afterwards git would not let me stage ` +
+    `${pick(names.length, 'it again, so it is', 'them again, so they are')} no longer staged.`;
   if (changed.length === 0) {
-    return `${unstaged} Nothing you changed is lost. Stage ${pick(names.length, "it", "them")} again with ` +
-      `${gitCommand("git add", same)} in ${repoCwd}${stopped ? `, but ${after}` : soon}. Git said: ${gitSaid}`;
+    return (
+      `${unstaged} Nothing you changed is lost. Stage ${pick(names.length, 'it', 'them')} again with ` +
+      `${gitCommand('git add', same)} in ${repoCwd}${stopped ? `, but ${after}` : soon}. Git said: ${gitSaid}`
+    );
   }
-  const wait = stopped ? ` Stage ${pick(names.length, "it", "them")} again ${after}.` : "";
-  const kept = same.length === 0 ? "" :
-    ` Every change in ${andNames(same)} is still on disk: stage ${pick(same.length, "it", "them")} again with ${gitCommand("git add", same)} in ${repoCwd}${soon}.`;
+  const wait = stopped ? ` Stage ${pick(names.length, 'it', 'them')} again ${after}.` : '';
+  const kept =
+    same.length === 0
+      ? ''
+      : ` Every change in ${andNames(same)} is still on disk: stage ${pick(same.length, 'it', 'them')} again with ${gitCommand('git add', same)} in ${repoCwd}${soon}.`;
   const one = changed.length === 1;
-  const staged = changed.filter((entry) => !entry.deleted).map((entry) => ` --cacheinfo ${entry.mode} ${entry.oid} ${quoted(entry.name)}`).join("");
+  const staged = changed
+    .filter((entry) => !entry.deleted)
+    .map((entry) => ` --cacheinfo ${entry.mode} ${entry.oid} ${quoted(entry.name)}`)
+    .join('');
   const removed = changed.filter((entry) => entry.deleted).map((entry) => quoted(entry.name));
-  const command = commandFiles(changed.map((entry) => entry.name)) === null
-    ? "`git update-index --add --cacheinfo` with each one's mode, id and name"
-    : `\`git update-index --add${staged}${removed.length > 0 ? ` --force-remove -- ${removed.join(" ")}` : ""}\``;
-  return `${unstaged}${wait}${kept} ${andNames(changed.map((entry) => entry.name))} ${one ? "is" : "are"} untouched${kept ? " too" : ""}, ` +
-    `but ${one ? "it is" : "they are"} not the same as the version${one ? "" : "s"} you staged, so \`git add\` would stage ${one ? "the file" : "the files"} as ${one ? "it is" : "they are"} now; ` +
-    `to stage the version${one ? "" : "s"} you had staged instead, without changing ${one ? "the file" : "them"}, run ${command} in ${repoCwd}${soon}. Git said: ${gitSaid}`;
+  const command =
+    commandFiles(changed.map((entry) => entry.name)) === null
+      ? "`git update-index --add --cacheinfo` with each one's mode, id and name"
+      : `\`git update-index --add${staged}${removed.length > 0 ? ` --force-remove -- ${removed.join(' ')}` : ''}\``;
+  return (
+    `${unstaged}${wait}${kept} ${andNames(changed.map((entry) => entry.name))} ${one ? 'is' : 'are'} untouched${kept ? ' too' : ''}, ` +
+    `but ${one ? 'it is' : 'they are'} not the same as the version${one ? '' : 's'} you staged, so \`git add\` would stage ${one ? 'the file' : 'the files'} as ${one ? 'it is' : 'they are'} now; ` +
+    `to stage the version${one ? '' : 's'} you had staged instead, without changing ${one ? 'the file' : 'them'}, run ${command} in ${repoCwd}${soon}. Git said: ${gitSaid}`
+  );
 }
 
 function gitPaths(repoCwd: string, args: string[]): Set<string> | null {
-  const diff = runGit(["diff", "--name-only", "-z", ...args], repoCwd);
+  const diff = runGit(['diff', '--name-only', '-z', ...args], repoCwd);
   if (!diff.ok) return null;
-  return new Set(diff.stdout.split("\0").filter(Boolean));
+  return new Set(diff.stdout.split('\0').filter(Boolean));
 }
 
 // What the checkout reports as changed but not committed, by path. A post-commit
 // hook that writes a file or edits one without staging it changes the person's
 // checkout, so the record names it too.
 function statusPaths(repoCwd: string): Map<string, string> | null {
-  const status = runGit(
-    ["status", "--porcelain=v1", "-z", "--untracked-files=all"],
-    repoCwd,
-  );
+  const status = runGit(['status', '--porcelain=v1', '-z', '--untracked-files=all'], repoCwd);
   if (!status.ok) return null;
-  const fields = status.stdout.split("\0");
+  const fields = status.stdout.split('\0');
   const entries = new Map<string, string>();
   for (let at = 0; at < fields.length; at++) {
     const field = fields[at];
@@ -2604,7 +2757,7 @@ function statusPaths(repoCwd: string): Map<string, string> | null {
     const code = field.slice(0, 2);
     entries.set(field.slice(3), code);
     // A rename or copy emits its original path as the next field.
-    if (code.startsWith("R") || code.startsWith("C")) at++;
+    if (code.startsWith('R') || code.startsWith('C')) at++;
   }
   return entries;
 }
@@ -2616,20 +2769,20 @@ function statusPaths(repoCwd: string): Map<string, string> | null {
 // normal path then surfaces git's own dirty-index error.
 function stagedLandingOf(repoCwd: string, strategy: string, tip: string): boolean {
   if (!/^[0-9a-f]{40,64}$/.test(tip)) return false;
-  if (strategy === "squash") {
+  if (strategy === 'squash') {
     const file = squashMessagePath(repoCwd);
     if (file === null || !existsSync(file)) return false;
-    return new RegExp(`^commit ${tip}\\r?$`, "m").test(readFileSync(file, "utf-8"));
+    return new RegExp(`^commit ${tip}\\r?$`, 'm').test(readFileSync(file, 'utf-8'));
   }
-  if (strategy === "merge") {
-    const head = runGit(["rev-parse", "-q", "--verify", "MERGE_HEAD"], repoCwd);
+  if (strategy === 'merge') {
+    const head = runGit(['rev-parse', '-q', '--verify', 'MERGE_HEAD'], repoCwd);
     return head.ok && head.stdout.trim() === tip;
   }
   return false;
 }
 
 function squashMessagePath(repoCwd: string): string | null {
-  const path = runGit(["rev-parse", "--git-path", "SQUASH_MSG"], repoCwd);
+  const path = runGit(['rev-parse', '--git-path', 'SQUASH_MSG'], repoCwd);
   return path.ok ? resolve(repoCwd, path.stdout.trim()) : null;
 }
 
@@ -2646,23 +2799,25 @@ function refuseLanding(
   tip: string,
   notStagedAgain: string | null,
 ): never {
-  const staged = runGit(["diff", "--cached", "--name-only", "-z"], repoCwd);
+  const staged = runGit(['diff', '--cached', '--name-only', '-z'], repoCwd);
   const beside = stagedBesideLanding(repoCwd, tip);
   process.stdout.write(
     `${JSON.stringify({
-      status: "commit-refused",
+      status: 'commit-refused',
       slug,
       worktree_path: wtPath,
       target,
       strategy,
-      staged: staged.ok ? staged.stdout.split("\0").filter(Boolean) : [],
+      staged: staged.ok ? staged.stdout.split('\0').filter(Boolean) : [],
       output: `${commit.stdout}${commit.stderr}`.trim(),
       detail: `\`git commit\` refused the landing of Unit ${unit} in ${repoCwd}; the landing is still staged there.`,
       next:
         `Fix what it named (edit and \`git add\` in ${repoCwd}, or pass --message for a commit-message rule), ` +
-        "then run this same merge again: it finishes the staged landing. " +
-        (beside.length > 0 ? keepStagedOutSteps(unit, repoCwd, beside) : `To drop the staged landing instead: \`git reset --merge\` in ${repoCwd}.`) +
-        (notStagedAgain === null ? "" : ` ${notStagedAgain}`),
+        'then run this same merge again: it finishes the staged landing. ' +
+        (beside.length > 0
+          ? keepStagedOutSteps(unit, repoCwd, beside)
+          : `To drop the staged landing instead: \`git reset --merge\` in ${repoCwd}.`) +
+        (notStagedAgain === null ? '' : ` ${notStagedAgain}`),
     })}\n`,
   );
   process.exit(1);
@@ -2672,14 +2827,22 @@ function refuseLanding(
 // git's "us", the Unit's landing "them".
 function clashShape(code: string | undefined, target: string, unit: string): string | null {
   switch (code) {
-    case "UU": return "changed on both sides";
-    case "AA": return "added on both sides";
-    case "DD": return "deleted on both sides";
-    case "DU": return `deleted on ${target}, changed by Unit ${unit}`;
-    case "UD": return `changed on ${target}, deleted by Unit ${unit}`;
-    case "AU": return `added on ${target}`;
-    case "UA": return `added by Unit ${unit}`;
-    default: return null;
+    case 'UU':
+      return 'changed on both sides';
+    case 'AA':
+      return 'added on both sides';
+    case 'DD':
+      return 'deleted on both sides';
+    case 'DU':
+      return `deleted on ${target}, changed by Unit ${unit}`;
+    case 'UD':
+      return `changed on ${target}, deleted by Unit ${unit}`;
+    case 'AU':
+      return `added on ${target}`;
+    case 'UA':
+      return `added by Unit ${unit}`;
+    default:
+      return null;
   }
 }
 
@@ -2707,24 +2870,26 @@ function refuseClash(
   const where = one
     ? shaped[0]
     : files.length === 0
-      ? "the files `git status` lists as unmerged"
+      ? 'the files `git status` lists as unmerged'
       : `${countFiles(files)}: ${renderLandedPaths(shaped)}`;
   // Both sides kept every file: combine them. Otherwise one may be dropped.
-  const bothKept = files.every((file) => ["UU", "AA"].includes(codes?.get(file) ?? ""));
+  const bothKept = files.every((file) => ['UU', 'AA'].includes(codes?.get(file) ?? ''));
   process.stdout.write(
     `${JSON.stringify({
-      status: "conflict",
+      status: 'conflict',
       slug,
       worktree_path: wtPath,
       conflict_files: files,
       detail: `Unit ${unit}'s landing clashes with what is already on ${target}: it is staged in ${repoCwd}, and git could not merge ${where}.`,
       next:
         (bothKept
-          ? `Combine both sides in ${one ? "that file" : "those files"} and \`git add\` ${one ? "it" : "them"} in ${repoCwd}, `
-          : `\`git add\` ${one ? "that file" : "each of those files"} to keep or combine it, or \`git rm\` it to drop it, in ${repoCwd}, `) +
-        "then run this same merge again: it finishes the landing. " +
-        (beside.length > 0 ? keepStagedOutSteps(unit, repoCwd, beside) : `To drop the landing instead: \`git reset --merge\` in ${repoCwd}.`) +
-        (notStagedAgain === null ? "" : ` ${notStagedAgain}`),
+          ? `Combine both sides in ${one ? 'that file' : 'those files'} and \`git add\` ${one ? 'it' : 'them'} in ${repoCwd}, `
+          : `\`git add\` ${one ? 'that file' : 'each of those files'} to keep or combine it, or \`git rm\` it to drop it, in ${repoCwd}, `) +
+        'then run this same merge again: it finishes the landing. ' +
+        (beside.length > 0
+          ? keepStagedOutSteps(unit, repoCwd, beside)
+          : `To drop the landing instead: \`git reset --merge\` in ${repoCwd}.`) +
+        (notStagedAgain === null ? '' : ` ${notStagedAgain}`),
     })}\n`,
   );
   process.exit(1);
@@ -2743,22 +2908,36 @@ function refuseUncommittedInTheWay(
   tip: string,
   notStagedAgain: string | null = null,
 ): void {
-  if (statusBefore === null || statusBefore.size === 0 || stagedLandingOf(repoCwd, strategy, tip)) return;
+  if (statusBefore === null || statusBefore.size === 0 || stagedLandingOf(repoCwd, strategy, tip))
+    return;
   const landing = gitPaths(repoCwd, [`HEAD...${mergeTarget}`]);
   if (landing === null) return;
-  refuseInTheWay(slug, repoCwd, unit, [...landing].filter((path) => statusBefore.has(path)).sort(), notStagedAgain);
+  refuseInTheWay(
+    slug,
+    repoCwd,
+    unit,
+    [...landing].filter((path) => statusBefore.has(path)).sort(),
+    notStagedAgain,
+  );
 }
 
-function refuseInTheWay(slug: string, repoCwd: string, unit: string, inTheWay: string[], notStagedAgain: string | null = null): void {
+function refuseInTheWay(
+  slug: string,
+  repoCwd: string,
+  unit: string,
+  inTheWay: string[],
+  notStagedAgain: string | null = null,
+): void {
   if (inTheWay.length === 0) return;
-  const which = inTheWay.length === 1
-    ? `${inTheWay[0]}, which has changes not committed in ${repoCwd}`
-    : `${countFiles(inTheWay)} that have changes not committed in ${repoCwd} (${renderLandedPaths(inTheWay)})`;
+  const which =
+    inTheWay.length === 1
+      ? `${inTheWay[0]}, which has changes not committed in ${repoCwd}`
+      : `${countFiles(inTheWay)} that have changes not committed in ${repoCwd} (${renderLandedPaths(inTheWay)})`;
   errorWithSlug(
     slug,
     `Unit ${unit}'s landing changes ${which}, so git did not start it and nothing in the checkout changed. ` +
       `Commit those changes in ${repoCwd}, then run this same merge again.` +
-      (notStagedAgain === null ? "" : ` ${notStagedAgain}`),
+      (notStagedAgain === null ? '' : ` ${notStagedAgain}`),
   );
 }
 
@@ -2775,15 +2954,22 @@ function combinedLine(unit: string, combined: readonly string[], target: string)
 // names fewer than all of them; the commit alone still shows them. A repository
 // whose name no quoting passes whole gets no commands at all.
 function landingWayBack(
-  sha: string, files: readonly string[], repo: string | null, mergeCommit: boolean, shows = "shows how",
+  sha: string,
+  files: readonly string[],
+  repo: string | null,
+  mergeCommit: boolean,
+  shows = 'shows how',
 ): string | null {
   const short = sha.slice(0, 12);
-  const where = repo ? quoted(repo) : "";
+  const where = repo ? quoted(repo) : '';
   if (where === null) return null;
-  const git = where ? `git -C ${where} ` : "git ";
+  const git = where ? `git -C ${where} ` : 'git ';
   const named = files.map((file) => quoted(file));
-  const paths = named.length <= LANDED_PATHS_NAMED && named.every((file) => file !== null) ? ` -- ${named.join(" ")}` : "";
-  return `\`${git}show ${short}${paths}\` ${shows}, and \`${git}revert ${mergeCommit ? "-m 1 " : ""}${short}\` undoes the landing.`;
+  const paths =
+    named.length <= LANDED_PATHS_NAMED && named.every((file) => file !== null)
+      ? ` -- ${named.join(' ')}`
+      : '';
+  return `\`${git}show ${short}${paths}\` ${shows}, and \`${git}revert ${mergeCommit ? '-m 1 ' : ''}${short}\` undoes the landing.`;
 }
 
 // Of the files settled by hand (`paths`, in the Unit's repository), those whose
@@ -2795,24 +2981,56 @@ function landingWayBack(
 // listings landedDifferences compares, since the line's commands speak about
 // the commit. None when git or the record cannot tell.
 function settledOverTheirChange(
-  pd: string, record: BoundConvergedSourceRecord, repoCwd: string, landed: string, priorHead: string,
-  paths: readonly string[], repo: string | null, selection: { intent?: string; space?: string },
+  pd: string,
+  record: BoundConvergedSourceRecord,
+  repoCwd: string,
+  landed: string,
+  priorHead: string,
+  paths: readonly string[],
+  repo: string | null,
+  selection: { intent?: string; space?: string },
 ): string[] {
   try {
-    const kept = guardPolicyAcceptsChanges(pd, undefined, { selection }) ? keptInAttempt(pd, record, selection.intent, selection.space) : null;
-    const asked = mainCheckoutChangeAskedKey(kept === null ? mainCheckoutChangesAsked(pd, selection) : null);
-    const theirs = paths.filter((path) => (kept === null ? asked(`${repo ?? ""}\0${path}`) : kept.has(repo ? `${repo}/${path}` : path)));
+    const kept = guardPolicyAcceptsChanges(pd, undefined, { selection })
+      ? keptInAttempt(pd, record, selection.intent, selection.space)
+      : null;
+    const asked = mainCheckoutChangeAskedKey(
+      kept === null ? mainCheckoutChangesAsked(pd, selection) : null,
+    );
+    const theirs = paths.filter((path) =>
+      kept === null ? asked(`${repo ?? ''}\0${path}`) : kept.has(repo ? `${repo}/${path}` : path),
+    );
     if (theirs.length === 0) return [];
-    const differs = gitPaths(repoCwd, ["--no-renames", record.commit, landed]);
-    const base = runGit(["merge-base", priorHead, record.commit], repoCwd);
+    const differs = gitPaths(repoCwd, ['--no-renames', record.commit, landed]);
+    const base = runGit(['merge-base', priorHead, record.commit], repoCwd);
     if (differs === null || !base.ok) return [];
-    const landings = new Set(readAuditShardEvents(pd, selection.intent, selection.space).filter((row) =>
-      row.event === "SWARM_SOURCE_MERGED" && auditBlockField(row.block, "Stage") === record.stage &&
-      auditBlockField(row.block, "Run floor") === record.floor).map((row) => auditBlockField(row.block, "Merge commit")));
+    const landings = new Set(
+      readAuditShardEvents(pd, selection.intent, selection.space)
+        .filter(
+          (row) =>
+            row.event === 'SWARM_SOURCE_MERGED' &&
+            auditBlockField(row.block, 'Stage') === record.stage &&
+            auditBlockField(row.block, 'Run floor') === record.floor,
+        )
+        .map((row) => auditBlockField(row.block, 'Merge commit')),
+    );
     return theirs.filter((path) => {
-      if (differs.has(path) || !runGit(["cat-file", "-e", `${landed}:${path}`], repoCwd).ok) return false;
-      const touched = runGit(["--literal-pathspecs", "rev-list", "--first-parent", `${base.stdout.trim()}..${priorHead}`, "--", path], repoCwd);
-      return touched.ok && touched.stdout.split(/\r?\n/).some((sha) => sha !== "" && !landings.has(sha));
+      if (differs.has(path) || !runGit(['cat-file', '-e', `${landed}:${path}`], repoCwd).ok)
+        return false;
+      const touched = runGit(
+        [
+          '--literal-pathspecs',
+          'rev-list',
+          '--first-parent',
+          `${base.stdout.trim()}..${priorHead}`,
+          '--',
+          path,
+        ],
+        repoCwd,
+      );
+      return (
+        touched.ok && touched.stdout.split(/\r?\n/).some((sha) => sha !== '' && !landings.has(sha))
+      );
     });
   } catch {
     return [];
@@ -2822,13 +3040,19 @@ function settledOverTheirChange(
 // The person's words for the files settled by hand whose change is gone, with
 // the way back; null when the line cannot name them all with commands that
 // work (more than a line names, a name no shell quoting passes).
-function changeGoneLine(unit: string, names: readonly string[], paths: readonly string[], sha: string, repo: string | null): string | null {
+function changeGoneLine(
+  unit: string,
+  names: readonly string[],
+  paths: readonly string[],
+  sha: string,
+  repo: string | null,
+): string | null {
   if (paths.length > LANDED_PATHS_NAMED || paths.some((path) => quoted(path) === null)) return null;
-  const wayBack = landingWayBack(sha, paths, repo, false, "shows what changed");
+  const wayBack = landingWayBack(sha, paths, repo, false, 'shows what changed');
   const one = names.length === 1;
   return wayBack === null
     ? null
-    : `Only ${unit}'s version of ${andNames(names)} was kept, so the change${one ? "" : "s"} you made there ${one ? "is" : "are"} gone. ${wayBack}`;
+    : `Only ${unit}'s version of ${andNames(names)} was kept, so the change${one ? '' : 's'} you made there ${one ? 'is' : 'are'} gone. ${wayBack}`;
 }
 
 function assertLandedOnTop(
@@ -2838,11 +3062,11 @@ function assertLandedOnTop(
   landedHead: string,
   unit: string,
 ): void {
-  const descends = runGit(["merge-base", "--is-ancestor", priorHead, landedHead], repoCwd);
-  if (landedHead === "" || landedHead === priorHead || !descends.ok) {
+  const descends = runGit(['merge-base', '--is-ancestor', priorHead, landedHead], repoCwd);
+  if (landedHead === '' || landedHead === priorHead || !descends.ok) {
     errorWithSlug(
       slug,
-      `the target branch moved while landing Unit ${unit}: expected a descendant of ${priorHead}, found ${landedHead || "nothing"}; nothing was recorded. Check the branch and run the merge again.`,
+      `the target branch moved while landing Unit ${unit}: expected a descendant of ${priorHead}, found ${landedHead || 'nothing'}; nothing was recorded. Check the branch and run the merge again.`,
     );
   }
 }
@@ -2874,20 +3098,24 @@ function landedDifferences(
 ): LandedDifferences {
   const none: LandedDifferences = { changed: [], byPreCommit: false, drivers: new Map() };
   const shown = (path: string): string => (repo ? `${repo}/${path}` : path);
-  const base = runGit(["merge-base", priorHead, reviewedCommit], repoCwd);
-  const baseCommit = base.ok ? base.stdout.trim() : "";
+  const base = runGit(['merge-base', priorHead, reviewedCommit], repoCwd);
+  const baseCommit = base.ok ? base.stdout.trim() : '';
   const unitPaths = baseCommit ? gitPaths(repoCwd, [baseCommit, reviewedCommit]) : null;
   const mainPaths = baseCommit ? gitPaths(repoCwd, [baseCommit, priorHead]) : null;
   const landingPaths = gitPaths(repoCwd, [priorHead, landedHead]);
   const reviewed = workspaceSourceState(wtPath);
-  if (unitPaths === null || mainPaths === null || landingPaths === null || reviewed === null) return none;
+  if (unitPaths === null || mainPaths === null || landingPaths === null || reviewed === null)
+    return none;
   const merged = new Set([...unitPaths].filter((path) => mainPaths.has(path)));
   const changedPaths = [...new Set([...unitPaths, ...landingPaths])]
     .filter((path) => !merged.has(path))
-    .filter((path) => !sourceListingEntriesEqual(
-      reviewed.listing.get(`\0${path}`),
-      landedListing.get(`${repo ?? ""}\0${path}`),
-    ))
+    .filter(
+      (path) =>
+        !sourceListingEntriesEqual(
+          reviewed.listing.get(`\0${path}`),
+          landedListing.get(`${repo ?? ''}\0${path}`),
+        ),
+    )
     .sort();
   // Anything the landing left uncommitted in the checkout: new since the merge
   // started, or reported differently than it was. The person's own work in
@@ -2904,22 +3132,26 @@ function landedDifferences(
     }
   }
   const allChanged = [...new Set([...changedPaths, ...leftBehind])].sort();
-  const parent = runGit(["rev-parse", `${landedHead}^`], repoCwd);
+  const parent = runGit(['rev-parse', `${landedHead}^`], repoCwd);
   const hookStaged = stagedTree ? gitPaths(repoCwd, [stagedTree, `${landedHead}^{tree}`]) : null;
   // A pre-commit hook stages what it changes, so a landing that left something
   // uncommitted is not one.
-  const byPreCommit = changedPaths.length > 0 && leftBehind.length === 0 &&
-    parent.ok && parent.stdout.trim() === priorHead &&
-    hookStaged !== null && changedPaths.every((path) => hookStaged.has(path));
+  const byPreCommit =
+    changedPaths.length > 0 &&
+    leftBehind.length === 0 &&
+    parent.ok &&
+    parent.stdout.trim() === priorHead &&
+    hookStaged !== null &&
+    changedPaths.every((path) => hookStaged.has(path));
   const drivers = new Map<string, string[]>();
   if (merged.size > 0) {
-    const attrs = runGit(["check-attr", "-z", "merge", "--", ...[...merged].sort()], repoCwd);
-    const fields = attrs.ok ? attrs.stdout.split("\0") : [];
+    const attrs = runGit(['check-attr', '-z', 'merge', '--', ...[...merged].sort()], repoCwd);
+    const fields = attrs.ok ? attrs.stdout.split('\0') : [];
     for (let at = 0; at + 2 < fields.length; at += 3) {
       const path = fields[at];
       const driver = fields[at + 2];
-      if (["unspecified", "unset", "set"].includes(driver)) continue;
-      if (!runGit(["config", "--get", `merge.${driver}.driver`], repoCwd).ok) continue;
+      if (['unspecified', 'unset', 'set'].includes(driver)) continue;
+      if (!runGit(['config', '--get', `merge.${driver}.driver`], repoCwd).ok) continue;
       drivers.set(driver, [...(drivers.get(driver) ?? []), shown(path)]);
     }
   }
@@ -2927,7 +3159,7 @@ function landedDifferences(
 }
 
 function countFiles(paths: readonly string[]): string {
-  return `${paths.length} ${paths.length === 1 ? "file" : "files"}`;
+  return `${paths.length} ${paths.length === 1 ? 'file' : 'files'}`;
 }
 
 const LANDED_PATHS_NAMED = 20;
@@ -2937,7 +3169,7 @@ const LANDED_PATHS_NAMED = 20;
 // that field names it (snapshot in aidlc-swarm-checkpoints.ts splits it on
 // ", "). renderLandedPaths joins the names it shows the same way.
 function landedPathsField(paths: readonly string[]): string {
-  return paths.join(", ");
+  return paths.join(', ');
 }
 
 function renderLandedPaths(paths: readonly string[]): string {
@@ -2954,8 +3186,10 @@ function landedChangeLine(
 ): string {
   const files = countFiles(changed);
   const list = renderLandedPaths(changed);
-  if (resumed) return `Landed Unit ${unit} with ${files} changed since your hook refused it: ${list}.`;
-  if (byPreCommit) return `Your pre-commit hook changed ${files} while landing Unit ${unit}: ${list}.`;
+  if (resumed)
+    return `Landed Unit ${unit} with ${files} changed since your hook refused it: ${list}.`;
+  if (byPreCommit)
+    return `Your pre-commit hook changed ${files} while landing Unit ${unit}: ${list}.`;
   return `Your git hooks or filters changed ${files} while landing Unit ${unit}: ${list}.`;
 }
 
@@ -2984,35 +3218,30 @@ function currentSwarmWorktreeIdentity(
   identity: BoltIdentity,
 ): SwarmWorktreeIdentity | null | undefined {
   const slug = identity.slug;
-  const path = join(identity.dir, ".aidlc", WORKTREE_META_FILENAME);
+  const path = join(identity.dir, '.aidlc', WORKTREE_META_FILENAME);
   if (!existsSync(path)) return undefined;
   try {
-    const parsed = JSON.parse(readFileSync(path, "utf-8")) as Record<
-      string,
-      unknown
-    >;
+    const parsed = JSON.parse(readFileSync(path, 'utf-8')) as Record<string, unknown>;
     const unit = parsed.swarmUnit;
     const batch = parsed.swarmBatch;
     const stage = parsed.swarmStage;
     const floor = parsed.swarmFloor;
     const baseCommit = parsed.baseCommit;
     const baseSourceListing = parsed.baseSourceListing;
-    return (
-        parsed.version === 1 &&
-        parsed.boltSlug === slug &&
-        typeof unit === "string" &&
-        boltSlugForUnit(unit) === slug &&
-        typeof batch === "string" &&
-        /^[1-9][0-9]*$/.test(batch) &&
-        typeof stage === "string" &&
-        stage.length > 0 &&
-        typeof floor === "string" &&
-        floor.length > 0 &&
-        typeof baseCommit === "string" &&
-        /^[0-9a-f]{40,64}$/.test(baseCommit) &&
-        typeof baseSourceListing === "string" &&
-        /^sha256:[0-9a-f]{64}$/.test(baseSourceListing)
-      )
+    return parsed.version === 1 &&
+      parsed.boltSlug === slug &&
+      typeof unit === 'string' &&
+      boltSlugForUnit(unit) === slug &&
+      typeof batch === 'string' &&
+      /^[1-9][0-9]*$/.test(batch) &&
+      typeof stage === 'string' &&
+      stage.length > 0 &&
+      typeof floor === 'string' &&
+      floor.length > 0 &&
+      typeof baseCommit === 'string' &&
+      /^[0-9a-f]{40,64}$/.test(baseCommit) &&
+      typeof baseSourceListing === 'string' &&
+      /^sha256:[0-9a-f]{64}$/.test(baseSourceListing)
       ? { unit, batch, stage, floor, baseCommit, baseSourceListing }
       : null;
   } catch {
@@ -3041,23 +3270,23 @@ function mergedSwarmCleanupAuthority(
   let matchedSlugAuthority = false;
   for (let order = 0; order < audit.rows.length; order++) {
     const row = audit.rows[order];
-    if (row.event !== "SWARM_SOURCE_MERGED") continue;
-    const unit = auditBlockField(row.block, "Unit name");
+    if (row.event !== 'SWARM_SOURCE_MERGED') continue;
+    const unit = auditBlockField(row.block, 'Unit name');
     if (unit === null || boltSlugForUnit(unit) !== slug) continue;
-    const repoField = auditBlockField(row.block, "Repo");
+    const repoField = auditBlockField(row.block, 'Repo');
     const repo =
-      repoField === "-"
+      repoField === '-'
         ? null
         : repoField !== null && isValidRepoName(repoField)
           ? repoField
           : undefined;
     if (repo === undefined) continue;
     if (explicitRepo !== undefined && repo !== explicitRepo) continue;
-    const batch = auditBlockField(row.block, "Batch number");
-    const stage = auditBlockField(row.block, "Stage");
-    const floor = auditBlockField(row.block, "Run floor");
-    const sourceCommit = auditBlockField(row.block, "Source Commit");
-    const mergeCommit = auditBlockField(row.block, "Merge commit");
+    const batch = auditBlockField(row.block, 'Batch number');
+    const stage = auditBlockField(row.block, 'Stage');
+    const floor = auditBlockField(row.block, 'Run floor');
+    const sourceCommit = auditBlockField(row.block, 'Source Commit');
+    const mergeCommit = auditBlockField(row.block, 'Merge commit');
     if (
       !batch ||
       !/^[1-9][0-9]*$/.test(batch) ||
@@ -3067,68 +3296,88 @@ function mergedSwarmCleanupAuthority(
       !/^[0-9a-f]{40,64}$/.test(sourceCommit) ||
       !mergeCommit ||
       !/^[0-9a-f]{40,64}$/.test(mergeCommit)
-    ) continue;
+    )
+      continue;
     if (
       identity !== undefined &&
       (unit !== identity.unit ||
         batch !== identity.batch ||
         stage !== identity.stage ||
         floor !== identity.floor)
-    ) continue;
+    )
+      continue;
     // A slug and stage floor survive a Unit checkpoint rejection. Cleanup of
     // an old landing must never reset or remove the next child bearing them.
-    const creations = maximalAttemptEvents(audit.rows.filter((candidate) =>
-      candidate.event === "WORKTREE_CREATED" &&
-      candidate.authoritySpace === row.authoritySpace &&
-      candidate.authorityIntent === row.authorityIntent &&
-      auditBlockField(candidate.block, "Bolt slug") === slug &&
-      auditBlockField(candidate.block, "Repo") === repoField &&
-      (() => {
-        const path = auditBlockField(candidate.block, "Worktree path");
-        return path !== null &&
-          pathKey(resolveAuditWorktreePath(pd, path)) === pathKey(boltIdentity.dir);
-      })()));
+    const creations = maximalAttemptEvents(
+      audit.rows.filter(
+        (candidate) =>
+          candidate.event === 'WORKTREE_CREATED' &&
+          candidate.authoritySpace === row.authoritySpace &&
+          candidate.authorityIntent === row.authorityIntent &&
+          auditBlockField(candidate.block, 'Bolt slug') === slug &&
+          auditBlockField(candidate.block, 'Repo') === repoField &&
+          (() => {
+            const path = auditBlockField(candidate.block, 'Worktree path');
+            return (
+              path !== null &&
+              pathKey(resolveAuditWorktreePath(pd, path)) === pathKey(boltIdentity.dir)
+            );
+          })(),
+      ),
+    );
     if (creations.length !== 1) continue;
     const creation = creations[0];
     if (!rowAfter(row, creation)) continue;
-    if (identity !== undefined && (
-      creation.authoritySpace !== row.authoritySpace ||
-      creation.authorityIntent !== row.authorityIntent ||
-      auditBlockField(creation.block, "Base commit") !== identity.baseCommit ||
-      auditBlockField(creation.block, "Base Source Listing") !== identity.baseSourceListing ||
-      auditBlockField(creation.block, "Swarm Unit") !== unit ||
-      auditBlockField(creation.block, "Swarm Batch") !== batch ||
-      auditBlockField(creation.block, "Swarm Stage") !== stage ||
-      auditBlockField(creation.block, "Swarm Run floor") !== floor)) continue;
-    const scopeRows = audit.rows.filter((candidate) =>
-      candidate.authoritySpace === row.authoritySpace &&
-      candidate.authorityIntent === row.authorityIntent);
-    if (swarmUnitCheckpointRejections(scopeRows, stage, floor, unit, batch)
-      .some((rejection) => !rowAfter(row, rejection))) continue;
-    const convergences = maximalAttemptEvents(scopeRows.filter(
+    if (
+      identity !== undefined &&
+      (creation.authoritySpace !== row.authoritySpace ||
+        creation.authorityIntent !== row.authorityIntent ||
+        auditBlockField(creation.block, 'Base commit') !== identity.baseCommit ||
+        auditBlockField(creation.block, 'Base Source Listing') !== identity.baseSourceListing ||
+        auditBlockField(creation.block, 'Swarm Unit') !== unit ||
+        auditBlockField(creation.block, 'Swarm Batch') !== batch ||
+        auditBlockField(creation.block, 'Swarm Stage') !== stage ||
+        auditBlockField(creation.block, 'Swarm Run floor') !== floor)
+    )
+      continue;
+    const scopeRows = audit.rows.filter(
       (candidate) =>
-        candidate.event === "SWARM_UNIT_CONVERGED" &&
-        auditBlockField(candidate.block, "Unit name") === unit &&
-        rowAfter(candidate, creation),
-    ));
+        candidate.authoritySpace === row.authoritySpace &&
+        candidate.authorityIntent === row.authorityIntent,
+    );
+    if (
+      swarmUnitCheckpointRejections(scopeRows, stage, floor, unit, batch).some(
+        (rejection) => !rowAfter(row, rejection),
+      )
+    )
+      continue;
+    const convergences = maximalAttemptEvents(
+      scopeRows.filter(
+        (candidate) =>
+          candidate.event === 'SWARM_UNIT_CONVERGED' &&
+          auditBlockField(candidate.block, 'Unit name') === unit &&
+          rowAfter(candidate, creation),
+      ),
+    );
     const convergence = convergences.length === 1 ? convergences[0] : null;
-    if (!convergence ||
-      auditBlockField(convergence.block, "Batch number") !== batch ||
-      auditBlockField(convergence.block, "Stage") !== stage ||
-      auditBlockField(convergence.block, "Run floor") !== floor ||
-      auditBlockField(convergence.block, "Source Commit") !== sourceCommit ||
-      auditBlockField(convergence.block, "Source Freshness Bypass") !== null ||
-      !rowAfter(row, convergence)) continue;
+    if (
+      !convergence ||
+      auditBlockField(convergence.block, 'Batch number') !== batch ||
+      auditBlockField(convergence.block, 'Stage') !== stage ||
+      auditBlockField(convergence.block, 'Run floor') !== floor ||
+      auditBlockField(convergence.block, 'Source Commit') !== sourceCommit ||
+      auditBlockField(convergence.block, 'Source Freshness Bypass') !== null ||
+      !rowAfter(row, convergence)
+    )
+      continue;
     matchedSlugAuthority = true;
     const repoCwd = repo === null ? pd : repoDir(pd, repo);
     if (
-      !runGit(["cat-file", "-e", `${sourceCommit}^{commit}`], repoCwd).ok ||
-      !runGit(["merge-base", "--is-ancestor", mergeCommit, target], repoCwd).ok
-    ) continue;
-    const branch = runGit(
-      ["rev-parse", "--verify", `refs/heads/${boltIdentity.branch}`],
-      repoCwd,
-    );
+      !runGit(['cat-file', '-e', `${sourceCommit}^{commit}`], repoCwd).ok ||
+      !runGit(['merge-base', '--is-ancestor', mergeCommit, target], repoCwd).ok
+    )
+      continue;
+    const branch = runGit(['rev-parse', '--verify', `refs/heads/${boltIdentity.branch}`], repoCwd);
     const retained = retainedSourceRefs(repoCwd, boltIdentity);
     const cleanupEvidence =
       (branch.ok && branch.stdout.trim() === sourceCommit) ||
@@ -3142,22 +3391,20 @@ function mergedSwarmCleanupAuthority(
       mergeCommit,
       repo,
       space: row.authoritySpace,
-      ...(row.authorityIntent === undefined
-        ? {}
-        : { intent: row.authorityIntent }),
+      ...(row.authorityIntent === undefined ? {} : { intent: row.authorityIntent }),
     };
     candidates.set(
       [
         authority.space,
-        authority.intent ?? "",
-        authority.repo ?? "",
+        authority.intent ?? '',
+        authority.repo ?? '',
         authority.unit,
         authority.batch,
         authority.stage,
         authority.floor,
         authority.sourceCommit,
         authority.mergeCommit,
-      ].join("\0"),
+      ].join('\0'),
       { authority, cleanupEvidence, order },
     );
   }
@@ -3166,13 +3413,11 @@ function mergedSwarmCleanupAuthority(
   if (evidenced.length > 1) {
     errorWithSlug(
       slug,
-      "refusing cleanup-only merge: multiple durable SWARM_SOURCE_MERGED authorities match this Bolt slug; retry with the original --space, --intent, and --repo selectors",
+      'refusing cleanup-only merge: multiple durable SWARM_SOURCE_MERGED authorities match this Bolt slug; retry with the original --space, --intent, and --repo selectors',
     );
   }
   const selected =
-    evidenced.length === 1
-      ? evidenced[0]
-      : values.sort((a, b) => a.order - b.order).at(-1);
+    evidenced.length === 1 ? evidenced[0] : values.sort((a, b) => a.order - b.order).at(-1);
   const authority = selected?.authority;
   if (authority !== undefined) return authority;
   if (matchedSlugAuthority) {
@@ -3207,14 +3452,14 @@ function reconcileMergedSwarmCleanup(
         `${cleanupTag} worktree registration remains but its checkout directory is missing; restore the registration or prune it before retrying cleanup`,
       );
     }
-    const align = runGit(["reset", "--hard", authority.sourceCommit], wtPath);
+    const align = runGit(['reset', '--hard', authority.sourceCommit], wtPath);
     if (!align.ok) {
       errorWithSlug(
         slug,
         `${cleanupTag} cleanup-only source alignment failed: ${align.stderr.trim() || `exit ${align.code}`}`,
       );
     }
-    const removed = runGit(["worktree", "remove", "--force", wtPath], repoCwd);
+    const removed = runGit(['worktree', 'remove', '--force', wtPath], repoCwd);
     if (!removed.ok) {
       errorWithSlug(
         slug,
@@ -3223,10 +3468,7 @@ function reconcileMergedSwarmCleanup(
     }
   }
 
-  const branch = runGit(
-    ["rev-parse", "--verify", `refs/heads/${branchName}`],
-    repoCwd,
-  );
+  const branch = runGit(['rev-parse', '--verify', `refs/heads/${branchName}`], repoCwd);
   if (branch.ok) {
     const branchOid = branch.stdout.trim();
     if (branchOid !== authority.sourceCommit) {
@@ -3236,10 +3478,7 @@ function reconcileMergedSwarmCleanup(
       );
     }
     assertBoltBranchOwnedHere(repoCwd, identity, cleanupTag);
-    const deleted = runGit(
-      ["update-ref", "-d", `refs/heads/${branchName}`, branchOid],
-      repoCwd,
-    );
+    const deleted = runGit(['update-ref', '-d', `refs/heads/${branchName}`, branchOid], repoCwd);
     if (!deleted.ok) {
       errorWithSlug(
         slug,
@@ -3249,10 +3488,7 @@ function reconcileMergedSwarmCleanup(
   }
   const retained = retainedSourceRefs(repoCwd, identity);
   if (retained === null) {
-    errorWithSlug(
-      slug,
-      `${cleanupTag} cleanup-only reviewed-source ref enumeration failed`,
-    );
+    errorWithSlug(slug, `${cleanupTag} cleanup-only reviewed-source ref enumeration failed`);
   }
   const refCleanupError = deleteRetainedSourceRefs(repoCwd, identity, retained, cleanupTag);
   if (refCleanupError) {
@@ -3277,7 +3513,7 @@ function reconcileMergedSwarmCleanup(
 function handleMerge(args: string[]): void {
   const flags = parseFlags(args);
   const slug = validateSlug(flags.slug);
-  if (!flags.target) errorWithSlug(slug, "Missing --target <branch>");
+  if (!flags.target) errorWithSlug(slug, 'Missing --target <branch>');
   const strategy = validateStrategy(flags.strategy);
   const message = flags.message ?? `Bolt ${slug}`;
 
@@ -3286,16 +3522,16 @@ function handleMerge(args: string[]): void {
   // An archived workflow's Bolt work stays on disk as it is, and lands nowhere
   // until the person brings the workflow back.
   if (selection.intent !== null) {
-    let parentState = "";
+    let parentState = '';
     try {
       parentState = readStateFile(pd, selection.intent, selection.space);
     } catch {
       // No parent state to read: the checks below decide.
     }
-    if (getField(parentState, "Status") === "Archived") {
+    if (getField(parentState, 'Status') === 'Archived') {
       errorWithSlug(
         slug,
-        "Cannot merge a Bolt for an Archived workflow. Bring it back first with " +
+        'Cannot merge a Bolt for an Archived workflow. Bring it back first with ' +
           `\`${entrySkillInvocation()} intent unarchive ${selection.intent}\`.`,
       );
     }
@@ -3329,35 +3565,21 @@ function handleMerge(args: string[]): void {
   const repoTarget = resolveRepoTarget(pd, flags, slug);
   const repoCwd = repoTarget.cwd;
   assertNotSiblingWorktree(repoCwd);
-  if (
-    reconcileMergedSwarmCleanup(
-      pd,
-      identity,
-      repoCwd,
-      flags.target,
-      cleanupAuthority,
-    )
-  ) {
+  if (reconcileMergedSwarmCleanup(pd, identity, repoCwd, flags.target, cleanupAuthority)) {
     return;
   }
 
   // Defensive HEAD check: the caller must have <target> checked out at the repo cwd.
-  const head = runGit(["rev-parse", "--abbrev-ref", "HEAD"], repoCwd);
+  const head = runGit(['rev-parse', '--abbrev-ref', 'HEAD'], repoCwd);
   if (!head.ok) {
-    errorWithSlug(slug, "Cannot resolve HEAD.");
+    errorWithSlug(slug, 'Cannot resolve HEAD.');
   }
   const actual = head.stdout.trim();
-  if (actual === "HEAD") {
-    errorWithSlug(
-      slug,
-      `expected branch ${flags.target}, found detached HEAD`
-    );
+  if (actual === 'HEAD') {
+    errorWithSlug(slug, `expected branch ${flags.target}, found detached HEAD`);
   }
   if (actual !== flags.target) {
-    errorWithSlug(
-      slug,
-      `expected branch ${flags.target}, found ${actual}`
-    );
+    errorWithSlug(slug, `expected branch ${flags.target}, found ${actual}`);
   }
 
   const wtPath = identity.dir;
@@ -3372,14 +3594,12 @@ function handleMerge(args: string[]): void {
   );
   const frameworkPathspecs = workspaceSourceExclusionPathspecs(wtPath);
   if (frameworkPathspecs === null) {
-    errorWithSlug(
-      slug,
-      "cannot resolve the Bolt worktree source role from its metadata",
-    );
+    errorWithSlug(slug, 'cannot resolve the Bolt worktree source role from its metadata');
   }
-  const landingTip = sourceRecord?.kind === "bound"
-    ? sourceRecord.commit
-    : runGit(["rev-parse", `${branchName}^{commit}`], repoCwd).stdout.trim();
+  const landingTip =
+    sourceRecord?.kind === 'bound'
+      ? sourceRecord.commit
+      : runGit(['rev-parse', `${branchName}^{commit}`], repoCwd).stdout.trim();
   const resuming = stagedLandingOf(repoCwd, strategy, landingTip);
   const aggregateBefore = assertAggregateSourceBeforeMerge(
     pd,
@@ -3395,19 +3615,17 @@ function handleMerge(args: string[]): void {
   if (submoduleBlocker !== null) {
     errorWithSlug(slug, `refusing to merge: ${submoduleBlocker}`);
   }
-  if (sourceRecord?.kind === "bound" && strategy === "rebase") {
+  if (sourceRecord?.kind === 'bound' && strategy === 'rebase') {
     errorWithSlug(
       slug,
-      "refusing to rebase a source-bound convergence: rebase before review/finalize, then merge the immutable reviewed commit",
+      'refusing to rebase a source-bound convergence: rebase before review/finalize, then merge the immutable reviewed commit',
     );
   }
-  if (sourceRecord?.kind === "bypass") {
-    const applicationStatus = runGit([
-      "status",
-      "--porcelain=v1",
-      "--untracked-files=all",
-      "--ignored=matching",
-    ], wtPath);
+  if (sourceRecord?.kind === 'bypass') {
+    const applicationStatus = runGit(
+      ['status', '--porcelain=v1', '--untracked-files=all', '--ignored=matching'],
+      wtPath,
+    );
     if (!applicationStatus.ok) {
       errorWithSlug(
         slug,
@@ -3422,7 +3640,7 @@ function handleMerge(args: string[]): void {
         return workspaceSourcePathIsExcluded(wtPath, path) !== true;
       });
     if (applicationLines.length > 0) {
-      const detail = applicationLines.join(", ");
+      const detail = applicationLines.join(', ');
       errorWithSlug(
         slug,
         `refusing to merge: the bypassed Bolt has uncommitted or ignored application paths not represented by its branch (${detail}); commit, remove, or discard those paths before retrying`,
@@ -3434,14 +3652,11 @@ function handleMerge(args: string[]): void {
   // audit because fetch mutates remote-tracking refs — running it before
   // the audit emit would leave a kill-9 window where refs moved without
   // a corresponding audit row.
-  let rebaseRemote = "";
-  if (strategy === "rebase") {
-    const remote = runGit(["config", `branch.${flags.target}.remote`], repoCwd);
+  let rebaseRemote = '';
+  if (strategy === 'rebase') {
+    const remote = runGit(['config', `branch.${flags.target}.remote`], repoCwd);
     if (!remote.ok || !remote.stdout.trim()) {
-      errorWithSlug(
-        slug,
-        `rebase strategy requires a remote for ${flags.target}; got none`
-      );
+      errorWithSlug(slug, `rebase strategy requires a remote for ${flags.target}; got none`);
     }
     rebaseRemote = remote.stdout.trim();
   }
@@ -3450,22 +3665,28 @@ function handleMerge(args: string[]): void {
   // rebase pre-fetch).
   let auditTs: string;
   try {
-    auditTs = emitAudit(pd, "WORKTREE_MERGED", {
-      "Bolt slug": slug,
-      "Worktree path": auditWorktreePath(pd, wtPath),
-      "Target branch": flags.target,
-      Strategy: strategy,
-    }, flags.intent, flags.space);
+    auditTs = emitAudit(
+      pd,
+      'WORKTREE_MERGED',
+      {
+        'Bolt slug': slug,
+        'Worktree path': auditWorktreePath(pd, wtPath),
+        'Target branch': flags.target,
+        Strategy: strategy,
+      },
+      flags.intent,
+      flags.space,
+    );
   } catch (e) {
     errorWithSlug(slug, `Audit emission failed: ${errorMessage(e)}`);
   }
 
-  if (strategy === "rebase") {
-    const fetch = runGit(["fetch", rebaseRemote], wtPath);
+  if (strategy === 'rebase') {
+    const fetch = runGit(['fetch', rebaseRemote], wtPath);
     if (!fetch.ok) {
       errorWithSlug(
         slug,
-        `git fetch failed: ${fetch.stderr.trim() || fetch.stdout.trim() || `exit ${fetch.code}`}`
+        `git fetch failed: ${fetch.stderr.trim() || fetch.stdout.trim() || `exit ${fetch.code}`}`,
       );
     }
   }
@@ -3474,19 +3695,19 @@ function handleMerge(args: string[]): void {
   // the requested intent/space, and the returned target is an immutable commit
   // object rather than the movable intent-scoped Bolt branch.
   let mergeTarget = assertConvergedSourceUnchanged(slug, wtPath, sourceRecord) ?? branchName;
-  let bypassBranchOid = "";
-  if (sourceRecord?.kind === "bypass" && strategy !== "rebase") {
-    const branchOid = runGit(["rev-parse", `${branchName}^{commit}`], repoCwd);
+  let bypassBranchOid = '';
+  if (sourceRecord?.kind === 'bypass' && strategy !== 'rebase') {
+    const branchOid = runGit(['rev-parse', `${branchName}^{commit}`], repoCwd);
     if (!branchOid.ok || !branchOid.stdout.trim()) {
-      errorWithSlug(slug, "cannot resolve the bypassed Bolt branch commit");
+      errorWithSlug(slug, 'cannot resolve the bypassed Bolt branch commit');
     }
     bypassBranchOid = branchOid.stdout.trim();
     mergeTarget = bypassBranchOid;
   }
 
-  let commitSha = "";
+  let commitSha = '';
   let noCommit = false;
-  let stagedTree = "";
+  let stagedTree = '';
   const priorTargetHead = currentSha(repoCwd);
   const statusBefore = statusPaths(repoCwd);
   const landingUnit = sourceRecord?.unit ?? convergedUnitName(pd, slug, flags.intent, flags.space);
@@ -3504,22 +3725,36 @@ function handleMerge(args: string[]): void {
   // changes too either lands with it byte for byte (git carries it on a
   // fast-forward) or stops the landing before anything changes; with the
   // Unit's paths unknown the landing commits what the checkout has staged.
-  const staged = resuming || strategy === "rebase" ? [] : stagedEntries(repoCwd) ?? [];
-  const unitPaths = staged.length === 0 || staged.some((entry) => entry.unmerged) ? null : unitChangedPaths(repoCwd, mergeTarget);
+  const staged = resuming || strategy === 'rebase' ? [] : (stagedEntries(repoCwd) ?? []);
+  const unitPaths =
+    staged.length === 0 || staged.some((entry) => entry.unmerged)
+      ? null
+      : unitChangedPaths(repoCwd, mergeTarget);
   const theirs = unitPaths === null ? [] : staged.filter((entry) => !unitPaths.has(entry.key));
   // git's words when the person's staged files could not be staged again, and
   // what a hook staged that the checkout's index could not take yet.
   let notBack: string | null = null;
-  const unsynced: Unsynced = { records: [], names: [], gitSaid: "" };
+  const unsynced: Unsynced = { records: [], names: [], gitSaid: '' };
   const merge = (args: string[]): GitResult => {
-    if (unitPaths === null || theirs.length === 0 ||
-      (strategy === "squash" && runGit(["merge-base", "--is-ancestor", "HEAD", mergeTarget], repoCwd).ok)) {
+    if (
+      unitPaths === null ||
+      theirs.length === 0 ||
+      (strategy === 'squash' &&
+        runGit(['merge-base', '--is-ancestor', 'HEAD', mergeTarget], repoCwd).ok)
+    ) {
       return runGit(args, repoCwd);
     }
     const inTheWay = staged.filter((entry) => unitPaths.has(entry.key)).map((entry) => entry.name);
     if (inTheWay.length > 0) {
-      const alsoChanged = [...(statusBefore?.keys() ?? [])].filter((path) => unitPaths.has(Buffer.from(path).toString("latin1")));
-      refuseInTheWay(slug, repoCwd, landingUnit, [...new Set([...inTheWay, ...alsoChanged])].sort());
+      const alsoChanged = [...(statusBefore?.keys() ?? [])].filter((path) =>
+        unitPaths.has(Buffer.from(path).toString('latin1')),
+      );
+      refuseInTheWay(
+        slug,
+        repoCwd,
+        landingUnit,
+        [...new Set([...inTheWay, ...alsoChanged])].sort(),
+      );
     }
     const around = mergeAroundStaged(repoCwd, theirs, args);
     notBack = around.notBack;
@@ -3527,34 +3762,55 @@ function handleMerge(args: string[]): void {
   };
   // Said once, after one more try to stage them again.
   const notStagedAgain = (stopped: boolean): string | null => {
-    if (unsynced.records.length > 0 && writeIndexEntries(repoCwd, Buffer.concat(unsynced.records), 0) === null) {
+    if (
+      unsynced.records.length > 0 &&
+      writeIndexEntries(repoCwd, Buffer.concat(unsynced.records), 0) === null
+    ) {
       Object.assign(unsynced, { records: [], names: [] });
     }
-    if (notBack !== null && writeIndexEntries(repoCwd, Buffer.concat(theirs.map((entry) => entry.staged)), 0) === null) notBack = null;
-    const hooked = unsynced.names.length === 0 ? null : hookChangeNotStagedLine(landingUnit, repoCwd, unsynced.names, stopped, notBack !== null);
+    if (
+      notBack !== null &&
+      writeIndexEntries(repoCwd, Buffer.concat(theirs.map((entry) => entry.staged)), 0) === null
+    )
+      notBack = null;
+    const hooked =
+      unsynced.names.length === 0
+        ? null
+        : hookChangeNotStagedLine(landingUnit, repoCwd, unsynced.names, stopped, notBack !== null);
     if (notBack === null) return hooked === null ? null : `${hooked} Git said: ${unsynced.gitSaid}`;
     const line = notStagedAgainLine(landingUnit, repoCwd, theirs, statusBefore, notBack, stopped);
-    return hooked === null ? line : line.replace(" Git said: ", () => ` ${hooked} Git said: `);
+    return hooked === null ? line : line.replace(' Git said: ', () => ` ${hooked} Git said: `);
   };
   const withNotice = (text: string) => {
     const line = notStagedAgain(false);
     return line === null ? text : `${text} ${line}`;
   };
   const commit = (landing: LandingIndex | null, commitMessage: string) =>
-    landing === null ? runGit(["commit", "-m", commitMessage], repoCwd) : commitLanding(repoCwd, landing, theirs, commitMessage, unsynced);
+    landing === null
+      ? runGit(['commit', '-m', commitMessage], repoCwd)
+      : commitLanding(repoCwd, landing, theirs, commitMessage, unsynced);
   switch (strategy) {
-    case "squash": {
+    case 'squash': {
       if (!resuming) {
-        const m = merge(["merge", "--squash", mergeTarget]);
+        const m = merge(['merge', '--squash', mergeTarget]);
         if (!m.ok) {
           if (isConflict(m)) {
             conflictHit = true;
             break;
           }
-          refuseUncommittedInTheWay(slug, repoCwd, mergeTarget, statusBefore, landingUnit, strategy, landingTip, notStagedAgain(false));
+          refuseUncommittedInTheWay(
+            slug,
+            repoCwd,
+            mergeTarget,
+            statusBefore,
+            landingUnit,
+            strategy,
+            landingTip,
+            notStagedAgain(false),
+          );
           errorWithSlug(
             slug,
-            withNotice(`git merge --squash failed: ${m.stderr.trim() || `exit ${m.code}`}`)
+            withNotice(`git merge --squash failed: ${m.stderr.trim() || `exit ${m.code}`}`),
           );
         }
       } else if (listConflictFiles(repoCwd).length > 0) {
@@ -3562,10 +3818,13 @@ function handleMerge(args: string[]): void {
         break;
       }
       if (resuming) combined = combinedSinceMerge(repoCwd);
-      const targetTree = runGit(["rev-parse", "--verify", "-q", `${priorTargetHead}^{tree}`], repoCwd).stdout.trim();
+      const targetTree = runGit(
+        ['rev-parse', '--verify', '-q', `${priorTargetHead}^{tree}`],
+        repoCwd,
+      ).stdout.trim();
       const c = withLandingIndex(repoCwd, theirs, (landing) => {
         const tree = landing?.tree ?? stagedTreeOid(repoCwd);
-        if (tree === null) errorWithSlug(slug, "cannot resolve the staged squash merge tree");
+        if (tree === null) errorWithSlug(slug, 'cannot resolve the staged squash merge tree');
         stagedTree = tree;
         return stagedTree === targetTree ? null : commit(landing, message);
       });
@@ -3574,7 +3833,9 @@ function handleMerge(args: string[]): void {
       // commit, so the Unit lands on the commit the target is at. git's squash
       // message for it goes, as a finished commit removes it.
       if (c === null) {
-        const squashMessage = stagedLandingOf(repoCwd, strategy, landingTip) ? squashMessagePath(repoCwd) : null;
+        const squashMessage = stagedLandingOf(repoCwd, strategy, landingTip)
+          ? squashMessagePath(repoCwd)
+          : null;
         try {
           if (squashMessage !== null) rmSync(squashMessage, { force: true });
         } catch {
@@ -3585,24 +3846,43 @@ function handleMerge(args: string[]): void {
         break;
       }
       if (!c.ok) {
-        refuseLanding(slug, repoCwd, wtPath, flags.target, strategy, landingUnit, c, mergeTarget, notStagedAgain(true));
+        refuseLanding(
+          slug,
+          repoCwd,
+          wtPath,
+          flags.target,
+          strategy,
+          landingUnit,
+          c,
+          mergeTarget,
+          notStagedAgain(true),
+        );
       }
       commitSha = currentSha(repoCwd);
       assertLandedOnTop(slug, repoCwd, priorTargetHead, commitSha, landingUnit);
       break;
     }
-    case "merge": {
+    case 'merge': {
       if (!resuming) {
-        const m = merge(["merge", "--no-ff", "--no-commit", mergeTarget]);
+        const m = merge(['merge', '--no-ff', '--no-commit', mergeTarget]);
         if (!m.ok) {
           if (isConflict(m)) {
             conflictHit = true;
             break;
           }
-          refuseUncommittedInTheWay(slug, repoCwd, mergeTarget, statusBefore, landingUnit, strategy, landingTip, notStagedAgain(false));
+          refuseUncommittedInTheWay(
+            slug,
+            repoCwd,
+            mergeTarget,
+            statusBefore,
+            landingUnit,
+            strategy,
+            landingTip,
+            notStagedAgain(false),
+          );
           errorWithSlug(
             slug,
-            withNotice(`git merge --no-ff failed: ${m.stderr.trim() || `exit ${m.code}`}`)
+            withNotice(`git merge --no-ff failed: ${m.stderr.trim() || `exit ${m.code}`}`),
           );
         }
       } else if (listConflictFiles(repoCwd).length > 0) {
@@ -3612,41 +3892,42 @@ function handleMerge(args: string[]): void {
       if (resuming) combined = combinedSinceMerge(repoCwd);
       const c = withLandingIndex(repoCwd, theirs, (landing) => {
         const tree = landing?.tree ?? stagedTreeOid(repoCwd);
-        if (tree === null) errorWithSlug(slug, "cannot resolve the staged merge tree");
+        if (tree === null) errorWithSlug(slug, 'cannot resolve the staged merge tree');
         stagedTree = tree;
         return commit(landing, flags.message ?? `Merge bolt ${slug}`);
       });
       if (!c.ok) {
-        refuseLanding(slug, repoCwd, wtPath, flags.target, strategy, landingUnit, c, mergeTarget, notStagedAgain(true));
+        refuseLanding(
+          slug,
+          repoCwd,
+          wtPath,
+          flags.target,
+          strategy,
+          landingUnit,
+          c,
+          mergeTarget,
+          notStagedAgain(true),
+        );
       }
       commitSha = currentSha(repoCwd);
       assertLandedOnTop(slug, repoCwd, priorTargetHead, commitSha, landingUnit);
       break;
     }
-    case "rebase": {
-      const r = runGit(["rebase", flags.target], wtPath);
+    case 'rebase': {
+      const r = runGit(['rebase', flags.target], wtPath);
       if (!r.ok) {
         if (isConflict(r)) {
           conflictHit = true;
           conflictCwd = wtPath;
           break;
         }
-        errorWithSlug(
-          slug,
-          `git rebase failed: ${r.stderr.trim() || `exit ${r.code}`}`
-        );
+        errorWithSlug(slug, `git rebase failed: ${r.stderr.trim() || `exit ${r.code}`}`);
       }
-      const ffTarget =
-        sourceRecord?.kind === "bypass"
-          ? currentSha(wtPath)
-          : mergeTarget;
-      if (sourceRecord?.kind === "bypass") bypassBranchOid = ffTarget;
-      const ff = runGit(["merge", "--ff-only", ffTarget], repoCwd);
+      const ffTarget = sourceRecord?.kind === 'bypass' ? currentSha(wtPath) : mergeTarget;
+      if (sourceRecord?.kind === 'bypass') bypassBranchOid = ffTarget;
+      const ff = runGit(['merge', '--ff-only', ffTarget], repoCwd);
       if (!ff.ok) {
-        errorWithSlug(
-          slug,
-          `git merge --ff-only failed: ${ff.stderr.trim() || `exit ${ff.code}`}`
-        );
+        errorWithSlug(slug, `git merge --ff-only failed: ${ff.stderr.trim() || `exit ${ff.code}`}`);
       }
       commitSha = currentSha(repoCwd);
       break;
@@ -3655,15 +3936,25 @@ function handleMerge(args: string[]): void {
 
   if (conflictHit) {
     const files = listConflictFiles(conflictCwd);
-    if (conflictCwd === repoCwd) refuseClash(slug, repoCwd, wtPath, flags.target, landingUnit, files, mergeTarget, notStagedAgain(true));
+    if (conflictCwd === repoCwd)
+      refuseClash(
+        slug,
+        repoCwd,
+        wtPath,
+        flags.target,
+        landingUnit,
+        files,
+        mergeTarget,
+        notStagedAgain(true),
+      );
     process.stdout.write(
       `${JSON.stringify({
-        status: "conflict",
+        status: 'conflict',
         slug,
         worktree_path: wtPath,
         conflict_files: files,
         detail: `Merge produced conflicts in worktree at ${wtPath}. Worktree preserved for inspection.`,
-      })}\n`
+      })}\n`,
     );
     process.exit(1);
   }
@@ -3679,7 +3970,7 @@ function handleMerge(args: string[]): void {
   const landingNotices: string[] = [];
   const unstaged = notStagedAgain(false);
   if (unstaged !== null) landingNotices.push(unstaged);
-  if (sourceRecord?.kind === "bound") {
+  if (sourceRecord?.kind === 'bound') {
     const aggregateAfter = workspaceSourceState(pd, flags.intent, flags.space);
     if (aggregateBefore === null || aggregateAfter === null) {
       errorWithSlug(
@@ -3692,19 +3983,41 @@ function handleMerge(args: string[]): void {
     const settled = combined.map(named);
     // The landing says the person's change is gone in the files settled by hand
     // where it is, naming only those.
-    const goneFiles = combined.length === 0 || noCommit || strategy !== "squash"
-      ? []
-      : settledOverTheirChange(
-        pd, sourceRecord, repoCwd, commitSha, priorTargetHead, combined, repoTarget.repo, { intent: flags.intent, space: flags.space },
-      );
-    const gone = goneFiles.length === 0 ? null : changeGoneLine(sourceRecord.unit, goneFiles.map(named), goneFiles, commitSha, repoTarget.repo);
+    const goneFiles =
+      combined.length === 0 || noCommit || strategy !== 'squash'
+        ? []
+        : settledOverTheirChange(
+            pd,
+            sourceRecord,
+            repoCwd,
+            commitSha,
+            priorTargetHead,
+            combined,
+            repoTarget.repo,
+            { intent: flags.intent, space: flags.space },
+          );
+    const gone =
+      goneFiles.length === 0
+        ? null
+        : changeGoneLine(
+            sourceRecord.unit,
+            goneFiles.map(named),
+            goneFiles,
+            commitSha,
+            repoTarget.repo,
+          );
     // Their change there was not kept: the line that says it was names the rest.
     const goneNames = gone === null ? [] : goneFiles.map(named);
     const keptPaths = aggregateBefore.keptPaths;
     const keptRest = keptPaths?.some((path) => goneNames.includes(path))
       ? keptPaths.filter((path) => !goneNames.includes(path))
       : null;
-    const keptLine = keptRest === null ? aggregateBefore.kept : keptRest.length > 0 ? keptChangeLine(sourceRecord.unit, keptRest, false) : undefined;
+    const keptLine =
+      keptRest === null
+        ? aggregateBefore.kept
+        : keptRest.length > 0
+          ? keptChangeLine(sourceRecord.unit, keptRest, false)
+          : undefined;
     if (keptLine) landingNotices.push(keptLine);
     const landed = landedDifferences(
       repoCwd,
@@ -3720,7 +4033,12 @@ function handleMerge(args: string[]): void {
     );
     if (landed.changed.length > 0) {
       landingNotices.push(
-        landedChangeLine(sourceRecord.unit, landed.changed, resuming && combined.length === 0, landed.byPreCommit),
+        landedChangeLine(
+          sourceRecord.unit,
+          landed.changed,
+          resuming && combined.length === 0,
+          landed.byPreCommit,
+        ),
       );
     }
     if (settled.length > 0) {
@@ -3729,17 +4047,28 @@ function handleMerge(args: string[]): void {
       // reply the person reads; a gated run's merge says it as before.
       let granted = false;
       try {
-        granted = autonomyGrantedOnRecord(pd, readStateFile(pd, flags.intent, flags.space), flags.intent, flags.space);
+        granted = autonomyGrantedOnRecord(
+          pd,
+          readStateFile(pd, flags.intent, flags.space),
+          flags.intent,
+          flags.space,
+        );
       } catch {
         // The landing is done: an unreadable record only says the line as before.
       }
       const line = combinedLine(sourceRecord.unit, settled, flags.target);
       // With no commit made, commitSha is another landing's or the person's own.
       // The line on their change carries the way back itself, in either run.
-      const wayBack = gone ?? (granted && !noCommit ? landingWayBack(commitSha, combined, repoTarget.repo, strategy === "merge") : null);
+      const wayBack =
+        gone ??
+        (granted && !noCommit
+          ? landingWayBack(commitSha, combined, repoTarget.repo, strategy === 'merge')
+          : null);
       const said = wayBack ? `${line} ${wayBack}` : line;
       // Where the host draws it, the next gate's box or the turn's end shows it (markedLinesMessage).
-      const kept = granted && selection.sessionId !== null &&
+      const kept =
+        granted &&
+        selection.sessionId !== null &&
         addPendingPersonLines(pd, selection.sessionId, [said], { forReply: true, tool: true });
       if (!kept) landingNotices.push(said);
     }
@@ -3755,34 +4084,38 @@ function handleMerge(args: string[]): void {
     // they compare fingerprints, so a failed write never fails the landing.
     let listing: string | undefined;
     try {
-      listing = writeBaselineSourceSnapshot(pd, sourceRecord.stage, aggregateAfter.listing, flags.intent, flags.space);
+      listing = writeBaselineSourceSnapshot(
+        pd,
+        sourceRecord.stage,
+        aggregateAfter.listing,
+        flags.intent,
+        flags.space,
+      );
     } catch {
       listing = undefined;
     }
     try {
       emitAudit(
         pd,
-        "SWARM_SOURCE_MERGED",
+        'SWARM_SOURCE_MERGED',
         {
-          "Batch number": sourceRecord.batch,
-          "Unit name": sourceRecord.unit,
+          'Batch number': sourceRecord.batch,
+          'Unit name': sourceRecord.unit,
           Stage: sourceRecord.stage,
-          "Run floor": sourceRecord.floor,
-          "Previous Source Fingerprint": aggregateBefore.openingFingerprint,
-          "Source Fingerprint": aggregateAfter.fingerprint,
-          ...(listing === undefined ? {} : { "Source Listing": listing }),
-          "Source Commit": sourceRecord.commit,
-          "Merge commit": commitSha,
-          Repo: repoTarget.repo ?? "-",
+          'Run floor': sourceRecord.floor,
+          'Previous Source Fingerprint': aggregateBefore.openingFingerprint,
+          'Source Fingerprint': aggregateAfter.fingerprint,
+          ...(listing === undefined ? {} : { 'Source Listing': listing }),
+          'Source Commit': sourceRecord.commit,
+          'Merge commit': commitSha,
+          Repo: repoTarget.repo ?? '-',
           ...(landedChanges.length > 0
-            ? { "Landed changes": landedPathsField(landedChanges) }
+            ? { 'Landed changes': landedPathsField(landedChanges) }
             : {}),
           // Named apart from what the person's git changed, which the batch
           // check under strict counts as checked; a settled file it does not.
-          "Settled by hand": settled.length > 0 ? renderLandedPaths(settled) : "-",
-          ...(driverMerged.length > 0
-            ? { "Driver merges": renderLandedPaths(driverMerged) }
-            : {}),
+          'Settled by hand': settled.length > 0 ? renderLandedPaths(settled) : '-',
+          ...(driverMerged.length > 0 ? { 'Driver merges': renderLandedPaths(driverMerged) } : {}),
         },
         flags.intent,
         flags.space,
@@ -3794,8 +4127,8 @@ function handleMerge(args: string[]): void {
       );
     }
   }
-  if (sourceRecord?.kind === "bypass") {
-    const currentBranchOid = runGit(["rev-parse", `${branchName}^{commit}`], repoCwd);
+  if (sourceRecord?.kind === 'bypass') {
+    const currentBranchOid = runGit(['rev-parse', `${branchName}^{commit}`], repoCwd);
     if (
       !bypassBranchOid ||
       !currentBranchOid.ok ||
@@ -3812,27 +4145,27 @@ function handleMerge(args: string[]): void {
   // before the checkout is reset.
   const notices = [
     ...landingNotices,
-    ...(sourceRecord?.kind === "bound" ? unmergedRootSettingsNotices(wtPath) : []),
+    ...(sourceRecord?.kind === 'bound' ? unmergedRootSettingsNotices(wtPath) : []),
   ];
   for (const notice of notices) process.stderr.write(`note: ${notice}\n`);
   // A swarm snapshot does not move the Bolt branch, so reviewed application
   // files may still be modified/untracked in this disposable checkout. Once
   // that immutable source has landed, align the checkout to it before forced
   // removal.
-  if (sourceRecord?.kind === "bound") {
-    const align = runGit(["reset", "--hard", mergeTarget], wtPath);
+  if (sourceRecord?.kind === 'bound') {
+    const align = runGit(['reset', '--hard', mergeTarget], wtPath);
     if (!align.ok) {
       errorWithSlug(
         slug,
         `${cleanupTag} reviewed-source cleanup reset failed: ${align.stderr.trim() || `exit ${align.code}`}`,
       );
     }
-  } else if (sourceRecord?.kind === "bypass") {
+  } else if (sourceRecord?.kind === 'bypass') {
     // Finalization writes framework metadata into the Bolt even when source
     // freshness is bypassed. Remove only that known residue so ordinary
     // worktree removal can still protect uncommitted application source.
     for (const frameworkPath of frameworkPathspecs) {
-      const tracked = runGit(["ls-files", "-z", "--", frameworkPath], wtPath);
+      const tracked = runGit(['ls-files', '-z', '--', frameworkPath], wtPath);
       if (!tracked.ok) {
         errorWithSlug(
           slug,
@@ -3840,10 +4173,7 @@ function handleMerge(args: string[]): void {
         );
       }
       if (tracked.stdout.length === 0) continue;
-      const restore = runGit(
-        ["checkout", "--force", "HEAD", "--", frameworkPath],
-        wtPath,
-      );
+      const restore = runGit(['checkout', '--force', 'HEAD', '--', frameworkPath], wtPath);
       if (!restore.ok) {
         errorWithSlug(
           slug,
@@ -3851,22 +4181,17 @@ function handleMerge(args: string[]): void {
         );
       }
     }
-    const clean = runGit(
-      ["clean", "-ffdx", "--", ...frameworkPathspecs],
-      wtPath,
-    );
+    const clean = runGit(['clean', '-ffdx', '--', ...frameworkPathspecs], wtPath);
     if (!clean.ok) {
       errorWithSlug(
         slug,
         `${cleanupTag} bypass cleanup failed: ${clean.stderr.trim() || `exit ${clean.code}`}`,
       );
     }
-    const remainingApplicationStatus = runGit([
-      "status",
-      "--porcelain=v1",
-      "--untracked-files=all",
-      "--ignored=matching",
-    ], wtPath);
+    const remainingApplicationStatus = runGit(
+      ['status', '--porcelain=v1', '--untracked-files=all', '--ignored=matching'],
+      wtPath,
+    );
     if (!remainingApplicationStatus.ok) {
       errorWithSlug(
         slug,
@@ -3891,10 +4216,7 @@ function handleMerge(args: string[]): void {
     // root .aidlc/ shell. Git treats that ignored directory as one cleanable
     // entry, so remove the shell as a unit; non-forced worktree removal below
     // must continue to protect every application path.
-    const clean = runGit(
-      ["clean", "-ffdx", "--", ...frameworkPathspecs],
-      wtPath,
-    );
+    const clean = runGit(['clean', '-ffdx', '--', ...frameworkPathspecs], wtPath);
     if (!clean.ok) {
       errorWithSlug(
         slug,
@@ -3912,29 +4234,26 @@ function handleMerge(args: string[]): void {
     errorWithSlug(slug, `${cleanupTag} worktree kept: ${submodulesKept}`);
   }
   const rm = runGit(
-    sourceRecord?.kind === "bound"
-      ? ["worktree", "remove", "--force", wtPath]
-      : ["worktree", "remove", wtPath],
+    sourceRecord?.kind === 'bound'
+      ? ['worktree', 'remove', '--force', wtPath]
+      : ['worktree', 'remove', wtPath],
     repoCwd,
   );
   if (!rm.ok) {
     errorWithSlug(
       slug,
-      `${cleanupTag} worktree remove failed: ${rm.stderr.trim() || `exit ${rm.code}`}`
+      `${cleanupTag} worktree remove failed: ${rm.stderr.trim() || `exit ${rm.code}`}`,
     );
   }
   assertBoltBranchOwnedHere(repoCwd, identity, cleanupTag);
   const del =
-    sourceRecord?.kind === "bypass"
-      ? runGit(
-          ["update-ref", "-d", `refs/heads/${branchName}`, bypassBranchOid],
-          repoCwd,
-        )
-      : runGit(["branch", "-D", branchName], repoCwd);
+    sourceRecord?.kind === 'bypass'
+      ? runGit(['update-ref', '-d', `refs/heads/${branchName}`, bypassBranchOid], repoCwd)
+      : runGit(['branch', '-D', branchName], repoCwd);
   if (!del.ok) {
     errorWithSlug(
       slug,
-      `${cleanupTag} branch -D ${branchName} failed: ${del.stderr.trim() || `exit ${del.code}`}`
+      `${cleanupTag} branch -D ${branchName} failed: ${del.stderr.trim() || `exit ${del.code}`}`,
     );
   }
   const retained = retainedSourceRefs(repoCwd, identity);
@@ -3948,7 +4267,7 @@ function handleMerge(args: string[]): void {
 
   console.log(
     JSON.stringify({
-      emitted: "WORKTREE_MERGED",
+      emitted: 'WORKTREE_MERGED',
       slug,
       worktree_path: wtPath,
       target: flags.target,
@@ -3956,13 +4275,13 @@ function handleMerge(args: string[]): void {
       commit_sha: commitSha,
       audit_timestamp: auditTs,
       ...(notices.length > 0 ? { notices } : {}),
-    })
+    }),
   );
 }
 
 function currentSha(cwd?: string): string {
-  const r = runGit(["rev-parse", "HEAD"], cwd);
-  return r.ok ? r.stdout.trim() : "";
+  const r = runGit(['rev-parse', 'HEAD'], cwd);
+  return r.ok ? r.stdout.trim() : '';
 }
 
 function isConflict(r: GitResult): boolean {
@@ -3979,19 +4298,24 @@ function listConflictFiles(cwd?: string): string[] {
   // rename, modify/delete) — beats parsing git's prose stderr, which has
   // varied across git releases.
   // -z: without it git quotes a path that is not plain ASCII.
-  const r = runGit(["diff", "--name-only", "-z", "--diff-filter=U"], cwd);
+  const r = runGit(['diff', '--name-only', '-z', '--diff-filter=U'], cwd);
   if (!r.ok) return [];
-  return r.stdout.split("\0").filter((s) => s.length > 0);
+  return r.stdout.split('\0').filter((s) => s.length > 0);
 }
 
 // The files combined by hand since git stopped on a clash in this checkout: git
 // keeps a resolved path's conflict stages until the next merge starts.
 function combinedSinceMerge(repoCwd: string): string[] {
-  const undo = runGit(["ls-files", "--resolve-undo", "--full-name", "-z"], repoCwd);
+  const undo = runGit(['ls-files', '--resolve-undo', '--full-name', '-z'], repoCwd);
   if (!undo.ok) return [];
-  return [...new Set(
-    undo.stdout.split("\0").filter((entry) => entry.includes("\t")).map((entry) => entry.slice(entry.indexOf("\t") + 1)),
-  )].sort();
+  return [
+    ...new Set(
+      undo.stdout
+        .split('\0')
+        .filter((entry) => entry.includes('\t'))
+        .map((entry) => entry.slice(entry.indexOf('\t') + 1)),
+    ),
+  ].sort();
 }
 
 // The files the agent may write while a parallel batch is out, in a landing this
@@ -4010,19 +4334,24 @@ export function stagedLandingClashFiles(projectDir: string, units: readonly stri
     try {
       const identity = resolveBoltIdentity(projectDir, boltSlugForUnit(unit), selection);
       const { cwd, repo } = resolveConstructionRepo(
-        projectDir, landingRepo(undefined, recordedWorktreeSelector(identity)), selection.intent, selection.space,
+        projectDir,
+        landingRepo(undefined, recordedWorktreeSelector(identity)),
+        selection.intent,
+        selection.space,
       );
-      const staged = (retainedSourceRefs(cwd, identity) ?? []).some(({ oid }) =>
-        stagedLandingOf(cwd, "squash", oid) || stagedLandingOf(cwd, "merge", oid));
+      const staged = (retainedSourceRefs(cwd, identity) ?? []).some(
+        ({ oid }) => stagedLandingOf(cwd, 'squash', oid) || stagedLandingOf(cwd, 'merge', oid),
+      );
       if (!staged) continue;
       const at = projectInRepo(cwd);
       if (at === null) continue;
       const unmerged = listConflictFiles(cwd);
       const combined = combinedSinceMerge(cwd);
-      const toCommit = unmerged.length > 0 || combined.length > 0 ? [] : gitPaths(cwd, ["--cached"]) ?? [];
+      const toCommit =
+        unmerged.length > 0 || combined.length > 0 ? [] : (gitPaths(cwd, ['--cached']) ?? []);
       for (const path of [...unmerged, ...combined, ...toCommit]) {
         const inside = inProject(at.prefix, path);
-        if (inside !== null) files.add(`${repo === null ? "" : `${repo}/`}${inside}`);
+        if (inside !== null) files.add(`${repo === null ? '' : `${repo}/`}${inside}`);
       }
     } catch {
       // No landing of this Unit's to finish.
@@ -4035,23 +4364,32 @@ const PARKED_STAMP_RE = /^\d{8}T\d{6}Z(?:-[2-9]|-[1-9]\d+)?$/;
 
 function parkedSourceRefs(repoCwd: string, identity: BoltIdentity): RetainedSourceRef[] {
   const prefix = identity.parkedRefPrefix;
-  const listed = runGit(["for-each-ref", "--format=%(refname)%09%(objectname)", prefix], repoCwd);
-  if (!listed.ok) throw new Error(listed.stderr.trim() || "parked ref enumeration failed");
-  return listed.stdout.split(/\r?\n/).filter(Boolean).flatMap((line) => {
-    const [ref, oid] = line.split("\t");
-    if (!ref?.startsWith(prefix) || !/^[0-9a-f]{40,64}$/.test(oid ?? "")) {
-      throw new Error("invalid parked ref enumeration");
-    }
-    const suffix = ref.slice(prefix.length);
-    const slash = suffix.indexOf("/");
-    if (slash === -1 || !PARKED_STAMP_RE.test(suffix.slice(0, slash)) ||
-      !/^(?:head|snapshot|branch-tip|reviewed-source\/[0-9a-f]{40,64})$/.test(suffix.slice(slash + 1))) return [];
-    return [{ ref, oid }];
-  });
+  const listed = runGit(['for-each-ref', '--format=%(refname)%09%(objectname)', prefix], repoCwd);
+  if (!listed.ok) throw new Error(listed.stderr.trim() || 'parked ref enumeration failed');
+  return listed.stdout
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .flatMap((line) => {
+      const [ref, oid] = line.split('\t');
+      if (!ref?.startsWith(prefix) || !/^[0-9a-f]{40,64}$/.test(oid ?? '')) {
+        throw new Error('invalid parked ref enumeration');
+      }
+      const suffix = ref.slice(prefix.length);
+      const slash = suffix.indexOf('/');
+      if (
+        slash === -1 ||
+        !PARKED_STAMP_RE.test(suffix.slice(0, slash)) ||
+        !/^(?:head|snapshot|branch-tip|reviewed-source\/[0-9a-f]{40,64})$/.test(
+          suffix.slice(slash + 1),
+        )
+      )
+        return [];
+      return [{ ref, oid }];
+    });
 }
 
 function parkedStamp(ref: string, identity: BoltIdentity): string {
-  return ref.slice(identity.parkedRefPrefix.length).split("/")[0];
+  return ref.slice(identity.parkedRefPrefix.length).split('/')[0];
 }
 
 function validateParkedStamp(stamp: string | undefined): void {
@@ -4063,7 +4401,7 @@ function validateParkedStamp(stamp: string | undefined): void {
 interface ParkedAttempt {
   ref: string;
   commit: string;
-  mode: "snapshot" | "branch-tip" | "evidence-only";
+  mode: 'snapshot' | 'branch-tip' | 'evidence-only';
 }
 
 function parkAttempt(
@@ -4075,13 +4413,22 @@ function parkAttempt(
   branchExists: boolean,
   retained: RetainedSourceRef[],
 ): ParkedAttempt {
-  const baseStamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-  const occupied = new Set(parkedSourceRefs(repoCwd, identity).map(({ ref }) => parkedStamp(ref, identity)));
+  const baseStamp = new Date()
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}Z$/, 'Z');
+  const occupied = new Set(
+    parkedSourceRefs(repoCwd, identity).map(({ ref }) => parkedStamp(ref, identity)),
+  );
   let stamp = baseStamp;
   for (let suffix = 2; occupied.has(stamp); suffix++) stamp = `${baseStamp}-${suffix}`;
   const ref = `${identity.parkedRefPrefix}${stamp}`;
-  const objectEnv = { GIT_NO_REPLACE_OBJECTS: "1" };
-  const requireGit = (args: string[], cwd = repoCwd, env: NodeJS.ProcessEnv = objectEnv): string => {
+  const objectEnv = { GIT_NO_REPLACE_OBJECTS: '1' };
+  const requireGit = (
+    args: string[],
+    cwd = repoCwd,
+    env: NodeJS.ProcessEnv = objectEnv,
+  ): string => {
     const result = runGit(args, cwd, env);
     if (!result.ok) throw new Error(result.stderr.trim() || `git ${args[0]} exited ${result.code}`);
     return result.stdout.trim();
@@ -4089,44 +4436,48 @@ function parkAttempt(
   let commit: string | null = null;
   let branchTip: string | null = null;
   if (dirExists) {
-    if (!registered) throw new Error("worktree directory is not registered with the creating repository");
+    if (!registered)
+      throw new Error('worktree directory is not registered with the creating repository');
     const idx = join(tmpdir(), `aidlc-park-${process.pid}-${randomUUID()}`);
     // An internal snapshot must not depend on the user's identity or mutate the
     // live index/branch. Seed tracked paths before add so ignored tracked files survive.
     const env = {
       ...objectEnv,
       GIT_INDEX_FILE: idx,
-      GIT_AUTHOR_NAME: "AI-DLC",
-      GIT_AUTHOR_EMAIL: "aidlc@localhost",
-      GIT_COMMITTER_NAME: "AI-DLC",
-      GIT_COMMITTER_EMAIL: "aidlc@localhost",
+      GIT_AUTHOR_NAME: 'AI-DLC',
+      GIT_AUTHOR_EMAIL: 'aidlc@localhost',
+      GIT_COMMITTER_NAME: 'AI-DLC',
+      GIT_COMMITTER_EMAIL: 'aidlc@localhost',
     };
     try {
-      const head = requireGit(["rev-parse", "--verify", `refs/heads/${identity.branch}^{commit}`]);
+      const head = requireGit(['rev-parse', '--verify', `refs/heads/${identity.branch}^{commit}`]);
       branchTip = head;
-      requireGit(["read-tree", head], wtPath, env);
-      requireGit(["add", "-A"], wtPath, env);
+      requireGit(['read-tree', head], wtPath, env);
+      requireGit(['add', '-A'], wtPath, env);
       // Clean filters may transform dirty bytes; the park must hold the exact
       // bytes that `worktree remove --force` is about to destroy.
       // Symlinks and gitlinks stay exactly as `git add -A` staged them.
-      const listed = Bun.spawnSync(["git", ...GIT_PLATFORM_ARGS, "ls-files", "-s", "-z"], {
+      const listed = Bun.spawnSync(['git', ...GIT_PLATFORM_ARGS, 'ls-files', '-s', '-z'], {
         cwd: wtPath,
         env: { ...process.env, ...env },
-        stdout: "pipe",
-        stderr: "pipe",
+        stdout: 'pipe',
+        stderr: 'pipe',
       });
-      if (listed.exitCode !== 0) throw new Error(`git ls-files failed: ${listed.stderr.toString().trim() || `exit ${listed.exitCode}`}`);
+      if (listed.exitCode !== 0)
+        throw new Error(
+          `git ls-files failed: ${listed.stderr.toString().trim() || `exit ${listed.exitCode}`}`,
+        );
       const includedRegularPaths = new Set<string>();
       const regularPathBytes: Buffer[] = [];
       const nonUtf8Paths: Buffer[] = [];
       for (let start = 0; start < listed.stdout.length;) {
         const end = listed.stdout.indexOf(0, start);
-        if (end === -1) throw new Error("invalid parked index entry");
+        if (end === -1) throw new Error('invalid parked index entry');
         const record = listed.stdout.subarray(start, end + 1);
         start = end + 1;
-        if (!/^100(?:644|755) /.test(record.subarray(0, 7).toString("ascii"))) continue;
+        if (!/^100(?:644|755) /.test(record.subarray(0, 7).toString('ascii'))) continue;
         const tab = record.indexOf(0x09);
-        if (tab === -1) throw new Error("cannot parse a parked regular-file index entry");
+        if (tab === -1) throw new Error('cannot parse a parked regular-file index entry');
         regularPathBytes.push(record.subarray(tab + 1));
         const pathBytes = record.subarray(tab + 1, -1);
         const path = pathBytes.toString();
@@ -4136,24 +4487,43 @@ function parkAttempt(
       if (nonUtf8Paths.length > 0) {
         // String-based attribute/hash helpers cannot address these filenames.
         // Ask Git with the original NUL-terminated bytes before trusting add's blobs.
-        const attrs = Bun.spawnSync(["git", ...GIT_PLATFORM_ARGS, "check-attr", "-z", "--stdin", "filter", "text", "eol", "ident", "working-tree-encoding"], {
-          cwd: wtPath,
-          env: { ...process.env, ...env },
-          stdin: Buffer.concat(nonUtf8Paths),
-          stdout: "pipe",
-          stderr: "pipe",
-        });
-        if (attrs.exitCode !== 0) throw new Error(`git check-attr failed: ${attrs.stderr.toString().trim() || `exit ${attrs.exitCode}`}`);
+        const attrs = Bun.spawnSync(
+          [
+            'git',
+            ...GIT_PLATFORM_ARGS,
+            'check-attr',
+            '-z',
+            '--stdin',
+            'filter',
+            'text',
+            'eol',
+            'ident',
+            'working-tree-encoding',
+          ],
+          {
+            cwd: wtPath,
+            env: { ...process.env, ...env },
+            stdin: Buffer.concat(nonUtf8Paths),
+            stdout: 'pipe',
+            stderr: 'pipe',
+          },
+        );
+        if (attrs.exitCode !== 0)
+          throw new Error(
+            `git check-attr failed: ${attrs.stderr.toString().trim() || `exit ${attrs.exitCode}`}`,
+          );
         for (let start = 0; start < attrs.stdout.length;) {
           const pathEnd = attrs.stdout.indexOf(0, start);
           const attrEnd = pathEnd === -1 ? -1 : attrs.stdout.indexOf(0, pathEnd + 1);
           const valueEnd = attrEnd === -1 ? -1 : attrs.stdout.indexOf(0, attrEnd + 1);
-          if (valueEnd === -1) throw new Error("invalid parked path attributes");
+          if (valueEnd === -1) throw new Error('invalid parked path attributes');
           const value = attrs.stdout.subarray(attrEnd + 1, valueEnd).toString();
-          if (value !== "unspecified" && value !== "unset") {
+          if (value !== 'unspecified' && value !== 'unset') {
             const attribute = attrs.stdout.subarray(pathEnd + 1, attrEnd).toString();
             const path = attrs.stdout.subarray(start, pathEnd);
-            throw new Error(`cannot park file with a non-UTF-8 name and a content-transforming attribute (${attribute}=${value}): ${JSON.stringify(path.toString("latin1"))}; rename the file or unset its ${attribute} attribute`);
+            throw new Error(
+              `cannot park file with a non-UTF-8 name and a content-transforming attribute (${attribute}=${value}): ${JSON.stringify(path.toString('latin1'))}; rename the file or unset its ${attribute} attribute`,
+            );
           }
           start = valueEnd + 1;
         }
@@ -4161,77 +4531,99 @@ function parkAttempt(
       // working-tree-encoding re-encodes on add like a clean filter but is not a
       // filter, so the shared filteredRawIndexEntries helper does not see it.
       if (regularPathBytes.length > 0) {
-        const attrs = Bun.spawnSync(["git", ...GIT_PLATFORM_ARGS, "check-attr", "-z", "--stdin", "working-tree-encoding"], {
-          cwd: wtPath,
-          env: { ...process.env, ...env },
-          stdin: Buffer.concat(regularPathBytes),
-          stdout: "pipe",
-          stderr: "pipe",
-        });
-        if (attrs.exitCode !== 0) throw new Error(`git check-attr failed: ${attrs.stderr.toString().trim() || `exit ${attrs.exitCode}`}`);
-        const unspecified = Buffer.from("unspecified");
-        const unset = Buffer.from("unset");
+        const attrs = Bun.spawnSync(
+          ['git', ...GIT_PLATFORM_ARGS, 'check-attr', '-z', '--stdin', 'working-tree-encoding'],
+          {
+            cwd: wtPath,
+            env: { ...process.env, ...env },
+            stdin: Buffer.concat(regularPathBytes),
+            stdout: 'pipe',
+            stderr: 'pipe',
+          },
+        );
+        if (attrs.exitCode !== 0)
+          throw new Error(
+            `git check-attr failed: ${attrs.stderr.toString().trim() || `exit ${attrs.exitCode}`}`,
+          );
+        const unspecified = Buffer.from('unspecified');
+        const unset = Buffer.from('unset');
         for (let start = 0; start < attrs.stdout.length;) {
           const pathEnd = attrs.stdout.indexOf(0, start);
           const attrEnd = pathEnd === -1 ? -1 : attrs.stdout.indexOf(0, pathEnd + 1);
           const valueEnd = attrEnd === -1 ? -1 : attrs.stdout.indexOf(0, attrEnd + 1);
-          if (valueEnd === -1) throw new Error("invalid parked path attributes");
+          if (valueEnd === -1) throw new Error('invalid parked path attributes');
           const pathBytes = attrs.stdout.subarray(start, pathEnd);
           const value = attrs.stdout.subarray(attrEnd + 1, valueEnd);
           start = valueEnd + 1;
           if (value.equals(unspecified) || value.equals(unset)) continue;
           const path = pathBytes.toString();
-          const indexed = requireGit(["ls-files", "-s", "-z", "--", path], wtPath, env);
-          const mode = indexed.slice(0, indexed.indexOf(" "));
+          const indexed = requireGit(['ls-files', '-s', '-z', '--', path], wtPath, env);
+          const mode = indexed.slice(0, indexed.indexOf(' '));
           if (!/^100(?:644|755)$/.test(mode)) {
             throw new Error(`cannot resolve the index mode for encoded path ${path}`);
           }
-          const raw = requireGit(["hash-object", "-w", "--no-filters", "--", path], wtPath, env);
-          requireGit(["update-index", "--cacheinfo", mode, raw, path], wtPath, env);
+          const raw = requireGit(['hash-object', '-w', '--no-filters', '--', path], wtPath, env);
+          requireGit(['update-index', '--cacheinfo', mode, raw, path], wtPath, env);
         }
       }
       const rawEntries = filteredRawIndexEntries(wtPath, idx, includedRegularPaths);
-      if (rawEntries === null) throw new Error("cannot compare raw bytes for filtered paths");
+      if (rawEntries === null) throw new Error('cannot compare raw bytes for filtered paths');
       for (const entry of rawEntries) {
-        const indexed = requireGit(["ls-files", "-s", "-z", "--", entry.path], wtPath, env);
-        const mode = indexed.slice(0, indexed.indexOf(" "));
+        const indexed = requireGit(['ls-files', '-s', '-z', '--', entry.path], wtPath, env);
+        const mode = indexed.slice(0, indexed.indexOf(' '));
         if (!/^100(?:644|755)$/.test(mode)) {
           throw new Error(`cannot resolve the index mode for filtered path ${entry.path}`);
         }
-        const raw = requireGit(["hash-object", "-w", "--no-filters", "--", entry.path], wtPath, env);
+        const raw = requireGit(
+          ['hash-object', '-w', '--no-filters', '--', entry.path],
+          wtPath,
+          env,
+        );
         if (raw !== entry.sha) {
           throw new Error(`cannot materialize raw parked bytes for filtered path ${entry.path}`);
         }
-        requireGit(["update-index", "--cacheinfo", mode, entry.sha, entry.path], wtPath, env);
+        requireGit(['update-index', '--cacheinfo', mode, entry.sha, entry.path], wtPath, env);
       }
-      const tree = requireGit(["write-tree"], wtPath, env);
-      commit = requireGit([
-        "commit-tree", tree, "-p", head, "-m",
-        `aidlc: parked ${identity.name} at ${stamp} (agent-discard)`,
-      ], wtPath, env);
+      const tree = requireGit(['write-tree'], wtPath, env);
+      commit = requireGit(
+        [
+          'commit-tree',
+          tree,
+          '-p',
+          head,
+          '-m',
+          `aidlc: parked ${identity.name} at ${stamp} (agent-discard)`,
+        ],
+        wtPath,
+        env,
+      );
     } finally {
       rmSync(idx, { force: true });
     }
   } else if (branchExists) {
-    commit = requireGit(["rev-parse", "--verify", `refs/heads/${identity.branch}^{commit}`]);
+    commit = requireGit(['rev-parse', '--verify', `refs/heads/${identity.branch}^{commit}`]);
   }
-  const mode = dirExists ? "snapshot" : branchExists ? "branch-tip" : "evidence-only";
+  const mode = dirExists ? 'snapshot' : branchExists ? 'branch-tip' : 'evidence-only';
   if (commit !== null) {
-    requireGit(["update-ref", `${ref}/head`, commit, ""]);
-    requireGit(["update-ref", `${ref}/${mode}`, commit, ""]);
+    requireGit(['update-ref', `${ref}/head`, commit, '']);
+    requireGit(['update-ref', `${ref}/${mode}`, commit, '']);
     // A retry after checkout removal must distinguish this branch from a reused legacy name.
-    if (branchTip !== null) requireGit(["update-ref", `${ref}/branch-tip`, branchTip, ""]);
+    if (branchTip !== null) requireGit(['update-ref', `${ref}/branch-tip`, branchTip, '']);
   }
   // Copy every source ref before audit/removal. Originals remain intact if any
   // copy fails; their compare-and-delete runs only after successful teardown.
   for (const source of retained) {
-    const sourceCommit = source.ref.slice(source.ref.lastIndexOf("/") + 1);
-    requireGit(["update-ref", `${ref}/reviewed-source/${sourceCommit}`, source.oid, ""]);
+    const sourceCommit = source.ref.slice(source.ref.lastIndexOf('/') + 1);
+    requireGit(['update-ref', `${ref}/reviewed-source/${sourceCommit}`, source.oid, '']);
   }
-  return { ref, commit: commit ?? "-", mode };
+  return { ref, commit: commit ?? '-', mode };
 }
 
-function assertNoForeignBoltDirectory(pd: string, identity: BoltIdentity, selection: WorkflowSelection): void {
+function assertNoForeignBoltDirectory(
+  pd: string,
+  identity: BoltIdentity,
+  selection: WorkflowSelection,
+): void {
   const root = worktreesDir(pd);
   if (!existsSync(root)) return;
   for (const name of readdirSync(root).sort()) {
@@ -4239,7 +4631,7 @@ function assertNoForeignBoltDirectory(pd: string, identity: BoltIdentity, select
     if (parsed === null || parsed.slug !== identity.slug || name === identity.name) continue;
     errorWithSlug(
       identity.slug,
-      `no Bolt ${identity.slug} belongs to intent ${relativeRecordDirForSelection(selection)}; this checkout holds ${name} (${parsed.intentId8 === null ? "legacy" : `intent ${parsed.intentId8}`}) at ${join(root, name)} - select that intent to discard it`,
+      `no Bolt ${identity.slug} belongs to intent ${relativeRecordDirForSelection(selection)}; this checkout holds ${name} (${parsed.intentId8 === null ? 'legacy' : `intent ${parsed.intentId8}`}) at ${join(root, name)} - select that intent to discard it`,
     );
   }
 }
@@ -4257,20 +4649,14 @@ function handleDiscard(args: string[]): void {
   const slug = validateSlug(flags.slug);
   const pd = resolveProjectDir(projectDir);
   if (flags.repo !== undefined && !isValidRepoName(flags.repo)) {
-    errorWithSlug(slug, repoNameRefusal("Invalid --repo", flags.repo));
+    errorWithSlug(slug, repoNameRefusal('Invalid --repo', flags.repo));
   }
   const selection = resolveWorkflowSelection(pd, { intent: flags.intent, space: flags.space });
   const identity = resolveCommandBoltIdentity(pd, slug, selection);
   if (selection.intent !== null) flags.intent = selection.intent;
   flags.space = selection.space;
   const recorded = recordedWorktreeSelector(identity);
-  const authority = discardCreationAuthority(
-    pd,
-    identity,
-    selection,
-    recorded,
-    flags.repo,
-  );
+  const authority = discardCreationAuthority(pd, identity, selection, recorded, flags.repo);
   const wtPath = identity.dir;
   if (!authority.evidenceExists) {
     assertNoForeignBoltDirectory(pd, identity, selection);
@@ -4279,7 +4665,7 @@ function handleDiscard(args: string[]): void {
         emitted: null,
         slug,
         worktree_path: wtPath,
-        reason: "already-discarded",
+        reason: 'already-discarded',
       }),
     );
     return;
@@ -4289,59 +4675,50 @@ function handleDiscard(args: string[]): void {
       authority.intent === undefined
         ? null
         : `aidlc/spaces/${authority.space}/intents/${authority.intent}`;
-    if (
-      relativeRecordDir(pd, flags.intent, flags.space) !== authorityRecord
-    ) {
+    if (relativeRecordDir(pd, flags.intent, flags.space) !== authorityRecord) {
       errorWithSlug(
         slug,
         `refusing to discard: selected intent ${JSON.stringify(relativeRecordDir(pd, flags.intent, flags.space))} does not match creating intent ${JSON.stringify(authorityRecord)}`,
       );
     }
   }
-  const creatingRepo =
-    authority.repo !== undefined
-      ? authority.repo
-      : recorded?.repoSelector;
-  if (flags.repo === undefined && typeof creatingRepo === "string") {
+  const creatingRepo = authority.repo !== undefined ? authority.repo : recorded?.repoSelector;
+  if (flags.repo === undefined && typeof creatingRepo === 'string') {
     flags.repo = creatingRepo;
   }
-  if (
-    flags.repo !== undefined &&
-    creatingRepo !== undefined &&
-    flags.repo !== creatingRepo
-  ) {
+  if (flags.repo !== undefined && creatingRepo !== undefined && flags.repo !== creatingRepo) {
     errorWithSlug(
       slug,
-      `refusing to discard: selected repository ${JSON.stringify(flags.repo)} does not match creating repository ${JSON.stringify(creatingRepo ?? "-")}`,
+      `refusing to discard: selected repository ${JSON.stringify(flags.repo)} does not match creating repository ${JSON.stringify(creatingRepo ?? '-')}`,
     );
   }
   // Anchor every git op to the target sibling repo (or projectDir for legacy).
-  const { cwd: repoCwd, repo: parkedRepo } = creatingRepo === null
-    ? { cwd: pd, repo: null }
-    : resolveRepoTarget(pd, flags, slug);
+  const { cwd: repoCwd, repo: parkedRepo } =
+    creatingRepo === null ? { cwd: pd, repo: null } : resolveRepoTarget(pd, flags, slug);
   assertNotSiblingWorktree(repoCwd);
-  assertBoltBranchOwnedHere(repoCwd, identity, "Discard");
+  assertBoltBranchOwnedHere(repoCwd, identity, 'Discard');
 
   const branchName = identity.branch;
   const dirExists = existsSync(wtPath);
   const registered = repositoryRegistersBoltWorktree(pd, repoCwd, identity);
-  const branch = runGit([
-    "rev-parse",
-    "--verify",
-    `refs/heads/${branchName}`,
-  ], repoCwd);
+  const branch = runGit(['rev-parse', '--verify', `refs/heads/${branchName}`], repoCwd);
   const branchExists = branch.ok;
   if (identity.legacy && !dirExists && branchExists && authority.legacyDiscardRef !== undefined) {
     const ref = authority.legacyDiscardRef;
     let recordedTip: string | null = null;
-    if (ref?.startsWith(identity.parkedRefPrefix) &&
-      PARKED_STAMP_RE.test(ref.slice(identity.parkedRefPrefix.length))) {
-      const tip = runGit(["rev-parse", "--verify", `${ref}/branch-tip`], repoCwd);
-      const head = tip.ok ? tip : runGit(["rev-parse", "--verify", `${ref}/head`], repoCwd);
+    if (
+      ref?.startsWith(identity.parkedRefPrefix) &&
+      PARKED_STAMP_RE.test(ref.slice(identity.parkedRefPrefix.length))
+    ) {
+      const tip = runGit(['rev-parse', '--verify', `${ref}/branch-tip`], repoCwd);
+      const head = tip.ok ? tip : runGit(['rev-parse', '--verify', `${ref}/head`], repoCwd);
       if (head.ok) recordedTip = head.stdout.trim();
     }
     if (recordedTip !== branch.stdout.trim()) {
-      errorWithSlug(slug, `legacy branch ${branchName} tip does not match this intent's recorded discard; leaving it for inspection`);
+      errorWithSlug(
+        slug,
+        `legacy branch ${branchName} tip does not match this intent's recorded discard; leaving it for inspection`,
+      );
     }
   }
   if (identity.legacy && !dirExists && branchExists && authority.legacyMergeRecorded) {
@@ -4352,7 +4729,7 @@ function handleDiscard(args: string[]): void {
   }
   const retained = retainedSourceRefs(repoCwd, identity);
   if (retained === null) {
-    errorWithSlug(slug, "reviewed-source ref enumeration failed");
+    errorWithSlug(slug, 'reviewed-source ref enumeration failed');
   }
 
   if (!dirExists && !branchExists && retained.length === 0) {
@@ -4362,20 +4739,21 @@ function handleDiscard(args: string[]): void {
         emitted: null,
         slug,
         worktree_path: wtPath,
-        reason: "already-discarded",
-      })
+        reason: 'already-discarded',
+      }),
     );
     return;
   }
 
-  const discardedApproval = dirExists &&
-    relativeRecordDir(pd, flags.intent, flags.space) === relativeRecordDir(pd)
-    ? (() => {
-        const swarmIdentity = currentSwarmWorktreeIdentity(identity);
-        return swarmIdentity?.stage === "code-generation"
-          ? captureCodeGenerationDiscardApproval(pd, wtPath, swarmIdentity.unit) : null;
-      })()
-    : null;
+  const discardedApproval =
+    dirExists && relativeRecordDir(pd, flags.intent, flags.space) === relativeRecordDir(pd)
+      ? (() => {
+          const swarmIdentity = currentSwarmWorktreeIdentity(identity);
+          return swarmIdentity?.stage === 'code-generation'
+            ? captureCodeGenerationDiscardApproval(pd, wtPath, swarmIdentity.unit)
+            : null;
+        })()
+      : null;
   let parked: ParkedAttempt;
   try {
     parked = parkAttempt(repoCwd, identity, wtPath, dirExists, registered, branchExists, retained);
@@ -4384,56 +4762,59 @@ function handleDiscard(args: string[]): void {
   }
   let auditTs: string;
   try {
-    auditTs = emitAudit(pd, "WORKTREE_DISCARDED", {
-      "Bolt slug": slug,
-      "Worktree path": auditWorktreePath(pd, wtPath),
-      Repo: parkedRepo ?? "-",
-      Reason: "agent-discard",
-      ...discardedApproval,
-      "Parked ref": parked.ref,
-      "Parked commit": parked.commit,
-    }, flags.intent, flags.space);
+    auditTs = emitAudit(
+      pd,
+      'WORKTREE_DISCARDED',
+      {
+        'Bolt slug': slug,
+        'Worktree path': auditWorktreePath(pd, wtPath),
+        Repo: parkedRepo ?? '-',
+        Reason: 'agent-discard',
+        ...discardedApproval,
+        'Parked ref': parked.ref,
+        'Parked commit': parked.commit,
+      },
+      flags.intent,
+      flags.space,
+    );
   } catch (e) {
     errorWithSlug(slug, `Audit emission failed: ${errorMessage(e)}`);
   }
 
   if (dirExists || registered) {
-    const rm = runGit(["worktree", "remove", "--force", wtPath], repoCwd);
+    const rm = runGit(['worktree', 'remove', '--force', wtPath], repoCwd);
     if (!rm.ok) {
-      errorWithSlug(
-        slug,
-        `git worktree remove failed: ${rm.stderr.trim() || `exit ${rm.code}`}`
-      );
+      errorWithSlug(slug, `git worktree remove failed: ${rm.stderr.trim() || `exit ${rm.code}`}`);
     }
   }
   if (branchExists) {
-    assertBoltBranchOwnedHere(repoCwd, identity, "Discard");
-    const del = runGit(["branch", "-D", branchName], repoCwd);
+    assertBoltBranchOwnedHere(repoCwd, identity, 'Discard');
+    const del = runGit(['branch', '-D', branchName], repoCwd);
     if (!del.ok) {
       errorWithSlug(
         slug,
-        `branch -D ${branchName} failed: ${del.stderr.trim() || `exit ${del.code}`}`
+        `branch -D ${branchName} failed: ${del.stderr.trim() || `exit ${del.code}`}`,
       );
     }
   }
-  const refCleanupError = deleteRetainedSourceRefs(repoCwd, identity, retained, "Discard");
+  const refCleanupError = deleteRetainedSourceRefs(repoCwd, identity, retained, 'Discard');
   if (refCleanupError) {
     errorWithSlug(slug, `reviewed-source ref cleanup failed: ${refCleanupError}`);
   }
 
   console.log(
     JSON.stringify({
-      emitted: "WORKTREE_DISCARDED",
+      emitted: 'WORKTREE_DISCARDED',
       slug,
       worktree_path: wtPath,
-      reason: "agent-discard",
+      reason: 'agent-discard',
       audit_timestamp: auditTs,
       parked_ref: parked.ref,
       parked_commit: parked.commit,
       parked_stamp: parkedStamp(parked.ref, identity),
       parked_mode: parked.mode,
       parked_repo: parkedRepo,
-    })
+    }),
   );
 }
 
@@ -4462,8 +4843,12 @@ function parkedRecoveryScopes(
     // Namespaced refs are shared by every checkout of this repository too;
     // only this intent's recorded parks authorize their recovery or deletion.
     for (const row of rows) {
-      if (row.event !== "WORKTREE_DISCARDED" || auditBlockField(row.block, "Bolt slug") !== identity.slug) continue;
-      const ref = auditBlockField(row.block, "Parked ref");
+      if (
+        row.event !== 'WORKTREE_DISCARDED' ||
+        auditBlockField(row.block, 'Bolt slug') !== identity.slug
+      )
+        continue;
+      const ref = auditBlockField(row.block, 'Parked ref');
       if (ref === null || !ref.startsWith(parkedIdentity.parkedRefPrefix)) continue;
       const stamp = ref.slice(parkedIdentity.parkedRefPrefix.length);
       if (PARKED_STAMP_RE.test(stamp)) stamps.add(stamp);
@@ -4472,14 +4857,16 @@ function parkedRecoveryScopes(
   });
 }
 
-function parkedRecoveryRefs(repoCwd: string, scopes: readonly ParkedRecoveryScope[]): ParkedRecoveryRef[] {
+function parkedRecoveryRefs(
+  repoCwd: string,
+  scopes: readonly ParkedRecoveryScope[],
+): ParkedRecoveryRef[] {
   return scopes.flatMap(({ identity, stamps }) =>
     parkedSourceRefs(repoCwd, identity).flatMap((entry) => {
       const stamp = parkedStamp(entry.ref, identity);
-      return !stamps.has(stamp)
-        ? []
-        : [{ ...entry, identity, stamp }];
-    }));
+      return !stamps.has(stamp) ? [] : [{ ...entry, identity, stamp }];
+    }),
+  );
 }
 
 function parkedRepoCwd(
@@ -4491,20 +4878,35 @@ function parkedRepoCwd(
 ): string {
   const slug = identity.slug;
   if (flags.parked !== undefined && !scopes.some(({ stamps }) => stamps.has(flags.parked))) {
-    errorWithSlug(slug, `parked attempt ${flags.parked} is not recorded by intent ${relativeRecordDir(pd, flags.intent, flags.space)}`);
+    errorWithSlug(
+      slug,
+      `parked attempt ${flags.parked} is not recorded by intent ${relativeRecordDir(pd, flags.intent, flags.space)}`,
+    );
   }
   const candidates = worktreeRepoCandidates(pd, rows, slug);
   if (flags.repo !== undefined) {
-    const repo = flags.repo === "." ? null : flags.repo;
-    if (repo !== null && !candidates.has(repoSelectorKey(repo)) && isValidRepoName(repo) && lstatSync(repoDir(pd, repo), { throwIfNoEntry: false })?.isSymbolicLink()) {
+    const repo = flags.repo === '.' ? null : flags.repo;
+    if (
+      repo !== null &&
+      !candidates.has(repoSelectorKey(repo)) &&
+      isValidRepoName(repo) &&
+      lstatSync(repoDir(pd, repo), { throwIfNoEntry: false })?.isSymbolicLink()
+    ) {
       errorWithSlug(slug, `"${repo}" is a symlink, not a workspace repository`);
     }
     if (repo !== null && (!isValidRepoName(repo) || !candidates.has(repoSelectorKey(repo)))) {
-      errorWithSlug(slug, `Invalid --repo "${flags.repo}": no matching recovery repository; use . for the project root or an existing sibling Git repository name.`);
+      errorWithSlug(
+        slug,
+        `Invalid --repo "${flags.repo}": no matching recovery repository; use . for the project root or an existing sibling Git repository name.`,
+      );
     }
     const cwd = repo === null ? pd : repoDir(pd, repo);
-    const root = runGit(["rev-parse", "--show-toplevel"], cwd);
-    if (!existsSync(join(cwd, ".git")) || !root.ok || pathKey(root.stdout.trim()) !== pathKey(cwd)) {
+    const root = runGit(['rev-parse', '--show-toplevel'], cwd);
+    if (
+      !existsSync(join(cwd, '.git')) ||
+      !root.ok ||
+      pathKey(root.stdout.trim()) !== pathKey(cwd)
+    ) {
       errorWithSlug(slug, `Invalid --repo "${flags.repo}": no Git repository at ${cwd}.`);
     }
     return cwd;
@@ -4512,11 +4914,14 @@ function parkedRepoCwd(
   const parkedRepos: { cwd: string; repo: string | null; exact: boolean }[] = [];
   for (const repo of candidates.values()) {
     const cwd = repo === null ? pd : repoDir(pd, repo);
-    if (!existsSync(join(cwd, ".git")) || !runGit(["rev-parse", "--git-dir"], cwd).ok) continue;
+    if (!existsSync(join(cwd, '.git')) || !runGit(['rev-parse', '--git-dir'], cwd).ok) continue;
     const refs = parkedRecoveryRefs(cwd, scopes);
-    if (refs.length > 0) parkedRepos.push({ cwd, repo,
-      exact: flags.parked !== undefined && refs.some(({ stamp }) => stamp === flags.parked),
-    });
+    if (refs.length > 0)
+      parkedRepos.push({
+        cwd,
+        repo,
+        exact: flags.parked !== undefined && refs.some(({ stamp }) => stamp === flags.parked),
+      });
   }
   if (flags.parked !== undefined) {
     const exact = parkedRepos.filter((candidate) => candidate.exact);
@@ -4527,10 +4932,10 @@ function parkedRepoCwd(
   }
   if (parkedRepos.length > 1) {
     const labels = parkedRepos
-      .map(({ repo }) => repo ?? ".")
+      .map(({ repo }) => repo ?? '.')
       .sort()
       .map((value) => JSON.stringify(value))
-      .join(", ");
+      .join(', ');
     errorWithSlug(
       slug,
       `parked attempts for slug ${slug} exist in several repositories (${labels}); pass --repo <name> or --repo . for the project root`,
@@ -4547,21 +4952,27 @@ export function restoreDestination(
   // Decode only for lexical checks: filenames may contain arbitrary non-UTF-8 bytes.
   const path = pathBytes.toString();
   const root = rootRealpath.toString();
-  if (!path || pathBytes.includes(0) || isAbsolute(path) ||
-      path.split("/").includes("..") ||
-      !resolve(root, path).startsWith(`${root}${sep}`)) {
+  if (
+    !path ||
+    pathBytes.includes(0) ||
+    isAbsolute(path) ||
+    path.split('/').includes('..') ||
+    !resolve(root, path).startsWith(`${root}${sep}`)
+  ) {
     throw new Error(`refusing parked path outside the restore checkout: ${JSON.stringify(path)}`);
   }
   const destination = Buffer.concat([rootRealpath, Buffer.from(sep), pathBytes]);
   const slash = pathBytes.lastIndexOf(0x2f);
-  const parent = slash === -1 ? rootRealpath : destination.subarray(0, rootRealpath.length + 1 + slash);
+  const parent =
+    slash === -1 ? rootRealpath : destination.subarray(0, rootRealpath.length + 1 + slash);
   return { destination, parent };
 }
 
 /** Check existing prefixes before recursive mkdir can follow a symlink outside the checkout. */
 export function assertNoSymlinkedAncestor(rootRealpath: Buffer, parent: Buffer): void {
   for (let end = rootRealpath.length + 1; end <= parent.length; end++) {
-    if (end !== parent.length && parent[end] !== 0x2f && parent[end] !== sep.charCodeAt(0)) continue;
+    if (end !== parent.length && parent[end] !== 0x2f && parent[end] !== sep.charCodeAt(0))
+      continue;
     const ancestor = parent.subarray(0, end);
     const stat = lstatSync(ancestor, { throwIfNoEntry: false });
     if (!stat) return;
@@ -4574,17 +4985,21 @@ export function assertNoSymlinkedAncestor(rootRealpath: Buffer, parent: Buffer):
 /** Reject symlinked parents, including aliases whose targets remain inside the checkout. */
 export function assertParentInsideCheckout(rootRealpath: Buffer, parent: Buffer): void {
   const isSeparator = (byte: number): boolean => byte === 0x2f || byte === sep.charCodeAt(0);
-  const inside = (path: Buffer): boolean => path.equals(rootRealpath) ||
-    (path.subarray(0, rootRealpath.length).equals(rootRealpath) && isSeparator(path[rootRealpath.length]));
-  if (!inside(parent) || !inside(realpathSync(parent, { encoding: "buffer" }))) {
-    throw new Error(`refusing parked parent outside the restore checkout: ${JSON.stringify(parent.toString())}`);
+  const inside = (path: Buffer): boolean =>
+    path.equals(rootRealpath) ||
+    (path.subarray(0, rootRealpath.length).equals(rootRealpath) &&
+      isSeparator(path[rootRealpath.length]));
+  if (!inside(parent) || !inside(realpathSync(parent, { encoding: 'buffer' }))) {
+    throw new Error(
+      `refusing parked parent outside the restore checkout: ${JSON.stringify(parent.toString())}`,
+    );
   }
   assertNoSymlinkedAncestor(rootRealpath, parent);
 }
 
 function handleRestore(args: string[]): void {
   // --raw is a bare boolean; parseFlags handles only value-bearing flags.
-  const flags = parseFlags(args.filter((arg) => arg !== "--raw"));
+  const flags = parseFlags(args.filter((arg) => arg !== '--raw'));
   const slug = validateSlug(flags.slug);
   validateParkedStamp(flags.parked);
   const pd = resolveProjectDir(projectDir);
@@ -4597,141 +5012,189 @@ function handleRestore(args: string[]): void {
   const repoCwd = parkedRepoCwd(pd, flags, identity, scopes, rows);
   assertNotSiblingWorktree(repoCwd);
   const refs = parkedRecoveryRefs(repoCwd, scopes);
-  const heads = refs.filter(({ ref, identity: parkedIdentity, stamp }) =>
-    ref === `${parkedIdentity.parkedRefPrefix}${stamp}/head` &&
-    PARKED_STAMP_RE.test(stamp) &&
-    (flags.parked === undefined || stamp === flags.parked));
-  heads.sort((a, b) => a.stamp.localeCompare(b.stamp, "en", { numeric: true }));
+  const heads = refs.filter(
+    ({ ref, identity: parkedIdentity, stamp }) =>
+      ref === `${parkedIdentity.parkedRefPrefix}${stamp}/head` &&
+      PARKED_STAMP_RE.test(stamp) &&
+      (flags.parked === undefined || stamp === flags.parked),
+  );
+  heads.sort((a, b) => a.stamp.localeCompare(b.stamp, 'en', { numeric: true }));
   const head = heads.at(-1);
   if (!head) {
-    const evidence = refs.filter(({ ref, stamp }) =>
-      /\/reviewed-source\/(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(ref) &&
-      PARKED_STAMP_RE.test(stamp) &&
-      (flags.parked === undefined || stamp === flags.parked));
-    evidence.sort((a, b) => a.stamp.localeCompare(b.stamp, "en", { numeric: true }));
+    const evidence = refs.filter(
+      ({ ref, stamp }) =>
+        /\/reviewed-source\/(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(ref) &&
+        PARKED_STAMP_RE.test(stamp) &&
+        (flags.parked === undefined || stamp === flags.parked),
+    );
+    evidence.sort((a, b) => a.stamp.localeCompare(b.stamp, 'en', { numeric: true }));
     const latestEvidence = evidence.at(-1);
     if (latestEvidence) {
-      errorWithSlug(slug, `no restorable files were parked for ${slug} ${latestEvidence.stamp}; only review evidence was kept`);
+      errorWithSlug(
+        slug,
+        `no restorable files were parked for ${slug} ${latestEvidence.stamp}; only review evidence was kept`,
+      );
     }
-    errorWithSlug(slug, `no parked attempt for slug ${slug}${flags.parked ? ` at ${flags.parked}` : ""}`);
+    errorWithSlug(
+      slug,
+      `no parked attempt for slug ${slug}${flags.parked ? ` at ${flags.parked}` : ''}`,
+    );
   }
   const { stamp, identity: parkedIdentity } = head;
-  const parkedRef = head.ref.slice(0, -"/head".length);
-  const wtPath = resolve(pd, ".aidlc", "restored", `${parkedIdentity.name}-${stamp}`);
+  const parkedRef = head.ref.slice(0, -'/head'.length);
+  const wtPath = resolve(pd, '.aidlc', 'restored', `${parkedIdentity.name}-${stamp}`);
   const branch = `restore/${parkedIdentity.name}-${stamp}`;
-  if (existsSync(wtPath) || runGit(["rev-parse", "--verify", `refs/heads/${branch}`], repoCwd).ok) {
+  if (existsSync(wtPath) || runGit(['rev-parse', '--verify', `refs/heads/${branch}`], repoCwd).ok) {
     errorWithSlug(slug, `already restored at ${wtPath}`);
   }
-  let restoreMode: "snapshot" | "branch-tip" | "legacy-snapshot" | "legacy-branch-tip" | "raw-requested";
-  if (args.includes("--raw")) {
-    restoreMode = "raw-requested";
+  let restoreMode:
+    'snapshot' | 'branch-tip' | 'legacy-snapshot' | 'legacy-branch-tip' | 'raw-requested';
+  if (args.includes('--raw')) {
+    restoreMode = 'raw-requested';
   } else if (refs.some(({ ref }) => ref === `${parkedRef}/snapshot`)) {
-    restoreMode = "snapshot";
+    restoreMode = 'snapshot';
   } else if (refs.some(({ ref }) => ref === `${parkedRef}/branch-tip`)) {
-    restoreMode = "branch-tip";
+    restoreMode = 'branch-tip';
   } else {
     // Legacy parks have only /head for both shapes. Only tool-authored snapshot
     // commits contain working-tree bytes; ordinary branch tips need checkout conversions.
-    const commitIdentity = runGit(["log", "-1", "--format=%an%x00%ae%x00%s", head.oid], repoCwd, { GIT_NO_REPLACE_OBJECTS: "1" });
-    if (!commitIdentity.ok) errorWithSlug(slug, `cannot classify parked head: ${commitIdentity.stderr.trim() || `exit ${commitIdentity.code}`}`);
-    const [author, email, subject] = commitIdentity.stdout.split("\0");
-    restoreMode = author === "AI-DLC" && email === "aidlc@localhost" && subject?.startsWith(`aidlc: parked ${parkedIdentity.name} at `)
-      ? "legacy-snapshot" : "legacy-branch-tip";
+    const commitIdentity = runGit(['log', '-1', '--format=%an%x00%ae%x00%s', head.oid], repoCwd, {
+      GIT_NO_REPLACE_OBJECTS: '1',
+    });
+    if (!commitIdentity.ok)
+      errorWithSlug(
+        slug,
+        `cannot classify parked head: ${commitIdentity.stderr.trim() || `exit ${commitIdentity.code}`}`,
+      );
+    const [author, email, subject] = commitIdentity.stdout.split('\0');
+    restoreMode =
+      author === 'AI-DLC' &&
+      email === 'aidlc@localhost' &&
+      subject?.startsWith(`aidlc: parked ${parkedIdentity.name} at `)
+        ? 'legacy-snapshot'
+        : 'legacy-branch-tip';
   }
-  const raw = restoreMode !== "branch-tip" && restoreMode !== "legacy-branch-tip";
-  const added = runGit(["worktree", "add", ...(raw ? ["--no-checkout"] : []), "-b", branch, wtPath, head.oid], repoCwd);
+  const raw = restoreMode !== 'branch-tip' && restoreMode !== 'legacy-branch-tip';
+  const added = runGit(
+    ['worktree', 'add', ...(raw ? ['--no-checkout'] : []), '-b', branch, wtPath, head.oid],
+    repoCwd,
+  );
   if (!added.ok) {
-    errorWithSlug(slug, `git worktree add failed: ${added.stderr.trim() || `exit ${added.code}`}${raw ? "" : "; --raw bypasses checkout filters"}`);
+    errorWithSlug(
+      slug,
+      `git worktree add failed: ${added.stderr.trim() || `exit ${added.code}`}${raw ? '' : '; --raw bypasses checkout filters'}`,
+    );
   }
   let materialized = 0;
   if (raw) {
-    const env = { ...process.env, GIT_NO_REPLACE_OBJECTS: "1" };
+    const env = { ...process.env, GIT_NO_REPLACE_OBJECTS: '1' };
     try {
-      const indexed = runGit(["read-tree", head.oid], wtPath, env);
-      if (!indexed.ok) throw new Error(`git read-tree failed: ${indexed.stderr.trim() || `exit ${indexed.code}`}`);
-      const listed = Bun.spawnSync(["git", ...GIT_PLATFORM_ARGS, "ls-files", "-s", "-z"], {
+      const indexed = runGit(['read-tree', head.oid], wtPath, env);
+      if (!indexed.ok)
+        throw new Error(`git read-tree failed: ${indexed.stderr.trim() || `exit ${indexed.code}`}`);
+      const listed = Bun.spawnSync(['git', ...GIT_PLATFORM_ARGS, 'ls-files', '-s', '-z'], {
         cwd: wtPath,
         env,
-        stdout: "pipe",
-        stderr: "pipe",
+        stdout: 'pipe',
+        stderr: 'pipe',
       });
-      if (listed.exitCode !== 0) throw new Error(`git ls-files failed: ${listed.stderr.toString().trim() || `exit ${listed.exitCode}`}`);
-      const symlinkConfig = runGit(["config", "--bool", "core.symlinks"], wtPath, env);
+      if (listed.exitCode !== 0)
+        throw new Error(
+          `git ls-files failed: ${listed.stderr.toString().trim() || `exit ${listed.exitCode}`}`,
+        );
+      const symlinkConfig = runGit(['config', '--bool', 'core.symlinks'], wtPath, env);
       if (!symlinkConfig.ok && symlinkConfig.code !== 1) {
-        throw new Error(`git config core.symlinks failed: ${symlinkConfig.stderr.trim() || `exit ${symlinkConfig.code}`}`);
+        throw new Error(
+          `git config core.symlinks failed: ${symlinkConfig.stderr.trim() || `exit ${symlinkConfig.code}`}`,
+        );
       }
-      const symlinks = symlinkConfig.stdout.trim() !== "false";
-      const rootRealpath = realpathSync(Buffer.from(wtPath), { encoding: "buffer" });
+      const symlinks = symlinkConfig.stdout.trim() !== 'false';
+      const rootRealpath = realpathSync(Buffer.from(wtPath), { encoding: 'buffer' });
       const umask = process.umask();
       for (let start = 0; start < listed.stdout.length;) {
         const end = listed.stdout.indexOf(0, start);
-        if (end === -1) throw new Error("invalid parked index entry");
+        if (end === -1) throw new Error('invalid parked index entry');
         const entry = listed.stdout.subarray(start, end);
         start = end + 1;
         const tab = entry.indexOf(0x09);
-        const match = /^([0-7]{6}) ([0-9a-f]{40,64}) 0$/.exec(entry.subarray(0, tab).toString("ascii"));
-        if (tab === -1 || !match) throw new Error("invalid parked index entry");
+        const match = /^([0-7]{6}) ([0-9a-f]{40,64}) 0$/.exec(
+          entry.subarray(0, tab).toString('ascii'),
+        );
+        if (tab === -1 || !match) throw new Error('invalid parked index entry');
         const [, mode, sha] = match;
         const pathBytes = entry.subarray(tab + 1);
         const { destination, parent } = restoreDestination(rootRealpath, pathBytes);
-        if (mode !== "100644" && mode !== "100755" && mode !== "120000" && mode !== "160000") {
-          throw new Error(`unsupported parked index mode ${mode} for ${JSON.stringify(pathBytes.toString())}`);
+        if (mode !== '100644' && mode !== '100755' && mode !== '120000' && mode !== '160000') {
+          throw new Error(
+            `unsupported parked index mode ${mode} for ${JSON.stringify(pathBytes.toString())}`,
+          );
         }
         assertNoSymlinkedAncestor(rootRealpath, parent);
         mkdirSync(parent, { recursive: true });
         assertParentInsideCheckout(rootRealpath, parent);
-        if (mode === "160000") {
+        if (mode === '160000') {
           mkdirSync(destination);
           continue;
         }
-        if (mode === "120000") {
+        if (mode === '120000') {
           // Only symlink targets are small enough to buffer in memory.
-          const blob = Bun.spawnSync(["git", ...GIT_PLATFORM_ARGS, "cat-file", "blob", sha], {
+          const blob = Bun.spawnSync(['git', ...GIT_PLATFORM_ARGS, 'cat-file', 'blob', sha], {
             cwd: wtPath,
             env,
-            stdout: "pipe",
-            stderr: "pipe",
+            stdout: 'pipe',
+            stderr: 'pipe',
           });
           if (blob.exitCode !== 0) {
-            throw new Error(`git cat-file failed for ${JSON.stringify(pathBytes.toString())}: ${blob.stderr.toString().trim() || `exit ${blob.exitCode}`}`);
+            throw new Error(
+              `git cat-file failed for ${JSON.stringify(pathBytes.toString())}: ${blob.stderr.toString().trim() || `exit ${blob.exitCode}`}`,
+            );
           }
           if (symlinks) symlinkSync(blob.stdout, destination);
-          else writeFileSync(destination, blob.stdout, { flag: "wx" });
+          else writeFileSync(destination, blob.stdout, { flag: 'wx' });
         } else {
-          const fd = openSync(destination, "wx");
+          const fd = openSync(destination, 'wx');
           let blob: SpawnSyncReturns<Buffer>;
           try {
-            blob = spawnSync("git", [...GIT_PLATFORM_ARGS, "cat-file", "blob", sha], {
+            blob = spawnSync('git', [...GIT_PLATFORM_ARGS, 'cat-file', 'blob', sha], {
               cwd: wtPath,
               env,
-              stdio: ["ignore", fd, "pipe"],
+              stdio: ['ignore', fd, 'pipe'],
             });
           } finally {
             closeSync(fd);
           }
           if (blob.status !== 0) {
             rmSync(destination, { force: true });
-            throw new Error(`git cat-file failed for ${JSON.stringify(pathBytes.toString())}: ${blob.stderr?.toString().trim() || blob.error?.message || `exit ${blob.status}`}`);
+            throw new Error(
+              `git cat-file failed for ${JSON.stringify(pathBytes.toString())}: ${blob.stderr?.toString().trim() || blob.error?.message || `exit ${blob.status}`}`,
+            );
           }
-          if (mode === "100755") chmodSync(destination, 0o777 & ~umask);
+          if (mode === '100755') chmodSync(destination, 0o777 & ~umask);
         }
         materialized++;
       }
     } catch (e) {
-      errorWithSlug(slug, `raw restore failed: ${errorMessage(e)}; partial checkout left in place at ${wtPath}`);
+      errorWithSlug(
+        slug,
+        `raw restore failed: ${errorMessage(e)}; partial checkout left in place at ${wtPath}`,
+      );
     }
   }
-  console.log(JSON.stringify({
-    restored: true,
-    slug,
-    parked_ref: parkedRef,
-    worktree_path: wtPath,
-    branch,
-    reviewed_source_refs: refs.filter(({ ref }) => ref.startsWith(`${parkedRef}/reviewed-source/`)).length,
-    ...(raw ? { materialized } : {}),
-    raw_bytes: raw,
-    restore_mode: restoreMode,
-  }));
+  console.log(
+    JSON.stringify({
+      restored: true,
+      slug,
+      parked_ref: parkedRef,
+      worktree_path: wtPath,
+      branch,
+      reviewed_source_refs: refs.filter(({ ref }) =>
+        ref.startsWith(`${parkedRef}/reviewed-source/`),
+      ).length,
+      ...(raw ? { materialized } : {}),
+      raw_bytes: raw,
+      restore_mode: restoreMode,
+    }),
+  );
 }
 
 function handlePurge(args: string[]): void {
@@ -4739,11 +5202,11 @@ function handlePurge(args: string[]): void {
   const slug = validateSlug(flags.slug);
   validateParkedStamp(flags.parked);
   let cutoff: number | undefined;
-  if (flags["older-than"] !== undefined) {
-    if (flags.parked !== undefined) error("--older-than and --parked are mutually exclusive.");
-    const days = Number(flags["older-than"]);
-    if (!flags["older-than"].trim() || !Number.isFinite(days) || days < 0) {
-      error("Invalid --older-than: expected a non-negative finite number of days.");
+  if (flags['older-than'] !== undefined) {
+    if (flags.parked !== undefined) error('--older-than and --parked are mutually exclusive.');
+    const days = Number(flags['older-than']);
+    if (!flags['older-than'].trim() || !Number.isFinite(days) || days < 0) {
+      error('Invalid --older-than: expected a non-negative finite number of days.');
     }
     cutoff = Date.now() - days * 86_400_000;
   }
@@ -4768,33 +5231,43 @@ function handlePurge(args: string[]): void {
     return timestamp < cutoff;
   });
   const stamps = [...new Set(refs.map(({ stamp }) => stamp))].sort((a, b) =>
-    a.localeCompare(b, "en", { numeric: true }));
-  const listed = runGit(["worktree", "list", "--porcelain"], repoCwd);
+    a.localeCompare(b, 'en', { numeric: true }),
+  );
+  const listed = runGit(['worktree', 'list', '--porcelain'], repoCwd);
   if (!listed.ok) errorWithSlug(slug, `git worktree list failed: ${listed.stderr.trim()}`);
-  const attempts = new Map(refs.map(({ identity: parkedIdentity, stamp }) =>
-    [`${parkedIdentity.name}-${stamp}`, parkedIdentity]));
+  const attempts = new Map(
+    refs.map(({ identity: parkedIdentity, stamp }) => [
+      `${parkedIdentity.name}-${stamp}`,
+      parkedIdentity,
+    ]),
+  );
   for (const [name, parkedIdentity] of attempts) {
-    assertBoltBranchOwnedHere(repoCwd, parkedIdentity, "Purge");
-    const wtPath = resolve(pd, ".aidlc", "restored", name);
+    assertBoltBranchOwnedHere(repoCwd, parkedIdentity, 'Purge');
+    const wtPath = resolve(pd, '.aidlc', 'restored', name);
     const branch = `refs/heads/restore/${name}`;
     // Match registrations too: a restored checkout may have been moved.
     const registeredPath = worktreeCheckedOutAt(listed.stdout, branch);
     if (existsSync(wtPath) || registeredPath) {
-      errorWithSlug(slug, `restore checkout still present at ${registeredPath ?? wtPath}; remove it first`);
+      errorWithSlug(
+        slug,
+        `restore checkout still present at ${registeredPath ?? wtPath}; remove it first`,
+      );
     }
   }
   for (const { identity: parkedIdentity } of scopes) {
     const scopedRefs = refs.filter((entry) => entry.identity === parkedIdentity);
     if (scopedRefs.length === 0) continue;
-    const cleanupError = deleteRetainedSourceRefs(repoCwd, parkedIdentity, scopedRefs, "Purge");
+    const cleanupError = deleteRetainedSourceRefs(repoCwd, parkedIdentity, scopedRefs, 'Purge');
     if (cleanupError) errorWithSlug(slug, `parked ref cleanup failed: ${cleanupError}`);
   }
-  console.log(JSON.stringify({
-    purged: refs.length,
-    slug,
-    stamps,
-    skipped_unparseable: [...skippedUnparseable].sort(),
-  }));
+  console.log(
+    JSON.stringify({
+      purged: refs.length,
+      slug,
+      stamps,
+      skipped_unparseable: [...skippedUnparseable].sort(),
+    }),
+  );
 }
 
 // --- Subcommand: list ---
@@ -4812,7 +5285,7 @@ function handleList(_args: string[]): void {
   const pd = resolveProjectDir(projectDir);
   const boltsDir = pathKey(worktreesDir(pd));
 
-  const r = runGit(["worktree", "list", "--porcelain"]);
+  const r = runGit(['worktree', 'list', '--porcelain']);
   if (!r.ok) {
     error(`git worktree list failed: ${r.stderr.trim() || `exit ${r.code}`}`);
   }
@@ -4829,31 +5302,33 @@ function handleList(_args: string[]): void {
   const all: WT[] = [];
   let cur: Partial<WT> = {};
   for (const line of r.stdout.split(/\r?\n/)) {
-    if (line.startsWith("worktree ")) {
-      if (isCompleteWT(cur)) all.push({ ...cur, branch: cur.branch ?? "" });
-      cur = { path: line.slice("worktree ".length), branch: "" };
-    } else if (line.startsWith("branch ")) {
-      cur.branch = line.slice("branch ".length).replace(/^refs\/heads\//, "");
-    } else if (line === "") {
+    if (line.startsWith('worktree ')) {
+      if (isCompleteWT(cur)) all.push({ ...cur, branch: cur.branch ?? '' });
+      cur = { path: line.slice('worktree '.length), branch: '' };
+    } else if (line.startsWith('branch ')) {
+      cur.branch = line.slice('branch '.length).replace(/^refs\/heads\//, '');
+    } else if (line === '') {
       if (isCompleteWT(cur)) {
-        all.push({ ...cur, branch: cur.branch ?? "" });
+        all.push({ ...cur, branch: cur.branch ?? '' });
         cur = {};
       }
     }
   }
-  if (isCompleteWT(cur)) all.push({ ...cur, branch: cur.branch ?? "" });
+  if (isCompleteWT(cur)) all.push({ ...cur, branch: cur.branch ?? '' });
 
   const bolts = all.flatMap((w) => {
-    const base = w.path.split(/[\\/]/).filter(Boolean).pop() ?? "";
+    const base = w.path.split(/[\\/]/).filter(Boolean).pop() ?? '';
     const parsed = parseBoltName(base);
     if (parsed === null || pathKey(dirname(w.path)) !== boltsDir) return [];
-    return [{
-      slug: parsed.slug,
-      worktree_path: w.path,
-      branch: w.branch,
-      intent_id8: parsed.intentId8,
-      legacy: parsed.intentId8 === null,
-    }];
+    return [
+      {
+        slug: parsed.slug,
+        worktree_path: w.path,
+        branch: w.branch,
+        intent_id8: parsed.intentId8,
+        legacy: parsed.intentId8 === null,
+      },
+    ];
   });
 
   console.log(JSON.stringify({ worktrees: bolts }));
@@ -4869,18 +5344,16 @@ function handleList(_args: string[]): void {
 // no audit emission. The orchestrator's deterministic post-dispatch backstop.
 function handleVerify(args: string[]): void {
   const flags = parseFlags(args);
-  if (!flags.event) error(`Missing --event <${[...VALID_VERIFY_EVENTS].join("|")}>`);
+  if (!flags.event) error(`Missing --event <${[...VALID_VERIFY_EVENTS].join('|')}>`);
   if (!VALID_VERIFY_EVENTS.has(flags.event)) {
     error(
-      `Invalid --event: "${flags.event}". Must be one of: ${[...VALID_VERIFY_EVENTS].join(", ")}.`
+      `Invalid --event: "${flags.event}". Must be one of: ${[...VALID_VERIFY_EVENTS].join(', ')}.`,
     );
   }
   const slug = validateSlug(flags.slug);
-  const maxAge = flags["max-age-seconds"]
-    ? Number(flags["max-age-seconds"])
-    : 60;
+  const maxAge = flags['max-age-seconds'] ? Number(flags['max-age-seconds']) : 60;
   if (!Number.isFinite(maxAge) || maxAge < 0) {
-    error(`Invalid --max-age-seconds: "${flags["max-age-seconds"]}".`);
+    error(`Invalid --max-age-seconds: "${flags['max-age-seconds']}".`);
   }
 
   const pd = resolveProjectDir(projectDir);
@@ -4892,8 +5365,8 @@ function handleVerify(args: string[]): void {
         verified: false,
         event: flags.event,
         slug,
-        reason: "absent",
-      })}\n`
+        reason: 'absent',
+      })}\n`,
     );
     process.exit(1);
   }
@@ -4905,8 +5378,8 @@ function handleVerify(args: string[]): void {
         verified: false,
         event: flags.event,
         slug,
-        reason: "absent",
-      })}\n`
+        reason: 'absent',
+      })}\n`,
     );
     process.exit(1);
   }
@@ -4919,7 +5392,7 @@ function handleVerify(args: string[]): void {
         event: flags.event,
         slug,
         reason: `stale (last seen ${match.timestamp})`,
-      })}\n`
+      })}\n`,
     );
     process.exit(1);
   }
@@ -4930,7 +5403,7 @@ function handleVerify(args: string[]): void {
       event: flags.event,
       slug,
       audit_timestamp: match.timestamp,
-    })
+    }),
   );
 }
 
@@ -4955,21 +5428,19 @@ function handleInfo(args: string[]): void {
   const audit = readAllAuditShards(pd, selection.intent ?? undefined, selection.space);
   if (audit.length === 0) {
     process.stderr.write(
-      `error: no WORKTREE_CREATED audit entry for slug ${slug} (audit log absent)\n`
+      `error: no WORKTREE_CREATED audit entry for slug ${slug} (audit log absent)\n`,
     );
     process.exit(1);
   }
 
-  const match = findLatestEvent(audit, "WORKTREE_CREATED", slug);
+  const match = findLatestEvent(audit, 'WORKTREE_CREATED', slug);
   if (!match) {
-    process.stderr.write(
-      `error: no WORKTREE_CREATED audit entry for slug ${slug}\n`
-    );
+    process.stderr.write(`error: no WORKTREE_CREATED audit entry for slug ${slug}\n`);
     process.exit(1);
   }
   if (!AUDIT_TIMESTAMP_RE.test(match.timestamp)) {
     process.stderr.write(
-      `error: malformed WORKTREE_CREATED block for Bolt ${slug}: Timestamp is not an ISO 8601 UTC instant\n`
+      `error: malformed WORKTREE_CREATED block for Bolt ${slug}: Timestamp is not an ISO 8601 UTC instant\n`,
     );
     process.exit(1);
   }
@@ -4978,17 +5449,17 @@ function handleInfo(args: string[]): void {
   const branchMatch = match.block.match(/^\*\*Branch name\*\*:\s*(.+?)\s*$/m);
   if (!pathMatch || !branchMatch) {
     process.stderr.write(
-      `error: malformed WORKTREE_CREATED block at ${match.timestamp} (missing Worktree path or Branch name field)\n`
+      `error: malformed WORKTREE_CREATED block at ${match.timestamp} (missing Worktree path or Branch name field)\n`,
     );
     process.exit(1);
   }
 
   const record = relativeRecordDirForSelection(selection);
-  const owner = record === null ? "the selected workspace" : `intent ${record}`;
+  const owner = record === null ? 'the selected workspace' : `intent ${record}`;
   const parsed = parseBoltName(branchMatch[1]);
   if (parsed === null || parsed.slug !== slug) {
     process.stderr.write(
-      `error: malformed WORKTREE_CREATED block at ${match.timestamp}: Branch name does not name Bolt ${slug} for ${owner}\n`
+      `error: malformed WORKTREE_CREATED block at ${match.timestamp}: Branch name does not name Bolt ${slug} for ${owner}\n`,
     );
     process.exit(1);
   }
@@ -5000,13 +5471,13 @@ function handleInfo(args: string[]): void {
     const uuid = intentUuidForSelection(pd, selection);
     if (uuid === null) {
       process.stderr.write(
-        `error: WORKTREE_CREATED block at ${match.timestamp} names an intent-scoped Bolt, but ${owner} has no registry identity (uuid); adopt or re-create the intent before Construction\n`
+        `error: WORKTREE_CREATED block at ${match.timestamp} names an intent-scoped Bolt, but ${owner} has no registry identity (uuid); adopt or re-create the intent before Construction\n`,
       );
       process.exit(1);
     }
     if (idSuffix(uuid) !== parsed.intentId8) {
       process.stderr.write(
-        `error: malformed WORKTREE_CREATED block at ${match.timestamp}: Branch name does not name Bolt ${slug} for ${owner}\n`
+        `error: malformed WORKTREE_CREATED block at ${match.timestamp}: Branch name does not name Bolt ${slug} for ${owner}\n`,
       );
       process.exit(1);
     }
@@ -5018,7 +5489,7 @@ function handleInfo(args: string[]): void {
   }
   if (pathKey(resolveAuditWorktreePath(pd, pathMatch[1])) !== pathKey(dir)) {
     process.stderr.write(
-      `error: malformed WORKTREE_CREATED block at ${match.timestamp}: Worktree path is not the canonical directory ${dir} of Bolt ${name}\n`
+      `error: malformed WORKTREE_CREATED block at ${match.timestamp}: Worktree path is not the canonical directory ${dir} of Bolt ${name}\n`,
     );
     process.exit(1);
   }
@@ -5027,8 +5498,11 @@ function handleInfo(args: string[]): void {
   // the intent id from canonical-dir metadata without requiring registry identity.
   if (intentId8 === null) {
     try {
-      const meta = JSON.parse(readFileSync(join(dir, ".aidlc", WORKTREE_META_FILENAME), "utf-8")) as { intentId8?: unknown };
-      if (typeof meta.intentId8 === "string" && BOLT_INTENT_ID8_REGEX.test(meta.intentId8)) intentId8 = meta.intentId8;
+      const meta = JSON.parse(
+        readFileSync(join(dir, '.aidlc', WORKTREE_META_FILENAME), 'utf-8'),
+      ) as { intentId8?: unknown };
+      if (typeof meta.intentId8 === 'string' && BOLT_INTENT_ID8_REGEX.test(meta.intentId8))
+        intentId8 = meta.intentId8;
     } catch {
       // Pre-upgrade and already-removed worktrees may have no readable metadata.
     }
@@ -5038,8 +5512,8 @@ function handleInfo(args: string[]): void {
   let mergeHeld = false;
   const wtStatePath = worktreeStateFilePath(dir);
   if (existsSync(wtStatePath)) {
-    const wtContent = readFileSync(wtStatePath, "utf-8");
-    mergeHeld = getField(wtContent, "Merge-Held") === "true";
+    const wtContent = readFileSync(wtStatePath, 'utf-8');
+    mergeHeld = getField(wtContent, 'Merge-Held') === 'true';
   }
 
   console.log(
@@ -5050,7 +5524,7 @@ function handleInfo(args: string[]): void {
       intent_id8: intentId8,
       audit_timestamp: match.timestamp,
       merge_held: mergeHeld,
-    })
+    }),
   );
 }
 
@@ -5059,11 +5533,7 @@ interface AuditMatch {
   block: string;
 }
 
-function findLatestEvent(
-  audit: string,
-  event: string,
-  slug: string
-): AuditMatch | null {
+function findLatestEvent(audit: string, event: string, slug: string): AuditMatch | null {
   // Select the CHRONOLOGICALLY-newest matching block (max **Timestamp**), NOT
   // the last block by buffer position. The audit string is a readAllAuditShards
   // glob-merge that concatenates per-clone shards in FILENAME (lexical) order,
@@ -5086,63 +5556,65 @@ function findLatestEvent(
 // What `--help` prints (#2449), from the same value and flag lists the
 // subcommands check, so the usage cannot drift from what they accept.
 const FLAG_VALUES: Record<string, string> = {
-  parked: " <stamp>",
-  "older-than": " <days>",
-  repo: " <name>",
-  intent: " <intent>",
-  space: " <space>",
-  raw: "",
+  parked: ' <stamp>',
+  'older-than': ' <days>',
+  repo: ' <name>',
+  intent: ' <intent>',
+  space: ' <space>',
+  raw: '',
 };
 
 function worktreeUsage(subcommand: string | undefined): string {
   const invoke = (verb: string) => aidlcDispatcherInvocation(`worktree ${verb}`);
-  const selector = "--repo <name>, --intent <intent>, --space <space>";
+  const selector = '--repo <name>, --intent <intent>, --space <space>';
   const recoveryOptions = (verb: string) =>
     RECOVERY_FLAGS[verb]
-      .filter((flag) => flag !== "slug" && flag !== "project-dir")
-      .map((flag) => `--${flag}${FLAG_VALUES[flag] ?? " <value>"}`)
-      .join(", ");
+      .filter((flag) => flag !== 'slug' && flag !== 'project-dir')
+      .map((flag) => `--${flag}${FLAG_VALUES[flag] ?? ' <value>'}`)
+      .join(', ');
   const usage: Record<string, string[]> = {
     create: [
-      `${invoke("create")} --slug <slug> --base <branch>`,
+      `${invoke('create')} --slug <slug> --base <branch>`,
       "  Creates the Bolt's worktree on a new branch from --base. Required: --slug, --base.",
       "  A swarm Unit's worktree also takes --swarm-unit, --swarm-batch, --swarm-stage and --swarm-floor, all four together.",
       `  Options: ${selector}`,
     ],
     merge: [
-      `${invoke("merge")} --slug <slug> --target <branch> --strategy ${[...VALID_STRATEGIES].join("|")}`,
+      `${invoke('merge')} --slug <slug> --target <branch> --strategy ${[...VALID_STRATEGIES].join('|')}`,
       "  Merges the Bolt's branch into --target and removes its worktree. Required: --slug, --target, --strategy.",
       `  Options: --message <text>, ${selector}`,
     ],
     discard: [
-      `${invoke("discard")} --slug <slug>`,
+      `${invoke('discard')} --slug <slug>`,
       "  Parks the Bolt's attempt in Git, then removes its worktree. Required: --slug.",
       `  Options: ${selector}`,
     ],
     restore: [
-      `${invoke("restore")} --slug <slug>`,
-      "  Checks out a parked attempt again, the newest unless --parked names one. Required: --slug.",
-      `  Options: ${recoveryOptions("restore")}`,
+      `${invoke('restore')} --slug <slug>`,
+      '  Checks out a parked attempt again, the newest unless --parked names one. Required: --slug.',
+      `  Options: ${recoveryOptions('restore')}`,
     ],
     purge: [
-      `${invoke("purge")} --slug <slug>`,
+      `${invoke('purge')} --slug <slug>`,
       "  Deletes the Bolt's parked attempts: all, the one --parked names, or those older than --older-than. Required: --slug.",
-      `  Options: ${recoveryOptions("purge")}`,
+      `  Options: ${recoveryOptions('purge')}`,
     ],
-    list: [`${invoke("list")}`, "  Lists the Bolt worktrees."],
+    list: [`${invoke('list')}`, '  Lists the Bolt worktrees.'],
     verify: [
-      `${invoke("verify")} --event ${[...VALID_VERIFY_EVENTS].join("|")} --slug <slug>`,
-      "  Checks that the event was recorded for the Bolt. Required: --event, --slug.",
-      "  Options: --max-age-seconds <n> (default 60), --intent <intent>, --space <space>",
+      `${invoke('verify')} --event ${[...VALID_VERIFY_EVENTS].join('|')} --slug <slug>`,
+      '  Checks that the event was recorded for the Bolt. Required: --event, --slug.',
+      '  Options: --max-age-seconds <n> (default 60), --intent <intent>, --space <space>',
     ],
     info: [
-      `${invoke("info")} --slug <slug>`,
+      `${invoke('info')} --slug <slug>`,
       "  Prints the Bolt's worktree path and branch. Required: --slug.",
-      `  Options: ${recoveryOptions("info")}`,
+      `  Options: ${recoveryOptions('info')}`,
     ],
   };
-  if (subcommand !== undefined && usage[subcommand]) return usage[subcommand].join("\n");
-  return Object.values(usage).map((lines) => lines.join("\n")).join("\n\n");
+  if (subcommand !== undefined && usage[subcommand]) return usage[subcommand].join('\n');
+  return Object.values(usage)
+    .map((lines) => lines.join('\n'))
+    .join('\n\n');
 }
 
 // --- CLI entry point ---
@@ -5154,7 +5626,7 @@ export function main(argv: string[]): void {
 
   const filteredArgs: string[] = [];
   for (let i = 0; i < rawArgs.length; i++) {
-    if (rawArgs[i] === "--project-dir" && i + 1 < rawArgs.length) {
+    if (rawArgs[i] === '--project-dir' && i + 1 < rawArgs.length) {
       projectDir = rawArgs[i + 1];
       i++;
     } else {
@@ -5163,40 +5635,41 @@ export function main(argv: string[]): void {
   }
 
   const subcommand = filteredArgs[0];
-  if (subcommand === undefined || asksForHelp([subcommand])) printUsageAndExit(worktreeUsage(undefined));
+  if (subcommand === undefined || asksForHelp([subcommand]))
+    printUsageAndExit(worktreeUsage(undefined));
   if (asksForHelp(filteredArgs.slice(1))) printUsageAndExit(worktreeUsage(subcommand));
 
   try {
     const validFlags = RECOVERY_FLAGS[subcommand];
     if (validFlags) validateRecoveryFlags(rawArgs, validFlags, subcommand);
     switch (subcommand) {
-      case "create":
+      case 'create':
         handleCreate(filteredArgs.slice(1));
         break;
-      case "merge":
+      case 'merge':
         handleMerge(filteredArgs.slice(1));
         break;
-      case "discard":
+      case 'discard':
         handleDiscard(filteredArgs.slice(1));
         break;
-      case "restore":
+      case 'restore':
         handleRestore(filteredArgs.slice(1));
         break;
-      case "purge":
+      case 'purge':
         handlePurge(filteredArgs.slice(1));
         break;
-      case "list":
+      case 'list':
         handleList(filteredArgs.slice(1));
         break;
-      case "verify":
+      case 'verify':
         handleVerify(filteredArgs.slice(1));
         break;
-      case "info":
+      case 'info':
         handleInfo(filteredArgs.slice(1));
         break;
       default:
         error(
-          `Unknown subcommand: ${subcommand}. Valid: create, merge, discard, restore, purge, list, verify, info`
+          `Unknown subcommand: ${subcommand}. Valid: create, merge, discard, restore, purge, list, verify, info`,
         );
     }
   } catch (e) {
@@ -5209,16 +5682,20 @@ export function main(argv: string[]): void {
 // correlate the error with the affected Bolt without re-engineering
 // emitError's field set.
 function errorWithSlug(slug: string, msg: EmitErrorMessage): never {
-  error(typeof msg === "string" ? `[slug=${slug}] ${msg}` : {
-    message: `[slug=${slug}] ${msg.message}`,
-    auditMessage: `[slug=${slug}] ${msg.auditMessage}`,
-  });
+  error(
+    typeof msg === 'string'
+      ? `[slug=${slug}] ${msg}`
+      : {
+          message: `[slug=${slug}] ${msg.message}`,
+          auditMessage: `[slug=${slug}] ${msg.auditMessage}`,
+        },
+  );
 }
 
 function error(msg: EmitErrorMessage): never {
   const pd = resolveProjectDir(projectDir);
-  const command = `aidlc-worktree ${process.argv.slice(2).join(" ")}`.trim();
-  emitError(pd, "aidlc-worktree", command, msg);
+  const command = `aidlc-worktree ${process.argv.slice(2).join(' ')}`.trim();
+  emitError(pd, 'aidlc-worktree', command, msg);
 }
 
 if (import.meta.main) {

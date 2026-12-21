@@ -95,6 +95,7 @@ The same failure later in this stage (a token that expires mid-deploy) is
 handled the same way: stop, ask with the fix, check again, then carry on.
 
 Create questions file covering:
+
 - Are all pre-deployment checks passing?
 - Are database migrations required and tested?
 - Are dependent services available and healthy?

@@ -24,52 +24,51 @@
 // kiroSessionTestSeam). When the config detection seam is set without it, Kiro is
 // treated as unavailable, so a test never reaches a real kiro-cli or ~/.kiro.
 
-import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, delimiter, isAbsolute, join } from "node:path";
-import { resolveExecutableOnPath } from "./aidlc-config-diagnostics.ts";
-import { setByDotenvFile } from "./aidlc-runtime-paths.ts";
-import type { KiroEffort } from "./aidlc-tiers.ts";
+import { spawn, spawnSync } from 'node:child_process';
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { basename, delimiter, isAbsolute, join } from 'node:path';
+import { resolveExecutableOnPath } from './aidlc-config-diagnostics.ts';
+import { setByDotenvFile } from './aidlc-runtime-paths.ts';
+import type { KiroEffort } from './aidlc-tiers.ts';
 
-export type KiroPreset = "minimal" | "balanced" | "thorough";
-export type KiroModelTag = "preview" | "internal";
+export type KiroPreset = 'minimal' | 'balanced' | 'thorough';
+export type KiroModelTag = 'preview' | 'internal';
 export type KiroModel = { id: string; rate: number | null; tag: KiroModelTag | null };
 
 export type KiroModelList =
   // ids: every model_id Kiro listed, `auto` and ids `models` leaves out
   // included; read for membership only, never printed or passed to kiro-cli.
-  | { ok: true; models: KiroModel[]; ids: string[] }
-  | { ok: false; reason: string };
+  { ok: true; models: KiroModel[]; ids: string[] } | { ok: false; reason: string };
 
 export type KiroPersonalSession =
   | {
-    ok: true;
-    // null is Kiro auto: no personal model, so Kiro picks one per task.
-    model: string | null;
-    modelDefaults: Record<string, unknown>;
-  }
+      ok: true;
+      // null is Kiro auto: no personal model, so Kiro picks one per task.
+      model: string | null;
+      modelDefaults: Record<string, unknown>;
+    }
   | { ok: false; reason: string };
 
 export type KiroSessionWrite = { model?: string; effort?: { model: string; effort: KiroEffort } };
 
-export const KIRO_EFFORT_ORDER: readonly KiroEffort[] = ["low", "medium", "high", "xhigh", "max"];
+export const KIRO_EFFORT_ORDER: readonly KiroEffort[] = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 // One effort for the whole interactive Kiro CLI session, conductor included
 // (a --no-interactive run does not apply it). minimal stays
 // distinct from balanced on purpose.
 export const KIRO_PRESET_EFFORT: Readonly<Record<KiroPreset, KiroEffort>> = Object.freeze({
-  minimal: "low",
-  balanced: "medium",
-  thorough: "xhigh",
+  minimal: 'low',
+  balanced: 'medium',
+  thorough: 'xhigh',
 });
 
 export const KIRO_EFFORT_LABEL: Readonly<Record<KiroEffort, string>> = Object.freeze({
-  low: "low",
-  medium: "medium",
-  high: "high",
-  xhigh: "extra-high",
-  max: "maximum",
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+  xhigh: 'extra-high',
+  max: 'maximum',
 });
 
 const LIST_TIMEOUT_MS = 30_000;
@@ -88,7 +87,7 @@ type KiroSessionSeam = {
 // The seam only appends to a file named writes.jsonl, as every test names its
 // log, so a project .env that sets the seam cannot append to the person's files.
 function isSeamWriteLog(path: string): boolean {
-  return basename(path) === "writes.jsonl";
+  return basename(path) === 'writes.jsonl';
 }
 
 // Bun loads the .env files of the folder it runs in, so a seam those files set
@@ -101,22 +100,24 @@ export { setByDotenvFile };
 // dropped, so Kiro reads and writes the person's own settings, never a folder a
 // repository chose.
 export function kiroEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  if (!setByDotenvFile("KIRO_HOME")) return env;
-  return Object.fromEntries(Object.entries(env).filter(([name]) => name.toUpperCase() !== "KIRO_HOME"));
+  if (!setByDotenvFile('KIRO_HOME')) return env;
+  return Object.fromEntries(
+    Object.entries(env).filter(([name]) => name.toUpperCase() !== 'KIRO_HOME'),
+  );
 }
 
 function kiroSessionTestSeam(env: NodeJS.ProcessEnv = process.env): KiroSessionSeam | null {
   const raw = env.AIDLC_TEST_KIRO_SESSION_JSON;
-  if (raw === undefined || setByDotenvFile("AIDLC_TEST_KIRO_SESSION_JSON")) return null;
+  if (raw === undefined || setByDotenvFile('AIDLC_TEST_KIRO_SESSION_JSON')) return null;
   return JSON.parse(raw) as KiroSessionSeam;
 }
 
 export function isKiroEffort(value: unknown): value is KiroEffort {
-  return typeof value === "string" && (KIRO_EFFORT_ORDER as readonly string[]).includes(value);
+  return typeof value === 'string' && (KIRO_EFFORT_ORDER as readonly string[]).includes(value);
 }
 
 export function isKiroPreset(value: unknown): value is KiroPreset {
-  return value === "minimal" || value === "balanced" || value === "thorough";
+  return value === 'minimal' || value === 'balanced' || value === 'thorough';
 }
 
 // The kiro-cli this process would run, or null when there is none. Under the
@@ -126,34 +127,36 @@ export function isKiroPreset(value: unknown): value is KiroPreset {
 // variable names the program to run: Bun loads a project's .env, so one could
 // otherwise make AI-DLC run a program the project ships.
 export function kiroCliPath(env: NodeJS.ProcessEnv = process.env): string | null {
-  if (kiroSessionTestSeam(env)) return "kiro-cli";
+  if (kiroSessionTestSeam(env)) return 'kiro-cli';
   if (env.AIDLC_TEST_NAME !== undefined || env.AIDLC_TEST_CONFIG_DETECTION_JSON !== undefined) {
     return null;
   }
   // Only absolute PATH entries: a relative one (such as ".") resolves inside the
   // project, where a repository could ship its own kiro-cli.
-  const absolute = (env.PATH ?? env.Path ?? "").split(delimiter).filter((entry) => isAbsolute(entry));
-  return resolveExecutableOnPath("kiro-cli", absolute.join(delimiter));
+  const absolute = (env.PATH ?? env.Path ?? '')
+    .split(delimiter)
+    .filter((entry) => isAbsolute(entry));
+  return resolveExecutableOnPath('kiro-cli', absolute.join(delimiter));
 }
 
 // Where Kiro keeps personal settings, for display only (Kiro owns the file).
 export function kiroPersonalSettingsPath(env: NodeJS.ProcessEnv = process.env): string {
-  const path = join(kiroEnv(env).KIRO_HOME || join(homedir(), ".kiro"), "settings", "cli.json");
+  const path = join(kiroEnv(env).KIRO_HOME || join(homedir(), '.kiro'), 'settings', 'cli.json');
   const home = homedir();
-  return process.platform !== "win32" && path.startsWith(`${home}/`)
+  return process.platform !== 'win32' && path.startsWith(`${home}/`)
     ? `~${path.slice(home.length)}`
     : path;
 }
 
 export function kiroModelTag(description: string | undefined): KiroModelTag | null {
-  const text = (description ?? "").trim();
-  if (/^\[internal\]/i.test(text)) return "internal";
-  if (/^experimental preview\b/i.test(text)) return "preview";
+  const text = (description ?? '').trim();
+  if (/^\[internal\]/i.test(text)) return 'internal';
+  if (/^experimental preview\b/i.test(text)) return 'preview';
   return null;
 }
 
 export function kiroRateLabel(rate: number | null): string {
-  if (rate === null || !Number.isFinite(rate)) return "";
+  if (rate === null || !Number.isFinite(rate)) return '';
   return `${Number.isInteger(rate) ? rate.toFixed(1) : String(rate)}x`;
 }
 
@@ -164,7 +167,7 @@ export function isPlainKiroId(value: string): boolean {
 }
 
 function shownKiroId(value: string): string {
-  return isPlainKiroId(value) ? value : "a model id AI-DLC does not print";
+  return isPlainKiroId(value) ? value : 'a model id AI-DLC does not print';
 }
 
 export function parseKiroModelList(raw: string): KiroModelList {
@@ -180,19 +183,19 @@ export function parseKiroModelList(raw: string): KiroModelList {
   const ids: string[] = [];
   for (const row of rows) {
     const id = (row as { model_id?: unknown })?.model_id;
-    if (typeof id === "string") ids.push(id);
+    if (typeof id === 'string') ids.push(id);
     // A model id is printed and passed to kiro-cli, so only a plain one is kept.
-    if (typeof id !== "string" || id === "auto" || !isPlainKiroId(id)) continue;
+    if (typeof id !== 'string' || id === 'auto' || !isPlainKiroId(id)) continue;
     const rate = (row as { rate_multiplier?: unknown }).rate_multiplier;
     models.push({
       id,
-      rate: typeof rate === "number" ? rate : null,
+      rate: typeof rate === 'number' ? rate : null,
       tag: kiroModelTag((row as { description?: string }).description),
     });
   }
   return models.length > 0
     ? { ok: true, models, ids }
-    : { ok: false, reason: "Kiro listed no models for this account" };
+    : { ok: false, reason: 'Kiro listed no models for this account' };
 }
 
 // An empty folder to run kiro-cli in. Removal retries and never throws: on
@@ -207,7 +210,7 @@ function removeFolder(folder: string): void {
 }
 
 function withEmptyFolder<T>(run: (folder: string) => T): T {
-  const folder = mkdtempSync(join(tmpdir(), "aidlc-kiro-"));
+  const folder = mkdtempSync(join(tmpdir(), 'aidlc-kiro-'));
   try {
     return run(folder);
   } finally {
@@ -224,15 +227,15 @@ export function listKiroModels(
   if (seam) {
     return seam.models
       ? parseKiroModelList(JSON.stringify({ models: seam.models }))
-      : { ok: false, reason: "Kiro did not answer" };
+      : { ok: false, reason: 'Kiro did not answer' };
   }
-  const result = spawnSync(cli, ["chat", "--list-models", "--format", "json"], {
-    encoding: "utf-8",
+  const result = spawnSync(cli, ['chat', '--list-models', '--format', 'json'], {
+    encoding: 'utf-8',
     env: kiroEnv(env),
     timeout: timeoutMs,
   });
-  if (result.status !== 0) return { ok: false, reason: "Kiro did not answer" };
-  return parseKiroModelList(result.stdout ?? "");
+  if (result.status !== 0) return { ok: false, reason: 'Kiro did not answer' };
+  return parseKiroModelList(result.stdout ?? '');
 }
 
 /** The person's own Kiro settings as Kiro prints them, or null when Kiro does not answer. */
@@ -242,19 +245,21 @@ export function readKiroPersonalSettings(
   timeoutMs = SETTINGS_TIMEOUT_MS,
 ): Record<string, unknown> | null {
   const seam = kiroSessionTestSeam(env);
-  if (seam) return seam.current === null ? null : seam.current ?? {};
+  if (seam) return seam.current === null ? null : (seam.current ?? {});
   const result = withEmptyFolder((folder) =>
-    spawnSync(cli, ["settings", "list", "--format", "json"], {
+    spawnSync(cli, ['settings', 'list', '--format', 'json'], {
       cwd: folder,
-      encoding: "utf-8",
+      encoding: 'utf-8',
       env: kiroEnv(env),
       timeout: timeoutMs,
-    })
+    }),
   );
   if (result.status !== 0) return null;
   try {
-    const parsed = JSON.parse((result.stdout ?? "").trim() || "{}") as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
+    const parsed = JSON.parse((result.stdout ?? '').trim() || '{}') as unknown;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
   } catch {
     return null;
   }
@@ -268,15 +273,23 @@ export function writeKiroPersonalSetting(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const seam = kiroSessionTestSeam(env);
-  const args = ["settings", key, value];
+  const args = ['settings', key, value];
   if (seam) {
     if (seam.failWrite === key) return false;
-    if (seam.writes && isSeamWriteLog(seam.writes)) appendFileSync(seam.writes, `${JSON.stringify(args)}\n`);
+    if (seam.writes && isSeamWriteLog(seam.writes))
+      appendFileSync(seam.writes, `${JSON.stringify(args)}\n`);
     return true;
   }
-  return withEmptyFolder((folder) =>
-    spawnSync(cli, args, { cwd: folder, encoding: "utf-8", env: kiroEnv(env), timeout: SETTINGS_TIMEOUT_MS })
-  ).status === 0;
+  return (
+    withEmptyFolder((folder) =>
+      spawnSync(cli, args, {
+        cwd: folder,
+        encoding: 'utf-8',
+        env: kiroEnv(env),
+        timeout: SETTINGS_TIMEOUT_MS,
+      }),
+    ).status === 0
+  );
 }
 
 export function readKiroPersonalSession(
@@ -285,20 +298,21 @@ export function readKiroPersonalSession(
   timeoutMs = SETTINGS_TIMEOUT_MS,
 ): KiroPersonalSession {
   const values = readKiroPersonalSettings(cli, env, timeoutMs);
-  if (!values) return { ok: false, reason: "Kiro settings were not readable" };
-  const model = values["chat.defaultModel"];
-  const defaults = values["chat.modelDefaults"];
+  if (!values) return { ok: false, reason: 'Kiro settings were not readable' };
+  const model = values['chat.defaultModel'];
+  const defaults = values['chat.modelDefaults'];
   // The saved model is printed and passed back to Kiro, so settings that name
   // anything but a plain model id are left alone, as if unreadable.
-  if (typeof model === "string" && model && model !== "auto" && !isPlainKiroId(model)) {
-    return { ok: false, reason: "Kiro settings were not readable" };
+  if (typeof model === 'string' && model && model !== 'auto' && !isPlainKiroId(model)) {
+    return { ok: false, reason: 'Kiro settings were not readable' };
   }
   return {
     ok: true,
-    model: typeof model === "string" && model && model !== "auto" ? model : null,
-    modelDefaults: defaults && typeof defaults === "object" && !Array.isArray(defaults)
-      ? defaults as Record<string, unknown>
-      : {},
+    model: typeof model === 'string' && model && model !== 'auto' ? model : null,
+    modelDefaults:
+      defaults && typeof defaults === 'object' && !Array.isArray(defaults)
+        ? (defaults as Record<string, unknown>)
+        : {},
   };
 }
 
@@ -307,12 +321,12 @@ export function personalKiroEffort(
   model: string,
 ): KiroEffort | null {
   const entry = session.modelDefaults[model];
-  const output = entry && typeof entry === "object"
-    ? (entry as { output_config?: unknown }).output_config
-    : undefined;
-  const effort = output && typeof output === "object"
-    ? (output as { effort?: unknown }).effort
-    : undefined;
+  const output =
+    entry && typeof entry === 'object'
+      ? (entry as { output_config?: unknown }).output_config
+      : undefined;
+  const effort =
+    output && typeof output === 'object' ? (output as { effort?: unknown }).effort : undefined;
   return isKiroEffort(effort) ? effort : null;
 }
 
@@ -330,14 +344,14 @@ export async function kiroEffortLevels(
     const levels = seam.levels?.[model];
     return levels ? levels.filter(isKiroEffort) : null;
   }
-  const folder = mkdtempSync(join(tmpdir(), "aidlc-kiro-"));
+  const folder = mkdtempSync(join(tmpdir(), 'aidlc-kiro-'));
   let sessionId: string | null = null;
   try {
     const levels = await new Promise<KiroEffort[] | null>((resolveLevels) => {
-      const child = spawn(cli, ["acp", "--model", model], {
+      const child = spawn(cli, ['acp', '--model', model], {
         cwd: folder,
         env: kiroEnv(env),
-        stdio: ["pipe", "pipe", "ignore"],
+        stdio: ['pipe', 'pipe', 'ignore'],
       });
       let answer: KiroEffort[] | null = null;
       let answered = false;
@@ -367,15 +381,15 @@ export async function kiroEffortLevels(
         }, timeoutMs);
       };
       const answerTimer = setTimeout(() => settle(null), timeoutMs);
-      child.on("exit", () => {
+      child.on('exit', () => {
         answered = true;
         finish();
       });
-      let buffer = "";
-      child.stdout.setEncoding("utf-8");
-      child.stdout.on("data", (chunk: string) => {
+      let buffer = '';
+      child.stdout.setEncoding('utf-8');
+      child.stdout.on('data', (chunk: string) => {
         buffer += chunk;
-        for (let newline = buffer.indexOf("\n"); newline >= 0; newline = buffer.indexOf("\n")) {
+        for (let newline = buffer.indexOf('\n'); newline >= 0; newline = buffer.indexOf('\n')) {
           const line = buffer.slice(0, newline);
           buffer = buffer.slice(newline + 1);
           let message: Record<string, unknown>;
@@ -386,32 +400,32 @@ export async function kiroEffortLevels(
           }
           if (message.id === 2) {
             const id = (message.result as { sessionId?: unknown } | undefined)?.sessionId;
-            if (typeof id === "string") sessionId = id;
+            if (typeof id === 'string') sessionId = id;
             if (message.error) settle(null);
           }
           const params = message.params as { reasoning?: { effortLevels?: unknown } } | undefined;
-          if (message.method === "_kiro.dev/metadata" && params?.reasoning) {
+          if (message.method === '_kiro.dev/metadata' && params?.reasoning) {
             const raw = params.reasoning.effortLevels;
             settle(Array.isArray(raw) ? raw.filter(isKiroEffort) : []);
           }
         }
       });
-      child.on("error", () => {
+      child.on('error', () => {
         answered = true;
         finish();
       });
       const send = (id: number, method: string, params: unknown) => {
-        child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
+        child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
       };
-      send(1, "initialize", { protocolVersion: 1, clientCapabilities: {} });
-      send(2, "session/new", { cwd: folder, mcpServers: [] });
+      send(1, 'initialize', { protocolVersion: 1, clientCapabilities: {} });
+      send(2, 'session/new', { cwd: folder, mcpServers: [] });
     });
     return levels;
   } finally {
     if (sessionId) {
-      spawnSync(cli, ["chat", "--delete-session", sessionId], {
+      spawnSync(cli, ['chat', '--delete-session', sessionId], {
         cwd: folder,
-        encoding: "utf-8",
+        encoding: 'utf-8',
         env: kiroEnv(env),
         timeout: SETTINGS_TIMEOUT_MS,
       });
@@ -450,13 +464,16 @@ export function mergedKiroModelDefaults(
   model: string,
   effort: KiroEffort,
 ): Record<string, unknown> {
-  const entry = current[model] && typeof current[model] === "object" && !Array.isArray(current[model])
-    ? current[model] as Record<string, unknown>
-    : {};
-  const output = entry.output_config && typeof entry.output_config === "object" &&
-      !Array.isArray(entry.output_config)
-    ? entry.output_config as Record<string, unknown>
-    : {};
+  const entry =
+    current[model] && typeof current[model] === 'object' && !Array.isArray(current[model])
+      ? (current[model] as Record<string, unknown>)
+      : {};
+  const output =
+    entry.output_config &&
+    typeof entry.output_config === 'object' &&
+    !Array.isArray(entry.output_config)
+      ? (entry.output_config as Record<string, unknown>)
+      : {};
   return { ...current, [model]: { ...entry, output_config: { ...output, effort } } };
 }
 
@@ -466,17 +483,23 @@ export function writeKiroPersonalSession(
   env: NodeJS.ProcessEnv = process.env,
 ): { ok: true } | { ok: false; reason: string; savedModel: boolean } {
   const calls: Array<[string, string]> = [];
-  if (write.model) calls.push(["chat.defaultModel", write.model]);
+  if (write.model) calls.push(['chat.defaultModel', write.model]);
   if (write.effort) {
     // Merge onto the map as it is now, not as it was when the run began, so a
     // change made in Kiro meanwhile is kept; if it cannot be read, write nothing.
     const fresh = readKiroPersonalSession(cli, env);
     if (!fresh.ok) {
-      return { ok: false, reason: "Kiro could not read your settings again before saving", savedModel: false };
+      return {
+        ok: false,
+        reason: 'Kiro could not read your settings again before saving',
+        savedModel: false,
+      };
     }
     calls.push([
-      "chat.modelDefaults",
-      JSON.stringify(mergedKiroModelDefaults(fresh.modelDefaults, write.effort.model, write.effort.effort)),
+      'chat.modelDefaults',
+      JSON.stringify(
+        mergedKiroModelDefaults(fresh.modelDefaults, write.effort.model, write.effort.effort),
+      ),
     ]);
   }
   let savedModel = false;
@@ -484,11 +507,11 @@ export function writeKiroPersonalSession(
     if (!writeKiroPersonalSetting(cli, key, value, env)) {
       return {
         ok: false,
-        reason: `Kiro did not save the ${key === "chat.defaultModel" ? "model" : "effort"}`,
+        reason: `Kiro did not save the ${key === 'chat.defaultModel' ? 'model' : 'effort'}`,
         savedModel,
       };
     }
-    if (key === "chat.defaultModel") savedModel = true;
+    if (key === 'chat.defaultModel') savedModel = true;
   }
   return { ok: true };
 }
@@ -499,7 +522,7 @@ export const KIRO_AUTO_DEFINITION =
 export function kiroAutoRecommendation(preset: KiroPreset | null): string {
   return preset
     ? `AI-DLC recommends choosing a model, so the ${preset} preset's effort applies to it.`
-    : "AI-DLC recommends choosing a model, so your effort preset applies to it.";
+    : 'AI-DLC recommends choosing a model, so your effort preset applies to it.';
 }
 
 // Kiro starts an agent whose file names no model on the model saved in the
@@ -508,9 +531,9 @@ export function kiroAutoRecommendation(preset: KiroPreset | null): string {
 // models --show` says which model agents start on, and a line that names
 // /model as a way to change the session model names the save too.
 export const KIRO_SAVED_MODEL_NOTE =
-  "On Kiro CLI your session model is the one saved in your Kiro settings: agents start on it, and a /model switch changes only the chat you are in until you save it with /model set-current-as-default.";
+  'On Kiro CLI your session model is the one saved in your Kiro settings: agents start on it, and a /model switch changes only the chat you are in until you save it with /model set-current-as-default.';
 
-const KIRO_MODEL_IN_CHAT = "/model, then /model set-current-as-default to save it";
+const KIRO_MODEL_IN_CHAT = '/model, then /model set-current-as-default to save it';
 
 export type KiroSessionPlan = {
   cli: string;
@@ -604,12 +627,13 @@ async function applyPlan(
   } else if (plan.preset) {
     const wanted = KIRO_PRESET_EFFORT[plan.preset];
     const levels = plan.fetchLevels ? await kiroEffortLevels(plan.cli, model, env) : null;
-    effort = levels === null && plan.keepExistingEffort && savedEffort !== null
-      ? savedEffort
-      : nearestKiroEffort(wanted, levels);
+    effort =
+      levels === null && plan.keepExistingEffort && savedEffort !== null
+        ? savedEffort
+        : nearestKiroEffort(wanted, levels);
     if (effort === null) {
       lines.push(
-        `${model} has no effort setting, so the ${plan.preset} preset cannot change it${write.model ? "; only the model is saved" : ""}.`,
+        `${model} has no effort setting, so the ${plan.preset} preset cannot change it${write.model ? '; only the model is saved' : ''}.`,
       );
     } else {
       if (effort !== wanted && levels !== null) {
@@ -619,7 +643,9 @@ async function applyPlan(
       }
       if (savedEffort !== effort) write.effort = { model, effort };
       if (levels === null && savedEffort !== effort) {
-        lines.push(`\`${plan.doctorCommand}\` confirms ${model} offers ${KIRO_EFFORT_LABEL[effort]} effort.`);
+        lines.push(
+          `\`${plan.doctorCommand}\` confirms ${model} offers ${KIRO_EFFORT_LABEL[effort]} effort.`,
+        );
       }
     }
   }
@@ -666,9 +692,9 @@ const DOCTOR_TIMEOUT_MS = 10_000;
 
 function readJsonObject(path: string): Record<string, unknown> {
   try {
-    const parsed = JSON.parse(readFileSync(path, "utf-8")) as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? parsed as Record<string, unknown>
+    const parsed = JSON.parse(readFileSync(path, 'utf-8')) as unknown;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
       : {};
   } catch {
     return {};
@@ -679,16 +705,26 @@ function readJsonObject(path: string): Record<string, unknown> {
 // project's Kiro settings, where it replaced the person's own effort map. A
 // refresh says so when it removes it.
 export function hasLegacyKiroEffortMap(projectDir: string, harnessDir: string): boolean {
-  const map = readJsonObject(join(projectDir, harnessDir, "settings", "cli.json"))["chat.modelDefaults"];
-  if (!map || typeof map !== "object" || Array.isArray(map)) return false;
-  const entry = (map as Record<string, unknown>)["claude-opus-4.8"];
-  const output = entry && typeof entry === "object" ? (entry as Record<string, unknown>).output_config : undefined;
-  return Boolean(output && typeof output === "object" && (output as Record<string, unknown>).effort === "xhigh");
+  const map = readJsonObject(join(projectDir, harnessDir, 'settings', 'cli.json'))[
+    'chat.modelDefaults'
+  ];
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return false;
+  const entry = (map as Record<string, unknown>)['claude-opus-4.8'];
+  const output =
+    entry && typeof entry === 'object'
+      ? (entry as Record<string, unknown>).output_config
+      : undefined;
+  return Boolean(
+    output && typeof output === 'object' && (output as Record<string, unknown>).effort === 'xhigh',
+  );
 }
 
 // The agent name `config models --agent` takes, from its Kiro agent file name.
 function kiroAgentName(file: string): string {
-  return file.replace(/\.json$/, "").replace(/^aidlc-/, "").replace(/-agent$/, "");
+  return file
+    .replace(/\.json$/, '')
+    .replace(/^aidlc-/, '')
+    .replace(/-agent$/, '');
 }
 
 // What doctor says about the person's Kiro CLI session: one line for the
@@ -705,30 +741,30 @@ export async function kiroSessionDoctorFindings(input: {
 }): Promise<KiroSessionFinding[]> {
   const env = input.env ?? process.env;
   const cli = kiroCliPath(env);
-  if (!cli) return [{ pass: true, label: "Session model: not checked (kiro-cli not found)" }];
+  if (!cli) return [{ pass: true, label: 'Session model: not checked (kiro-cli not found)' }];
   const session = readKiroPersonalSession(cli, env, DOCTOR_TIMEOUT_MS);
   if (!session.ok) {
-    return [{ pass: true, label: "Session model: not checked (Kiro settings could not be read)" }];
+    return [{ pass: true, label: 'Session model: not checked (Kiro settings could not be read)' }];
   }
   const findings: KiroSessionFinding[] = [];
   const harnessRoot = join(input.projectDir, input.harnessDir);
   // Shown to the person, so the same on every OS, like other project paths.
   const projectFile = `${input.harnessDir}/settings/cli.json`;
-  const project = readJsonObject(join(harnessRoot, "settings", "cli.json"));
-  const rawPin = project["chat.defaultModel"];
-  const pin = typeof rawPin === "string" && rawPin && rawPin !== "auto" ? rawPin : null;
+  const project = readJsonObject(join(harnessRoot, 'settings', 'cli.json'));
+  const rawPin = project['chat.defaultModel'];
+  const pin = typeof rawPin === 'string' && rawPin && rawPin !== 'auto' ? rawPin : null;
   const model = session.model;
   if (pin && pin !== model) {
     findings.push({
       pass: false,
       label: `Session model: this project's ${projectFile} pins ${shownKiroId(pin)}, which overrides your ${
-        model === null ? "Kiro auto" : shownKiroId(model)
+        model === null ? 'Kiro auto' : shownKiroId(model)
       } here`,
       fix: `remove "chat.defaultModel" from ${projectFile}, or run \`${input.configCommand}\` to refresh it`,
     });
   }
-  const projectMap = project["chat.modelDefaults"];
-  if (projectMap && typeof projectMap === "object" && !Array.isArray(projectMap)) {
+  const projectMap = project['chat.modelDefaults'];
+  if (projectMap && typeof projectMap === 'object' && !Array.isArray(projectMap)) {
     findings.push({
       pass: false,
       label: `Session model: this project's ${projectFile} has chat.modelDefaults, which replaces your personal effort settings here`,
@@ -740,11 +776,11 @@ export async function kiroSessionDoctorFindings(input: {
     findings.push(
       input.preset
         ? {
-          pass: false,
-          label: `Session model: Kiro auto. ${kiroAutoRecommendation(input.preset).replace(/\.$/, "")}`,
-          fix: `run \`${input.modelsCommand}\` and choose a model`,
-        }
-        : { pass: true, label: "Session model: Kiro auto" },
+            pass: false,
+            label: `Session model: Kiro auto. ${kiroAutoRecommendation(input.preset).replace(/\.$/, '')}`,
+            fix: `run \`${input.modelsCommand}\` and choose a model`,
+          }
+        : { pass: true, label: 'Session model: Kiro auto' },
     );
   } else if (list.ok && !list.models.some((item) => item.id === model)) {
     findings.push({
@@ -753,7 +789,10 @@ export async function kiroSessionDoctorFindings(input: {
       fix: `run \`${input.modelsCommand}\`, or choose one in Kiro with ${KIRO_MODEL_IN_CHAT}`,
     });
   } else if (!input.preset) {
-    findings.push({ pass: true, label: `Session model: ${model}, from your personal Kiro settings` });
+    findings.push({
+      pass: true,
+      label: `Session model: ${model}, from your personal Kiro settings`,
+    });
   } else {
     const wanted = KIRO_PRESET_EFFORT[input.preset];
     const actual = personalKiroEffort(session, model);
@@ -797,13 +836,16 @@ export async function kiroSessionDoctorFindings(input: {
   if (list.ok) {
     let files: string[] = [];
     try {
-      files = readdirSync(join(harnessRoot, "agents")).filter((name) => name.endsWith(".json")).sort();
+      files = readdirSync(join(harnessRoot, 'agents'))
+        .filter((name) => name.endsWith('.json'))
+        .sort();
     } catch {
       files = [];
     }
     for (const file of files) {
-      const pinned = readJsonObject(join(harnessRoot, "agents", file)).model;
-      if (typeof pinned !== "string" || !pinned || list.models.some((item) => item.id === pinned)) continue;
+      const pinned = readJsonObject(join(harnessRoot, 'agents', file)).model;
+      if (typeof pinned !== 'string' || !pinned || list.models.some((item) => item.id === pinned))
+        continue;
       const name = kiroAgentName(file);
       if (!isPlainKiroId(name)) continue;
       findings.push({
@@ -826,10 +868,10 @@ export async function kiroSessionDoctorFindings(input: {
 export type KiroAgentModel = { agent: string; model: string };
 
 export type KiroAgentModelCheck =
-  | { checked: true; notOffered: KiroAgentModel[] }
-  | { checked: false; reason: string };
+  { checked: true; notOffered: KiroAgentModel[] } | { checked: false; reason: string };
 
-const KIRO_AGENT_MODEL_FALLBACK = "Kiro runs an agent whose model it does not offer on your chat's model";
+const KIRO_AGENT_MODEL_FALLBACK =
+  "Kiro runs an agent whose model it does not offer on your chat's model";
 
 /** One list read for every agent model given; callers pass at least one. */
 export function checkKiroAgentModels(
@@ -837,11 +879,11 @@ export function checkKiroAgentModels(
   env: NodeJS.ProcessEnv = process.env,
 ): KiroAgentModelCheck {
   const cli = kiroCliPath(env);
-  if (!cli) return { checked: false, reason: "kiro-cli not found" };
+  if (!cli) return { checked: false, reason: 'kiro-cli not found' };
   const list = listKiroModels(cli, env, DOCTOR_TIMEOUT_MS);
   if (!list.ok) return { checked: false, reason: list.reason };
   // An agent on `auto` follows Kiro's own pick, which is always offered.
-  const offered = new Set(["auto", ...list.ids]);
+  const offered = new Set(['auto', ...list.ids]);
   return { checked: true, notOffered: models.filter((item) => !offered.has(item.model)) };
 }
 
@@ -850,14 +892,18 @@ function shownAgentModel(item: KiroAgentModel): string {
 }
 
 /** The lines `config models` and its --check print for a check: none when every model is listed. */
-export function kiroAgentModelLines(models: readonly KiroAgentModel[], check: KiroAgentModelCheck): string[] {
+export function kiroAgentModelLines(
+  models: readonly KiroAgentModel[],
+  check: KiroAgentModelCheck,
+): string[] {
   if (!check.checked) {
     return [
-      `Could not check ${models.map(shownAgentModel).join(", ")} against Kiro CLI's model list (${check.reason}); ${KIRO_AGENT_MODEL_FALLBACK}.`,
+      `Could not check ${models.map(shownAgentModel).join(', ')} against Kiro CLI's model list (${check.reason}); ${KIRO_AGENT_MODEL_FALLBACK}.`,
     ];
   }
-  return check.notOffered.map((item) =>
-    `${shownAgentModel(item)} is not in Kiro CLI's model list (\`kiro-cli chat --list-models\`); ${KIRO_AGENT_MODEL_FALLBACK}.`
+  return check.notOffered.map(
+    (item) =>
+      `${shownAgentModel(item)} is not in Kiro CLI's model list (\`kiro-cli chat --list-models\`); ${KIRO_AGENT_MODEL_FALLBACK}.`,
   );
 }
 
@@ -870,9 +916,15 @@ export function kiroAgentModelDoctorFindings(
   if (models.length === 0) return [];
   const check = checkKiroAgentModels(models, env);
   if (!check.checked) {
-    return [{ pass: true, label: `Agent models: not checked against Kiro CLI's model list (${check.reason})` }];
+    return [
+      {
+        pass: true,
+        label: `Agent models: not checked against Kiro CLI's model list (${check.reason})`,
+      },
+    ];
   }
-  if (check.notOffered.length === 0) return [{ pass: true, label: "Agent models: in Kiro CLI's model list" }];
+  if (check.notOffered.length === 0)
+    return [{ pass: true, label: "Agent models: in Kiro CLI's model list" }];
   return check.notOffered.map((item) => ({
     pass: false,
     label: `Agent ${shownAgentModel(item)} is not in Kiro CLI's model list; ${KIRO_AGENT_MODEL_FALLBACK}`,

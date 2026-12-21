@@ -40,6 +40,7 @@ broken.
 Each line is a condition, then what must be true.
 
 ### Files and paths
+
 - **Missing path**: names the path, says it is missing, keeps doing the rest.
 - **Permission denied**: reports which path and why; the rest keeps working.
 - **Two spellings of one path** (case, Unicode normalization, trailing slash, symlinked parent): treated as one item, never counted twice.
@@ -51,6 +52,7 @@ Each line is a condition, then what must be true.
 - **Changed after check**: a file changed since it was indexed is re-read or reported stale.
 
 ### Formats the product parses
+
 - **One malformed record among good ones**: skipped and counted; every valid record still processed.
 - **Truncated or still-growing input**: the last partial record is "not yet complete", not an error and not data.
 - **Unknown, missing, or renamed fields**: keeps working on what it understands and flags the rest.
@@ -62,6 +64,7 @@ Each line is a condition, then what must be true.
 - **Assumed external structure**: any assumption about how another tool lays out its data (nesting depth, naming, ordering) is written down and checked against real data.
 
 ### Text
+
 - **Empty or whitespace-only**: treated consistently; a placeholder appears where a blank would mislead.
 - **Very long text or one unbroken word**: stored and shown without breaking layout or limits.
 - **Emoji, combining marks, right-to-left, invisible characters**: counted, truncated, and compared by visible character.
@@ -69,6 +72,7 @@ Each line is a condition, then what must be true.
 - **Looks equal but is not**: one documented rule for case, whitespace, and normalization when comparing.
 
 ### Numbers, units, and money
+
 - **Zero or empty denominator**: a defined value such as "n/a", never NaN or a crash.
 - **Boundaries** (0, 1, negative, maximum, inclusive vs exclusive): correct at and just past each limit.
 - **Rounding**: shown parts add up to the shown total, or the difference is labelled.
@@ -79,6 +83,7 @@ Each line is a condition, then what must be true.
 - **Estimates**: labelled as estimates with their basis, never shown as billed amounts.
 
 ### Time
+
 - **Time zones and daylight saving**: instants stored with offset; day boundaries in one stated zone.
 - **Clock skew**: durations use a monotonic clock and are never negative.
 - **Period edges**: inclusive or exclusive ends stated; correct across midnight, month end, leap day, year end.
@@ -87,6 +92,7 @@ Each line is a condition, then what must be true.
 - **Expiry and deadlines**: one trusted clock; defined behaviour exactly at the deadline.
 
 ### Identity of things
+
 - **Two things share a name or key**: kept separate, with enough context to tell them apart.
 - **One thing under several names** (renamed, moved, synced from two sources): merged or linked, never double-counted.
 - **Dangling reference**: shown as broken or archived; dependent data is kept.
@@ -94,6 +100,7 @@ Each line is a condition, then what must be true.
 - **External ids**: treated as opaque strings (leading zeros, case, and length preserved).
 
 ### Collections and lists
+
 - **Empty**: says so, says why if known (none exist, filtered out, no access), offers the next action.
 - **Exactly one item**: singular wording; charts and averages still make sense.
 - **Very many items**: stays responsive by paging, virtualizing, or summarizing; any cap is stated.
@@ -102,6 +109,7 @@ Each line is a condition, then what must be true.
 - **Group totals**: subtotals add up to the grand total; items in several groups or none follow a stated rule.
 
 ### Network and remote services
+
 - **Slow or hanging call**: every call has a timeout; only the dependent feature degrades.
 - **Offline or service down**: says so, keeps local work usable, recovers on its own.
 - **Error status or unexpected body**: status and content type checked before use.
@@ -110,6 +118,7 @@ Each line is a condition, then what must be true.
 - **Version skew with the other side**: tolerates added fields; its own API is versioned.
 
 ### Storage and state
+
 - **Store unavailable**: reports the failure, loses no accepted write, recovers without a manual restart.
 - **Multi-step write interrupted**: all or nothing.
 - **Concurrent edits**: no change silently lost; the conflict is detected and merged or put to the user.
@@ -118,6 +127,7 @@ Each line is a condition, then what must be true.
 - **Migration and upgrade**: existing data and settings survive; old and new versions can coexist during rollout; rollback keeps data readable.
 
 ### Concurrency, jobs, and sessions
+
 - **Two actors on the same item at once**: same result as running one after the other.
 - **Job runs twice or overlaps itself**: never concurrent with itself; running twice equals running once.
 - **Killed mid-work** (crash, sleep, cancel): restarts cleanly with no half-applied results.
@@ -127,6 +137,7 @@ Each line is a condition, then what must be true.
 - **Feedback loop**: state derived from data never changes the data or view it is derived from in a way that re-triggers itself (flapping status, re-render or remount loops).
 
 ### Screens and user input
+
 - **Loading, empty, and error** are three different views, each saying what happened and what to do next.
 - **Stale data**: shows when it was last updated and when a refresh failed.
 - **Same fact in two places**: same value, same units, same rounding, updated together.
@@ -138,6 +149,7 @@ Each line is a condition, then what must be true.
 - **Keyboard, screen reader, contrast, zoom**: every function works by keyboard; status is never shown by color alone.
 
 ### Configuration, build, and environment
+
 - **Missing or invalid setting**: a documented default, or a startup error naming the key and the expected form.
 - **Several sources disagree** (defaults, file, environment, flags, user): one documented precedence; the effective value can be shown.
 - **Works locally, fails in CI or production**: builds and passes from a clean checkout with pinned toolchain versions; the tested artifact is the deployed one.
@@ -146,7 +158,9 @@ Each line is a condition, then what must be true.
 - **Third-party tool missing, changed, or hanging**: says which one and how to fix it; machine-readable output and exit codes only; every subprocess has a timeout.
 
 ### Identity, security, and personal data
+
 Apply only after the deployment-shape step says they are relevant.
+
 - **Session expires mid-flow**: work resumes after re-authentication without loss.
 - **Per-object authorization**: every read and write checks the caller's right to that object, including list, search, and export.
 - **Rights revoked while signed in**: enforced within a stated, short window.
@@ -156,6 +170,7 @@ Apply only after the deployment-shape step says they are relevant.
 - **Retention and erasure**: only needed data is kept, for a stated period, and can be exported or erased on request.
 
 ### AI and agent output
+
 - **Malformed output**: validated against the expected structure; failures retried or surfaced.
 - **Ungrounded claims**: tied to identified sources or marked as uncertain.
 - **Untrusted content steering the model**: delimited; it cannot change instructions or permissions.

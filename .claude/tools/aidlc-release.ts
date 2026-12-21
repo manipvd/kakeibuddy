@@ -1,5 +1,9 @@
-import { DEFAULT_SUBPROCESS_TIMEOUT_MS, LONG_SUBPROCESS_TIMEOUT_MS, EXTENDED_SUBPROCESS_TIMEOUT_MS } from "./aidlc-runtime-budget.ts";
-import { createHash } from "node:crypto";
+import {
+  DEFAULT_SUBPROCESS_TIMEOUT_MS,
+  LONG_SUBPROCESS_TIMEOUT_MS,
+  EXTENDED_SUBPROCESS_TIMEOUT_MS,
+} from './aidlc-runtime-budget.ts';
+import { createHash } from 'node:crypto';
 import {
   copyFileSync,
   existsSync,
@@ -9,34 +13,34 @@ import {
   rmSync,
   statSync,
   writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { basename, isAbsolute, join, resolve } from "node:path";
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, isAbsolute, join, resolve } from 'node:path';
 import {
   compareVersions,
   parseVersion,
   PREVIEW_CHANNEL,
   PREVIEW_VERSION,
   requireVersion,
-} from "./aidlc-channel.ts";
-import { resolvedReleaseSettings } from "./aidlc-machine-config.ts";
+} from './aidlc-channel.ts';
+import { resolvedReleaseSettings } from './aidlc-machine-config.ts';
 import {
   dotenvLoaded,
   isCompiledExecutable,
   LAUNCHED_WITHOUT_CONFIG_ENV,
   setByDotenvFile,
   typedHarnessName,
-} from "./aidlc-runtime-paths.ts";
+} from './aidlc-runtime-paths.ts';
 
 export type ReleaseAsset = {
   name: string;
   sha256: string;
   bytes: number;
-  kind: "binary" | "runtime" | "installer";
+  kind: 'binary' | 'runtime' | 'installer';
   target?: string;
   verification?: {
-    status: "VERIFIED" | "UNVERIFIED";
-    mode: "full-runtime" | "inspection-only";
+    status: 'VERIFIED' | 'UNVERIFIED';
+    mode: 'full-runtime' | 'inspection-only';
     hostTarget: string;
   };
 };
@@ -57,11 +61,15 @@ export type ReleaseManifest = {
 // A release that can be installed and removed as root with --allow-root.
 // Root installs are refused for releases without it, so a root install can
 // always be removed by the release it activates.
-export const ROOT_LIFECYCLE_CAPABILITY = "root-lifecycle";
+export const ROOT_LIFECYCLE_CAPABILITY = 'root-lifecycle';
 
-export function releaseSupportsRootLifecycle(manifest: Pick<ReleaseManifest, "capabilities">): boolean {
-  return Array.isArray(manifest.capabilities) &&
-    manifest.capabilities.includes(ROOT_LIFECYCLE_CAPABILITY);
+export function releaseSupportsRootLifecycle(
+  manifest: Pick<ReleaseManifest, 'capabilities'>,
+): boolean {
+  return (
+    Array.isArray(manifest.capabilities) &&
+    manifest.capabilities.includes(ROOT_LIFECYCLE_CAPABILITY)
+  );
 }
 
 export function releaseRuntimeAsset(version: string): string {
@@ -75,7 +83,7 @@ export function releaseCopyRuntimeAsset(version: string): string {
 function validateSelectedAsset(asset: ReleaseAsset, version: string): void {
   if (asset.name === releaseRuntimeAsset(version)) {
     if (
-      asset.kind !== "runtime" ||
+      asset.kind !== 'runtime' ||
       asset.target !== undefined ||
       asset.verification !== undefined
     ) {
@@ -83,9 +91,9 @@ function validateSelectedAsset(asset: ReleaseAsset, version: string): void {
     }
     return;
   }
-  if (asset.name === "install.sh" || asset.name === "install.ps1") {
+  if (asset.name === 'install.sh' || asset.name === 'install.ps1') {
     if (
-      asset.kind !== "installer" ||
+      asset.kind !== 'installer' ||
       asset.target !== undefined ||
       asset.verification !== undefined
     ) {
@@ -93,18 +101,17 @@ function validateSelectedAsset(asset: ReleaseAsset, version: string): void {
     }
     return;
   }
-  if (asset.kind === "binary" && asset.target) {
-    const expected = `aidlc-${asset.target}${asset.target.startsWith("windows-") ? ".exe" : ""}`;
+  if (asset.kind === 'binary' && asset.target) {
+    const expected = `aidlc-${asset.target}${asset.target.startsWith('windows-') ? '.exe' : ''}`;
     const verification = asset.verification;
-    const verificationValid = verification === undefined ||
-      (
-        verification !== null &&
-        typeof verification === "object" &&
-        (verification.status === "VERIFIED" || verification.status === "UNVERIFIED") &&
-        (verification.mode === "full-runtime" || verification.mode === "inspection-only") &&
-        typeof verification.hostTarget === "string" &&
-        /^[a-z0-9][a-z0-9-]*$/.test(verification.hostTarget)
-      );
+    const verificationValid =
+      verification === undefined ||
+      (verification !== null &&
+        typeof verification === 'object' &&
+        (verification.status === 'VERIFIED' || verification.status === 'UNVERIFIED') &&
+        (verification.mode === 'full-runtime' || verification.mode === 'inspection-only') &&
+        typeof verification.hostTarget === 'string' &&
+        /^[a-z0-9][a-z0-9-]*$/.test(verification.hostTarget));
     if (asset.name === expected && verificationValid) return;
   }
   throw new Error(`${asset.name}: invalid selected release asset metadata`);
@@ -114,17 +121,17 @@ export class ReleaseUnavailableError extends Error {
   constructor(
     message: string,
     readonly code?:
-      | "preview-api-required"
-      | "preview-unpublished"
-      | "preview-list-too-large"
-      | "certificate-untrusted"
+      | 'preview-api-required'
+      | 'preview-unpublished'
+      | 'preview-list-too-large'
+      | 'certificate-untrusted'
       // The first request found no one to connect to; config names the site.
-      | "unreachable"
+      | 'unreachable'
       // The release's own version file is not there: the site has no such release.
-      | "not-found",
+      | 'not-found',
   ) {
     super(message);
-    this.name = "ReleaseUnavailableError";
+    this.name = 'ReleaseUnavailableError';
   }
 }
 
@@ -135,10 +142,13 @@ export class ReleaseUnavailableError extends Error {
 // The drop happens in the process Bun loaded the files into: this one, or the dispatcher that started this tool
 // with --no-env-file (it says so in LAUNCHED_WITHOUT_CONFIG_ENV, as it does for doctor).
 export function projectTlsSwitchNote(error: unknown): string | null {
-  const dropped = !isCompiledExecutable() &&
-    (dotenvLoaded() || process.env[LAUNCHED_WITHOUT_CONFIG_ENV] === "1") &&
-    setByDotenvFile("NODE_TLS_REJECT_UNAUTHORIZED");
-  return error instanceof ReleaseUnavailableError && error.code === "certificate-untrusted" && dropped
+  const dropped =
+    !isCompiledExecutable() &&
+    (dotenvLoaded() || process.env[LAUNCHED_WITHOUT_CONFIG_ENV] === '1') &&
+    setByDotenvFile('NODE_TLS_REJECT_UNAUTHORIZED');
+  return error instanceof ReleaseUnavailableError &&
+    error.code === 'certificate-untrusted' &&
+    dropped
     ? "AI-DLC could not connect to its download site. A .env file in this project sets NODE_TLS_REJECT_UNAUTHORIZED, which can turn off the check that a secure connection reaches the real site. AI-DLC does not use that setting from a project's files, so the check stayed on. If your network looks inside secure connections, as some company networks do, that check fails, and that is likely why. Ask whoever runs the network for its certificate file, then run the command again with --ca-bundle <that file>."
     : null;
 }
@@ -148,18 +158,18 @@ export function projectTlsSwitchNote(error: unknown): string | null {
 // the names Node gives them; its names for a refused or lost connection differ between Bun 1.3.8 and 1.4.4, so
 // nothing keys on those.
 const UNTRUSTED_CERTIFICATE_CODES = new Set([
-  "UNABLE_TO_GET_ISSUER_CERT",
-  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
-  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-  "SELF_SIGNED_CERT_IN_CHAIN",
-  "DEPTH_ZERO_SELF_SIGNED_CERT",
-  "CERT_UNTRUSTED",
+  'UNABLE_TO_GET_ISSUER_CERT',
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'CERT_UNTRUSTED',
 ]);
 
 export class ReleaseDownloadSizeError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = "ReleaseDownloadSizeError";
+    this.name = 'ReleaseDownloadSizeError';
   }
 }
 
@@ -169,31 +179,27 @@ const RELEASE_LIST_PAGE_SIZE = 20;
 const MAX_RELEASE_LIST_PAGE_BYTES = 4 * 1024 * 1024;
 const MAX_RELEASE_LIST_PAGES = 25;
 const PROGRESS_WIDTH = 72;
-const PROVENANCE_BUNDLE = "aidlc-release.intoto.jsonl";
-const DEFAULT_RELEASE_REPOSITORY = "awslabs/aidlc-workflows";
+const PROVENANCE_BUNDLE = 'aidlc-release.intoto.jsonl';
+const DEFAULT_RELEASE_REPOSITORY = 'awslabs/aidlc-workflows';
 const GITHUB_API_HEADERS = {
-  Accept: "application/vnd.github+json",
-  "User-Agent": "aidlc-native-lifecycle",
-  "X-GitHub-Api-Version": "2022-11-28",
+  Accept: 'application/vnd.github+json',
+  'User-Agent': 'aidlc-native-lifecycle',
+  'X-GitHub-Api-Version': '2022-11-28',
 };
 
 function releaseTrust(version: string): { repository: string; workflow: string } {
-  const repository =
-    process.env.AIDLC_RELEASE_REPOSITORY ?? DEFAULT_RELEASE_REPOSITORY;
-  const workflowName = parseVersion(version).channel === PREVIEW_CHANNEL
-    ? "preview-release.yml"
-    : "release.yml";
+  const repository = process.env.AIDLC_RELEASE_REPOSITORY ?? DEFAULT_RELEASE_REPOSITORY;
+  const workflowName =
+    parseVersion(version).channel === PREVIEW_CHANNEL ? 'preview-release.yml' : 'release.yml';
   const workflow =
-    process.env.AIDLC_RELEASE_WORKFLOW ??
-    `${repository}/.github/workflows/${workflowName}`;
+    process.env.AIDLC_RELEASE_WORKFLOW ?? `${repository}/.github/workflows/${workflowName}`;
   return { repository, workflow };
 }
 
 function defaultReleaseBaseUrl(): string {
-  const repository =
-    process.env.AIDLC_RELEASE_REPOSITORY ?? DEFAULT_RELEASE_REPOSITORY;
+  const repository = process.env.AIDLC_RELEASE_REPOSITORY ?? DEFAULT_RELEASE_REPOSITORY;
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
-    throw new Error("AIDLC_RELEASE_REPOSITORY must be owner/name");
+    throw new Error('AIDLC_RELEASE_REPOSITORY must be owner/name');
   }
   return `https://github.com/${repository}/releases`;
 }
@@ -207,14 +213,14 @@ export function releaseApiUrl(baseUrl: string, explicit?: string): string {
   const configured = explicit || process.env.AIDLC_RELEASE_API_URL;
   if (configured) {
     assertReleaseUrl(configured);
-    return configured.replace(/\/+$/, "");
+    return configured.replace(/\/+$/, '');
   }
   const parsed = new URL(baseUrl);
   const match = /^\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/releases\/?$/.exec(parsed.pathname);
-  if (parsed.protocol !== "https:" || parsed.hostname !== "github.com" || !match) {
+  if (parsed.protocol !== 'https:' || parsed.hostname !== 'github.com' || !match) {
     throw new ReleaseUnavailableError(
       `${PREVIEW_CHANNEL} releases cannot be listed for ${redact(baseUrl)}; pass --release-api-url or set AIDLC_RELEASE_API_URL`,
-      "preview-api-required",
+      'preview-api-required',
     );
   }
   return `https://api.github.com/repos/${match[1]}/${match[2]}/releases`;
@@ -231,15 +237,15 @@ export function progressLine(
   metadata: boolean,
   tty: boolean,
 ): string | null {
-  const name = basename(new URL(url).pathname) || "release asset";
+  const name = basename(new URL(url).pathname) || 'release asset';
   const message = complete ? `Downloaded ${name}` : `Downloading ${name}...`;
   if (!tty) return complete && !metadata ? `${message}\n` : null;
-  if (complete && metadata) return `\r${"".padEnd(PROGRESS_WIDTH)}\r`;
-  return `\r${message.slice(0, PROGRESS_WIDTH).padEnd(PROGRESS_WIDTH)}${complete ? "\n" : ""}`;
+  if (complete && metadata) return `\r${''.padEnd(PROGRESS_WIDTH)}\r`;
+  return `\r${message.slice(0, PROGRESS_WIDTH).padEnd(PROGRESS_WIDTH)}${complete ? '\n' : ''}`;
 }
 
 function progress(url: string, complete: boolean, metadata: boolean): void {
-  if (process.env.AIDLC_ROUTE_OUTPUT_MODE !== "human") return;
+  if (process.env.AIDLC_ROUTE_OUTPUT_MODE !== 'human') return;
   const line = progressLine(url, complete, metadata, Boolean(process.stderr.isTTY));
   if (line !== null) process.stderr.write(line);
 }
@@ -258,9 +264,9 @@ function safeAssetName(name: string): string {
 }
 
 function readChecksums(path: string): Map<string, string> {
-  assertMetadataSize(path, "checksums.txt");
+  assertMetadataSize(path, 'checksums.txt');
   const rows = new Map<string, string>();
-  for (const line of readFileSync(path, "utf-8").trim().split(/\r?\n/).filter(Boolean)) {
+  for (const line of readFileSync(path, 'utf-8').trim().split(/\r?\n/).filter(Boolean)) {
     const match = /^([a-f0-9]{64}) {2}([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(line);
     if (!match) throw new Error(`malformed checksums.txt row: ${line}`);
     if (rows.has(match[2])) throw new Error(`duplicate checksums.txt row: ${match[2]}`);
@@ -270,17 +276,17 @@ function readChecksums(path: string): Map<string, string> {
 }
 
 export function digest(path: string): string {
-  return createHash("sha256").update(readFileSync(path)).digest("hex");
+  return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
 function verifiedChecksums(directory: string): Map<string, string> {
-  const checksumsPath = join(directory, "checksums.txt");
-  if (!existsSync(checksumsPath)) throw new Error("release is missing checksums.txt");
+  const checksumsPath = join(directory, 'checksums.txt');
+  if (!existsSync(checksumsPath)) throw new Error('release is missing checksums.txt');
   const rows = readChecksums(checksumsPath);
-  const expected = rows.get("version.json");
-  if (!expected) throw new Error("checksums.txt has no version.json checksum");
-  const manifestPath = join(directory, "version.json");
-  if (!existsSync(manifestPath)) throw new Error("release is missing version.json");
+  const expected = rows.get('version.json');
+  if (!expected) throw new Error('checksums.txt has no version.json checksum');
+  const manifestPath = join(directory, 'version.json');
+  if (!existsSync(manifestPath)) throw new Error('release is missing version.json');
   const actual = digest(manifestPath);
   if (actual !== expected) {
     throw new Error(`version.json: checksum mismatch (expected ${expected}, got ${actual})`);
@@ -290,12 +296,12 @@ function verifiedChecksums(directory: string): Map<string, string> {
 
 // Whether an attestation was checked. Without `gh`, or with a `gh` too old to
 // verify attestations, only the checksums bind the release.
-export type AttestationOutcome = "verified" | "absent" | "unsupported";
+export type AttestationOutcome = 'verified' | 'absent' | 'unsupported';
 
 export function verifyReleaseProvenance(
   directory: string,
   manifest: ReleaseManifest,
-  subject = join(directory, "checksums.txt"),
+  subject = join(directory, 'checksums.txt'),
 ): AttestationOutcome {
   const bundle = join(directory, PROVENANCE_BUNDLE);
   if (!existsSync(bundle)) {
@@ -304,133 +310,136 @@ export function verifyReleaseProvenance(
   assertMetadataSize(bundle, PROVENANCE_BUNDLE);
   const trust = releaseTrust(manifest.version);
   const configuredGh = process.env.AIDLC_GH_BIN?.trim();
-  const gh = configuredGh || "gh";
+  const gh = configuredGh || 'gh';
   let capabilityAvailable = false;
   try {
-    const capability = Bun.spawnSync([gh, "attestation", "verify", "--help"], {
+    const capability = Bun.spawnSync([gh, 'attestation', 'verify', '--help'], {
       env: { ...process.env },
-      stdin: "ignore",
-      stdout: "pipe",
-      stderr: "pipe",
+      stdin: 'ignore',
+      stdout: 'pipe',
+      stderr: 'pipe',
     });
     const help = [
-      Buffer.from(capability.stdout ?? new Uint8Array()).toString("utf-8"),
-      Buffer.from(capability.stderr ?? new Uint8Array()).toString("utf-8"),
-    ].join("\n");
-    capabilityAvailable = capability.exitCode === 0 &&
-      ["--signer-workflow", "--source-ref", "--source-digest"].every((flag) =>
-        help.includes(flag)
-      );
+      Buffer.from(capability.stdout ?? new Uint8Array()).toString('utf-8'),
+      Buffer.from(capability.stderr ?? new Uint8Array()).toString('utf-8'),
+    ].join('\n');
+    capabilityAvailable =
+      capability.exitCode === 0 &&
+      ['--signer-workflow', '--source-ref', '--source-digest'].every((flag) => help.includes(flag));
   } catch {
-    return "absent";
+    return 'absent';
   }
-  if (!capabilityAvailable) return "unsupported";
-  const result = Bun.spawnSync([
-    gh,
-    "attestation",
-    "verify",
-    subject,
-    "--bundle",
-    bundle,
-    "--repo",
-    trust.repository,
-    "--signer-workflow",
-    trust.workflow,
-    // Release attestations are issued on github.com. Without --hostname, gh
-    // uses its default host, which may be a GitHub Enterprise host that cannot
-    // verify them.
-    "--hostname",
-    "github.com",
-    "--source-ref",
-    manifest.sourceRef ?? `refs/tags/v${manifest.version}`,
-    ...(manifest.sourceDigest
-      ? ["--source-digest", manifest.sourceDigest]
-      : []),
-  ], {
-    env: { ...process.env },
-    stdin: "ignore",
-    stdout: "pipe",
-    stderr: "pipe",
-  });
+  if (!capabilityAvailable) return 'unsupported';
+  const result = Bun.spawnSync(
+    [
+      gh,
+      'attestation',
+      'verify',
+      subject,
+      '--bundle',
+      bundle,
+      '--repo',
+      trust.repository,
+      '--signer-workflow',
+      trust.workflow,
+      // Release attestations are issued on github.com. Without --hostname, gh
+      // uses its default host, which may be a GitHub Enterprise host that cannot
+      // verify them.
+      '--hostname',
+      'github.com',
+      '--source-ref',
+      manifest.sourceRef ?? `refs/tags/v${manifest.version}`,
+      ...(manifest.sourceDigest ? ['--source-digest', manifest.sourceDigest] : []),
+    ],
+    {
+      env: { ...process.env },
+      stdin: 'ignore',
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+  );
   if (result.exitCode !== 0) {
-    const stderr = Buffer.from(result.stderr ?? new Uint8Array()).toString("utf-8").trim();
+    const stderr = Buffer.from(result.stderr ?? new Uint8Array())
+      .toString('utf-8')
+      .trim();
     // Name what the release was checked against: a release published from
     // another repository fails here with only gh's issuer line otherwise.
     // The hint leads with the safe step, because a release that was changed
     // fails here too and must not be told only the setting that moves the
     // check. Someone who set AIDLC_RELEASE_REPOSITORY needs no reminder of it.
-    const hint = process.env.AIDLC_RELEASE_REPOSITORY === undefined
-      ? `. Get the release from ${trust.repository}. If you meant to use a ` +
-        "release from another repository, set " +
-        "AIDLC_RELEASE_REPOSITORY=<owner>/<name> where aidlc runs."
-      : "";
+    const hint =
+      process.env.AIDLC_RELEASE_REPOSITORY === undefined
+        ? `. Get the release from ${trust.repository}. If you meant to use a ` +
+          'release from another repository, set ' +
+          'AIDLC_RELEASE_REPOSITORY=<owner>/<name> where aidlc runs.'
+        : '';
     throw new Error(
       `release provenance verification failed against ${trust.repository} ` +
         `(signer workflow ${trust.workflow})${
-          stderr ? `: ${stderr.split(/\r?\n/)[0]}` : ""
+          stderr ? `: ${stderr.split(/\r?\n/)[0]}` : ''
         }${hint}`,
     );
   }
-  return "verified";
+  return 'verified';
 }
 
 export function readReleaseManifest(directory: string): ReleaseManifest {
-  assertMetadataSize(join(directory, "version.json"), "version.json");
+  assertMetadataSize(join(directory, 'version.json'), 'version.json');
   let manifest: ReleaseManifest;
   try {
-    manifest = JSON.parse(readFileSync(join(directory, "version.json"), "utf-8")) as ReleaseManifest;
+    manifest = JSON.parse(
+      readFileSync(join(directory, 'version.json'), 'utf-8'),
+    ) as ReleaseManifest;
   } catch (error) {
-    throw new Error(`invalid version.json: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(
+      `invalid version.json: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
-  if (manifest.schemaVersion !== 1) throw new Error(`unsupported release schema ${manifest.schemaVersion}`);
+  if (manifest.schemaVersion !== 1)
+    throw new Error(`unsupported release schema ${manifest.schemaVersion}`);
   const releaseVersion = parseVersion(manifest.version);
   const hasSourceRef = manifest.sourceRef !== undefined;
   const hasSourceDigest = manifest.sourceDigest !== undefined;
   if (hasSourceRef !== hasSourceDigest) {
-    throw new Error("version.json must provide sourceRef and sourceDigest together");
+    throw new Error('version.json must provide sourceRef and sourceDigest together');
   }
   if (
     hasSourceRef &&
-    (
-      manifest.sourceRef !== (
-        releaseVersion.channel === PREVIEW_CHANNEL
-          ? "refs/heads/main"
-          : `refs/tags/v${manifest.version}`
-      ) ||
-      !/^[a-f0-9]{40}$/.test(manifest.sourceDigest ?? "")
-    )
+    (manifest.sourceRef !==
+      (releaseVersion.channel === PREVIEW_CHANNEL
+        ? 'refs/heads/main'
+        : `refs/tags/v${manifest.version}`) ||
+      !/^[a-f0-9]{40}$/.test(manifest.sourceDigest ?? ''))
   ) {
-    throw new Error("version.json contains an invalid release source identity");
+    throw new Error('version.json contains an invalid release source identity');
   }
   if (
     manifest.capabilities !== undefined &&
-    (
-      !Array.isArray(manifest.capabilities) ||
-      manifest.capabilities.some((capability) =>
-        typeof capability !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(capability)
-      )
-    )
+    (!Array.isArray(manifest.capabilities) ||
+      manifest.capabilities.some(
+        (capability) => typeof capability !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(capability),
+      ))
   ) {
-    throw new Error("version.json contains invalid capabilities");
+    throw new Error('version.json contains invalid capabilities');
   }
   if (!Array.isArray(manifest.distributions) || manifest.distributions.length === 0) {
-    throw new Error("version.json contains no distributions");
+    throw new Error('version.json contains no distributions');
   }
   const distributions = new Set<string>();
   for (const distribution of manifest.distributions) {
     if (
       !distribution ||
       !/^[a-z0-9][a-z0-9-]*$/.test(distribution.name) ||
-      typeof distribution.productName !== "string" ||
+      typeof distribution.productName !== 'string' ||
       distribution.productName.trim().length === 0 ||
       distributions.has(distribution.name)
     ) {
-      throw new Error("version.json contains an invalid or duplicate distribution");
+      throw new Error('version.json contains an invalid or duplicate distribution');
     }
     distributions.add(distribution.name);
   }
   if (!Array.isArray(manifest.assets) || manifest.assets.length === 0) {
-    throw new Error("version.json contains no assets");
+    throw new Error('version.json contains no assets');
   }
   const names = new Set<string>();
   for (const asset of manifest.assets) {
@@ -444,10 +453,10 @@ export function readReleaseManifest(directory: string): ReleaseManifest {
       throw new Error(`${asset.name}: invalid byte length`);
     }
     if (
-      typeof asset.kind !== "string" ||
+      typeof asset.kind !== 'string' ||
       !/^[a-z][a-z0-9-]*$/.test(asset.kind) ||
       (asset.target !== undefined &&
-        (typeof asset.target !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(asset.target)))
+        (typeof asset.target !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(asset.target)))
     ) {
       throw new Error(`${asset.name}: invalid asset metadata`);
     }
@@ -465,7 +474,7 @@ export function verifyReleaseDirectory(
   const manifest = readReleaseManifest(root);
   const manifestNames = new Set(manifest.assets.map((asset) => asset.name));
   for (const name of checksumRows.keys()) {
-    if (name !== "version.json" && !manifestNames.has(name)) {
+    if (name !== 'version.json' && !manifestNames.has(name)) {
       throw new Error(`checksums.txt contains unknown asset ${name}`);
     }
   }
@@ -494,8 +503,8 @@ export function verifyReleaseDirectory(
 }
 
 function releaseUrl(base: string, version: string | undefined, name: string): string {
-  const clean = base.replace(/\/+$/, "");
-  const segment = version ? `download/v${version}` : "latest/download";
+  const clean = base.replace(/\/+$/, '');
+  const segment = version ? `download/v${version}` : 'latest/download';
   return `${clean}/${segment}/${name}`;
 }
 
@@ -503,14 +512,14 @@ function redact(url: string): string {
   try {
     const parsed = new URL(url);
     if (parsed.username || parsed.password) {
-      parsed.username = "***";
-      parsed.password = "***";
+      parsed.username = '***';
+      parsed.password = '***';
     }
-    if (parsed.search) parsed.search = "?<redacted>";
-    if (parsed.hash) parsed.hash = "#<redacted>";
+    if (parsed.search) parsed.search = '?<redacted>';
+    if (parsed.hash) parsed.hash = '#<redacted>';
     return parsed.toString();
   } catch {
-    return "<invalid-url>";
+    return '<invalid-url>';
   }
 }
 
@@ -529,13 +538,15 @@ function assertReleaseUrl(url: string, allowQuery = false): URL {
   }
   if ((!allowQuery && parsed.search) || parsed.hash) {
     throw new Error(
-      `release URL must not include ${allowQuery ? "a fragment" : "a query or fragment"}: ${redact(url)}`,
+      `release URL must not include ${allowQuery ? 'a fragment' : 'a query or fragment'}: ${redact(url)}`,
     );
   }
   if (
-    parsed.protocol !== "https:" &&
-    !(parsed.protocol === "http:" &&
-      (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost"))
+    parsed.protocol !== 'https:' &&
+    !(
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost')
+    )
   ) {
     throw new Error(`release URL must use HTTPS: ${redact(url)}`);
   }
@@ -545,17 +556,17 @@ function assertReleaseUrl(url: string, allowQuery = false): URL {
 function proxyFor(url: URL): string | undefined {
   const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
   if (!proxy) return undefined;
-  const noProxy = process.env.NO_PROXY || process.env.no_proxy || "";
-  const port = url.port || (url.protocol === "https:" ? "443" : "80");
-  for (const rawEntry of noProxy.split(",")) {
+  const noProxy = process.env.NO_PROXY || process.env.no_proxy || '';
+  const port = url.port || (url.protocol === 'https:' ? '443' : '80');
+  for (const rawEntry of noProxy.split(',')) {
     const entry = rawEntry.trim();
     if (!entry) continue;
-    if (entry === "*") return undefined;
-    const withoutScheme = entry.replace(/^[a-z]+:\/\//i, "").split("/")[0];
-    const lastColon = withoutScheme.lastIndexOf(":");
+    if (entry === '*') return undefined;
+    const withoutScheme = entry.replace(/^[a-z]+:\/\//i, '').split('/')[0];
+    const lastColon = withoutScheme.lastIndexOf(':');
     const hasPort = lastColon > 0 && /^\d+$/.test(withoutScheme.slice(lastColon + 1));
     const host = (hasPort ? withoutScheme.slice(0, lastColon) : withoutScheme)
-      .replace(/^\./, "")
+      .replace(/^\./, '')
       .toLowerCase();
     const entryPort = hasPort ? withoutScheme.slice(lastColon + 1) : undefined;
     const hostname = url.hostname.toLowerCase();
@@ -568,7 +579,7 @@ function proxyFor(url: URL): string | undefined {
     }
   }
   const parsedProxy = new URL(proxy);
-  if (parsedProxy.protocol !== "http:" && parsedProxy.protocol !== "https:") {
+  if (parsedProxy.protocol !== 'http:' && parsedProxy.protocol !== 'https:') {
     throw new Error(`HTTPS_PROXY must use HTTP or HTTPS: ${redact(proxy)}`);
   }
   return proxy;
@@ -584,11 +595,11 @@ type TransportOptions = {
   allowQuery?: boolean;
   headers?: Record<string, string>;
   notFound?: string;
-  notFoundCode?: "not-found";
+  notFoundCode?: 'not-found';
 };
 
 const NO_RELEASE_PUBLISHED =
-  "No published native release is available yet. Pass --from <release-directory>, or run bun scripts/package.ts in an aidlc-workflows source checkout to materialize the development copy channel.";
+  'No published native release is available yet. Pass --from <release-directory>, or run bun scripts/package.ts in an aidlc-workflows source checkout to materialize the development copy channel.';
 
 async function fetchBytes(
   url: string,
@@ -619,18 +630,21 @@ async function fetchBytes(
         const ca = caBundle ? readFileSync(caBundle) : undefined;
         connecting = true;
         response = await fetch(current, {
-          redirect: "manual",
+          redirect: 'manual',
           signal: controller.signal,
           ...(headers ? { headers } : {}),
           ...(proxy ? { proxy } : {}),
           // From the environment as it stands: Bun 1.3.8 keeps the switch it read at start after the guard drops a project file's.
-          tls: { rejectUnauthorized: process.env.NODE_TLS_REJECT_UNAUTHORIZED !== "0", ...(ca ? { ca } : {}) },
+          tls: {
+            rejectUnauthorized: process.env.NODE_TLS_REJECT_UNAUTHORIZED !== '0',
+            ...(ca ? { ca } : {}),
+          },
         });
       } catch (error) {
         if (
           controller.signal.aborted ||
-          error instanceof DOMException && error.name === "AbortError" ||
-          error instanceof Error && error.name === "TimeoutError"
+          (error instanceof DOMException && error.name === 'AbortError') ||
+          (error instanceof Error && error.name === 'TimeoutError')
         ) {
           throw new ReleaseUnavailableError(
             `${redact(current)} timed out after ${reportedTimeoutMs}ms`,
@@ -641,17 +655,19 @@ async function fetchBytes(
         // names, so only the first request's is the site's.
         throw new ReleaseUnavailableError(
           `${redact(current)} transport failure`,
-          typeof code === "string" && UNTRUSTED_CERTIFICATE_CODES.has(code)
-            ? "certificate-untrusted"
+          typeof code === 'string' && UNTRUSTED_CERTIFICATE_CODES.has(code)
+            ? 'certificate-untrusted'
             : redirects === 0 && connecting
-            ? "unreachable"
-            : undefined,
+              ? 'unreachable'
+              : undefined,
         );
       }
       if (![301, 302, 303, 307, 308].includes(response.status)) break;
-      const location = response.headers.get("location");
+      const location = response.headers.get('location');
       if (!location) {
-        throw new ReleaseUnavailableError(`${redact(current)} returned a redirect without Location`);
+        throw new ReleaseUnavailableError(
+          `${redact(current)} returned a redirect without Location`,
+        );
       }
       if (redirects === 5) {
         throw new ReleaseUnavailableError(`${redact(url)} exceeded the 5 redirect limit`);
@@ -661,9 +677,7 @@ async function fetchBytes(
       try {
         assertReleaseUrl(current, true);
       } catch (error) {
-        throw new ReleaseUnavailableError(
-          error instanceof Error ? error.message : String(error),
-        );
+        throw new ReleaseUnavailableError(error instanceof Error ? error.message : String(error));
       }
     }
     if (!response) throw new ReleaseUnavailableError(`${redact(url)} returned no response`);
@@ -671,16 +685,18 @@ async function fetchBytes(
     if (!response.ok) {
       throw new ReleaseUnavailableError(`${redact(url)} returned HTTP ${response.status}`);
     }
-    const contentType = response.headers.get("content-type")?.split(";", 1)[0]
-      .trim().toLowerCase() ?? "";
+    const contentType =
+      response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() ?? '';
     if (contentTypes.length > 0 && !contentTypes.includes(contentType)) {
       throw new Error(
-        `${redact(url)} returned unexpected content type ${contentType || "<missing>"}`,
+        `${redact(url)} returned unexpected content type ${contentType || '<missing>'}`,
       );
     }
-    const length = Number(response.headers.get("content-length") || 0);
+    const length = Number(response.headers.get('content-length') || 0);
     if (Number.isFinite(length) && length > maxBytes) {
-      throw new ReleaseDownloadSizeError(`${redact(url)} exceeds the ${maxBytes} byte download limit`);
+      throw new ReleaseDownloadSizeError(
+        `${redact(url)} exceeds the ${maxBytes} byte download limit`,
+      );
     }
     if (!response.body) {
       throw new ReleaseUnavailableError(`${redact(url)} returned an empty response body`);
@@ -696,23 +712,26 @@ async function fetchBytes(
       bytes += chunk.value.byteLength;
       if (bytes > maxBytes) {
         await reader.cancel();
-        throw new ReleaseDownloadSizeError(`${redact(url)} exceeds the ${maxBytes} byte download limit`);
+        throw new ReleaseDownloadSizeError(
+          `${redact(url)} exceeds the ${maxBytes} byte download limit`,
+        );
       }
       chunks.push(chunk.value);
     }
     return {
-      bytes: Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)), bytes),
+      bytes: Buffer.concat(
+        chunks.map((chunk) => Buffer.from(chunk)),
+        bytes,
+      ),
       headers: response.headers,
     };
   } catch (error) {
     if (error instanceof ReleaseUnavailableError) throw error;
     if (
-      error instanceof DOMException && error.name === "AbortError" ||
-      error instanceof Error && error.name === "TimeoutError"
+      (error instanceof DOMException && error.name === 'AbortError') ||
+      (error instanceof Error && error.name === 'TimeoutError')
     ) {
-      throw new ReleaseUnavailableError(
-        `${redact(url)} timed out after ${reportedTimeoutMs}ms`,
-      );
+      throw new ReleaseUnavailableError(`${redact(url)} timed out after ${reportedTimeoutMs}ms`);
     }
     throw error;
   } finally {
@@ -728,7 +747,7 @@ async function download(
   maxBytes = MAX_ASSET_BYTES,
   contentTypes: readonly string[] = [],
   reportedTimeoutMs = timeoutMs,
-  notFoundCode?: "not-found",
+  notFoundCode?: 'not-found',
 ): Promise<void> {
   // Every metadata file is fetched under the metadata size cap.
   const metadata = maxBytes <= MAX_METADATA_BYTES;
@@ -745,8 +764,8 @@ async function download(
     writeFileSync(path, bytes);
     progress(url, true, metadata);
   } catch (error) {
-    if (process.env.AIDLC_ROUTE_OUTPUT_MODE === "human" && process.stderr.isTTY) {
-      process.stderr.write(`\r${"".padEnd(PROGRESS_WIDTH)}\r`);
+    if (process.env.AIDLC_ROUTE_OUTPUT_MODE === 'human' && process.stderr.isTTY) {
+      process.stderr.write(`\r${''.padEnd(PROGRESS_WIDTH)}\r`);
     }
     throw error;
   }
@@ -760,12 +779,14 @@ async function download(
 // GitHub lists releases newest first, so the first page that holds a preview
 // holds the newest one; reading on would spend more of the 60 unauthenticated
 // requests an hour and of doctor's 750 ms refresh.
-export async function resolvePreviewVersion(options: {
-  baseUrl?: string;
-  apiUrl?: string;
-  caBundle?: string;
-  timeoutMs?: number;
-} = {}): Promise<string> {
+export async function resolvePreviewVersion(
+  options: {
+    baseUrl?: string;
+    apiUrl?: string;
+    caBundle?: string;
+    timeoutMs?: number;
+  } = {},
+): Promise<string> {
   const settings = resolvedReleaseSettings(options);
   if (settings.offline) {
     throw new ReleaseUnavailableError(`${PREVIEW_CHANNEL} discovery is unavailable while offline`);
@@ -784,7 +805,7 @@ export async function resolvePreviewVersion(options: {
         timeoutMs: remainingTimeout(deadline, `${PREVIEW_CHANNEL} release list`),
         caBundle: settings.caBundle,
         maxBytes: MAX_RELEASE_LIST_PAGE_BYTES,
-        contentTypes: ["application/json"],
+        contentTypes: ['application/json'],
         reportedTimeoutMs: timeoutMs,
         allowQuery: true,
         headers: GITHUB_API_HEADERS,
@@ -796,14 +817,14 @@ export async function resolvePreviewVersion(options: {
           `could not list ${PREVIEW_CHANNEL} releases: the release list is too large ` +
             `to download. To update now, run \`aidlc update --version <id>\` with a ` +
             `${PREVIEW_CHANNEL} id from https://github.com/awslabs/aidlc-workflows/releases`,
-          "preview-list-too-large",
+          'preview-list-too-large',
         );
       }
       throw error;
     }
     let listed: unknown;
     try {
-      listed = JSON.parse(bytes.toString("utf-8"));
+      listed = JSON.parse(bytes.toString('utf-8'));
     } catch {
       throw new ReleaseUnavailableError(`${redact(listUrl)} returned malformed release JSON`);
     }
@@ -813,52 +834,54 @@ export async function resolvePreviewVersion(options: {
     for (const entry of listed) {
       if (
         !entry ||
-        typeof entry !== "object" ||
-        !("draft" in entry) ||
+        typeof entry !== 'object' ||
+        !('draft' in entry) ||
         entry.draft !== false ||
-        !("prerelease" in entry) ||
+        !('prerelease' in entry) ||
         entry.prerelease !== true ||
-        !("tag_name" in entry) ||
-        typeof entry.tag_name !== "string"
+        !('tag_name' in entry) ||
+        typeof entry.tag_name !== 'string'
       ) {
         continue;
       }
       const tag = entry.tag_name;
-      if (!tag.startsWith("v") || !PREVIEW_VERSION.test(tag.slice(1))) continue;
+      if (!tag.startsWith('v') || !PREVIEW_VERSION.test(tag.slice(1))) continue;
       const version = tag.slice(1);
       if (!newest || compareVersions(version, newest) > 0) newest = version;
     }
     if (newest) break;
-    const link = headers.get("link") ?? "";
+    const link = headers.get('link') ?? '';
     next = /<([^>]+)>;\s*rel="next"/.exec(link)?.[1] ?? null;
   }
   if (!newest) {
     throw new ReleaseUnavailableError(
       `no ${PREVIEW_CHANNEL} release is published at ${redact(listUrl)}`,
-      "preview-unpublished",
+      'preview-unpublished',
     );
   }
   return newest;
 }
 
-export async function fetchReleaseMetadata(options: {
-  version?: string;
-  offline?: boolean;
-  baseUrl?: string;
-  caBundle?: string;
-  metadataTimeoutMs?: number;
-  verifyProvenance?: boolean;
-} = {}): Promise<{
+export async function fetchReleaseMetadata(
+  options: {
+    version?: string;
+    offline?: boolean;
+    baseUrl?: string;
+    caBundle?: string;
+    metadataTimeoutMs?: number;
+    verifyProvenance?: boolean;
+  } = {},
+): Promise<{
   directory: string;
   manifest: ReleaseManifest;
   cleanup: string;
 }> {
-  if (process.env.AIDLC_ROUTE_NETWORK_POLICY === "forbidden") {
-    throw new Error(`route ${process.env.AIDLC_ROUTE_ID ?? "unknown"} forbids network access`);
+  if (process.env.AIDLC_ROUTE_NETWORK_POLICY === 'forbidden') {
+    throw new Error(`route ${process.env.AIDLC_ROUTE_ID ?? 'unknown'} forbids network access`);
   }
   const settings = resolvedReleaseSettings(options);
   if (settings.offline) {
-    throw new ReleaseUnavailableError("release metadata is unavailable while offline");
+    throw new ReleaseUnavailableError('release metadata is unavailable while offline');
   }
   // Version checks only need version.json checked against checksums.txt.
   // gh attestation verify costs seconds and belongs to install paths;
@@ -868,35 +891,41 @@ export async function fetchReleaseMetadata(options: {
   const baseUrl = settings.baseUrl || defaultReleaseBaseUrl();
   const metadataTimeoutMs = options.metadataTimeoutMs ?? LONG_SUBPROCESS_TIMEOUT_MS;
   const metadataDeadline = Date.now() + metadataTimeoutMs;
-  const temporary = mkdtempSync(join(tmpdir(), "aidlc-release-metadata-"));
+  const temporary = mkdtempSync(join(tmpdir(), 'aidlc-release-metadata-'));
   try {
     await download(
-      releaseUrl(baseUrl, version, "version.json"),
-      join(temporary, "version.json"),
-      remainingTimeout(metadataDeadline, "release metadata"),
+      releaseUrl(baseUrl, version, 'version.json'),
+      join(temporary, 'version.json'),
+      remainingTimeout(metadataDeadline, 'release metadata'),
       settings.caBundle,
       MAX_METADATA_BYTES,
-      ["application/json", "text/json", "application/octet-stream", "binary/octet-stream", "text/plain"],
+      [
+        'application/json',
+        'text/json',
+        'application/octet-stream',
+        'binary/octet-stream',
+        'text/plain',
+      ],
       metadataTimeoutMs,
-      "not-found",
+      'not-found',
     );
     await download(
-      releaseUrl(baseUrl, version, "checksums.txt"),
-      join(temporary, "checksums.txt"),
-      remainingTimeout(metadataDeadline, "release metadata"),
+      releaseUrl(baseUrl, version, 'checksums.txt'),
+      join(temporary, 'checksums.txt'),
+      remainingTimeout(metadataDeadline, 'release metadata'),
       settings.caBundle,
       MAX_METADATA_BYTES,
-      ["text/plain", "application/octet-stream", "binary/octet-stream"],
+      ['text/plain', 'application/octet-stream', 'binary/octet-stream'],
       metadataTimeoutMs,
     );
     if (verifyProvenance) {
       await download(
         releaseUrl(baseUrl, version, PROVENANCE_BUNDLE),
         join(temporary, PROVENANCE_BUNDLE),
-        remainingTimeout(metadataDeadline, "release provenance"),
+        remainingTimeout(metadataDeadline, 'release provenance'),
         settings.caBundle,
         MAX_METADATA_BYTES,
-        ["application/json", "application/octet-stream", "binary/octet-stream", "text/plain"],
+        ['application/json', 'application/octet-stream', 'binary/octet-stream', 'text/plain'],
         metadataTimeoutMs,
       );
     }
@@ -923,13 +952,17 @@ export async function fetchReleaseMetadata(options: {
 // sha256) is written into the release folder in place of downloading it; the
 // folder is then verified as a downloaded one is. One read, hashed and written
 // as read, so the bytes checked are the bytes kept. Anything else downloads.
-function assetFromMachine(local: () => string | null, asset: ReleaseAsset, destination: string): boolean {
+function assetFromMachine(
+  local: () => string | null,
+  asset: ReleaseAsset,
+  destination: string,
+): boolean {
   try {
     const source = local();
     if (source === null || statSync(source).size !== asset.bytes) return false;
     const bytes = readFileSync(source);
     if (bytes.byteLength !== asset.bytes) return false;
-    if (createHash("sha256").update(bytes).digest("hex") !== asset.sha256) return false;
+    if (createHash('sha256').update(bytes).digest('hex') !== asset.sha256) return false;
     writeFileSync(destination, bytes);
     return true;
   } catch {
@@ -949,9 +982,11 @@ export async function acquireRelease(options: {
   metadataTimeoutMs?: number;
 }): Promise<{ directory: string; manifest: ReleaseManifest; cleanup?: string }> {
   if (options.from) {
-    const directory = isAbsolute(options.from) ? options.from : resolve(process.cwd(), options.from);
+    const directory = isAbsolute(options.from)
+      ? options.from
+      : resolve(process.cwd(), options.from);
     const manifest = readReleaseManifest(directory);
-    const names = typeof options.names === "function" ? options.names(manifest) : options.names;
+    const names = typeof options.names === 'function' ? options.names(manifest) : options.names;
     verifyReleaseProvenance(directory, {
       ...manifest,
       sourceDigest: undefined,
@@ -964,12 +999,12 @@ export async function acquireRelease(options: {
     }
     return { directory, manifest };
   }
-  if (process.env.AIDLC_ROUTE_NETWORK_POLICY === "forbidden") {
-    throw new Error(`route ${process.env.AIDLC_ROUTE_ID ?? "unknown"} forbids network access`);
+  if (process.env.AIDLC_ROUTE_NETWORK_POLICY === 'forbidden') {
+    throw new Error(`route ${process.env.AIDLC_ROUTE_ID ?? 'unknown'} forbids network access`);
   }
   const settings = resolvedReleaseSettings(options);
   if (settings.offline) {
-    throw new ReleaseUnavailableError("--offline requires --from <release-directory>");
+    throw new ReleaseUnavailableError('--offline requires --from <release-directory>');
   }
   const version = options.version ? requireVersion(options.version) : undefined;
   const metadata = await fetchReleaseMetadata({
@@ -983,13 +1018,13 @@ export async function acquireRelease(options: {
   try {
     const releasedChecksums = verifiedChecksums(temporary);
     const manifest = metadata.manifest;
-    const names = typeof options.names === "function" ? options.names(manifest) : options.names;
+    const names = typeof options.names === 'function' ? options.names(manifest) : options.names;
     const selected = names?.length
       ? manifest.assets.filter((asset) => names.includes(asset.name))
       : manifest.assets;
     const missing = (names ?? []).filter((name) => !selected.some((asset) => asset.name === name));
     if (missing.length > 0) {
-      throw new ReleaseUnavailableError(`release does not provide: ${missing.join(", ")}`);
+      throw new ReleaseUnavailableError(`release does not provide: ${missing.join(', ')}`);
     }
     if (names?.length) {
       for (const asset of selected) validateSelectedAsset(asset, manifest.version);
@@ -1002,8 +1037,7 @@ export async function acquireRelease(options: {
       if (assetFromMachine(local, asset, join(temporary, asset.name))) continue;
       await download(
         releaseUrl(
-          settings.baseUrl ||
-            defaultReleaseBaseUrl(),
+          settings.baseUrl || defaultReleaseBaseUrl(),
           version || manifest.version,
           asset.name,
         ),
@@ -1013,15 +1047,13 @@ export async function acquireRelease(options: {
       );
     }
     const subset: ReleaseManifest = { ...manifest, assets: selected };
-    writeFileSync(join(temporary, "version.json"), `${JSON.stringify(subset, null, 2)}\n`);
+    writeFileSync(join(temporary, 'version.json'), `${JSON.stringify(subset, null, 2)}\n`);
     writeFileSync(
-      join(temporary, "checksums.txt"),
-      `${
-        [
-          `${digest(join(temporary, "version.json"))}  version.json`,
-          ...selected.map((asset) => `${releasedChecksums.get(asset.name)}  ${asset.name}`),
-        ].join("\n")
-      }\n`,
+      join(temporary, 'checksums.txt'),
+      `${[
+        `${digest(join(temporary, 'version.json'))}  version.json`,
+        ...selected.map((asset) => `${releasedChecksums.get(asset.name)}  ${asset.name}`),
+      ].join('\n')}\n`,
     );
     verifyReleaseDirectory(temporary, names);
     return { directory: temporary, manifest: subset, cleanup: temporary };
@@ -1034,7 +1066,7 @@ export async function acquireRelease(options: {
 export class ReleaseVerificationError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = "ReleaseVerificationError";
+    this.name = 'ReleaseVerificationError';
   }
 }
 
@@ -1048,7 +1080,12 @@ export async function acquireCopyRuntime(options: {
   distribution: string;
   baseUrl?: string;
   caBundle?: string;
-}): Promise<{ archive: string; manifest: ReleaseManifest; attestation: AttestationOutcome; cleanup: string }> {
+}): Promise<{
+  archive: string;
+  manifest: ReleaseManifest;
+  attestation: AttestationOutcome;
+  cleanup: string;
+}> {
   const version = requireVersion(options.version);
   let metadata: Awaited<ReturnType<typeof fetchReleaseMetadata>>;
   try {
@@ -1073,9 +1110,10 @@ export async function acquireCopyRuntime(options: {
     if (!manifest.distributions.some((item) => item.name === options.distribution)) {
       // Terminal, not a transport failure: no retry of this release fixes it.
       throw new Error(
-        `${version} does not include the ${typedHarnessName(options.distribution)} harness; it has ${
-          manifest.distributions.map((item) => typedHarnessName(item.name)).sort().join(", ")
-        }`,
+        `${version} does not include the ${typedHarnessName(options.distribution)} harness; it has ${manifest.distributions
+          .map((item) => typedHarnessName(item.name))
+          .sort()
+          .join(', ')}`,
       );
     }
     const settings = resolvedReleaseSettings(options);
@@ -1094,9 +1132,9 @@ export async function acquireCopyRuntime(options: {
       LONG_SUBPROCESS_TIMEOUT_MS,
       settings.caBundle,
       MAX_METADATA_BYTES,
-      ["text/plain", "application/octet-stream", "binary/octet-stream"],
+      ['text/plain', 'application/octet-stream', 'binary/octet-stream'],
     );
-    const sidecar = readFileSync(join(directory, `${name}.sha256`), "utf-8").trim();
+    const sidecar = readFileSync(join(directory, `${name}.sha256`), 'utf-8').trim();
     const match = /^([a-f0-9]{64})\s+\*?(\S+)$/.exec(sidecar);
     if (!match || match[2] !== name || match[1] !== digest(archive)) {
       throw new ReleaseVerificationError(`${name} failed its checksum; nothing was changed`);
@@ -1132,11 +1170,12 @@ function displayableReleaseBase(baseUrl?: string): { url: string; whole: boolean
   } catch {
     return null;
   }
-  const loopback = ["127.0.0.1", "localhost"].includes(url.hostname);
-  if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) return null;
-  const path = url.pathname.replace(/\/+$/, "");
-  const whole = path === "" ||
-    (url.hostname === "github.com" && /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases$/.test(path));
+  const loopback = ['127.0.0.1', 'localhost'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) return null;
+  const path = url.pathname.replace(/\/+$/, '');
+  const whole =
+    path === '' ||
+    (url.hostname === 'github.com' && /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases$/.test(path));
   return { url: whole ? `${url.origin}${path}` : url.origin, whole };
 }
 
@@ -1155,9 +1194,9 @@ export function copyRuntimeUrl(version: string, baseUrl?: string): string {
 // release path, so the user sees whose releases they are fetching.
 export function releaseHostLabel(baseUrl?: string): string {
   const base = displayableReleaseBase(baseUrl);
-  if (!base) return "the configured release mirror";
+  if (!base) return 'the configured release mirror';
   const url = new URL(base.url);
-  return `${url.host}${url.pathname.replace(/\/+$/, "").replace(/\/releases$/, "")}`;
+  return `${url.host}${url.pathname.replace(/\/+$/, '').replace(/\/releases$/, '')}`;
 }
 
 export function copyReleaseSubset(
@@ -1170,15 +1209,13 @@ export function copyReleaseSubset(
   const assets = manifest.assets.filter((asset) => names.includes(asset.name));
   for (const asset of assets) copyFileSync(join(source, asset.name), join(destination, asset.name));
   const subset: ReleaseManifest = { ...manifest, assets };
-  writeFileSync(join(destination, "version.json"), `${JSON.stringify(subset, null, 2)}\n`);
+  writeFileSync(join(destination, 'version.json'), `${JSON.stringify(subset, null, 2)}\n`);
   writeFileSync(
-    join(destination, "checksums.txt"),
-    `${
-      [
-        `${digest(join(destination, "version.json"))}  version.json`,
-        ...assets.map((asset) => `${asset.sha256}  ${asset.name}`),
-      ].join("\n")
-    }\n`,
+    join(destination, 'checksums.txt'),
+    `${[
+      `${digest(join(destination, 'version.json'))}  version.json`,
+      ...assets.map((asset) => `${asset.sha256}  ${asset.name}`),
+    ].join('\n')}\n`,
   );
   return subset;
 }

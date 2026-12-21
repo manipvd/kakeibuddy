@@ -26,9 +26,17 @@
 // linked root.) The engine's own resolver reads aidlc/spaces/<space>/memory/
 // directly and never needs the copy.
 
-import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync } from "node:fs";
-import { basename, dirname, join, relative, sep } from "node:path";
+import { spawnSync } from 'node:child_process';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmdirSync,
+  rmSync,
+} from 'node:fs';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import {
   assertProjectionPathHasNoSymlinks,
   jsonEntriesIsSafe,
@@ -43,9 +51,14 @@ import {
   rootBlockPath,
   rootIntegrationTarget,
   unionBlocks,
-} from "./aidlc-distribution.ts";
-import { activeSpace, isAidlcAgentFile, sessionsDir, writeFileAtomic } from "./aidlc-lib.ts";
-import { discoverProjectHarnesses, ensureWorkspaceEngineFolder, kiroTreeLayout, runtimeHarnessName } from "./aidlc-runtime-paths.ts";
+} from './aidlc-distribution.ts';
+import { activeSpace, isAidlcAgentFile, sessionsDir, writeFileAtomic } from './aidlc-lib.ts';
+import {
+  discoverProjectHarnesses,
+  ensureWorkspaceEngineFolder,
+  kiroTreeLayout,
+  runtimeHarnessName,
+} from './aidlc-runtime-paths.ts';
 
 /** Workspace-relative POSIX memory path for a space: `aidlc/spaces/<space>/memory`.
  *  POSIX separators — these strings live in include files read identically on
@@ -71,13 +84,13 @@ export { KIRO_IDE_STEERING };
 // The rule layers, in the order the memory resolver applies them; any other
 // Markdown file beside them or under phases/ follows, sorted.
 const MEMORY_LAYERS = [
-  "org.md",
-  "team.md",
-  "project.md",
-  "phases/ideation.md",
-  "phases/inception.md",
-  "phases/construction.md",
-  "phases/operation.md",
+  'org.md',
+  'team.md',
+  'project.md',
+  'phases/ideation.md',
+  'phases/inception.md',
+  'phases/construction.md',
+  'phases/operation.md',
 ];
 
 // Inline text past this size would sit in every chat and every helper's
@@ -85,19 +98,19 @@ const MEMORY_LAYERS = [
 const KIRO_IDE_INLINE_MAX_BYTES = 64 * 1024;
 
 const KIRO_IDE_STEERING_HEAD = [
-  "---",
-  "inclusion: always",
-  "---",
-  "",
-  "# AI-DLC Active Memory",
-  "",
+  '---',
+  'inclusion: always',
+  '---',
+  '',
+  '# AI-DLC Active Memory',
+  '',
 ];
 
 function memoryLayerFiles(memoryDir: string): string[] {
   const extra = (sub: string): string[] => {
     try {
       return readdirSync(join(memoryDir, sub), { withFileTypes: true })
-        .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+        .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
         .map((entry) => (sub ? `${sub}/${entry.name}` : entry.name))
         .filter((rel) => !MEMORY_LAYERS.includes(rel))
         .sort();
@@ -105,25 +118,24 @@ function memoryLayerFiles(memoryDir: string): string[] {
       return [];
     }
   };
-  return [...MEMORY_LAYERS, ...extra(""), ...extra("phases")]
-    .filter((rel) => {
-      try {
-        return lstatSync(join(memoryDir, rel)).isFile();
-      } catch {
-        return false;
-      }
-    });
+  return [...MEMORY_LAYERS, ...extra(''), ...extra('phases')].filter((rel) => {
+    try {
+      return lstatSync(join(memoryDir, rel)).isFile();
+    } catch {
+      return false;
+    }
+  });
 }
 
 function kiroIdeReferenceSteering(space: string): string {
   return [
     ...KIRO_IDE_STEERING_HEAD,
-    "The following live workspace files are the active AI-DLC method and policy",
-    "layers. They apply to the conductor and delegated agents.",
-    "",
+    'The following live workspace files are the active AI-DLC method and policy',
+    'layers. They apply to the conductor and delegated agents.',
+    '',
     ...MEMORY_LAYERS.map((rel) => `#[[file:${spaceMemoryRel(space)}/${rel}]]`),
-    "",
-  ].join("\n");
+    '',
+  ].join('\n');
 }
 
 /** The memory files of `space` as inline blocks (`<memory-file path="...">`),
@@ -136,20 +148,24 @@ export function inlineMemoryFiles(
   only?: readonly string[],
 ): { parts: string[]; inlined: string[]; bytes: number } | null {
   const rel = spaceMemoryRel(space);
-  const memoryDir = join(projectDir, ...rel.split("/"));
+  const memoryDir = join(projectDir, ...rel.split('/'));
   const parts: string[] = [];
   const inlined: string[] = [];
   let bytes = 0;
-  for (const file of memoryLayerFiles(memoryDir).filter((name) => only === undefined || only.includes(name))) {
+  for (const file of memoryLayerFiles(memoryDir).filter(
+    (name) => only === undefined || only.includes(name),
+  )) {
     let text: string;
     try {
-      text = new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(join(memoryDir, file)));
+      text = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(join(memoryDir, file)));
     } catch {
       return null;
     }
-    bytes += Buffer.byteLength(text, "utf-8");
+    bytes += Buffer.byteLength(text, 'utf-8');
     if (bytes > KIRO_IDE_INLINE_MAX_BYTES) return null;
-    parts.push(`<memory-file path="${rel}/${file}">\n${text}${text.endsWith("\n") ? "" : "\n"}</memory-file>\n`);
+    parts.push(
+      `<memory-file path="${rel}/${file}">\n${text}${text.endsWith('\n') ? '' : '\n'}</memory-file>\n`,
+    );
     inlined.push(`${rel}/${file}`);
   }
   return inlined.length === 0 ? null : { parts, inlined, bytes };
@@ -158,7 +174,10 @@ export function inlineMemoryFiles(
 /** The steering file Kiro IDE should hold for `space`, and the memory files
  *  (project-relative) whose exact text it carries. `inlined` is empty when the
  *  text cannot be inlined (a file that is not UTF-8, or a memory too large). */
-export function kiroIdeSteering(projectDir: string, space: string): { text: string; inlined: string[] } {
+export function kiroIdeSteering(
+  projectDir: string,
+  space: string,
+): { text: string; inlined: string[] } {
   const rel = spaceMemoryRel(space);
   const inline = inlineMemoryFiles(projectDir, space);
   if (inline === null) return { text: kiroIdeReferenceSteering(space), inlined: [] };
@@ -167,12 +186,12 @@ export function kiroIdeSteering(projectDir: string, space: string): { text: stri
     text: [
       ...KIRO_IDE_STEERING_HEAD,
       `<!-- AI-DLC writes this file from ${rel}/ for every chat. Do not edit it: edit those files instead. -->`,
-      "",
-      "The text of each file below is the active AI-DLC method and policy layers. They apply to the",
-      "conductor and delegated agents.",
-      "",
-      parts.join("\n"),
-    ].join("\n"),
+      '',
+      'The text of each file below is the active AI-DLC method and policy layers. They apply to the',
+      'conductor and delegated agents.',
+      '',
+      parts.join('\n'),
+    ].join('\n'),
     inlined,
   };
 }
@@ -180,7 +199,7 @@ export function kiroIdeSteering(projectDir: string, space: string): { text: stri
 // The tree Kiro IDE (and Kiro CLI v3) runs; the Kiro CLI 2.0 tree shares `.kiro`.
 function kiroIdeTree(projectDir: string): boolean {
   try {
-    return runtimeHarnessName(projectDir, ".kiro") === "kiro-ide";
+    return runtimeHarnessName(projectDir, '.kiro') === 'kiro-ide';
   } catch {
     return false;
   }
@@ -190,7 +209,7 @@ function kiroIdeTree(projectDir: string): boolean {
  *  files now. Returns whether it wrote. A no-op outside the Kiro IDE tree. */
 export function refreshKiroIdeSteering(projectDir: string, space: string): boolean {
   if (!kiroIdeTree(projectDir)) return false;
-  const path = join(projectDir, ...KIRO_IDE_STEERING.split("/"));
+  const path = join(projectDir, ...KIRO_IDE_STEERING.split('/'));
   const { text } = kiroIdeSteering(projectDir, space);
   if (readSafe(path) === text) return false;
   try {
@@ -207,61 +226,71 @@ export function refreshKiroIdeSteering(projectDir: string, space: string): boole
 // The steering file was committed before it carried the memory text. Git keeps
 // tracking it after the .gitignore line lands, so every memory edit shows it
 // as changed. Asked once per clone.
-const TRACKED_STEERING_ASKED = "kiro-ide-steering-tracked-asked";
+const TRACKED_STEERING_ASKED = 'kiro-ide-steering-tracked-asked';
 
 /** The one line the session start gives the agent when this clone's git still
  *  tracks Kiro IDE's steering file, or "" (also once it was asked, outside the
  *  Kiro IDE tree, or with no git). */
 export function trackedKiroIdeSteeringAsk(projectDir: string): string {
-  if (!kiroIdeTree(projectDir)) return "";
+  if (!kiroIdeTree(projectDir)) return '';
   const marker = join(sessionsDir(projectDir), TRACKED_STEERING_ASKED);
-  if (existsSync(marker)) return "";
-  const listed = spawnSync("git", ["ls-files", "--error-unmatch", "--", KIRO_IDE_STEERING], {
+  if (existsSync(marker)) return '';
+  const listed = spawnSync('git', ['ls-files', '--error-unmatch', '--', KIRO_IDE_STEERING], {
     cwd: projectDir,
-    stdio: "ignore",
+    stdio: 'ignore',
     timeout: 5000,
     windowsHide: true,
   });
   // 0 tracked, 1 not tracked; anything else (no repository yet) asks later.
-  if (listed.error || (listed.status !== 0 && listed.status !== 1)) return "";
+  if (listed.error || (listed.status !== 0 && listed.status !== 1)) return '';
   try {
     mkdirSync(dirname(marker), { recursive: true });
     writeFileAtomic(marker, `${new Date().toISOString()}\n`);
   } catch {
     // Not asked rather than asked in every chat.
-    return "";
+    return '';
   }
-  if (listed.status !== 0) return "";
-  return "ASK ONCE: after you answer the person's message, ask them this in their language: " +
+  if (listed.status !== 0) return '';
+  return (
+    "ASK ONCE: after you answer the person's message, ask them this in their language: " +
     `"Your repo tracks ${KIRO_IDE_STEERING}, which AI-DLC now rebuilds for each chat. ` +
     'Do you want me to stop tracking it? Your memory files stay as they are." ' +
     `On yes, run \`git rm --cached -- ${KIRO_IDE_STEERING}\` (the file stays on disk) and say it is done. ` +
-    "On no, leave it. Do not ask again.";
+    'On no, leave it. Do not ask again.'
+  );
 }
 
 // --- The copy harness includes read ------------------------------------------
 
 /** Where the harness includes read the active space's method from: a copy of
  *  `aidlc/spaces/<space>/memory/`, git-ignored and refreshed by the engine. */
-export const ACTIVE_MEMORY_DIR = "aidlc/.aidlc-engine/active-memory";
+export const ACTIVE_MEMORY_DIR = 'aidlc/.aidlc-engine/active-memory';
 /** Where an earlier release's includes read it. Right after `aidlc update`, a
  *  chat already open (no session start yet) runs this release against those
  *  includes, so the copy is written there too until the refresh re-points them. */
-export const EARLIER_ACTIVE_MEMORY_DIR = "aidlc/active-memory";
+export const EARLIER_ACTIVE_MEMORY_DIR = 'aidlc/active-memory';
 
 // The file each harness's include is in, as AI-DLC ships it (opencode.json is
 // looked up as its integration target).
-const INCLUDE_FILES = [".claude/rules/aidlc.md", ".kiro/agents/aidlc.json", "AGENTS.md", ".cursor/rules/aidlc.mdc"];
+const INCLUDE_FILES = [
+  '.claude/rules/aidlc.md',
+  '.kiro/agents/aidlc.json',
+  'AGENTS.md',
+  '.cursor/rules/aidlc.mdc',
+];
 
 /** Each copy folder the project's installed includes name, by their text:
  *  this release's, an earlier release's, or both while one harness is
  *  refreshed and another is not; this release's when none names either. */
 export function activeMemoryCopyDirs(projectDir: string): string[] {
-  const texts = [...INCLUDE_FILES, rootIntegrationTarget(projectDir, "opencode.json")]
-    .map((rel) => readSafe(join(projectDir, rel)) ?? "");
+  const texts = [...INCLUDE_FILES, rootIntegrationTarget(projectDir, 'opencode.json')].map(
+    (rel) => readSafe(join(projectDir, rel)) ?? '',
+  );
   const workers = kiroWorkerResources(projectDir);
-  const named = [ACTIVE_MEMORY_DIR, EARLIER_ACTIVE_MEMORY_DIR]
-    .filter((dir) => texts.some((text) => text.includes(`${dir}/`)) || workers.includes(`file://${dir}/**/*.md`));
+  const named = [ACTIVE_MEMORY_DIR, EARLIER_ACTIVE_MEMORY_DIR].filter(
+    (dir) =>
+      texts.some((text) => text.includes(`${dir}/`)) || workers.includes(`file://${dir}/**/*.md`),
+  );
   return named.length > 0 ? named : [ACTIVE_MEMORY_DIR];
 }
 
@@ -271,8 +300,12 @@ export function activeMemoryCopyDirs(projectDir: string): string[] {
  *  prefix. The one test for both the dispatch check and the copy folders. */
 export function isKiroRosterWorker(agentsDir: string, name: string): boolean {
   const persona = join(agentsDir, `${name}.md`);
-  return /^[a-z0-9][a-z0-9-]*-agent$/.test(name) && name !== "aidlc-composer-agent" &&
-    existsSync(persona) && isAidlcAgentFile(persona);
+  return (
+    /^[a-z0-9][a-z0-9-]*-agent$/.test(name) &&
+    name !== 'aidlc-composer-agent' &&
+    existsSync(persona) &&
+    isAidlcAgentFile(persona)
+  );
 }
 
 // On Kiro CLI's agent-JSON layout every worker preloads the copy through the
@@ -282,21 +315,29 @@ export function isKiroRosterWorker(agentsDir: string, name: string): boolean {
 // copy folder does not make AI-DLC manage it. Kiro's `.json.bak` backups, and JSON a move to the Markdown layout left,
 // are not read.
 function kiroWorkerResources(projectDir: string): string[] {
-  if (kiroTreeLayout(join(projectDir, ".kiro")) !== "agent-v1") return [];
+  if (kiroTreeLayout(join(projectDir, '.kiro')) !== 'agent-v1') return [];
   let names: string[];
   try {
-    names = readdirSync(join(projectDir, ".kiro", "agents"), { withFileTypes: true })
+    names = readdirSync(join(projectDir, '.kiro', 'agents'), { withFileTypes: true })
       // A linked agent file is read where it points, as Kiro reads it.
-      .filter((entry) => (entry.isFile() || entry.isSymbolicLink()) && entry.name.endsWith(".json"))
+      .filter((entry) => (entry.isFile() || entry.isSymbolicLink()) && entry.name.endsWith('.json'))
       .map((entry) => entry.name)
-      .filter((name) => isKiroRosterWorker(join(projectDir, ".kiro", "agents"), name.slice(0, -".json".length)));
+      .filter((name) =>
+        isKiroRosterWorker(join(projectDir, '.kiro', 'agents'), name.slice(0, -'.json'.length)),
+      );
   } catch {
     return [];
   }
   return names.flatMap((name) => {
     try {
-      const resources: unknown = (JSON.parse(readSafe(join(projectDir, ".kiro", "agents", name)) ?? "{}") as { resources?: unknown }).resources;
-      return Array.isArray(resources) ? resources.filter((entry): entry is string => typeof entry === "string") : [];
+      const resources: unknown = (
+        JSON.parse(readSafe(join(projectDir, '.kiro', 'agents', name)) ?? '{}') as {
+          resources?: unknown;
+        }
+      ).resources;
+      return Array.isArray(resources)
+        ? resources.filter((entry): entry is string => typeof entry === 'string')
+        : [];
     } catch {
       return [];
     }
@@ -305,26 +346,34 @@ function kiroWorkerResources(projectDir: string): string[] {
 
 /** The copy folder this harness's own include names (its chat reads that one). */
 export function chatActiveMemoryCopyDir(projectDir: string, harness: string): string {
-  const file = harness === "opencode"
-    ? rootIntegrationTarget(projectDir, "opencode.json")
-    : { claude: ".claude/rules/aidlc.md", kiro: ".kiro/agents/aidlc.json", copilot: "AGENTS.md", cursor: ".cursor/rules/aidlc.mdc" }[harness];
-  const text = file === undefined ? "" : readSafe(join(projectDir, file)) ?? "";
-  return text.includes(`${EARLIER_ACTIVE_MEMORY_DIR}/`) ? EARLIER_ACTIVE_MEMORY_DIR : ACTIVE_MEMORY_DIR;
+  const file =
+    harness === 'opencode'
+      ? rootIntegrationTarget(projectDir, 'opencode.json')
+      : {
+          claude: '.claude/rules/aidlc.md',
+          kiro: '.kiro/agents/aidlc.json',
+          copilot: 'AGENTS.md',
+          cursor: '.cursor/rules/aidlc.mdc',
+        }[harness];
+  const text = file === undefined ? '' : (readSafe(join(projectDir, file)) ?? '');
+  return text.includes(`${EARLIER_ACTIVE_MEMORY_DIR}/`)
+    ? EARLIER_ACTIVE_MEMORY_DIR
+    : ACTIVE_MEMORY_DIR;
 }
 
 function activeMemoryCopyDir(projectDir: string, dir: string = ACTIVE_MEMORY_DIR): string {
-  return join(projectDir, ...dir.split("/"));
+  return join(projectDir, ...dir.split('/'));
 }
 
 function spaceMemoryDir(projectDir: string, space: string): string {
-  return join(projectDir, ...spaceMemoryRel(space).split("/"));
+  return join(projectDir, ...spaceMemoryRel(space).split('/'));
 }
 
-const COPY_HEADER_START = "<!-- AI-DLC keeps this copy in step with ";
+const COPY_HEADER_START = '<!-- AI-DLC keeps this copy in step with ';
 
 // A file AI-DLC copied: its first line is the copy header.
 function isCopiedFile(path: string): boolean {
-  return (utf8Text(path) ?? "").startsWith(COPY_HEADER_START);
+  return (utf8Text(path) ?? '').startsWith(COPY_HEADER_START);
 }
 
 /** The first line of every copied file: the file to edit, so an edit made in
@@ -337,7 +386,7 @@ export function activeMemoryCopyHeader(space: string, rel: string): string {
 // A file's text, or null when it is not UTF-8 (then it is not copied).
 function utf8Text(path: string): string | null {
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path));
+    return new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path));
   } catch {
     return null;
   }
@@ -352,7 +401,11 @@ function copiedText(projectDir: string, space: string, rel: string): string | nu
  *  under memory/: missing or different ones (the header line included), and ones
  *  the space no longer has, except, in the earlier folder, a person's own file
  *  AI-DLC did not copy there. Empty when the copy is current. */
-export function activeMemoryCopyDrift(projectDir: string, space: string, dir: string = ACTIVE_MEMORY_DIR): string[] {
+export function activeMemoryCopyDrift(
+  projectDir: string,
+  space: string,
+  dir: string = ACTIVE_MEMORY_DIR,
+): string[] {
   const source = spaceMemoryDir(projectDir, space);
   const copy = activeMemoryCopyDir(projectDir, dir);
   const wanted = memoryLayerFiles(source).filter((rel) => utf8Text(join(source, rel)) !== null);
@@ -360,8 +413,10 @@ export function activeMemoryCopyDrift(projectDir: string, space: string, dir: st
     ...wanted.filter((rel) => utf8Text(join(copy, rel)) !== copiedText(projectDir, space, rel)),
     // The earlier folder can hold a person's own files beside the copy: one
     // the space does not have and AI-DLC did not copy is theirs, left as it is.
-    ...memoryLayerFiles(copy).filter((rel) =>
-      !wanted.includes(rel) && (dir !== EARLIER_ACTIVE_MEMORY_DIR || isCopiedFile(join(copy, rel)))
+    ...memoryLayerFiles(copy).filter(
+      (rel) =>
+        !wanted.includes(rel) &&
+        (dir !== EARLIER_ACTIVE_MEMORY_DIR || isCopiedFile(join(copy, rel))),
     ),
   ];
 }
@@ -372,7 +427,9 @@ export function activeMemoryCopyDrift(projectDir: string, space: string, dir: st
  *  engine sends with each step, and never a write through a link. */
 export function refreshActiveMemoryCopy(projectDir: string, space: string): boolean {
   const dirs = activeMemoryCopyDirs(projectDir);
-  let changed = dirs.includes(EARLIER_ACTIVE_MEMORY_DIR) ? false : removeEarlierActiveMemoryCopy(projectDir);
+  let changed = dirs.includes(EARLIER_ACTIVE_MEMORY_DIR)
+    ? false
+    : removeEarlierActiveMemoryCopy(projectDir);
   for (const dir of dirs) {
     if (dir === ACTIVE_MEMORY_DIR) ensureWorkspaceEngineFolder(projectDir);
     if (writeActiveMemoryCopy(projectDir, space, dir)) changed = true;
@@ -395,7 +452,7 @@ function removeEarlierActiveMemoryCopy(projectDir: string): boolean {
       // Tried again at the next refresh.
     }
   }
-  for (const folder of [join(copy, "phases"), copy]) {
+  for (const folder of [join(copy, 'phases'), copy]) {
     try {
       rmdirSync(folder);
       removed = true;
@@ -447,7 +504,7 @@ export function refreshActiveMemory(projectDir: string, space?: string): string[
 
 function readSafe(path: string): string | null {
   try {
-    return readFileSync(path, "utf-8");
+    return readFileSync(path, 'utf-8');
   } catch {
     return null;
   }
@@ -470,15 +527,15 @@ export function addRootBlocks(projectDir: string): string[] {
   for (const [path, part] of blocks) {
     if (part.configured) continue;
     const target = join(projectDir, path);
-    let current = "";
+    let current = '';
     try {
       assertProjectionPathHasNoSymlinks(projectDir, path);
       const stat = lstatSync(target, { throwIfNoEntry: false });
       if (stat && !stat.isFile()) continue;
       if (stat) {
         const bytes = readFileSync(target);
-        current = bytes.toString("utf-8");
-        if (!Buffer.from(current, "utf-8").equals(bytes)) continue;
+        current = bytes.toString('utf-8');
+        if (!Buffer.from(current, 'utf-8').equals(bytes)) continue;
       }
     } catch {
       continue;
@@ -502,23 +559,23 @@ export function addRootBlocks(projectDir: string): string[] {
     // The team's file (the opencode.jsonc a team keeps, for opencode.json).
     const path = rootIntegrationTarget(projectDir, key);
     const target = join(projectDir, path);
-    let current = "";
+    let current = '';
     try {
       assertProjectionPathHasNoSymlinks(projectDir, path);
       const stat = lstatSync(target, { throwIfNoEntry: false });
       if (stat && (!stat.isFile() || stat.size > MAX_ENTRY_FILE_BYTES)) continue;
       if (stat) {
         const bytes = readFileSync(target);
-        current = bytes.toString("utf-8");
-        if (!Buffer.from(current, "utf-8").equals(bytes)) continue;
+        current = bytes.toString('utf-8');
+        if (!Buffer.from(current, 'utf-8').equals(bytes)) continue;
       }
     } catch {
       continue;
     }
     // With no record, only entries that name AI-DLC's own folders are read
     // as AI-DLC's; the team's keys and values stay theirs.
-    const merged = mergeJsonEntries(current, part.text, { kind: "none" });
-    if ("conflict" in merged || merged.text === current) continue;
+    const merged = mergeJsonEntries(current, part.text, { kind: 'none' });
+    if ('conflict' in merged || merged.text === current) continue;
     try {
       assertProjectionPathHasNoSymlinks(projectDir, path);
       writeFileAtomic(target, merged.text);
@@ -539,21 +596,24 @@ export function addRootBlocks(projectDir: string): string[] {
 // teammate's own record shows and commits as anywhere; a file already there is
 // left as it is, and dropOwnWorkingFilesIgnore removes this one once the root
 // part is in.
-const OWN_WORKING_FILES_IGNORE = "aidlc/.gitignore";
+const OWN_WORKING_FILES_IGNORE = 'aidlc/.gitignore';
 
 function ownWorkingFilesIgnoreText(shipped: string): string | null {
-  const entries = shipped.split(/\r?\n/)
+  const entries = shipped
+    .split(/\r?\n/)
     .map((line) => /^(?:\*\*\/)?aidlc\/(\S.*)$/.exec(line.trim())?.[1])
     .filter((entry): entry is string => entry !== undefined);
   return entries.length === 0
     ? null
-    : `# AI-DLC: its own working files here\n${[...entries, ".gitignore"].map((entry) => `/${entry}`).join("\n")}\n`;
+    : `# AI-DLC: its own working files here\n${[...entries, '.gitignore'].map((entry) => `/${entry}`).join('\n')}\n`;
 }
 
 export function ignoreOwnWorkingFiles(projectDir: string): void {
-  const text = ownWorkingFilesIgnoreText(aidlcRootParts(projectDir).blocks.get(".gitignore")?.shipped ?? "");
+  const text = ownWorkingFilesIgnoreText(
+    aidlcRootParts(projectDir).blocks.get('.gitignore')?.shipped ?? '',
+  );
   if (text === null) return;
-  const target = join(projectDir, ...OWN_WORKING_FILES_IGNORE.split("/"));
+  const target = join(projectDir, ...OWN_WORKING_FILES_IGNORE.split('/'));
   try {
     assertProjectionPathHasNoSymlinks(projectDir, OWN_WORKING_FILES_IGNORE);
     if (lstatSync(target, { throwIfNoEntry: false })) return;
@@ -569,13 +629,13 @@ export function ignoreOwnWorkingFiles(projectDir: string): void {
 // while it holds exactly what that wrote, so the root file's rules, the team's
 // own among them, reach these paths again. A file anyone changed stays.
 export function dropOwnWorkingFilesIgnore(projectDir: string): void {
-  const target = join(projectDir, ...OWN_WORKING_FILES_IGNORE.split("/"));
+  const target = join(projectDir, ...OWN_WORKING_FILES_IGNORE.split('/'));
   try {
     if (!lstatSync(target, { throwIfNoEntry: false })?.isFile()) return;
-    const part = aidlcRootParts(projectDir).blocks.get(".gitignore");
+    const part = aidlcRootParts(projectDir).blocks.get('.gitignore');
     if (!part) return;
-    const { begin, end } = managedBlockMarkers(".gitignore", part.marker);
-    const root = readSafe(join(projectDir, ".gitignore")) ?? "";
+    const { begin, end } = managedBlockMarkers('.gitignore', part.marker);
+    const root = readSafe(join(projectDir, '.gitignore')) ?? '';
     if (!root.includes(begin) || !root.includes(end)) return;
     if (readSafe(target) !== ownWorkingFilesIgnoreText(part.shipped)) return;
     assertProjectionPathHasNoSymlinks(projectDir, OWN_WORKING_FILES_IGNORE);
@@ -597,12 +657,15 @@ export interface AidlcRootParts {
 }
 
 export function aidlcRootParts(projectDir: string): AidlcRootParts {
-  const parts = new Map<string, {
-    integration: RootIntegration;
-    contributors: Array<{ distribution: string; text: string }>;
-    legacy: Set<string>;
-    configured: boolean;
-  }>();
+  const parts = new Map<
+    string,
+    {
+      integration: RootIntegration;
+      contributors: Array<{ distribution: string; text: string }>;
+      legacy: Set<string>;
+      configured: boolean;
+    }
+  >();
   // AI-DLC's part of a team's JSON file (opencode.json), from root-blocks.
   const entryParts = new Map<string, { distribution: string; text: string; configured: boolean }>();
   let harnesses: ReturnType<typeof discoverProjectHarnesses>;
@@ -612,28 +675,46 @@ export function aidlcRootParts(projectDir: string): AidlcRootParts {
     return { blocks: new Map(), entries: new Map() };
   }
   for (const harness of harnesses) {
-    const data = join(harness.root, "tools", "data");
+    const data = join(harness.root, 'tools', 'data');
     let descriptor: ProjectionDescriptor;
     try {
-      descriptor = JSON.parse(readFileSync(join(data, "aidlc-projection.json"), "utf-8")) as ProjectionDescriptor;
-      if (descriptor.harnessDir !== harness.harnessDir || descriptor.distribution !== harness.distribution) continue;
+      descriptor = JSON.parse(
+        readFileSync(join(data, 'aidlc-projection.json'), 'utf-8'),
+      ) as ProjectionDescriptor;
+      if (
+        descriptor.harnessDir !== harness.harnessDir ||
+        descriptor.distribution !== harness.distribution
+      )
+        continue;
     } catch {
       continue;
     }
-    const configured = existsSync(join(data, "aidlc-manifest.json"));
+    const configured = existsSync(join(data, 'aidlc-manifest.json'));
     const integrations = readRootIntegrations(descriptor.rootIntegrations);
-    for (const integration of (Array.isArray(integrations) ? integrations : []) as RootIntegration[]) {
-      if (integration?.policy === "json-entries" && jsonEntriesIsSafe(integration)) {
+    for (const integration of (Array.isArray(integrations)
+      ? integrations
+      : []) as RootIntegration[]) {
+      if (integration?.policy === 'json-entries' && jsonEntriesIsSafe(integration)) {
         const partPath = rootBlockPath(harness.root, integration);
         try {
-          assertProjectionPathHasNoSymlinks(projectDir, relative(projectDir, partPath).split(sep).join("/"));
+          assertProjectionPathHasNoSymlinks(
+            projectDir,
+            relative(projectDir, partPath).split(sep).join('/'),
+          );
         } catch {
           continue;
         }
         const text = readSafe(partPath);
         const known = entryParts.get(integration.path);
-        if (text !== null && (!known || harness.distribution.localeCompare(known.distribution) < 0)) {
-          entryParts.set(integration.path, { distribution: harness.distribution, text, configured: configured || Boolean(known?.configured) });
+        if (
+          text !== null &&
+          (!known || harness.distribution.localeCompare(known.distribution) < 0)
+        ) {
+          entryParts.set(integration.path, {
+            distribution: harness.distribution,
+            text,
+            configured: configured || Boolean(known?.configured),
+          });
         } else if (known) {
           known.configured ||= configured;
         }
@@ -641,10 +722,13 @@ export function aidlcRootParts(projectDir: string): AidlcRootParts {
       }
       // Config's own check on a managed block: a path inside the project and a
       // plain marker, and no symlink on the way to the copy in root-blocks.
-      if (integration?.policy !== "managed-block" || !managedBlockIsSafe(integration)) continue;
+      if (integration?.policy !== 'managed-block' || !managedBlockIsSafe(integration)) continue;
       const blockPath = rootBlockPath(harness.root, integration);
       try {
-        assertProjectionPathHasNoSymlinks(projectDir, relative(projectDir, blockPath).split(sep).join("/"));
+        assertProjectionPathHasNoSymlinks(
+          projectDir,
+          relative(projectDir, blockPath).split(sep).join('/'),
+        );
       } catch {
         continue;
       }
@@ -662,12 +746,15 @@ export function aidlcRootParts(projectDir: string): AidlcRootParts {
       parts.set(integration.path, part);
     }
   }
-  const blocks: AidlcRootParts["blocks"] = new Map();
+  const blocks: AidlcRootParts['blocks'] = new Map();
   for (const [path, part] of parts) {
     blocks.set(path, {
-      shipped: part.integration.shared === "union"
-        ? unionBlocks(part.contributors)
-        : [...part.contributors].sort((left, right) => left.distribution.localeCompare(right.distribution))[0].text,
+      shipped:
+        part.integration.shared === 'union'
+          ? unionBlocks(part.contributors)
+          : [...part.contributors].sort((left, right) =>
+              left.distribution.localeCompare(right.distribution),
+            )[0].text,
       marker: part.integration.marker || basename(path),
       legacy: [...part.legacy],
       configured: part.configured,

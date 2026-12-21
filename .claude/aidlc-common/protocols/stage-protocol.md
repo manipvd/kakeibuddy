@@ -18,7 +18,7 @@ what they say, in their own words and in context, and do it.
   asks; recording the same choice again is fine.
 - If they say you recorded the wrong choice, fix it in one step and say so.
   After a wrong Request Changes at a gate, `aidlc engine orchestrate report
-  --stage <slug> --result revised` shows the gate again. After a wrong approval,
+--stage <slug> --result revised` shows the gate again. After a wrong approval,
   `aidlc engine orchestrate next --stage <slug>` reopens that stage (run the
   command it prints) with its files kept: keep them, because they asked to look
   again, not for new work. At Plan Approval, record the choice they meant:
@@ -32,8 +32,8 @@ what they say, in their own words and in context, and do it.
   "have the reviewer look at the design", or yes to "Do you want me to have the
   new approach checked before you decide?"), record it through AI-DLC the first
   time they ask, under every Guard Policy: run `aidlc engine log review
-  --stage <slug> --reviewer <the stage's reviewer> --iteration <next>
-  --person-asked` (add
+--stage <slug> --reviewer <the stage's reviewer> --iteration <next>
+--person-asked` (add
   `--unit <unit>` for a Unit; the stage file's `reviewer` field names the
   reviewer, and a wrong iteration is answered with the right one), then
   dispatch the reviewer and record its verdict as
@@ -70,15 +70,15 @@ such as what a saved snapshot keeps, is still said as written.
 
 Say this instead:
 
-| Instead of | Say |
-|------------|-----|
-| the engine / the orchestration engine | the workflow, or just "I" |
-| the next directive | the next step |
-| dispatch the architect agent | hand this off to the architect, or bring in the architect |
-| your harness / the harness dir | your project setup |
-| mint an intent | create a workflow or record |
-| verify / validate the artifact | check it |
-| the compiled scope grid says | this workflow covers |
+| Instead of                            | Say                                                       |
+| ------------------------------------- | --------------------------------------------------------- |
+| the engine / the orchestration engine | the workflow, or just "I"                                 |
+| the next directive                    | the next step                                             |
+| dispatch the architect agent          | hand this off to the architect, or bring in the architect |
+| your harness / the harness dir        | your project setup                                        |
+| mint an intent                        | create a workflow or record                               |
+| verify / validate the artifact        | check it                                                  |
+| the compiled scope grid says          | this workflow covers                                      |
 
 **At gates**, three plain things in this order: what you produced, what the
 user should look at, and what happens after they approve. Name files by path
@@ -176,7 +176,9 @@ question-local index. Context or summary lists immediately before a prose
 question MUST use unordered bullets, never numbered items.
 
 ### Critical Compliance Checklist (most commonly missed steps)
+
 Before and during EVERY stage, verify:
+
 1. [ ] **Use the engine for every lifecycle transition** — before the prompt, `aidlc-orchestrate.ts report --stage <slug> --result awaiting-approval`; after the response, report `approved` or `rejected`; after revision work, report `revised`. A blocking-sensor refusal is a separate logged non-gate decision: offer Fix findings / Override blocking sensors, and only retry with the override after the exact human-backed answer receipt exists. Autonomous mode never offers or accepts that override. When the active stage's own condition proves it does not apply, report `skipped --reason '<reason>'`. Never call lifecycle verbs on `aidlc-state.ts` directly. The engine emits the correct audit events and routes only on approval, completion, or a justified skip. Do NOT call `aidlc-audit.ts append` separately. (§2)
 2. [ ] **Log non-gate questions via `aidlc-log.ts`**: a question the person answers by editing the stage's questions file is recorded by that file, unless its own step logs it. Before presenting any other structured question that is not an approval gate (the mode question, a learnings question, a blocking-sensor override, a re-use choice): `aidlc engine log decision --stage <slug> --decision '<summary>' --options '<A,B,C>'` (`--option '<A>' --option '<B>' --option '<C>'` in its place when a choice holds a comma, and `--decision-file` with `--options-file` when the question or a choice holds a character an answer goes in a file for, as the conversation event logging checklist says). After response: `aidlc engine log answer --stage <slug> --details '<exact choice>'`. Log every question a menu shows before you show the menu, and put all of one reply's answers in a single `log answer` (`--details 'Q1: <choice>; Q2: <choice>'` when it answered both, `--details 'Q2: <choice>'` when it answered Q2 alone: only the questions the reply really answered go in it, never a slot filled with words that answered something else), even when the reply came before the log. A question you log after the person already replied takes that reply: record their answer and never ask them to say it again. Add `--message <id>` (on the `log decision` or on each `log answer`) only when the reply that answered it came while another engine question was open. Approval choices go only through `aidlc-orchestrate.ts report`. (§2, §3)
 3. [ ] **Record the choice the person made**: read their reply and record their choice; the human-turn hook keeps their exact words with it. Never choose for them unless they leave the choice to you (§3, `--on-instruction`), and never paraphrase their words in an answer or note. (§1, §2, §3)
@@ -219,6 +221,7 @@ Construction completion-only bookkeeping. It grants no approval itself.
 When you present an approval gate question, you MUST end your turn immediately and wait for the user's explicit response. Do NOT call any tool until the user has typed their choice in a new message. An approval gate is a mandatory human checkpoint that cannot be inferred, auto-approved, or skipped.
 
 ### For simple decisions (3 or fewer options):
+
 Present a structured question:
 
 ```question
@@ -263,6 +266,7 @@ ready yet, do what its reply names, then report that stage approved with the
 same choice: do not ask the person again.
 
 ### For stages with conditional options:
+
 IDEATION and INCEPTION stages may offer to add a previously skipped stage
 together with the approval, as one answer:
 
@@ -331,7 +335,7 @@ recovery protocol's Session resume says, never as Request Changes.
   quotes, never double quotes, so no shell runs a `$(...)`, a backtick, or a
   `$NAME` they typed. Inside the quotes write a single quote as `'\''` in bash
   or zsh, or as `''` in PowerShell:
-  `` --details 'Request changes: don'\''t rename `foo`' ``. An answer whose
+  ``--details 'Request changes: don'\''t rename `foo`'``. An answer whose
   text holds any of `$`, a backtick, a quote, `%`, `&`, `|`, `<`, `>`, `^`, `!`
   or a line break goes in a file instead, so no shell reads it at all: write it
   with your file tool to `<record>/.aidlc-engine/answer-text/answer.txt` and
@@ -361,6 +365,7 @@ the checkpoint as resolved. Discuss what they want instead, then re-present the
 same structured question with every offered choice, end the turn, and wait.
 
 ### Revision loop escape hatch
+
 The reply or step that shows the gate (the reply to `report --result awaiting-approval` or `revised`, or the `gate_only` step `next` shows it again with) says how many times the person asked for changes at it: `revision_cycle`, counted by the engine from the record, so it holds across a park and a new chat. Never count the rounds yourself. When it carries `accept_as_is: "offered"`, add a third option, with `[N]` read from `revision_cycle`:
 
 ```question
@@ -387,7 +392,9 @@ When the reply carries `accept_as_is: "next-revision"`, show the usual two optio
 Every stage ends with this 5-part structure:
 
 ### Part 0: Enter the approval gate (mandatory: the held gate is recorded before the human answers it)
+
 Entering the gate:
+
 1. Render Parts 1-2 (announcement, summary), then, only when the directive lists the `learnings` protocol module, take the section 13 learnings step: when it has a question for the person (the module says when), ask it as its own human turn and END YOUR TURN at it. Its logged `QUESTION_ANSWERED` row must precede the gate's `STAGE_AWAITING_APPROVAL` (section 13 step 3 is the contract; the gate is never opened in the same message as the learnings question). With no question, go straight on.
 2. After the learnings answer is logged, or directly after Parts 1-2 when the step asks nothing: `aidlc engine orchestrate report --stage <slug> --result awaiting-approval` marks `[-]` -> `[?]` and emits `STAGE_AWAITING_APPROVAL`. `/aidlc --status` now truthfully shows the held gate. These are internal bookkeeping steps: run them, never narrate them. This step is bookkeeping the user has no stake in: **SAY:** nothing for it, not that a gate is being opened, not that anything is being recorded. Go from that answer (or the completion summary when the step asks nothing) straight into the question below.
    - When the directive lists the `sensors` module, a blocking gate sensor can refuse this report; that module says what to do then.
@@ -400,12 +407,15 @@ Entering the gate:
 **Pipeline revisions keep the declared topology.** After a `mode: pipeline` rejection, run `aidlc engine orchestrate next` and follow its fresh `directive.pipeline` ledger. Re-dispatch each missing link in order with the exact feedback, even when the requested change affects only one final artifact. Under Guard Policy strict, the developer must perform fresh analysis and rewrite its handoff for this attempt; the successor then applies the requested revision using that handoff. Record each link only after its agent returns, and retain the configured reviewer step before reporting `revised`. Keep/Modify/Redo describes the requested artifact changes, not permission for the conductor to replace a dispatched pipeline with an inline edit. Under Guard Policy `strict`, a rejection intentionally invalidates earlier receipts: re-stamping old files, touching their timestamps, or setting guard opt-outs is not revision recovery. Under `relaxed` or `off`, a rejection keeps the earlier links' receipts current, so the ledger may show none missing: re-dispatch, with the exact feedback, each link whose work the person's words ask to redo ("scan the payments module again", "start the analysis over"), and apply a change limited to the final artifact through its own link. A fresh run of every link is `/aidlc --stage <stage>`.
 
 ### Part 1: Announcement (mandatory)
+
 ```markdown
 # [emoji] [Stage Name] Complete
 ```
 
 ### Part 2: Summary (mandatory)
+
 Structured bullet-point summary of what was produced:
+
 - Keep factual and content-focused
 - DO NOT include workflow instructions ("please review", "let me know", "before we proceed")
 - Include a brief inline summary table (5-10 lines) showing key artifacts produced and their top-level contents. This lets users make a quick approval decision without navigating to the file. Example:
@@ -421,6 +431,7 @@ Structured bullet-point summary of what was produced:
   Ask me to change either one at any approval gate."
 
 ### Part 3: Review + Approval (mandatory)
+
 When the directive carried a reviewer, present the Review brief required by
 `stage-protocol-reviewer.md` §12a before the artifact path and approval
 question.
@@ -428,6 +439,7 @@ question.
 ```markdown
 **Review:** `<record>/[path to artifacts]`
 ```
+
 Then present the structured approval question as defined above.
 
 A stage whose artifacts end with decisions only the person can make may list
@@ -439,6 +451,7 @@ block it cannot read is recorded as `unreadable` and stops nothing. Nothing is
 asked of the person for it.
 
 ### Part 4: Progress update (mandatory — after user approves)
+
 After the user selects "Approve", say the progress line the approval's reply carries as its `narration`, word for word; never count stages yourself. When the reply carries none, say no progress line.
 
 ---
@@ -464,6 +477,7 @@ starts the questions afresh (`artifact_reuse`, or **Redo from scratch** under
 "Artifact Re-use").
 
 **Step 1: Create the questions file** in the appropriate `<record>/` directory with full [Answer]: tag format:
+
 - Include options A-D as appropriate for each question
 - EVERY ordinary question MUST end with `X. Other (please specify)` as the final
   option. The dedicated Consolidated Summary Confirmation added in Step 3a is
@@ -523,26 +537,28 @@ Stage files list **topic areas and example questions** — they are guidance, no
    - **Construction**: Minimal questions. By this point, decisions should be made. Questions are **exceptional, not routine** — only when the agent detects genuine gaps that prior stages didn't cover (e.g., a unit-specific edge case not addressed in Domain Design). Not a full Q&A session.
    - **Operation**: Occasional targeted questions only where operational parameters weren't established earlier
 
-| Depth | Target Range | Guidance |
-|-------|-------------|----------|
-| Minimal | ~2-4 per stage | Ask only what's essential to proceed. Skip questions where the answer can be reasonably inferred from context, prior stages, or codebase analysis. Minimal follow-ups unless answers are contradictory or dangerously vague. |
-| Standard | ~5-8 per stage | Cover the stage's topic areas. Follow up on ambiguities. Probe for missing details when answers are incomplete. |
+| Depth         | Target Range     | Guidance                                                                                                                                                                                                                        |
+| ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Minimal       | ~2-4 per stage   | Ask only what's essential to proceed. Skip questions where the answer can be reasonably inferred from context, prior stages, or codebase analysis. Minimal follow-ups unless answers are contradictory or dangerously vague.    |
+| Standard      | ~5-8 per stage   | Cover the stage's topic areas. Follow up on ambiguities. Probe for missing details when answers are incomplete.                                                                                                                 |
 | Comprehensive | ~8-12+ per stage | Cover all topic areas in depth. Generate additional context-aware questions beyond the reference set — edge cases, compliance, scale, failure modes, cross-cutting concerns. Actively seek unknowns the user hasn't considered. |
 
 **These are guidelines, not hard caps.** The agent MUST use judgment:
+
 - A Minimal bugfix with a vague one-line description warrants more questions — don't blindly cap at 2.
 - A Comprehensive enterprise feature with crystal-clear requirements warrants fewer — don't pad with noise.
 - Prior stage outputs reduce what needs asking. If requirements-analysis already captured NFR targets, construction stages shouldn't re-ask.
 - **Never re-ask an answered question.** Before adding any question to the file, check whether the current record already answers it:
   - Recursively read every `<record>/**/*-questions.md` file. Interpret each filled `[Answer]:` with its question text and options; question files are co-located with stage artifacts rather than stored at the record root.
   - For audit-only interactions, run `aidlc engine log answers --stage <slug>` (add `--unit <unit>` when unit-scoped). Use `answered` for paired questions and answers and `open` for questions nobody has answered. One reply closes every question logged for the menu it answered, so a menu answered once never comes back. `ambiguous` holds only an answer with no question before it, or two writers at the same second; it is nothing to ask the person about again: proceed on what they said.
-  If the latest applicable prior answer resolves the topic, do not re-emit the question — proceed on the recorded answer. If it leaves a real ambiguity or conflicts with newer evidence, ask a narrow follow-up that names the prior answer ("Earlier you set auth to mTLS — does that also cover the Kafka listener?") rather than re-opening the whole question. A user who has answered, especially one who stated an answer is final, must not see the same question again.
+    If the latest applicable prior answer resolves the topic, do not re-emit the question — proceed on the recorded answer. If it leaves a real ambiguity or conflicts with newer evidence, ask a narrow follow-up that names the prior answer ("Earlier you set auth to mTLS — does that also cover the Kafka listener?") rather than re-opening the whole question. A user who has answered, especially one who stated an answer is final, must not see the same question again.
 - Follow-up questions are always justified regardless of depth — ambiguity must be resolved.
 - Contradiction detection and resolution remains MANDATORY at all depth levels.
 
 **How to apply**: When creating the questions file in Step 1, use the stage file's topic areas and examples as a starting point. Generate context-appropriate questions within the depth range. For Minimal, focus on the fewest questions that unblock artifact generation. For Comprehensive, proactively explore areas the user may not have considered.
 
 **Questions must be self-explanatory.** A question the user cannot answer without asking you to rephrase it is a defect, not a saved token. Every question MUST stand on its own:
+
 - **Expand every identifier in each question that uses it.** Never present a bare reference like `FR3`, `url1`, `NFR2`, or `unit-4` as if the user carries the mapping. Write the thing it names, then the tag once in parentheses — "the requirement that the export must finish within 5 minutes (FR3)" — not "Is FR3 still correct?".
 - **Give each question one line of context** — why it is being asked or what depends on the answer — when the reason is not obvious from the prompt itself. "We found two conflicting retention values in the requirements (30 days vs 90 days); which governs?" beats "What is the retention period?".
 - **Prefer a concrete phrasing over an abstract one.** Ask about the actual decision in the user's domain terms, not the framework's internal vocabulary. If you would need to explain the question when asked to rephrase it, phrase it that clear way the first time.
@@ -584,6 +600,7 @@ to you for the later stages too, and at those stages the step says how you choos
 for them.
 
 **Step 3a: If "Guide me" (interactive mode):**
+
 - Present questions as structured questions in batches, each with the trade its heading names in front of its text (Step 1; none when the heading has none; batching limits are harness-specific — see the question-rendering annex)
 - `What your documents already answer` is shown with its list as the structured question's own text, one line per item (the answer and the document it came from), so the person confirms what they can see on the screen.
 - Where the tool shows questions as a numbered list, number every option and never ask for a file letter: a batch ends with "Reply with each question's number and the number of your choice (for example Q1: 2, Q2: 1), or just tell me." and a single question with "Reply with a number (or just tell me)."
@@ -596,6 +613,7 @@ for them.
 - **Consolidated summary before generation**: only when the step asks for the summary confirmation; the summary module, which the engine names then, says how. When it does not, generate directly from the answers with no confirmation prompt, confirmation entry, or receipt.
 
 **Step 3b: If "I'll edit the file" (self-guided mode):**
+
 - Tell the user: "Edit the file at `[file path]`. When you're done, send **done** or **ready** and I'll continue."
 - WAIT for the user to send a completion signal (any message like "done", "ready", "finished", "continue", etc.)
 - Do NOT read the file or proceed until the user sends a completion signal
@@ -604,6 +622,7 @@ for them.
   checkpoint from Step 3a only when the step asks for the summary confirmation. Editing the source file does not waive an enabled checkpoint; when the step does not ask for it, generate directly with no checkpoint or receipt.
 
 **Step 3c: If "Chat" (freeform mode):**
+
 - Engage in open-ended conversation about the stage's topic
 - Ask questions naturally and let the user elaborate at their own pace
 - Extract decisions and answers from the conversation as they emerge
@@ -635,7 +654,9 @@ When an upstream artifact carries inline source tags or an
   answer in the current stage's questions file.
 
 ### Answer analysis (MANDATORY)
+
 After collecting answers, analyze ALL responses for:
+
 - Vague answers: "mix of", "not sure", "depends"
 - Contradictions between answers
 - Missing details needed for the next step
@@ -651,30 +672,36 @@ you asked and are waiting on) apart from a stage you abandoned mid-work. If you
 ask the user something but leave no blank `[Answer]:` tag in `<slug>-questions.md`,
 the hook cannot see the question is pending and will nudge you to keep going
 (and on a non-interactive run the loop is only bounded by the block cap). So:
-add the open question to the file with a blank tag *before* you stop to wait,
+add the open question to the file with a blank tag _before_ you stop to wait,
 in every mode (guided, self-guided, chat). This does not apply in autonomous
 Construction, where the loop is meant to keep running without you.
 
 ### Error handling for invalid/missing answers
+
 When processing user answers from question files:
+
 - **Missing answers**: If any [Answer]: tag is still blank or contains only underscores, list the unanswered questions and ask the user to complete them before proceeding.
 - **Invalid answers**: If an answer does not match any provided option (A-D, X) and is not a clear free-text response for "Other", ask the user to clarify which option they intended.
 - **Ambiguous answers**: If an answer like "either A or C" is given, ask the user to commit to a single choice.
 
 ### Contradiction detection (MANDATORY)
+
 After all answers are collected, cross-check the full answer set for:
+
 - **Scope mismatch**: e.g., user says "keep it simple" but also requests enterprise-grade features
 - **Risk mismatch**: e.g., user says "security is not a concern" but describes handling sensitive data
 - **Technology conflicts**: e.g., user requests offline-first but also requires real-time collaboration
 - **Timeline vs. scope conflicts**: e.g., user wants MVP timeline but full-feature scope
 
 When contradictions are detected:
+
 1. Present the specific contradictory answers side by side
 2. Explain why they conflict
 3. Ask a targeted follow-up question to resolve the contradiction
 4. Do NOT proceed until contradictions are resolved
 
 ### Overconfidence prevention
+
 - Never proceed with ambiguity.
 - If an answer seems incomplete, probe deeper.
 - Red flags that require follow-up:
@@ -689,10 +716,12 @@ When contradictions are detected:
 ## 4. State Tracking
 
 After completing a stage:
+
 1. Report the outcome through `aidlc-orchestrate.ts report`; the engine selects and runs the atomic state transition.
 2. Hooks handle audit logging for file writes automatically.
 
 ### MANDATORY: Task transitions before every stage
+
 Before beginning ANY stage, transition stage-level tasks. Use `TaskCreate`/`TaskUpdate`, or the plan or todo tool your skill maps them to, only when it is in your tool list; otherwise skip this section silently.
 
 1. If there is a previous stage task that is `in_progress`, mark it completed:
@@ -702,6 +731,7 @@ Before beginning ANY stage, transition stage-level tasks. Use `TaskCreate`/`Task
    TaskUpdate({ taskId: "[current stage task ID]", status: "in_progress", activeForm: "Running [Stage Name] [slug]" })
 
 Rules:
+
 - The `[slug]` suffix in `activeForm` is required. A PostToolUse hook parses it to automatically sync the state file (Lifecycle Phase, Current Stage, Active Agent, checkbox `[-]`).
 - The task MUST be `in_progress` for the activeForm spinner to display — `pending` tasks show nothing.
 - Update BEFORE reading the stage file or doing any stage work.
@@ -710,15 +740,18 @@ Rules:
 - For skipped stages, mark completed with skip note: TaskUpdate({ taskId: [ID], status: "completed", description: "[original] — Skipped: [reason]" })
 
 ### MANDATORY: Conversation event logging checklist
+
 The PostToolUse hook auto-logs file writes as `ARTIFACT_CREATED` / `ARTIFACT_UPDATED`. Conversation events (questions, approvals, user responses) are NOT hook-logged and MUST be recorded via the thin `aidlc-log` / `aidlc-state` tools. Those tools own audit emission — do NOT call `aidlc-audit.ts append` by hand for these events.
 
 At each approval gate — see §2 Part 0 for the full flow. Summary:
+
 1. BEFORE presenting the approval question: `aidlc engine orchestrate report --stage <slug> --result awaiting-approval`.
 2. AFTER user response: report `approved --user-input "Approve"` (add `--park` when they also asked to stop) or `rejected --user-input "Request Changes"`. After revision work, report `revised` before re-presenting. Never call lifecycle verbs on `aidlc-state.ts` directly.
 
 These `report` calls are the approval gate's only logging path. Never call `aidlc-log.ts decision` or `aidlc-log.ts answer` for an approval choice.
 
 At each logged non-gate question (Critical Compliance Checklist item 2):
+
 1. BEFORE presenting the question: `aidlc engine log decision --stage <slug> --decision '<summary>' --options '<A,B,C>'` (emits `DECISION_RECORDED`). When a choice holds a comma, pass each choice as its own `--option '<choice>'` in place of `--options` (`--option '<A>' --option '<B>' --option '<C>'`), so the question comes back with each choice whole. When the question or a choice holds any of the characters an answer goes in a file for (`$`, a backtick, a quote, `%`, `&`, `|`, `<`, `>`, `^`, `!` or a line break), both go in files instead, so no shell reads them: write the question to `<record>/.aidlc-engine/answer-text/question.txt` and the choices one a line to `<record>/.aidlc-engine/answer-text/options.txt` with your file tool, and pass `--decision-file .aidlc-engine/answer-text/question.txt --options-file .aidlc-engine/answer-text/options.txt`; the engine reads both and removes them.
 2. AFTER response: `aidlc engine log answer --stage <slug> --details '<summary of answers>'` (emits `QUESTION_ANSWERED`).
 
@@ -731,12 +764,14 @@ Never interpret hook feedback, a continuation reminder, or silence as its
 answer; only the human's next interaction may be followed by `answer`.
 
 ### Stage progress notation
+
 - `[ ]` — Not started
 - `[-]` — In progress (current stage, not yet approved)
 - `[x]` — Completed (approved by user)
 - `[S]` — Skipped via `--stage` or `--phase` jump (not executed, excluded from progress counts)
 
 **`[S]` behavior:**
+
 - On resume, treated as completed for task tracking (task created and immediately marked completed)
 - A conditional runtime skip requires the active stage pin and a nonblank reason; pending stages are skipped only by composition, explicit `--stage`/`--phase` jumps, or once every unit of a unit-major walk has skipped the stage or owes it nothing
 
@@ -752,6 +787,7 @@ use `aidlc-orchestrate.ts report`, `aidlc-utility.ts scope-change` /
 `config-change`, or the specific runtime-metadata command for the field.
 
 Fields managed by the tools (matching state template format `- **Field**: value`):
+
 - **Current Stage**: current stage slug
 - **Lifecycle Phase**: UPPERCASE phase name
 - **Status**: In Progress / Completed / Paused
@@ -791,6 +827,7 @@ be skipped.
 **Event emission is tool-owned.** State transitions (`advance`, `approve`, `reject`, `skip`, `complete-workflow`, etc.) emit the correct audit events internally. Config changes (`scope-change`, `config-change`, `detect-scope`) likewise. Construction bolts use `aidlc-bolt.ts`; a one-unit skip (`UNIT_SKIPPED`) is the state tool's, reached through `aidlc-orchestrate.ts report --result skipped --unit` or the forward jump's `aidlc-jump.ts execute --units` the engine prints. Non-gate questions, decisions, reviews, and pipeline-link receipts use `aidlc-log.ts`; artifact reuse receipts use `aidlc-state.ts reuse-artifact` (and `aidlc-jump.ts reopen --via redo` for a Redo the person asked for on re-entry); approval gates use the state transition emitted by `aidlc-orchestrate.ts report`. The `aidlc-audit.ts append` CLI is a narrow diagnostic escape hatch for events without a specific owning path; it REFUSES authority-bearing receipts (`HUMAN_TURN`, `GATE_APPROVED`, `GATE_REJECTED`, `QUESTION_ANSWERED`, `REVIEW_REQUESTED`, `REVIEW_COMPLETED`, `PIPELINE_LINK_COMPLETED`, `ARTIFACT_REUSED`, `SWARM_STARTED`, `SWARM_UNIT_CONVERGED`, `SWARM_SOURCE_MERGED`, `AUTONOMY_MODE_SET`, `UNIT_STARTED`, `UNIT_PAUSED`, `UNIT_RESUMED`, `UNIT_COMPLETED`, `UNIT_SKIPPED`, and the Bolt, fork and worktree lifecycle rows `BOLT_*`, `AUDIT_FORKED`/`AUDIT_MERGED`, `STATE_FORKED`/`STATE_MERGED`, `WORKTREE_*`) and the commit-provenance anchor `SOURCE_COMMITTED`; those are emitted only by their owning tool or hook through the library path.
 
 **Stage graph lookups** (no state file needed):
+
 ```bash
 aidlc engine state lookup phase-of SLUG          # → phase name
 aidlc engine state lookup next-stage SLUG SCOPE   # → next in-scope slug
@@ -799,22 +836,28 @@ aidlc engine state lookup validate-stage SLUG     # → JSON with slug, phase, n
 ```
 
 ### MANDATORY: Plan-Level Checkbox Enforcement
+
 NEVER complete any work without updating plan checkboxes. Update IMMEDIATELY after completing each step. Two-level tracking:
+
 - **Plan-level checkboxes**: Track individual work items within a stage (e.g., each user story, each component design)
 - **aidlc-state.md stage checkboxes**: Track stage-level completion
 
 Both levels MUST stay in sync. NO EXCEPTIONS. If a step is done, its checkbox is checked. If a checkbox is checked, the step MUST be done.
 
 ### Generating ISO timestamps
+
 CLI tools (`aidlc-state.ts`, `aidlc-audit.ts`, `aidlc-jump.ts`) auto-generate fresh ISO timestamps for each call. The audit trail never needs a timestamp from you: every row is stamped by the tool or hook that appends it.
 
 When an artifact template asks for a UTC timestamp (a review file's `Date` field, for example), take it from the engine's clock and paste what it prints:
+
 ```bash
 aidlc engine now
 ```
+
 NEVER use date-only format (e.g. `2026-02-17`). Always include the time component and Z suffix.
 
 ### Audit trail rules
+
 The audit trail records what happened, what was asked, and what the user approved, so later stages and resumed sessions can recover earlier decisions. AIDLC's commands and hooks write it. Route every entry through its owning command; never create, edit, rename, or delete audit records yourself. The existing write guard is a guardrail, not a security boundary, and reads stay open by any means.
 
 - Non-gate questions and the user's responses: as Critical Compliance Checklist item 2 says.
@@ -841,6 +884,7 @@ on an inline stage, then the team's knowledge, then the shipped methodology.
 Read it in the order listed.
 
 ### For inline stages and the inline lead of a mob:
+
 1. Before `run-stage`, apply every `load-steering.rules_content` entry in order
    and follow each opaque continuation immediately. The sequence delivers every
    substantive active-space rule as content; there is no size-based path
@@ -873,6 +917,7 @@ Read it in the order listed.
    when executing the stage.
 
 ### For subagent stages:
+
 1. Dispatch the agent named by the stage metadata; its harness agent config loads the persona automatically (reviewer checklists are baked into the reviewer agents' own bodies at build time).
 2. The stage's rule bundle is the rule text the engine delivered:
    `run-stage.rules_content`, or the accumulated `load-steering` parts when
@@ -904,6 +949,7 @@ Read it in the order listed.
    which alone performs lifecycle and routing actions.
 
 ### 11 Agents (v2):
+
 aidlc-product-agent, aidlc-design-agent, aidlc-delivery-agent, aidlc-architect-agent, aidlc-aws-platform-agent, aidlc-compliance-agent, aidlc-devsecops-agent, aidlc-developer-agent, aidlc-quality-agent, aidlc-pipeline-deploy-agent, aidlc-operations-agent
 
 ---
@@ -919,32 +965,35 @@ aidlc-product-agent, aidlc-design-agent, aidlc-delivery-agent, aidlc-architect-a
 Create exactly the detail needed — no more, no less. Depth adapts to scope and problem complexity:
 
 ### Scope-to-depth mapping
+
 The active scope file declares the default `depth` (the rows below mirror the
 shipped scope files' `depth:` frontmatter - name and depth only, no stage
 counts), and the compiled scope grid declares which stages execute. Use
 `aidlc engine gen scope-table` for the current
 scope/depth/count table - never copy stage counts into this protocol.
 
-| Scope | Default Depth |
-|-------|---------------|
-| enterprise | Comprehensive |
-| feature | Standard |
-| mvp | Standard |
-| classic | Standard |
-| workshop | Standard |
-| infra | Standard |
-| poc | Minimal |
-| bugfix | Minimal |
-| refactor | Minimal |
-| security-patch | Minimal |
-| express | Minimal |
+| Scope          | Default Depth |
+| -------------- | ------------- |
+| enterprise     | Comprehensive |
+| feature        | Standard      |
+| mvp            | Standard      |
+| classic        | Standard      |
+| workshop       | Standard      |
+| infra          | Standard      |
+| poc            | Minimal       |
+| bugfix         | Minimal       |
+| refactor       | Minimal       |
+| security-patch | Minimal       |
+| express        | Minimal       |
 
 ### Depth levels
+
 - **Minimal** (poc, bugfix, refactor, security-patch, express): ~2-4 questions per stage, minimal artifacts, brief analysis
 - **Standard** (feature, mvp, infra, classic, workshop): ~5-8 questions per stage, full artifacts at moderate detail
 - **Comprehensive** (enterprise): ~8-12+ questions per stage, comprehensive artifacts with deep analysis, all stages execute
 
 The orchestrator determines appropriate depth based on scope selection. Users can override at three points:
+
 1. Via the `--depth` flag: `/aidlc --scope bugfix --depth comprehensive` or `/aidlc --depth minimal`
 2. At scope confirmation — choose "Change depth"
 3. At any approval gate — request a different depth level
@@ -952,6 +1001,7 @@ The orchestrator determines appropriate depth based on scope selection. Users ca
 ### Depth-Level Examples
 
 **Minimal project** (e.g., bugfix, single-page internal tool):
+
 - Questions: ~2-4 per stage, essentials only, skip what's inferable from code/context
 - Requirements Analysis: 5-10 requirements, brief descriptions, minimal NFR coverage
 - Domain Design: Single component diagram, basic data model, minimal ADR log (a one-line "no significant decisions" note is fine)
@@ -959,6 +1009,7 @@ The orchestrator determines appropriate depth based on scope selection. Users ca
 - Functional Design: Brief business rules, simple entities, workflows only where behaviour is non-trivial, skip frontend-components.md
 
 **Standard project** (e.g., multi-page web application):
+
 - Questions: ~5-8 per stage, cover topic areas, follow up on ambiguities
 - Requirements Analysis: 15-30 requirements with acceptance criteria, moderate NFR coverage
 - Domain Design: Component diagrams with interactions, data model with relationships, 2-3 ADRs in the decisions log
@@ -966,6 +1017,7 @@ The orchestrator determines appropriate depth based on scope selection. Users ca
 - Functional Design: Detailed workflows and state machines, comprehensive business rules, entity lifecycle
 
 **Comprehensive project** (e.g., distributed system with integrations):
+
 - Questions: ~8-12+ per stage, deep probing, generate questions beyond reference set
 - Requirements Analysis: 30+ requirements, detailed acceptance criteria, comprehensive NFR coverage across all categories
 - Domain Design: Multi-layer component diagrams, detailed data flow, integration sequence diagrams, 5+ ADRs with alternatives analysis
@@ -979,6 +1031,7 @@ Test volume scales with the active test strategy. The test strategy defaults to 
 **Minimal — Nyquist model** (inspired by GSD's Nyquist validation layer):
 
 Just as the Nyquist rate is the minimum sampling frequency to reconstruct a signal, Minimal test strategy generates the minimum tests needed to verify every requirement — no more, no less.
+
 - 1 verifiable test per identified requirement (requirement-driven, not component-driven)
 - Happy-path floor: every component gets at least 1 happy-path unit test regardless of requirement mapping
 - Unit tests by default. A `bugfix` / `security-patch` targeted regression may
@@ -988,6 +1041,7 @@ Just as the Nyquist rate is the minimum sampling frequency to reconstruct a sign
 - Soft guideline — LLM can exceed when safety-critical context demands it (e.g., security-critical bugfix)
 
 **Standard — per-component model:**
+
 - 5-8 tests per component
 - Unit tests + integration tests (key boundaries)
 - E2E, performance, security tests skipped unless NFR requirements exist
@@ -995,12 +1049,14 @@ Just as the Nyquist rate is the minimum sampling frequency to reconstruct a sign
 - Soft guideline
 
 **Comprehensive — per-component model:**
+
 - 10-15 tests per component
 - All test types: unit + integration + E2E + performance (if NFRs) + security (if NFRs)
 - Test pyramid proportions apply
 - Soft guideline
 
 **Override syntax:**
+
 ```
 /aidlc --test-strategy minimal                          Minimal testing for active workflow
 /aidlc --depth standard --test-strategy minimal         Full artifacts, minimal tests
@@ -1013,54 +1069,61 @@ Just as the Nyquist rate is the minimum sampling frequency to reconstruct a sign
 
 Key terms used throughout AI-DLC documentation:
 
-| Term | Definition |
-|------|-----------|
-| **Phase** | Top-level grouping: INITIALIZATION, IDEATION, INCEPTION, CONSTRUCTION, OPERATION |
-| **Stage** | A discrete step within a phase (e.g., Intent Capture, Requirements Analysis, Code Generation, Observability Setup) |
-| **Scope** | Controls which stages execute and at what depth. Eleven built-in scopes, one file per scope under `.claude/scopes/aidlc-<name>.md`: enterprise, feature, mvp, poc, bugfix, refactor, infra, security-patch, classic, workshop, express. Custom scopes can be added without editing this file. |
-| **Bolt** | A Construction planning iteration over one or more dependency-linked Units, distinct from a Unit, its worktree, and a swarm batch. Delivery Planning records grouping, Definition of Done, confidence hypothesis, and ownership. Runtime order comes from the Unit DAG and recorded iteration choice; `bolt-plan.md` does not replace them. Build and Test and CI Pipeline run once across the completed Unit work. |
-| **Autonomy mode** | The explicit human choice stored as `Construction Autonomy Mode`: `autonomous` waives ordinary completion questions; `unset`/`gated` requires them. Plan Approval, enabled summary confirmation, skeleton approval, and failures remain human stops. Checkpoint-enabled unit-major stays serial; stage-major with explicit swarm execution supports guided or automatic completion approval; execution is independent of autonomy. Legacy workflows keep their previous gate policy. |
-| **Walking skeleton** | The smallest working integrated slice, planned as the first DAG Unit when skeleton-on. In checkpoint-enabled solo work it runs through all applicable per-unit stages, including Code Generation, before later Units, even with stage-major selected; a real end-to-end check and human checkpoint approval precede continuation. A first design-stage review is not a working skeleton. |
-| **Ladder prompt** | The explicit choice between “Continue automatically” and “Review each checkpoint”. In checkpoint workflows `construction_policy.offer_autonomy` offers it at Construction entry for skeleton-off or after the real skeleton checkpoint for skeleton-on. It never repeats a known choice. On-demand grant/revoke requests remain available during Construction. |
-| **Construction execution** | New workflows default to `Construction Execution: serial`. Explicit `swarm` requires stage-major and works with gated or autonomous completion approval. Unit-major remains serial. Existing workflows without this field retain legacy autonomy-based swarm routing. |
-| **Construction checkpoint** | An engine-issued verification and approval of one completed Unit, or of the first integrated skeleton Unit. Current artifact/source/attempt-bound proof is required to approve. Skeleton approval is always human; an ordinary Unit may be approved automatically under a recorded grant. Team-owned `unit_gate` and legacy stage gates use their own policies. |
-| **Parallel batch** | A runtime group of dependency-ready Units from `unit-of-work-dependency.md` (2.7) that do not depend on each other and can run concurrently. A runtime batch is not a Bolt-plan grouping; `SWARM_COMPLETED` closes the batch. |
-| **Walk order** | New workflows record `Construction Iteration: unit-major` (one Unit through all applicable per-unit stages before the next) and `Construction Checkpoints: enabled`. Preserve explicit stage-major choices and existing workflows. Skeleton-on checkpoint work completes the first DAG Unit before later Units under either order. Legacy missing fields keep legacy defaults; team-owned gates retain their own policy. Stance resolves `org.md` → `team.md` → `project.md`; a Bolt-plan marker is advisory. |
-| **Unit of Work** | The WHAT: an independently implementable piece of the solution, decomposed during Units Generation and listed in `unit-of-work-dependency.md`. One or more dependency-linked Units supply the scope of a Bolt. |
-| **Worktree** | The git isolation mechanism used when a Bolt Unit runs under swarm mode. The worktree and its intent-scoped `bolt-<id8>_<slug>` branch host that Unit execution; neither is the Bolt itself or the swarm batch. See [Bolt identity](../../knowledge/aidlc-shared/worktree-info-schema.md#bolt-identity) for naming and legacy resolution. |
-| **Service** | A deployable process or container (e.g., API server, worker, frontend app) |
-| **Module** | A code-level organizational boundary within a service (e.g., package, namespace) |
-| **Component** | A logical building block within a module (e.g., class, function group, UI component) |
-| **Planning** | Stages that analyze, question, and design (produce markdown artifacts) |
-| **Generation** | Stages that produce executable code (Code Generation, Build and Test) |
-| **Depth** | Scale of detail: Minimal, Standard, or Comprehensive — determined by scope and user override |
-| **Artifact** | A versioned markdown file under the active intent's record dir `<record>/` recording a decision, design, or analysis |
-| **Guardrail** | A learned behavioral rule stored in the active space under `aidlc/spaces/<space>/memory/` |
-| **AIDLC** | AI-Driven Development Life Cycle — the methodology this system implements |
+| Term                        | Definition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase**                   | Top-level grouping: INITIALIZATION, IDEATION, INCEPTION, CONSTRUCTION, OPERATION                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Stage**                   | A discrete step within a phase (e.g., Intent Capture, Requirements Analysis, Code Generation, Observability Setup)                                                                                                                                                                                                                                                                                                                                                                                            |
+| **Scope**                   | Controls which stages execute and at what depth. Eleven built-in scopes, one file per scope under `.claude/scopes/aidlc-<name>.md`: enterprise, feature, mvp, poc, bugfix, refactor, infra, security-patch, classic, workshop, express. Custom scopes can be added without editing this file.                                                                                                                                                                                                                 |
+| **Bolt**                    | A Construction planning iteration over one or more dependency-linked Units, distinct from a Unit, its worktree, and a swarm batch. Delivery Planning records grouping, Definition of Done, confidence hypothesis, and ownership. Runtime order comes from the Unit DAG and recorded iteration choice; `bolt-plan.md` does not replace them. Build and Test and CI Pipeline run once across the completed Unit work.                                                                                           |
+| **Autonomy mode**           | The explicit human choice stored as `Construction Autonomy Mode`: `autonomous` waives ordinary completion questions; `unset`/`gated` requires them. Plan Approval, enabled summary confirmation, skeleton approval, and failures remain human stops. Checkpoint-enabled unit-major stays serial; stage-major with explicit swarm execution supports guided or automatic completion approval; execution is independent of autonomy. Legacy workflows keep their previous gate policy.                          |
+| **Walking skeleton**        | The smallest working integrated slice, planned as the first DAG Unit when skeleton-on. In checkpoint-enabled solo work it runs through all applicable per-unit stages, including Code Generation, before later Units, even with stage-major selected; a real end-to-end check and human checkpoint approval precede continuation. A first design-stage review is not a working skeleton.                                                                                                                      |
+| **Ladder prompt**           | The explicit choice between “Continue automatically” and “Review each checkpoint”. In checkpoint workflows `construction_policy.offer_autonomy` offers it at Construction entry for skeleton-off or after the real skeleton checkpoint for skeleton-on. It never repeats a known choice. On-demand grant/revoke requests remain available during Construction.                                                                                                                                                |
+| **Construction execution**  | New workflows default to `Construction Execution: serial`. Explicit `swarm` requires stage-major and works with gated or autonomous completion approval. Unit-major remains serial. Existing workflows without this field retain legacy autonomy-based swarm routing.                                                                                                                                                                                                                                         |
+| **Construction checkpoint** | An engine-issued verification and approval of one completed Unit, or of the first integrated skeleton Unit. Current artifact/source/attempt-bound proof is required to approve. Skeleton approval is always human; an ordinary Unit may be approved automatically under a recorded grant. Team-owned `unit_gate` and legacy stage gates use their own policies.                                                                                                                                               |
+| **Parallel batch**          | A runtime group of dependency-ready Units from `unit-of-work-dependency.md` (2.7) that do not depend on each other and can run concurrently. A runtime batch is not a Bolt-plan grouping; `SWARM_COMPLETED` closes the batch.                                                                                                                                                                                                                                                                                 |
+| **Walk order**              | New workflows record `Construction Iteration: unit-major` (one Unit through all applicable per-unit stages before the next) and `Construction Checkpoints: enabled`. Preserve explicit stage-major choices and existing workflows. Skeleton-on checkpoint work completes the first DAG Unit before later Units under either order. Legacy missing fields keep legacy defaults; team-owned gates retain their own policy. Stance resolves `org.md` → `team.md` → `project.md`; a Bolt-plan marker is advisory. |
+| **Unit of Work**            | The WHAT: an independently implementable piece of the solution, decomposed during Units Generation and listed in `unit-of-work-dependency.md`. One or more dependency-linked Units supply the scope of a Bolt.                                                                                                                                                                                                                                                                                                |
+| **Worktree**                | The git isolation mechanism used when a Bolt Unit runs under swarm mode. The worktree and its intent-scoped `bolt-<id8>_<slug>` branch host that Unit execution; neither is the Bolt itself or the swarm batch. See [Bolt identity](../../knowledge/aidlc-shared/worktree-info-schema.md#bolt-identity) for naming and legacy resolution.                                                                                                                                                                     |
+| **Service**                 | A deployable process or container (e.g., API server, worker, frontend app)                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Module**                  | A code-level organizational boundary within a service (e.g., package, namespace)                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Component**               | A logical building block within a module (e.g., class, function group, UI component)                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Planning**                | Stages that analyze, question, and design (produce markdown artifacts)                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Generation**              | Stages that produce executable code (Code Generation, Build and Test)                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Depth**                   | Scale of detail: Minimal, Standard, or Comprehensive — determined by scope and user override                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Artifact**                | A versioned markdown file under the active intent's record dir `<record>/` recording a decision, design, or analysis                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Guardrail**               | A learned behavioral rule stored in the active space under `aidlc/spaces/<space>/memory/`                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **AIDLC**                   | AI-Driven Development Life Cycle — the methodology this system implements                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ---
 
 ## 10. Content Validation
 
 ### Mermaid diagram validation
+
 Before writing any Mermaid diagram to a file:
+
 1. Verify syntax is valid (balanced braces, valid node/edge declarations, no unescaped special characters)
 2. Ensure all referenced nodes are declared
 3. Include a text-based fallback description below the diagram block for accessibility and in case rendering fails:
+
 ```markdown
 <!-- Text fallback: [plain-text description of the diagram] -->
 ```
 
 ### Pre-creation checklist
+
 Before creating any artifact file, validate:
+
 - All entities referenced in the artifact (components, stories, APIs, data models) exist in prior artifacts
 - No naming conflicts with existing artifacts (e.g., two components with the same name)
 - File path matches the expected convention for the stage
 
 ### Template overrides
+
 Before writing artifact `X` (keyed by the output filename stem — artifact `X` writes to `X.md`), resolve its template in this order, override-before-default, first hit wins:
+
 1. **team template** — `aidlc/spaces/<space>/memory/templates/X.md` (the active space's override: hand-authored, or placed there by a plugin's sync — the team's own file at that path always wins);
-2. **framework default** — the engine-shipped default `X.md` *if one ships* (none ship at GA, so this normally misses);
+2. **framework default** — the engine-shipped default `X.md` _if one ships_ (none ship at GA, so this normally misses);
 3. **else** — no template: follow the stage's existing prose.
 
 If a template resolves (tier 1 or 2), follow its structure: use its `##` headings as the skeleton to fill. A resolved template is used whole-doc (verbatim structure, no section merge). The `required-sections` sensor verifies the output against the SAME resolution order and the SAME file, so the produced shape and the checked shape cannot drift.
@@ -1078,6 +1141,7 @@ When creating text-based diagrams (outside of Mermaid blocks), use only basic AS
 **Reference patterns:**
 
 Simple box:
+
 ```
 +------------------+
 | Component Name   |
@@ -1085,6 +1149,7 @@ Simple box:
 ```
 
 Nested boxes:
+
 ```
 +---------------------------+
 | Outer                     |
@@ -1095,6 +1160,7 @@ Nested boxes:
 ```
 
 Directional arrows:
+
 ```
 [Source] -----> [Target]
 [Source] <----> [Target]
@@ -1105,7 +1171,9 @@ Directional arrows:
 ```
 
 ### Character escaping
+
 When generating content that will be written to markdown files:
+
 - Escape pipe characters (`|`) inside markdown table cells
 - Escape angle brackets (`<`, `>`) that are not part of HTML tags
 - Ensure code blocks use the correct fence syntax (triple backtick with language identifier)

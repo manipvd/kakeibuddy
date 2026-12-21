@@ -6,7 +6,7 @@ default_severity: advisory
 fire_on: gate
 description: Checks Intent Capture claims carry source tags that resolve to the stage's confirmed source register and answers
 category: document-provenance
-matches: "**/{aidlc-docs,intents}/**"
+matches: '**/{aidlc-docs,intents}/**'
 input_schema:
   output_path: string
   stage_slug: string
@@ -47,7 +47,7 @@ For each deliverable, the sensor verifies:
 - retained assumptions exactly match entries under an
   `## Assumption Confirmation` the person accepted: the answer the agent
   recorded to that question (`log answer` after `log decision
-  --question-kind assumption-confirmation`), never the file's answer line;
+--question-kind assumption-confirmation`), never the file's answer line;
   with no such question on record, nothing is said about acceptance; and that
   section is as the questions file held it when the person gave that answer
   (the `Questions Digest` the human-turn hook stamped on the reply the answer

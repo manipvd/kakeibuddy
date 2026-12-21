@@ -1,14 +1,17 @@
 // What every script reads from its command line the same way: a flag's value, a refusal, the report folder
 // collect.ts made, and the files the agent writes for one call.
 
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
 // The value after `--<name>`; none when the flag is missing, last, or followed by another flag.
-export function flagValue(name: string, argv: readonly string[] = process.argv.slice(2)): string | undefined {
+export function flagValue(
+  name: string,
+  argv: readonly string[] = process.argv.slice(2),
+): string | undefined {
   const i = argv.indexOf(`--${name}`);
   const v = i >= 0 ? argv[i + 1] : undefined;
-  return v === undefined || v.startsWith("--") ? undefined : v;
+  return v === undefined || v.startsWith('--') ? undefined : v;
 }
 
 export function refuse(reason: string, extra: object = {}, code = 2): never {
@@ -25,7 +28,9 @@ export function reportFolder(given: string | undefined): string | null {
   } catch {
     return null;
   }
-  return existsSync(join(out, "safe.json")) && existsSync(join(out, "local", "redaction-map.json")) ? out : null;
+  return existsSync(join(out, 'safe.json')) && existsSync(join(out, 'local', 'redaction-map.json'))
+    ? out
+    : null;
 }
 
 // The files the agent writes with its own file tool for one call (what the person typed, kept out of the command
@@ -33,17 +38,17 @@ export function reportFolder(given: string | undefined): string | null {
 // script leaves it waiting, and the check refuses until it is applied (lib-check pendingAnswers). The names to hide
 // everywhere have their own file, so the person's yes to that is kept with them; a version answer is named for its
 // tool, so it can only be applied to that tool.
-export const NAMES_FILE = "hide-names.json";
-export const EVERYWHERE_FILE = "hide-everywhere.json";
+export const NAMES_FILE = 'hide-names.json';
+export const EVERYWHERE_FILE = 'hide-everywhere.json';
 export const versionFile = (tool: string) => `version-${tool}.json`;
 
 // One such file's JSON. A leading byte-order mark, which some Windows file tools write, is dropped.
-export type AgentFile = { kind: "none" } | { kind: "not-json" } | { kind: "json"; value: unknown };
+export type AgentFile = { kind: 'none' } | { kind: 'not-json' } | { kind: 'json'; value: unknown };
 export function readAgentJson(path: string): AgentFile {
-  if (!existsSync(path)) return { kind: "none" };
+  if (!existsSync(path)) return { kind: 'none' };
   try {
-    return { kind: "json", value: JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, "")) };
+    return { kind: 'json', value: JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, '')) };
   } catch {
-    return { kind: "not-json" };
+    return { kind: 'not-json' };
   }
 }

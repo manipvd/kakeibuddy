@@ -123,14 +123,14 @@ ceremony runs inside them. Every front/report proposal names all six in its
 `scopeSettings` member, in the scope file's own words, with a 1-2 sentence
 `scopeSettingsRationale`:
 
-| Setting | Values | What turning it down removes |
-|---------|--------|------------------------------|
-| `sensors` | `on`, `off` | Automatic sensor runs (claim sources, required sections, upstream coverage, traceability, lint, type check) and their gate checks |
-| `learnings` | `on`, `off` | The stage learnings read/write ritual |
-| `summary_confirmation` | `on`, `off` | The separate "Looks correct" checkpoint before a stage writes its artifacts |
-| `plan_approval` | `on`, `off` | The person's approval of each code plan before it is built; off builds the plan as written with one line naming it |
-| `collaborators` | `on`, `off` | The support agents (collaborators) a stage dispatches; off has the lead of every stage work alone: no blind spokes, no mob round, and a pipeline's lead becomes its only link |
-| `review_cap` | `adversarial`, `advisory`, `none` | `advisory`: each stage review becomes one pass whose findings the human reads at the gate; `none`: no stage reviewer is dispatched in the gated flow |
+| Setting                | Values                            | What turning it down removes                                                                                                                                                  |
+| ---------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sensors`              | `on`, `off`                       | Automatic sensor runs (claim sources, required sections, upstream coverage, traceability, lint, type check) and their gate checks                                             |
+| `learnings`            | `on`, `off`                       | The stage learnings read/write ritual                                                                                                                                         |
+| `summary_confirmation` | `on`, `off`                       | The separate "Looks correct" checkpoint before a stage writes its artifacts                                                                                                   |
+| `plan_approval`        | `on`, `off`                       | The person's approval of each code plan before it is built; off builds the plan as written with one line naming it                                                            |
+| `collaborators`        | `on`, `off`                       | The support agents (collaborators) a stage dispatches; off has the lead of every stage work alone: no blind spokes, no mob round, and a pipeline's lead becomes its only link |
+| `review_cap`           | `adversarial`, `advisory`, `none` | `advisory`: each stage review becomes one pass whose findings the human reads at the gate; `none`: no stage reviewer is dispatched in the gated flow                          |
 
 - A matched proposal starts from its stock scope's values, which the
   validator echoes as `matched_start.scope_settings`. A value you or the
@@ -140,7 +140,7 @@ ceremony runs inside them. Every front/report proposal names all six in its
   Any value can change, reviews included: a review level set for the piece of
   work replaces its scope's ceiling.
 - Validate the final grid with the chosen values and its route (`--matched
-  <scope>` or `--custom`); either flag makes the six settings and the Guard
+<scope>` or `--custom`); either flag makes the six settings and the Guard
   Policy required, and the validator checks each against the words the scope
   loader accepts.
 - For a custom grid, start from the validator's `custom_start.scope_settings`:
@@ -201,7 +201,7 @@ ceremony runs inside them. Every front/report proposal names all six in its
   only: the person turns it off in their own words), and `review`
   (`adversarial`/`advisory`/`none`). Full reviews on a capped scope is `"review": "adversarial"`; no
   stage changes. When `engine config get <key>` reports `from env
-  AIDLC_DISABLE_<NAME>`, a kill switch on this machine overrides every
+AIDLC_DISABLE_<NAME>`, a kill switch on this machine overrides every
   setting: return no change and say in one line that it has to be removed
   outside the agent. Never look for where it is set; shell startup files,
   environment listings, and harness settings files can hold credentials.

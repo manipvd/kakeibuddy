@@ -44,6 +44,7 @@ Runs deterministically inside `aidlc-utility init`. Kept as reference for state-
 Read the state contract from `.claude/knowledge/aidlc-shared/state-template.md`.
 Overwrite `<record>/aidlc-state.md` with the full populated version generated
 from the compiled stage graph and scope grid:
+
 - Project description: persist the exact text in
   `<record>/project-description.json` as one JSON string; write only a safe
   single-line preview to the state `Project` field
@@ -73,17 +74,20 @@ intent-capture. On a shipped scope's own row that is intent-capture where the
 scope runs Ideation, and a stage in Inception otherwise.
 
 Update aidlc-state.md with the routing decision:
+
 - Set `Stages to Execute` and `Stages to Skip` from the work's plan + project type
 - Mark reverse-engineering as SKIP for greenfield projects
 
 ### Step 4: Finalize State
 
 **If invoked from `--init`:**
+
 - Set Lifecycle Phase to READY
 - Set Current Stage to `workspace initialized — run /aidlc [scope] to start`
 - Do NOT continue to the Ideation phase
 
 **If invoked from workflow start:**
+
 - Set Lifecycle Phase to the phase of the first post-initialization stage
 - Set Current Stage to the first post-initialization stage
 

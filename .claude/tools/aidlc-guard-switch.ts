@@ -1,6 +1,10 @@
-import { existsSync } from "node:fs";
-import { appendAuditEntryUnlocked, type AuditEntryInput } from "./aidlc-audit.ts";
-import { firstFrontQuestionSince, latestFrontQuestionId, readQuestion } from "./aidlc-question-store.ts";
+import { existsSync } from 'node:fs';
+import { appendAuditEntryUnlocked, type AuditEntryInput } from './aidlc-audit.ts';
+import {
+  firstFrontQuestionSince,
+  latestFrontQuestionId,
+  readQuestion,
+} from './aidlc-question-store.ts';
 import {
   assertChangeControlLedgerWritable,
   auditBlockField,
@@ -74,39 +78,45 @@ import {
   commandAtPersonsTerminal,
   splitKiroCommandArgs,
   personsWordsText,
-} from "./aidlc-lib.ts";
-import { entrySkillInvocation } from "./aidlc-runtime-paths.ts";
-import { chatsSince, latestMessage, latestSpendingTimestamp, listMessages, type StoredMessage } from "./aidlc-message-store.ts";
-import { backOnLine, quoted, widerPlaceOffer } from "./aidlc-recorded-switches.ts";
-import { settingPurpose } from "./aidlc-settings.ts";
-import { personGitNameField } from "./aidlc-git-name.ts";
+} from './aidlc-lib.ts';
+import { entrySkillInvocation } from './aidlc-runtime-paths.ts';
+import {
+  chatsSince,
+  latestMessage,
+  latestSpendingTimestamp,
+  listMessages,
+  type StoredMessage,
+} from './aidlc-message-store.ts';
+import { backOnLine, quoted, widerPlaceOffer } from './aidlc-recorded-switches.ts';
+import { settingPurpose } from './aidlc-settings.ts';
+import { personGitNameField } from './aidlc-git-name.ts';
 
 function throwSettingsError(message: string): never {
   throw new Error(message);
 }
 export const VALID_DEPTHS: Record<string, string> = {
-  minimal: "Minimal",
-  standard: "Standard",
-  comprehensive: "Comprehensive",
+  minimal: 'Minimal',
+  standard: 'Standard',
+  comprehensive: 'Comprehensive',
 };
 
 export const VALID_TEST_STRATEGIES: Record<string, string> = {
-  minimal: "Minimal",
-  standard: "Standard",
-  comprehensive: "Comprehensive",
+  minimal: 'Minimal',
+  standard: 'Standard',
+  comprehensive: 'Comprehensive',
 };
 
 export { CONFIG_KEYS };
 export type ConfigKey = (typeof CONFIG_KEYS)[number];
 // Retired key spellings, accepted for one release and read as their new name,
 // also on a setter command the person typed (setterCommandNames).
-export const RETIRED_CONFIG_KEYS: Record<string, ConfigKey> = { "change-control": "guard-policy" };
+export const RETIRED_CONFIG_KEYS: Record<string, ConfigKey> = { 'change-control': 'guard-policy' };
 export type IntentSettingsRequest = Partial<Record<ConfigKey, { value: string; source: string }>>;
-export type ReviewOverride = "adversarial" | "advisory" | "none";
+export type ReviewOverride = 'adversarial' | 'advisory' | 'none';
 
 export interface GuardPolicyFieldMigration {
   normalized: boolean;
-  value: "relaxed" | "off" | null;
+  value: 'relaxed' | 'off' | null;
 }
 
 /**
@@ -124,31 +134,36 @@ export function normalizeRetiredGuardPolicyField(
   if (!existsSync(stateFilePath(projectDir, intent, space))) {
     return { normalized: false, value: null };
   }
-  return withAuditLock(projectDir, () => {
-    const content = readStateFile(projectDir, intent, space);
-    if (getField(content, GUARD_POLICY_FIELD) !== null) {
-      return { normalized: false, value: null };
-    }
-    const retired = getField(content, CHANGE_CONTROL_FIELD);
-    const parsed = parseGuardPolicyStateLine(retired);
-    if (retired === null || (parsed?.value !== "relaxed" && parsed?.value !== "off")) {
-      return { normalized: false, value: null };
-    }
-    const before = resolveGuardPolicy(projectDir, content, {
-      selection: { intent, space },
-      tolerateInvalidState: true,
-    }).value;
-    const updated = setGuardPolicyLine(content, retired);
-    const after = resolveGuardPolicy(projectDir, updated, {
-      selection: { intent, space },
-      tolerateInvalidState: true,
-    }).value;
-    if (before !== after) {
-      throw new Error("Guard Policy field migration changed the effective policy.");
-    }
-    writeStateFile(projectDir, updated, intent, space);
-    return { normalized: true, value: parsed.value };
-  }, intent, space);
+  return withAuditLock(
+    projectDir,
+    () => {
+      const content = readStateFile(projectDir, intent, space);
+      if (getField(content, GUARD_POLICY_FIELD) !== null) {
+        return { normalized: false, value: null };
+      }
+      const retired = getField(content, CHANGE_CONTROL_FIELD);
+      const parsed = parseGuardPolicyStateLine(retired);
+      if (retired === null || (parsed?.value !== 'relaxed' && parsed?.value !== 'off')) {
+        return { normalized: false, value: null };
+      }
+      const before = resolveGuardPolicy(projectDir, content, {
+        selection: { intent, space },
+        tolerateInvalidState: true,
+      }).value;
+      const updated = setGuardPolicyLine(content, retired);
+      const after = resolveGuardPolicy(projectDir, updated, {
+        selection: { intent, space },
+        tolerateInvalidState: true,
+      }).value;
+      if (before !== after) {
+        throw new Error('Guard Policy field migration changed the effective policy.');
+      }
+      writeStateFile(projectDir, updated, intent, space);
+      return { normalized: true, value: parsed.value };
+    },
+    intent,
+    space,
+  );
 }
 
 /** What settling two disagreeing policy lines kept, and the line said when AI-DLC chose. */
@@ -159,12 +174,12 @@ export interface GuardPolicyConflictSettled {
 
 // What each value does, in the words the conflict lines use.
 const POLICY_DOES: Record<GuardPolicy, string> = {
-  strict: "checks everything",
-  relaxed: "carries on with a note when something you approved changes",
-  off: "carries on when something you approved changes and also skips some of its own checks",
+  strict: 'checks everything',
+  relaxed: 'carries on with a note when something you approved changes',
+  off: 'carries on when something you approved changes and also skips some of its own checks',
 };
 
-type KeptBy = "set last" | "set by you" | "readable" | "scope default" | "stricter";
+type KeptBy = 'set last' | 'set by you' | 'readable' | 'scope default' | 'stricter';
 
 // Which of the two stored lines is the person's last recorded choice. Read
 // from recorded facts only: the setting rows, the lines' own labels, the scope.
@@ -174,9 +189,13 @@ function keptPolicyLine(
   rows: readonly AuditShardEvent[],
 ): { raw: string; value: GuardPolicy; by: KeptBy } | null {
   const readable = lines.filter((line) => line.parsed !== null);
-  const keep = (line: (typeof lines)[number], by: KeptBy) => ({ raw: line.raw, value: line.parsed!.value, by });
+  const keep = (line: (typeof lines)[number], by: KeptBy) => ({
+    raw: line.raw,
+    value: line.parsed!.value,
+    by,
+  });
   if (readable.length === 0) return null;
-  if (readable.length === 1) return keep(readable[0], "readable");
+  if (readable.length === 1) return keep(readable[0], 'readable');
   // The newer line: the newest setting row naming one line's value and source.
   // A row a governed check wrote meanwhile names the conflict as its source, so
   // it matches neither line. Shards are read in filename order, so "newest" is
@@ -184,21 +203,26 @@ function keptPolicyLine(
   // cannot order tell nothing.
   const lineOf = new Map<AuditShardEvent, (typeof lines)[number]>();
   for (const row of rows) {
-    if (row.event !== "GUARD_POLICY_SET" && row.event !== "CHANGE_CONTROL_SET") continue;
-    const value = parseGuardPolicy(auditBlockField(row.block, "New Value"));
-    const source = auditBlockField(row.block, "Source");
-    const matched = readable.filter((line) => line.parsed!.value === value && line.parsed!.source === source);
+    if (row.event !== 'GUARD_POLICY_SET' && row.event !== 'CHANGE_CONTROL_SET') continue;
+    const value = parseGuardPolicy(auditBlockField(row.block, 'New Value'));
+    const source = auditBlockField(row.block, 'Source');
+    const matched = readable.filter(
+      (line) => line.parsed!.value === value && line.parsed!.source === source,
+    );
     if (matched.length === 1) lineOf.set(row, matched[0]);
   }
   const newest = new Set(maximalAttemptEvents([...lineOf.keys()]).map((row) => lineOf.get(row)!));
-  if (newest.size === 1) return keep([...newest][0], "set last");
-  const theirs = readable.filter((line) => line.parsed!.source === "you");
-  if (theirs.length === 1) return keep(theirs[0], "set by you");
-  const scopeDefault = scopeGuardPolicyDefault(getField(content, "Scope"));
+  if (newest.size === 1) return keep([...newest][0], 'set last');
+  const theirs = readable.filter((line) => line.parsed!.source === 'you');
+  if (theirs.length === 1) return keep(theirs[0], 'set by you');
+  const scopeDefault = scopeGuardPolicyDefault(getField(content, 'Scope'));
   const scoped = readable.filter((line) => line.parsed!.value === scopeDefault);
-  if (scoped.length === 1) return keep(scoped[0], "scope default");
+  if (scoped.length === 1) return keep(scoped[0], 'scope default');
   const [first, second] = readable;
-  return keep(guardPolicyAtLeast(first.parsed!.value, second.parsed!.value) ? first : second, "stricter");
+  return keep(
+    guardPolicyAtLeast(first.parsed!.value, second.parsed!.value) ? first : second,
+    'stricter',
+  );
 }
 
 /**
@@ -221,42 +245,70 @@ export function settleGuardPolicyConflict(
   const { intent, space } = selection;
   if (intent === undefined || !existsSync(stateFilePath(projectDir, intent, space))) return null;
   try {
-    return withAuditLock(projectDir, () => {
-      const content = readStateFile(projectDir, intent, space);
-      const policy = resolveGuardPolicy(projectDir, content, { selection: { intent, space }, tolerateInvalidState: true });
-      if (policy.conflict === undefined || policy.memoryStrict !== null) return null;
-      const lines = [policy.conflict.guardPolicy, policy.conflict.changeControl]
-        .map((raw) => ({ raw, parsed: parseGuardPolicyStateLine(raw) }));
-      const kept = keptPolicyLine(content, lines, readAuditShardEvents(projectDir, intent, space));
-      if (kept === null) return null;
-      assertChangeControlLedgerWritable();
-      appendAuditEntryUnlocked("GUARD_POLICY_SET", {
-        "Old Value": policy.value,
-        "New Value": kept.value,
-        Source: "command",
-        Settled: lines.map((line) => line.raw).join("; "),
-        "Kept By": kept.by,
-      }, projectDir, intent, space);
-      const written = setField(setGuardPolicyLine(content, kept.raw), "Last Updated", isoTimestamp());
-      writeStateFile(projectDir, written, intent, space);
-      try {
-        keepActiveDirectiveOverSettingWrite(projectDir, content, written);
-      } catch {
-        // The settled line stands; a step set aside is issued again by `next`.
-      }
-      const why = kept.by === "scope default"
-        ? "The record does not say which was set last, so AI-DLC keeps the one this work's scope starts with"
-        : kept.by === "stricter"
-          ? "The record does not say which was set last, so AI-DLC keeps the stricter one"
-          : kept.by === "readable" ? "One of them could not be read, so AI-DLC keeps the other" : null;
-      return {
-        kept: kept.raw,
-        line: why === null
-          ? null
-          : "This work had two settings for how closely AI-DLC checks changes, and they disagreed. " +
-            `${why}: it ${POLICY_DOES[kept.value]}. You can change it any time.`,
-      };
-    }, intent, space);
+    return withAuditLock(
+      projectDir,
+      () => {
+        const content = readStateFile(projectDir, intent, space);
+        const policy = resolveGuardPolicy(projectDir, content, {
+          selection: { intent, space },
+          tolerateInvalidState: true,
+        });
+        if (policy.conflict === undefined || policy.memoryStrict !== null) return null;
+        const lines = [policy.conflict.guardPolicy, policy.conflict.changeControl].map((raw) => ({
+          raw,
+          parsed: parseGuardPolicyStateLine(raw),
+        }));
+        const kept = keptPolicyLine(
+          content,
+          lines,
+          readAuditShardEvents(projectDir, intent, space),
+        );
+        if (kept === null) return null;
+        assertChangeControlLedgerWritable();
+        appendAuditEntryUnlocked(
+          'GUARD_POLICY_SET',
+          {
+            'Old Value': policy.value,
+            'New Value': kept.value,
+            Source: 'command',
+            Settled: lines.map((line) => line.raw).join('; '),
+            'Kept By': kept.by,
+          },
+          projectDir,
+          intent,
+          space,
+        );
+        const written = setField(
+          setGuardPolicyLine(content, kept.raw),
+          'Last Updated',
+          isoTimestamp(),
+        );
+        writeStateFile(projectDir, written, intent, space);
+        try {
+          keepActiveDirectiveOverSettingWrite(projectDir, content, written);
+        } catch {
+          // The settled line stands; a step set aside is issued again by `next`.
+        }
+        const why =
+          kept.by === 'scope default'
+            ? "The record does not say which was set last, so AI-DLC keeps the one this work's scope starts with"
+            : kept.by === 'stricter'
+              ? 'The record does not say which was set last, so AI-DLC keeps the stricter one'
+              : kept.by === 'readable'
+                ? 'One of them could not be read, so AI-DLC keeps the other'
+                : null;
+        return {
+          kept: kept.raw,
+          line:
+            why === null
+              ? null
+              : 'This work had two settings for how closely AI-DLC checks changes, and they disagreed. ' +
+                `${why}: it ${POLICY_DOES[kept.value]}. You can change it any time.`,
+        };
+      },
+      intent,
+      space,
+    );
   } catch {
     return null;
   }
@@ -268,7 +320,7 @@ export function parseReviewOverride(
 ): ReviewOverride | undefined {
   if (!raw) return undefined;
   const value = raw.toLowerCase();
-  if (value !== "adversarial" && value !== "advisory" && value !== "none") {
+  if (value !== 'adversarial' && value !== 'advisory' && value !== 'none') {
     die(`Unknown review class: "${raw}". Valid: adversarial, advisory, none.`);
   }
   return value;
@@ -277,7 +329,7 @@ export function parseReviewOverride(
 /** The review level a scope runs with no override: its review_cap, else adversarial. */
 export function scopeReviewLevel(scope: string | null | undefined): ReviewOverride {
   const cap = scope ? loadScopeMetadata()[scope.trim().toLowerCase()]?.reviewCap : undefined;
-  return cap ?? "adversarial";
+  return cap ?? 'adversarial';
 }
 
 export function storedReviewOverride(value: ReviewOverride, scope?: string | null): string {
@@ -285,54 +337,62 @@ export function storedReviewOverride(value: ReviewOverride, scope?: string | nul
   // review_cap applies again and follows later scope changes. Any other level
   // is stored and replaces that cap as this work's ceiling, so "adversarial"
   // lifts a capped scope to each stage's own class.
-  return scope !== undefined && value === scopeReviewLevel(scope) ? "" : value;
+  return scope !== undefined && value === scopeReviewLevel(scope) ? '' : value;
 }
 
 export function applyReviewOverride(
   content: string,
   value: ReviewOverride | undefined,
-  scope: string | null = getField(content, "Scope"),
+  scope: string | null = getField(content, 'Scope'),
 ): {
   content: string;
   oldReview: string | null;
   storedReview: string | undefined;
   changed: boolean;
 } {
-  const oldReview = getField(content, "Review Override");
+  const oldReview = getField(content, 'Review Override');
   if (value === undefined) {
     return { content, oldReview, storedReview: undefined, changed: false };
   }
   const storedReview = storedReviewOverride(value, scope);
-  const changed = storedReview !== (oldReview ?? "");
+  const changed = storedReview !== (oldReview ?? '');
   if (!changed) return { content, oldReview, storedReview, changed };
   if (oldReview === null) {
     const beforeInsert = content;
-    content = content.replace(
-      /^(- \*\*Test Strategy\*\*:[^\n]*)$/m,
-      "$1\n- **Review Override**:",
-    );
+    content = content.replace(/^(- \*\*Test Strategy\*\*:[^\n]*)$/m, '$1\n- **Review Override**:');
     if (content === beforeInsert) {
-      content = content.replace(
-        /^(- \*\*Scope\*\*:[^\n]*)$/m,
-        "$1\n- **Review Override**:",
-      );
+      content = content.replace(/^(- \*\*Scope\*\*:[^\n]*)$/m, '$1\n- **Review Override**:');
     }
     if (content === beforeInsert) {
       content = `${content.trimEnd()}\n- **Review Override**:\n`;
     }
   }
-  content = setField(content, "Review Override", storedReview);
+  content = setField(content, 'Review Override', storedReview);
   return { content, oldReview, storedReview, changed };
 }
-function setCeremonyField(content: string, key: CeremonyKey, value: CeremonySetting, source: string): string {
+function setCeremonyField(
+  content: string,
+  key: CeremonyKey,
+  value: CeremonySetting,
+  source: string,
+): string {
   const field = CEREMONY_FIELDS[key];
   if (getField(content, field) === null) {
     const beforeInsert = content;
     const previousFields = CEREMONY_KEYS.slice(0, CEREMONY_KEYS.indexOf(key))
-      .reverse().map((previous) => CEREMONY_FIELDS[previous]);
-    for (const anchor of [...previousFields, GUARDS_OFF_FIELD, GUARD_POLICY_FIELD, CHANGE_CONTROL_FIELD, "Review Override", "Test Strategy", "Scope"]) {
+      .reverse()
+      .map((previous) => CEREMONY_FIELDS[previous]);
+    for (const anchor of [
+      ...previousFields,
+      GUARDS_OFF_FIELD,
+      GUARD_POLICY_FIELD,
+      CHANGE_CONTROL_FIELD,
+      'Review Override',
+      'Test Strategy',
+      'Scope',
+    ]) {
       content = content.replace(
-        new RegExp(`^(- \\*\\*${anchor}\\*\\*:[^\\n]*)$`, "m"),
+        new RegExp(`^(- \\*\\*${anchor}\\*\\*:[^\\n]*)$`, 'm'),
         `$1\n- **${field}**:`,
       );
       if (content !== beforeInsert) break;
@@ -349,21 +409,28 @@ function setCeremonyField(content: string, key: CeremonyKey, value: CeremonySett
 // and any line the dispatcher will not resolve, names nothing.
 function setterCommandNames(text: string, key: string, value: string): boolean {
   try {
-    const { aidlcEntryWords } = require("./aidlc-reply-reader.ts") as typeof import("./aidlc-reply-reader.ts");
+    const { aidlcEntryWords } =
+      require('./aidlc-reply-reader.ts') as typeof import('./aidlc-reply-reader.ts');
     const words = aidlcEntryWords(text);
-    if (words === null || words === "") return false;
-    const { resolveAction } = require("./aidlc.ts") as typeof import("./aidlc.ts");
+    if (words === null || words === '') return false;
+    const { resolveAction } = require('./aidlc.ts') as typeof import('./aidlc.ts');
     const action = resolveAction(splitKiroCommandArgs(words));
-    if (action.type !== "delegate" || action.tool !== "aidlc-utility.ts" || action.args[0] !== "config-change") {
+    if (
+      action.type !== 'delegate' ||
+      action.tool !== 'aidlc-utility.ts' ||
+      action.args[0] !== 'config-change'
+    ) {
       return false;
     }
     // A retired spelling names the setting it was renamed to, as the setter reads it.
     return action.args.some((arg, index) => {
       const flag = arg.toLowerCase();
-      if (!flag.startsWith("--")) return false;
+      if (!flag.startsWith('--')) return false;
       const name = flag.slice(2);
-      return (Object.hasOwn(RETIRED_CONFIG_KEYS, name) ? RETIRED_CONFIG_KEYS[name] : name) === key &&
-        action.args[index + 1]?.toLowerCase() === value;
+      return (
+        (Object.hasOwn(RETIRED_CONFIG_KEYS, name) ? RETIRED_CONFIG_KEYS[name] : name) === key &&
+        action.args[index + 1]?.toLowerCase() === value
+      );
     });
   } catch {
     // The dispatcher is not readable from here: the label falls back to the
@@ -417,7 +484,8 @@ export function saidInChat(
   message?: StoredMessage,
   selection: { intent?: string; space?: string } = {},
 ): SettingProof | null {
-  if (message !== undefined) return { words: personsWordsText(message.words ?? message.text), message: message.id };
+  if (message !== undefined)
+    return { words: personsWordsText(message.words ?? message.text), message: message.id };
   let rows: AuditShardEvent[] = [];
   try {
     rows = readAuditShardEvents(projectDir, selection.intent, selection.space);
@@ -433,27 +501,41 @@ export function saidInChat(
     const chats = chatsSince(rows, projectDir, latestSpendingTimestamp(rows));
     const newest = chats.size === 0 ? listMessages(projectDir).at(-1) : undefined;
     if (newest?.session) chats.add(newest.session);
-    chat = chats.size === 1 && !chats.has("terminal") ? [...chats][0] : null;
+    chat = chats.size === 1 && !chats.has('terminal') ? [...chats][0] : null;
   }
   if (chat === null) return null;
   // Their lines and replies count from the last decision; a routing answer is
   // none here (see above).
-  const decisions = rows.filter((row) => row.event !== "REQUEST_ROUTED");
+  const decisions = rows.filter((row) => row.event !== 'REQUEST_ROUTED');
   if (value !== undefined) {
     const latest = latestMessage(projectDir, chat);
     const spentAt = latestSpendingTimestamp(decisions);
-    const lines = listMessages(projectDir).filter((message) =>
-      message.session === chat && (spentAt === null || message.at >= spentAt));
+    const lines = listMessages(projectDir).filter(
+      (message) => message.session === chat && (spentAt === null || message.at >= spentAt),
+    );
     if (latest !== null && !lines.some((message) => message.id === latest.id)) lines.push(latest);
-    const names = key === "plan-approval" || key === "guard.plan-approval" ? ["plan-approval", "guard.plan-approval"] : [key];
+    const names =
+      key === 'plan-approval' || key === 'guard.plan-approval'
+        ? ['plan-approval', 'guard.plan-approval']
+        : [key];
     // A scope typed on their line counts for the work their chat was on: a
     // scope change acts on running work, whose record names the line's turn.
-    const onThisWork = (message: StoredMessage): boolean => rows.some((row) =>
-      row.event === "HUMAN_TURN" && auditBlockField(row.block, "Message Id") === message.id);
-    if (lines.some((message) => message.settings.some((setting) => names.includes(setting.key) && setting.value === value) ||
-      (key === "project-type" && message.route.projectType === value) ||
-      (key === "scope" && message.route.scope === value && onThisWork(message)) ||
-      names.some((name) => setterCommandNames(personsWordsText(message.text), name, value)))) {
+    const onThisWork = (message: StoredMessage): boolean =>
+      rows.some(
+        (row) =>
+          row.event === 'HUMAN_TURN' && auditBlockField(row.block, 'Message Id') === message.id,
+      );
+    if (
+      lines.some(
+        (message) =>
+          message.settings.some(
+            (setting) => names.includes(setting.key) && setting.value === value,
+          ) ||
+          (key === 'project-type' && message.route.projectType === value) ||
+          (key === 'scope' && message.route.scope === value && onThisWork(message)) ||
+          names.some((name) => setterCommandNames(personsWordsText(message.text), name, value)),
+      )
+    ) {
       return { words: null };
     }
   }
@@ -465,10 +547,19 @@ export function applyIntentSettings(
   content: string,
   requested: IntentSettingsRequest,
   {
-    sessionId = null, typedByPerson = false, fail: die = throwSettingsError, reviewScope, message, agentText, notTheirs,
+    sessionId = null,
+    typedByPerson = false,
+    fail: die = throwSettingsError,
+    reviewScope,
+    message,
+    agentText,
+    notTheirs,
     ...selection
   }: {
-    intent?: string; space?: string; sessionId?: string | null; typedByPerson?: boolean;
+    intent?: string;
+    space?: string;
+    sessionId?: string | null;
+    typedByPerson?: boolean;
     fail?: (message: string) => never;
     /** The scope a review level is compared with; defaults to the state's own. */
     reviewScope?: string;
@@ -480,31 +571,35 @@ export function applyIntentSettings(
     notTheirs?: ReadonlySet<string>;
   },
 ): {
-  content: string; audit: AuditEntryInput[]; lines: string[];
+  content: string;
+  audit: AuditEntryInput[];
+  lines: string[];
   /** A line says a check of theirs is off for this piece of work, to a chat (not their own terminal). */
   checkOffInTheirName: boolean;
 } {
   // `guard.plan-approval` is another way to say `plan-approval`: one switch that
   // removes the plan stop. Whether an edited plan asks again is Guard Policy's.
-  if (requested["guard.plan-approval"] !== undefined) {
+  if (requested['guard.plan-approval'] !== undefined) {
     requested = { ...requested };
-    requested["plan-approval"] ??= requested["guard.plan-approval"];
-    delete requested["guard.plan-approval"];
+    requested['plan-approval'] ??= requested['guard.plan-approval'];
+    delete requested['guard.plan-approval'];
   }
   const rawDepth = requested.depth?.value;
-  const rawStrategy = requested["test-strategy"]?.value;
+  const rawStrategy = requested['test-strategy']?.value;
   const rawReview = requested.review?.value;
-  const rawChangeControl = requested["guard-policy"]?.value;
+  const rawChangeControl = requested['guard-policy']?.value;
   let depth: string | undefined;
   if (rawDepth !== undefined) {
     const key = rawDepth.toLowerCase();
-    if (!Object.hasOwn(VALID_DEPTHS, key)) die(`Unknown depth: "${rawDepth}". Valid depths: minimal, standard, comprehensive.`);
+    if (!Object.hasOwn(VALID_DEPTHS, key))
+      die(`Unknown depth: "${rawDepth}". Valid depths: minimal, standard, comprehensive.`);
     depth = VALID_DEPTHS[key];
   }
   let strategy: string | undefined;
   if (rawStrategy !== undefined) {
     const key = rawStrategy.toLowerCase();
-    if (!Object.hasOwn(VALID_TEST_STRATEGIES, key)) die(`Unknown test strategy: "${rawStrategy}". Valid: minimal, standard, comprehensive.`);
+    if (!Object.hasOwn(VALID_TEST_STRATEGIES, key))
+      die(`Unknown test strategy: "${rawStrategy}". Valid: minimal, standard, comprehensive.`);
     strategy = VALID_TEST_STRATEGIES[key];
   }
   const review = parseReviewOverride(rawReview, die);
@@ -513,14 +608,17 @@ export function applyIntentSettings(
   }
   const changeControl = parseGuardPolicy(rawChangeControl);
   if (rawChangeControl !== undefined && changeControl === null) {
-    die(`Unknown Guard Policy value: "${rawChangeControl}". Valid: ${GUARD_POLICY_VALUES.join(", ")}.`);
+    die(
+      `Unknown Guard Policy value: "${rawChangeControl}". Valid: ${GUARD_POLICY_VALUES.join(', ')}.`,
+    );
   }
-  const fenceRequests: Array<{ fence: SwitchableGuardFence; value: FenceSetting; source: string }> = [];
+  const fenceRequests: Array<{ fence: SwitchableGuardFence; value: FenceSetting; source: string }> =
+    [];
   for (const fence of SWITCHABLE_GUARD_FENCES) {
     const request = requested[guardFenceConfigKey(fence) as ConfigKey];
     if (request === undefined) continue;
     const word = request.value.toLowerCase().trim();
-    if (word !== "on" && word !== "off") {
+    if (word !== 'on' && word !== 'off') {
       die(`--${guardFenceConfigKey(fence)} requires <on|off>; received "${request.value}".`);
     } else {
       fenceRequests.push({ fence, value: word, source: request.source });
@@ -541,39 +639,51 @@ export function applyIntentSettings(
   // Validate every requested value before policy can reject the transaction.
   // Explicit CC requests can repair a malformed saved line; other updates may
   // not quietly carry an invalid line into a new scope or configuration.
-  const ccRequest = requested["guard-policy"];
+  const ccRequest = requested['guard-policy'];
   const cc = resolveGuardPolicy(projectDir, content, {
-    tolerateInvalidState: ccRequest?.source === "you",
+    tolerateInvalidState: ccRequest?.source === 'you',
     selection,
   });
-  const guardLowering = (changeControl !== null && changeControl !== "strict") ||
-    fenceRequests.some((request) => request.value === "off");
+  const guardLowering =
+    (changeControl !== null && changeControl !== 'strict') ||
+    fenceRequests.some((request) => request.value === 'off');
   if (typedByPerson && guardLowering && cc.memoryStrict !== null) {
     // A memory edit may land after the hook's preflight. Report it without
     // taking the CLI refusal path, which terminates the process.
     throw new Error(guardPolicyMemoryStrictRefusal(cc.memoryStrict));
   }
-  if (ccRequest?.source === "you" && changeControl !== null && changeControl !== "strict" && cc.memoryStrict !== null) {
+  if (
+    ccRequest?.source === 'you' &&
+    changeControl !== null &&
+    changeControl !== 'strict' &&
+    cc.memoryStrict !== null
+  ) {
     die(guardPolicyMemoryStrictRefusal(cc.memoryStrict));
   }
   if (cc.memoryStrict !== null) {
-    const loweredFence = fenceRequests.find((request) => request.value === "off");
-    if (loweredFence !== undefined) die(fenceMemoryLockRefusal(cc.memoryStrict, loweredFence.fence));
+    const loweredFence = fenceRequests.find((request) => request.value === 'off');
+    if (loweredFence !== undefined)
+      die(fenceMemoryLockRefusal(cc.memoryStrict, loweredFence.fence));
   }
 
   const lowering: GuardSwitch[] = [];
   if (fenceRequests.length > 0) {
     // Evaluate fence no-ops after this command's policy change, just as the
     // fence update loop does. Raising the policy cannot smuggle a fence off.
-    const fenceContent = ccRequest !== undefined && changeControl !== null
-      ? setGuardPolicyLine(content, formatGuardPolicy(changeControl, ccRequest.source))
-      : content;
-    const fencePolicy = fenceContent === content
-      ? cc : resolveGuardPolicy(projectDir, fenceContent, { selection });
+    const fenceContent =
+      ccRequest !== undefined && changeControl !== null
+        ? setGuardPolicyLine(content, formatGuardPolicy(changeControl, ccRequest.source))
+        : content;
+    const fencePolicy =
+      fenceContent === content ? cc : resolveGuardPolicy(projectDir, fenceContent, { selection });
     const currentFences = resolveFences(fencePolicy, fenceContent);
     for (const request of fenceRequests) {
-      if (request.source === "you" && request.value === "off" && currentFences[request.fence].value !== "off") {
-        lowering.push({ key: `guard.${request.fence}`, value: "off" });
+      if (
+        request.source === 'you' &&
+        request.value === 'off' &&
+        currentFences[request.fence].value !== 'off'
+      ) {
+        lowering.push({ key: `guard.${request.fence}`, value: 'off' });
       }
     }
   }
@@ -582,37 +692,43 @@ export function applyIntentSettings(
   // relaxed neither, so relaxed never turns a check back on or off. A check
   // this command names keeps its own setting. A check they had kept on that
   // the word turns off is a lowering too.
-  const wholePolicy = ccRequest?.source === "you" && changeControl !== null;
+  const wholePolicy = ccRequest?.source === 'you' && changeControl !== null;
   const namedFences = new Set(fenceRequests.map((request) => request.fence));
   const withoutPerCheckEntries = (text: string): string => {
     const off = parseGuardsOffLine(getField(text, GUARDS_OFF_FIELD));
     const on = parseGuardsOnLine(getField(text, GUARDS_ON_FIELD));
     const cleared = perCheckSettingClearedBy(changeControl);
-    const keepOff = cleared === "off" ? off.filter((fence) => namedFences.has(fence)) : off;
-    const keepOn = cleared === "on" ? on.filter((fence) => namedFences.has(fence)) : on;
+    const keepOff = cleared === 'off' ? off.filter((fence) => namedFences.has(fence)) : off;
+    const keepOn = cleared === 'on' ? on.filter((fence) => namedFences.has(fence)) : on;
     let updated = text;
     if (keepOff.length !== off.length) updated = setGuardsOffLine(updated, keepOff);
     if (keepOn.length !== on.length) updated = setGuardsOnLine(updated, keepOn);
     return updated;
   };
   if (wholePolicy) {
-    const policyContent = setGuardPolicyLine(content, formatGuardPolicy(changeControl, ccRequest.source));
+    const policyContent = setGuardPolicyLine(
+      content,
+      formatGuardPolicy(changeControl, ccRequest.source),
+    );
     const cleared = withoutPerCheckEntries(policyContent);
     if (cleared !== policyContent) {
       const now = resolveFences(cc, content);
       const after = resolveFences(resolveGuardPolicy(projectDir, cleared, { selection }), cleared);
       for (const fence of SWITCHABLE_GUARD_FENCES) {
-        if (!namedFences.has(fence) && now[fence].value === "on" && after[fence].value === "off") {
-          lowering.push({ key: `guard.${fence}`, value: "off" });
+        if (!namedFences.has(fence) && now[fence].value === 'on' && after[fence].value === 'off') {
+          lowering.push({ key: `guard.${fence}`, value: 'off' });
         }
       }
     }
   }
   // Only a value below the one in force lowers anything: off to relaxed raises
   // the checks, and needs no one's word.
-  if (ccRequest?.source === "you" && (changeControl === "relaxed" || changeControl === "off") &&
-    !guardPolicyAtLeast(changeControl, cc.value)) {
-    lowering.push({ key: "guard-policy", value: changeControl });
+  if (
+    ccRequest?.source === 'you' &&
+    (changeControl === 'relaxed' || changeControl === 'off') &&
+    !guardPolicyAtLeast(changeControl, cc.value)
+  ) {
+    lowering.push({ key: 'guard-policy', value: changeControl });
   }
   // Summary confirmation off removes the person's `Looks correct` checkpoint,
   // so it is a lowering too. Sensors are deterministic checks and learnings is
@@ -620,29 +736,33 @@ export function applyIntentSettings(
   // Only an explicit saved off makes the request a no-op. A scope-owned off
   // would become explicit and outlive a scope change, and an environment kill
   // switch is machine-wide and temporary, so neither counts.
-  if (ceremonies.summary_confirmation === "off" && requested["summary-confirmation"]?.source === "you") {
+  if (
+    ceremonies.summary_confirmation === 'off' &&
+    requested['summary-confirmation']?.source === 'you'
+  ) {
     const saved = parseCeremonyStateLine(getField(content, CEREMONY_FIELDS.summary_confirmation));
-    if (saved?.value !== "off" || (saved.source !== "you" && saved.source !== "command")) {
-      lowering.push({ key: "summary-confirmation", value: "off" });
+    if (saved?.value !== 'off' || (saved.source !== 'you' && saved.source !== 'command')) {
+      lowering.push({ key: 'summary-confirmation', value: 'off' });
     }
   }
   // Plan approval off removes the person's approval of the code plan, so it is
   // a lowering too, and a memory-held strict Guard Policy keeps it on for everyone.
-  if (ceremonies.plan_approval === "off") {
+  if (ceremonies.plan_approval === 'off') {
     // A scope change carries the new scope's value as `scope <name>`: that is
     // stored, and the lock keeps the effective value on. Only an explicit
     // request is refused.
-    const explicit = requested["plan-approval"]?.source === "you";
-    if (explicit && cc.memoryStrict !== null) die(planApprovalMemoryLockRefusal(cc.memoryStrict.path));
+    const explicit = requested['plan-approval']?.source === 'you';
+    if (explicit && cc.memoryStrict !== null)
+      die(planApprovalMemoryLockRefusal(cc.memoryStrict.path));
     if (explicit) {
       const saved = parseCeremonyStateLine(getField(content, CEREMONY_FIELDS.plan_approval));
-      if (saved?.value !== "off" || (saved.source !== "you" && saved.source !== "command")) {
-        lowering.push({ key: "plan-approval", value: "off" });
+      if (saved?.value !== 'off' || (saved.source !== 'you' && saved.source !== 'command')) {
+        lowering.push({ key: 'plan-approval', value: 'off' });
       }
     }
   }
   // An unattended driver never lowers fences, including a recorded presence bypass.
-  if (lowering.length > 0 && process.env.AIDLC_UNATTENDED === "1") {
+  if (lowering.length > 0 && process.env.AIDLC_UNATTENDED === '1') {
     die(guardSwitchRefusal(lowering[0]));
   }
   // Lowering a fence is the person's call. Their typed switch carries it out,
@@ -662,8 +782,11 @@ export function applyIntentSettings(
   // words (collaborators, sensors, learnings) or turns back on. Whose it is
   // follows the one rule below, so none of them is left to read "set by a
   // command" when the person asked for it.
-  const theirCeremonies = CEREMONY_KEYS.filter((key) =>
-    ceremonies[key] !== undefined && requested[CEREMONY_FLAGS[key].slice(2) as ConfigKey]?.source === "you");
+  const theirCeremonies = CEREMONY_KEYS.filter(
+    (key) =>
+      ceremonies[key] !== undefined &&
+      requested[CEREMONY_FLAGS[key].slice(2) as ConfigKey]?.source === 'you',
+  );
   const personsRequest = lowering.length > 0 || theirCeremonies.length > 0;
   const atTheirTerminal = personsRequest && !typedByPerson && commandAtPersonsTerminal();
   // The setter carries out what the person asked, and records it as theirs only
@@ -676,7 +799,7 @@ export function applyIntentSettings(
   const proofs = new Map<string, SettingProof | null>();
   const theirs = (key: string): SettingProof | null => {
     if (typedByPerson) return notTheirs?.has(key) ? null : { words: null };
-    if (requested[key as ConfigKey]?.source !== "you") return null;
+    if (requested[key as ConfigKey]?.source !== 'you') return null;
     if (!proofs.has(key)) {
       const value = requested[key as ConfigKey]?.value.trim().toLowerCase();
       proofs.set(key, settingTheirs(projectDir, sessionId, key, value, message, selection));
@@ -686,73 +809,97 @@ export function applyIntentSettings(
   // A lowering stands on what makes each check it lowers theirs: the message
   // the agent named, their own typed line for it, or their own terminal. A check
   // the Guard Policy word lowers is asked for by that word.
-  const requestFor = (key: string): string => requested[key as ConfigKey] !== undefined ? key : "guard-policy";
+  const requestFor = (key: string): string =>
+    requested[key as ConfigKey] !== undefined ? key : 'guard-policy';
   if (
-    lowering.length > 0 && !typedByPerson && !atTheirTerminal && !fenceKeyBypassed(projectDir, sessionId) &&
+    lowering.length > 0 &&
+    !typedByPerson &&
+    !atTheirTerminal &&
+    !fenceKeyBypassed(projectDir, sessionId) &&
     !lowering.every((item) => theirs(requestFor(item.key)) !== null)
   ) {
     die(guardSwitchRefusal(lowering[0], projectDir));
   }
-  const askedKeys = Object.keys(requested).filter((key) => requested[key as ConfigKey]?.source === "you");
-  const asked = typedByPerson || atTheirTerminal
-    ? null
-    : askedKeys.map((key) => theirs(key)).find((proof) => proof?.words) ?? null;
+  const askedKeys = Object.keys(requested).filter(
+    (key) => requested[key as ConfigKey]?.source === 'you',
+  );
+  const asked =
+    typedByPerson || atTheirTerminal
+      ? null
+      : (askedKeys.map((key) => theirs(key)).find((proof) => proof?.words) ?? null);
   const askedIn = asked?.words ?? null;
   // What a setting's row keeps of who asked: their words and the message they
   // sent them in, when it is theirs; otherwise the agent's own text from a form
   // before --message, which claims nothing.
   const askedRow = (theirsHere: boolean): Record<string, string> =>
     theirsHere && askedIn !== null
-      ? { "Person Reply": askedIn, ...(asked?.message ? { "Message Id": asked.message } : {}) }
-      : !theirsHere && agentText ? { [CONDUCTOR_SUMMARY_FIELD]: agentText } : {};
+      ? { 'Person Reply': askedIn, ...(asked?.message ? { 'Message Id': asked.message } : {}) }
+      : !theirsHere && agentText
+        ? { [CONDUCTOR_SUMMARY_FIELD]: agentText }
+        : {};
   // Theirs, asked in the chat or run at their terminal: each check it turns off
   // is said in one line, with their words where the record has them, and the way
   // back, instead of the setter's own line.
   const saidAsAsked = (key: string): boolean =>
-    !typedByPerson && key !== "plan-approval" && lowering.some((item) => item.key === key) && theirs(key) !== null;
+    !typedByPerson &&
+    key !== 'plan-approval' &&
+    lowering.some((item) => item.key === key) &&
+    theirs(key) !== null;
   const personAsked = (key: string): boolean => theirs(key) !== null;
   // The source a setting is written with: the request's own, except that a
   // person's request nothing on record stands behind is the command's.
-  const writtenSource = (key: string, source: string): string => source === "you" && !personAsked(key) ? "command" : source;
+  const writtenSource = (key: string, source: string): string =>
+    source === 'you' && !personAsked(key) ? 'command' : source;
 
   const audit: AuditEntryInput[] = [];
   const lines: string[] = [];
   // A default a scope change brings is said only when its value changes.
-  const scopeDefault = (key: ConfigKey): boolean => requested[key]?.source.startsWith("scope ") === true;
+  const scopeDefault = (key: ConfigKey): boolean =>
+    requested[key]?.source.startsWith('scope ') === true;
   if (depth !== undefined) {
-    const previous = getField(content, "Depth");
-    const updated = previous === depth ? content : setField(content, "Depth", depth);
+    const previous = getField(content, 'Depth');
+    const updated = previous === depth ? content : setField(content, 'Depth', depth);
     const changed = updated !== content;
     if (changed) {
       content = updated;
-      audit.push({ eventType: "DEPTH_CHANGED", fields: { "Old Depth": previous || "unknown", "New Depth": depth } });
+      audit.push({
+        eventType: 'DEPTH_CHANGED',
+        fields: { 'Old Depth': previous || 'unknown', 'New Depth': depth },
+      });
     }
-    if (changed || !scopeDefault("depth")) {
+    if (changed || !scopeDefault('depth')) {
       lines.push(changed ? `Depth changed: ${previous} -> ${depth}` : `Depth is already ${depth}`);
     }
   }
   if (strategy !== undefined) {
-    const previous = getField(content, "Test Strategy");
-    const updated = previous === strategy ? content : setField(content, "Test Strategy", strategy);
+    const previous = getField(content, 'Test Strategy');
+    const updated = previous === strategy ? content : setField(content, 'Test Strategy', strategy);
     const changed = updated !== content;
     if (changed) {
       content = updated;
-      audit.push({ eventType: "TEST_STRATEGY_CHANGED", fields: { "Old Strategy": previous || "unknown", "New Strategy": strategy } });
+      audit.push({
+        eventType: 'TEST_STRATEGY_CHANGED',
+        fields: { 'Old Strategy': previous || 'unknown', 'New Strategy': strategy },
+      });
     }
-    if (changed || !scopeDefault("test-strategy")) {
-      lines.push(changed ? `Test strategy changed: ${previous} -> ${strategy}` : `Test strategy is already ${strategy}`);
+    if (changed || !scopeDefault('test-strategy')) {
+      lines.push(
+        changed
+          ? `Test strategy changed: ${previous} -> ${strategy}`
+          : `Test strategy is already ${strategy}`,
+      );
     }
   }
   if (review !== undefined) {
-    const target = reviewScope ?? getField(content, "Scope");
+    const target = reviewScope ?? getField(content, 'Scope');
     const update = applyReviewOverride(content, review, target);
     content = update.content;
     if (update.changed) {
       audit.push({
-        eventType: "REVIEW_CLASS_CHANGED",
+        eventType: 'REVIEW_CLASS_CHANGED',
         fields: {
-          "Old Override": update.oldReview || "none set",
-          "New Override": update.storedReview || "cleared (scope default applies)",
+          'Old Override': update.oldReview || 'none set',
+          'New Override': update.storedReview || 'cleared (scope default applies)',
         },
       });
     }
@@ -760,50 +907,74 @@ export function applyIntentSettings(
     // back, in the harness's own entry word. With no override set, the level in
     // force was the scope's own. An empty stored override is the scope's own
     // level again.
-    const level = update.storedReview === "" ? scopeReviewLevel(target) : (update.storedReview ?? review);
+    const level =
+      update.storedReview === '' ? scopeReviewLevel(target) : (update.storedReview ?? review);
     const was = update.oldReview || scopeReviewLevel(target);
-    const word = (value: string): string => (value === "none" ? "off" : value);
+    const word = (value: string): string => (value === 'none' ? 'off' : value);
     const back = `say so or type ${entrySkillInvocation()} --review ${was}`;
-    lines.push(!update.changed
-      ? `Specialist reviews are already ${word(level)} for this work.`
-      : level === "none"
-        ? `Specialist reviews are off for the rest of this work. To turn them back on, ${back}.`
-        : `Specialist reviews are ${level} for the rest of this work (they were ${word(was)}). To change it back, ${back}.`);
+    lines.push(
+      !update.changed
+        ? `Specialist reviews are already ${word(level)} for this work.`
+        : level === 'none'
+          ? `Specialist reviews are off for the rest of this work. To turn them back on, ${back}.`
+          : `Specialist reviews are ${level} for the rest of this work (they were ${word(was)}). To change it back, ${back}.`,
+    );
   }
   // Persist scope-owned updates even while memory controls the effective value.
   // Explicit strict is also recordable; explicit relaxed was refused above.
   if (ccRequest !== undefined && changeControl !== null) {
     const previous = cc.rawStateValue;
-    const policySource = writtenSource("guard-policy", ccRequest.source);
+    const policySource = writtenSource('guard-policy', ccRequest.source);
     const line = formatGuardPolicy(changeControl, policySource);
     // A command's run of the person's own value never relabels their choice.
-    const sameAsTheirs = policySource === "command" && previous === formatGuardPolicy(changeControl, "you");
-    if ((previous === line || sameAsTheirs) && cc.stateField === GUARD_POLICY_FIELD && getField(content, CHANGE_CONTROL_FIELD) === null) {
+    const sameAsTheirs =
+      policySource === 'command' && previous === formatGuardPolicy(changeControl, 'you');
+    if (
+      (previous === line || sameAsTheirs) &&
+      cc.stateField === GUARD_POLICY_FIELD &&
+      getField(content, CHANGE_CONTROL_FIELD) === null
+    ) {
       // It says whose it already is, as the ceremony lines do.
-      if (!scopeDefault("guard-policy")) lines.push(`Guard Policy is already ${previous ?? line}`);
+      if (!scopeDefault('guard-policy')) lines.push(`Guard Policy is already ${previous ?? line}`);
     } else {
       // Every write keeps only the Guard Policy line, even when its stored text is unchanged.
       // Resolving a conflict records one GUARD_POLICY_SET from the prior effective policy, not a name-only rename.
       content = setGuardPolicyLine(content, line);
       if (previous !== line || cc.conflict !== undefined) {
-        const oldValue = cc.conflict !== undefined ? cc.value : cc.intent?.value ?? cc.rawStateValue ?? cc.stateValue;
+        const oldValue =
+          cc.conflict !== undefined
+            ? cc.value
+            : (cc.intent?.value ?? cc.rawStateValue ?? cc.stateValue);
         // A scope's default that keeps the value only renames where it came
         // from: the scope change's own row records that, not a setting row.
-        if (oldValue !== changeControl || cc.conflict !== undefined || !scopeDefault("guard-policy")) {
+        if (
+          oldValue !== changeControl ||
+          cc.conflict !== undefined ||
+          !scopeDefault('guard-policy')
+        ) {
           audit.push({
-            eventType: "GUARD_POLICY_SET",
+            eventType: 'GUARD_POLICY_SET',
             fields: {
-              "Old Value": oldValue, "New Value": changeControl, Source: policySource,
-              ...(lowering.some((item) => item.key === "guard-policy") ? askedRow(policySource === "you") : {}),
+              'Old Value': oldValue,
+              'New Value': changeControl,
+              Source: policySource,
+              ...(lowering.some((item) => item.key === 'guard-policy')
+                ? askedRow(policySource === 'you')
+                : {}),
             },
           });
         }
-        const oldDisplay = cc.conflict === undefined && cc.intent === null && cc.rawStateValue !== null
-          ? cc.rawStateValue : formatGuardPolicy(cc.value, cc.source);
-        if ((oldValue !== changeControl || !scopeDefault("guard-policy")) && !saidAsAsked("guard-policy")) {
+        const oldDisplay =
+          cc.conflict === undefined && cc.intent === null && cc.rawStateValue !== null
+            ? cc.rawStateValue
+            : formatGuardPolicy(cc.value, cc.source);
+        if (
+          (oldValue !== changeControl || !scopeDefault('guard-policy')) &&
+          !saidAsAsked('guard-policy')
+        ) {
           lines.push(`Guard Policy changed: ${oldDisplay} to ${line}`);
         }
-      } else if (!scopeDefault("guard-policy")) {
+      } else if (!scopeDefault('guard-policy')) {
         lines.push(`Guard Policy is already ${line}`);
       }
     }
@@ -817,19 +988,21 @@ export function applyIntentSettings(
       content = cleared;
       for (const fence of SWITCHABLE_GUARD_FENCES) {
         if (before[fence].value === after[fence].value) continue;
-        const source = writtenSource("guard-policy", ccRequest.source);
+        const source = writtenSource('guard-policy', ccRequest.source);
         const fenceFields = {
-          Guard: fence, Scope: getField(content, "Scope") ?? "", Source: source,
-          ...(after[fence].value === "off" ? askedRow(source === "you") : {}),
+          Guard: fence,
+          Scope: getField(content, 'Scope') ?? '',
+          Source: source,
+          ...(after[fence].value === 'off' ? askedRow(source === 'you') : {}),
         };
         audit.push(
-          after[fence].value === "off"
-            ? { eventType: "GUARD_DISABLED", fields: fenceFields }
-            : { eventType: "GUARD_RESTORED", fields: fenceFields },
+          after[fence].value === 'off'
+            ? { eventType: 'GUARD_DISABLED', fields: fenceFields }
+            : { eventType: 'GUARD_RESTORED', fields: fenceFields },
         );
         if (!saidAsAsked(`guard.${fence}`)) {
           lines.push(
-            after[fence].value === "off"
+            after[fence].value === 'off'
               ? `The ${checkLabel(fence)} is off for this piece of work (logged; back on for the next one)`
               : `The ${checkLabel(fence)} is back on for this piece of work`,
           );
@@ -840,7 +1013,7 @@ export function applyIntentSettings(
   // Per-work switches can lower a fence or raise it above the policy word.
   // Record only an effective change: environment kill switches still win.
   if (fenceRequests.length > 0) {
-    const scopeName = getField(content, "Scope") ?? "";
+    const scopeName = getField(content, 'Scope') ?? '';
     const policy = resolveGuardPolicy(projectDir, content, { selection });
     const byPolicy = fencesLoweredByPolicy(policy.value);
     for (const request of fenceRequests) {
@@ -849,18 +1022,29 @@ export function applyIntentSettings(
       const raised = parseGuardsOnLine(getField(content, GUARDS_ON_FIELD));
       const nextOff = lowered.filter((fence) => fence !== request.fence);
       const nextOn = raised.filter((fence) => fence !== request.fence);
-      if (request.value === "off") nextOff.push(request.fence);
+      if (request.value === 'off') nextOff.push(request.fence);
       else if (byPolicy.includes(request.fence)) nextOn.push(request.fence);
       const source = writtenSource(guardFenceConfigKey(request.fence), request.source);
       // One label for each line of checks: theirs while every check on it is.
       const lineSource = (field: string, had: readonly SwitchableGuardFence[]): string =>
-        source === "you" && (had.length === 0 || guardsLineSource(getField(content, field)) === "you") ? "you" : "command";
+        source === 'you' &&
+        (had.length === 0 || guardsLineSource(getField(content, field)) === 'you')
+          ? 'you'
+          : 'command';
       let updated = content;
       if (nextOff.length !== lowered.length) {
-        updated = setGuardsOffLine(updated, nextOff, request.value === "off" ? lineSource(GUARDS_OFF_FIELD, lowered) : undefined);
+        updated = setGuardsOffLine(
+          updated,
+          nextOff,
+          request.value === 'off' ? lineSource(GUARDS_OFF_FIELD, lowered) : undefined,
+        );
       }
       if (nextOn.length !== raised.length) {
-        updated = setGuardsOnLine(updated, nextOn, nextOn.length > raised.length ? lineSource(GUARDS_ON_FIELD, raised) : undefined);
+        updated = setGuardsOnLine(
+          updated,
+          nextOn,
+          nextOn.length > raised.length ? lineSource(GUARDS_ON_FIELD, raised) : undefined,
+        );
       }
       const after = resolveFences(policy, updated)[request.fence];
       if (before.value === after.value) {
@@ -871,36 +1055,45 @@ export function applyIntentSettings(
         // than leaving their own switch with nothing behind it. A later Guard
         // Policy word still clears per-check entries, and nothing the person reads
         // here changes.
-        if (typedByPerson && request.value === "off" && updated !== content) {
+        if (typedByPerson && request.value === 'off' && updated !== content) {
           content = updated;
           audit.push({
-            eventType: "GUARD_DISABLED",
+            eventType: 'GUARD_DISABLED',
             fields: {
-              Guard: request.fence, Scope: scopeName, Source: source,
-              ...askedRow(source === "you"),
+              Guard: request.fence,
+              Scope: scopeName,
+              Source: source,
+              ...askedRow(source === 'you'),
             },
           });
         }
         // Turned on, but a switch outside this piece of work keeps it off: their
         // own local entry is cleared, otherwise what keeps it and the way to it.
-        const held = request.value === "on"
-          ? backOnLine(projectDir, projectSwitchOf(`guard.${request.fence}`), source === "you")
-          : null;
+        const held =
+          request.value === 'on'
+            ? backOnLine(projectDir, projectSwitchOf(`guard.${request.fence}`), source === 'you')
+            : null;
         if (held !== null) {
           // Their on is recorded too, so once that switch is cleared the check
           // is on for this work as they asked and nothing asks them again. An
           // on of theirs this work already keeps stays kept.
           if (updated !== content && nextOn.length >= raised.length) {
             content = updated;
-            audit.push({ eventType: "GUARD_RESTORED", fields: { Guard: request.fence, Scope: scopeName, Source: source } });
+            audit.push({
+              eventType: 'GUARD_RESTORED',
+              fields: { Guard: request.fence, Scope: scopeName, Source: source },
+            });
           }
           lines.push(held);
           continue;
         }
         const already = `The ${checkLabel(request.fence)} is already ${after.value}`;
-        const offer = request.value === "off" && after.value === "off" && !atTheirTerminal
-          ? widerPlaceOffer(projectDir, projectSwitchOf(`guard.${request.fence}`), { work: content })
-          : null;
+        const offer =
+          request.value === 'off' && after.value === 'off' && !atTheirTerminal
+            ? widerPlaceOffer(projectDir, projectSwitchOf(`guard.${request.fence}`), {
+                work: content,
+              })
+            : null;
         lines.push(offer ? `${already}. ${offer}` : already);
         continue;
       }
@@ -909,17 +1102,19 @@ export function applyIntentSettings(
       // eventType: the emitter drift guard reads these call sites as text, and a
       // computed event name is invisible to it.
       const fenceFields = {
-        Guard: request.fence, Scope: scopeName, Source: source,
-        ...(after.value === "off" ? askedRow(source === "you") : {}),
+        Guard: request.fence,
+        Scope: scopeName,
+        Source: source,
+        ...(after.value === 'off' ? askedRow(source === 'you') : {}),
       };
       audit.push(
-        after.value === "off"
-          ? { eventType: "GUARD_DISABLED", fields: fenceFields }
-          : { eventType: "GUARD_RESTORED", fields: fenceFields },
+        after.value === 'off'
+          ? { eventType: 'GUARD_DISABLED', fields: fenceFields }
+          : { eventType: 'GUARD_RESTORED', fields: fenceFields },
       );
       if (!saidAsAsked(`guard.${request.fence}`)) {
         lines.push(
-          after.value === "off"
+          after.value === 'off'
             ? `The ${checkLabel(request.fence)} is off for this piece of work (logged; back on for the next one)`
             : `The ${checkLabel(request.fence)} is back on for this piece of work`,
         );
@@ -942,50 +1137,70 @@ export function applyIntentSettings(
     // said in place of the setting's own line, which would read as on (their
     // own local entry is cleared first). Plan approval reads its environment
     // switch only where it is trusted.
-    const held = value === "on" && !scopeDefault(flag)
-      ? backOnLine(projectDir, CEREMONY_ENV[key], source === "you",
-        key === "plan_approval" ? planApprovalEnv(projectDir, sessionId) : process.env)
-      : null;
-    if (previous === line || (source === "command" && previous === formatCeremony(value, "you"))) {
+    const held =
+      value === 'on' && !scopeDefault(flag)
+        ? backOnLine(
+            projectDir,
+            CEREMONY_ENV[key],
+            source === 'you',
+            key === 'plan_approval' ? planApprovalEnv(projectDir, sessionId) : process.env,
+          )
+        : null;
+    if (previous === line || (source === 'command' && previous === formatCeremony(value, 'you'))) {
       if (held !== null) {
         lines.push(held);
       } else if (!scopeDefault(flag)) {
         const already = `${field} is already ${previous}`;
-        const offer = value === "off" && !atTheirTerminal
-          ? widerPlaceOffer(projectDir, CEREMONY_ENV[key], { work: content })
-          : null;
+        const offer =
+          value === 'off' && !atTheirTerminal
+            ? widerPlaceOffer(projectDir, CEREMONY_ENV[key], { work: content })
+            : null;
         lines.push(offer ? `${already}. ${offer}` : already);
       }
       continue;
     }
-    const resolution = resolveCeremony(key, getField(content, "Scope"), content);
+    const resolution = resolveCeremony(key, getField(content, 'Scope'), content);
     content = setCeremonyField(content, key, value, source);
-    const oldValue = resolution.intent?.value ?? resolution.rawStateValue ?? resolution.scopeDefault;
+    const oldValue =
+      resolution.intent?.value ?? resolution.rawStateValue ?? resolution.scopeDefault;
     // Same as Guard Policy: a scope's default that keeps the value writes no row.
     if (oldValue === value && scopeDefault(flag)) continue;
     audit.push({
-      eventType: "CEREMONY_SET",
+      eventType: 'CEREMONY_SET',
       fields: {
-        Key: key, Old: oldValue, New: value, Source: source,
-        ...(value === "off" ? askedRow(source === "you") : {}),
+        Key: key,
+        Old: oldValue,
+        New: value,
+        Source: source,
+        ...(value === 'off' ? askedRow(source === 'you') : {}),
       },
     });
     if (held !== null) {
       lines.push(held);
       continue;
     }
-    const oldDisplay = resolution.intent === null && resolution.rawStateValue !== null
-      ? resolution.rawStateValue : formatCeremony(resolution.value, resolution.source);
+    const oldDisplay =
+      resolution.intent === null && resolution.rawStateValue !== null
+        ? resolution.rawStateValue
+        : formatCeremony(resolution.value, resolution.source);
     if (!saidAsAsked(flag)) lines.push(`${field} changed: ${oldDisplay} to ${line}`);
-    if (key === "plan_approval") {
-      lines.push(value === "off"
-        ? "Each code plan is now built without asking you first. You can ask to see one before it is built any time."
-        : "Each code plan is now shown for approval before it is built.");
+    if (key === 'plan_approval') {
+      lines.push(
+        value === 'off'
+          ? 'Each code plan is now built without asking you first. You can ask to see one before it is built any time.'
+          : 'Each code plan is now shown for approval before it is built.',
+      );
     }
     // The line said for it ends with the one wider place (the line said as
     // they asked carries it below instead). A value the scope set is nobody's
     // request to turn the check off, so it offers nothing.
-    if (value === "off" && !scopeDefault(flag) && !saidAsAsked(flag) && !atTheirTerminal && lines.length > 0) {
+    if (
+      value === 'off' &&
+      !scopeDefault(flag) &&
+      !saidAsAsked(flag) &&
+      !atTheirTerminal &&
+      lines.length > 0
+    ) {
       const offer = widerPlaceOffer(projectDir, CEREMONY_ENV[key], { work: content });
       if (offer) lines[lines.length - 1] = `${lines[lines.length - 1]} ${offer}`;
     }
@@ -994,13 +1209,15 @@ export function applyIntentSettings(
   for (const item of lowering) {
     if (!saidAsAsked(item.key)) continue;
     const line = askedSwitchLine(item, askedIn, cc.value, !atTheirTerminal);
-    const offer = atTheirTerminal ? null : widerPlaceOffer(projectDir, projectSwitchOf(item.key), { work: content });
+    const offer = atTheirTerminal
+      ? null
+      : widerPlaceOffer(projectDir, projectSwitchOf(item.key), { work: content });
     lines.push(offer ? `${line} ${offer}` : line);
     checkOffInTheirName ||= !atTheirTerminal;
   }
   // A setting the person asked for (Source `you`) records who was at the
   // keyboard; one a command, a scope or a memory file set names nobody.
-  const theirRows = audit.filter((entry) => entry.fields.Source === "you");
+  const theirRows = audit.filter((entry) => entry.fields.Source === 'you');
   const gitName = theirRows.length > 0 ? personGitNameField(projectDir) : {};
   for (const entry of theirRows) Object.assign(entry.fields, gitName);
   return { content, audit, lines, checkOffInTheirName };
@@ -1010,9 +1227,10 @@ export function applyIntentSettings(
 // a wider place for it would be set; none for the Guard Policy, which is for a
 // piece of work only.
 function projectSwitchOf(key: GuardSwitchKey): string | undefined {
-  if (key === "summary-confirmation") return CEREMONY_ENV.summary_confirmation;
-  if (key === "plan-approval") return CEREMONY_ENV.plan_approval;
-  if (key.startsWith("guard.")) return GUARD_FENCE_ENV[key.slice("guard.".length) as SwitchableGuardFence];
+  if (key === 'summary-confirmation') return CEREMONY_ENV.summary_confirmation;
+  if (key === 'plan-approval') return CEREMONY_ENV.plan_approval;
+  if (key.startsWith('guard.'))
+    return GUARD_FENCE_ENV[key.slice('guard.'.length) as SwitchableGuardFence];
   return undefined;
 }
 
@@ -1022,11 +1240,11 @@ function projectSwitchOf(key: GuardSwitchKey): string | undefined {
  * `aidlc-orchestrate.ts`).
  */
 export function guardPolicyNamed(): string {
-  return `Guard Policy${settingPurpose("Guard Policy")}`;
+  return `Guard Policy${settingPurpose('Guard Policy')}`;
 }
 
 function checkLabel(fence: string): string {
-  return `${fence.replace("reviewer-scope", "reviewer read scope").replaceAll("-", " ")} check`;
+  return `${fence.replace('reviewer-scope', 'reviewer read scope').replaceAll('-', ' ')} check`;
 }
 
 // What the person hears when one of their checks went off: what it is for, what
@@ -1042,14 +1260,25 @@ function askedSwitchLine(
   previousPolicy: string,
   inThisChat: boolean,
 ): string {
-  const why = words ? `because you said: "${quoted(words)}"` : inThisChat ? "as you asked in the chat" : "set by you";
-  if (item.key === "guard-policy") {
-    return `${guardPolicyNamed()} is ${item.value} for this piece of work, ${why}. ` +
-      `You can put it back to ${previousPolicy} any time.`;
+  const why = words
+    ? `because you said: "${quoted(words)}"`
+    : inThisChat
+      ? 'as you asked in the chat'
+      : 'set by you';
+  if (item.key === 'guard-policy') {
+    return (
+      `${guardPolicyNamed()} is ${item.value} for this piece of work, ${why}. ` +
+      `You can put it back to ${previousPolicy} any time.`
+    );
   }
-  const label = item.key === "summary-confirmation" ? "summary confirmation" : checkLabel(item.key.slice("guard.".length));
-  return `The ${label}${settingPurpose(label)} is off for this piece of work, ${why}. ` +
-    "You can turn it back on any time.";
+  const label =
+    item.key === 'summary-confirmation'
+      ? 'summary confirmation'
+      : checkLabel(item.key.slice('guard.'.length));
+  return (
+    `The ${label}${settingPurpose(label)} is off for this piece of work, ${why}. ` +
+    'You can turn it back on any time.'
+  );
 }
 
 export interface TypedGuardSwitchOutcome {
@@ -1081,27 +1310,41 @@ export function resolvePlanApprovalSetting(
   selection: { intent?: string; space?: string; sessionId?: string } = {},
 ): PlanApprovalSetting {
   const env = planApprovalEnv(projectDir, selection.sessionId ?? null);
-  const resolution = resolveCeremony("plan_approval", getField(stateContent ?? "", "Scope"), stateContent, env, projectDir);
+  const resolution = resolveCeremony(
+    'plan_approval',
+    getField(stateContent ?? '', 'Scope'),
+    stateContent,
+    env,
+    projectDir,
+  );
   // The machine switch is read from the environment or the settings files
   // themselves, never from saved state text.
-  if (isKillSwitchSource(resolution.source) && resolveProjectFlag(CEREMONY_ENV.plan_approval, env, projectDir) === "1") {
-    return { value: "off", source: resolution.source };
+  if (
+    isKillSwitchSource(resolution.source) &&
+    resolveProjectFlag(CEREMONY_ENV.plan_approval, env, projectDir) === '1'
+  ) {
+    return { value: 'off', source: resolution.source };
   }
   // The source is repeated to the person word for word, so only the forms the
   // engine writes pass; anything else a hand-edited state line carries does not.
   const source = KNOWN_PLAN_APPROVAL_SOURCE.test(resolution.source)
     ? resolution.source
     : "this piece of work's settings";
-  if (resolution.value === "off") {
+  if (resolution.value === 'off') {
     try {
-      const strict = memoryGuardPolicyDeclarations(projectDir, selection)
-        .find((declaration) => declaration.value === "strict");
+      const strict = memoryGuardPolicyDeclarations(projectDir, selection).find(
+        (declaration) => declaration.value === 'strict',
+      );
       if (strict !== undefined) {
-        return { value: "on", source: `guard policy strict (from ${strict.layer}.md)`, lockedBy: strict.path };
+        return {
+          value: 'on',
+          source: `guard policy strict (from ${strict.layer}.md)`,
+          lockedBy: strict.path,
+        };
       }
     } catch {
       // An unreadable memory policy never lowers anything: keep the plan stop.
-      return { value: "on", source: "guard policy could not be read" };
+      return { value: 'on', source: 'guard policy could not be read' };
     }
   }
   return { value: resolution.value, source };
@@ -1125,27 +1368,34 @@ export function planApprovalEnv(projectDir: string, sessionId: string | null): N
   const name = CEREMONY_ENV.plan_approval;
   const env: NodeJS.ProcessEnv = { ...process.env };
   // A value other than 1 can only keep the stop, so it stands as given.
-  if (env[name] === "1" && !planApprovalMachineSwitchTrusted(projectDir, session)) delete env[name];
+  if (env[name] === '1' && !planApprovalMachineSwitchTrusted(projectDir, session)) delete env[name];
   return env;
 }
 
 export function formatPlanApprovalSetting(setting: PlanApprovalSetting): string {
   // A memory lock reads the way the fences print it: `on (guard policy strict (from project.md))`.
-  return setting.source.startsWith("guard policy")
+  return setting.source.startsWith('guard policy')
     ? `${setting.value} (${setting.source})`
     : formatCeremony(setting.value, setting.source);
 }
 
 /** A check a team's strict Guard Policy keeps on, said with the file that holds it. */
-export function fenceMemoryLockRefusal(declaration: GuardPolicyMemoryDeclaration, fence: string): string {
-  const section = declaration.heading.replace(/^## /, "");
-  return `Your team set Guard Policy to strict in ${declaration.path} (section: ${section}), ` +
-    `so ${fence} stays on for everyone on this repo. Changing that line there changes it.`;
+export function fenceMemoryLockRefusal(
+  declaration: GuardPolicyMemoryDeclaration,
+  fence: string,
+): string {
+  const section = declaration.heading.replace(/^## /, '');
+  return (
+    `Your team set Guard Policy to strict in ${declaration.path} (section: ${section}), ` +
+    `so ${fence} stays on for everyone on this repo. Changing that line there changes it.`
+  );
 }
 
 export function planApprovalMemoryLockRefusal(path: string): string {
-  return `Your team set Guard Policy to strict in ${path}, so plan approval stays on for everyone on this ` +
-    "repo. Changing that line there changes it.";
+  return (
+    `Your team set Guard Policy to strict in ${path}, so plan approval stays on for everyone on this ` +
+    'repo. Changing that line there changes it.'
+  );
 }
 
 // --- Plan approval off, asked before the piece of work exists ----------------
@@ -1191,15 +1441,15 @@ const SHOWN = { shown: true } as const;
  * takes back: off clears the checks kept on, strict the checks turned off, and
  * relaxed neither. A check the same command names keeps its own setting.
  */
-export function perCheckSettingClearedBy(policy: string | null | undefined): "on" | "off" | null {
-  return policy === "strict" ? "off" : policy === "off" ? "on" : null;
+export function perCheckSettingClearedBy(policy: string | null | undefined): 'on' | 'off' | null {
+  return policy === 'strict' ? 'off' : policy === 'off' ? 'on' : null;
 }
 
 // Where a setting kept before any work is selected goes: the piece of work the
 // chat starts next or, with work here to pick up, whichever it picks or starts.
-const FOR_WORK_STARTED = "for the piece of work you start now";
-const byYou = (theirs: boolean): string => (theirs ? " (set by you)" : "");
-const FOR_WORK_PICKED_OR_STARTED = "for the work you pick up or start next";
+const FOR_WORK_STARTED = 'for the piece of work you start now';
+const byYou = (theirs: boolean): string => (theirs ? ' (set by you)' : '');
+const FOR_WORK_PICKED_OR_STARTED = 'for the work you pick up or start next';
 
 /**
  * Whether the words behind `grant` are the ones `request` carries: the question
@@ -1216,8 +1466,12 @@ function grantCovers(
   request: string | null,
 ): boolean {
   if (request === null) return false;
-  const answered = grant.request ??
-    firstFrontQuestionSince(projectDir, grant.recordedAt, OPEN_QUESTION_WINDOW_MS, { ...SHOWN, routing: grant.withDescription === true });
+  const answered =
+    grant.request ??
+    firstFrontQuestionSince(projectDir, grant.recordedAt, OPEN_QUESTION_WINDOW_MS, {
+      ...SHOWN,
+      routing: grant.withDescription === true,
+    });
   // Kept with no plan question about it, where work is here and none is
   // selected ("for the work you pick up or start next"): the work started
   // from a which-work question's new-work answer, asked in the same sitting,
@@ -1226,16 +1480,24 @@ function grantCovers(
   if (answered === null) {
     const asked = readQuestion(projectDir, request);
     const kept = Date.parse(grant.recordedAt);
-    const at = Date.parse(asked?.createdAt ?? "");
-    return asked?.origin === "routing" && !Number.isNaN(kept) && !Number.isNaN(at) &&
-      Math.abs(at - kept) <= OPEN_QUESTION_WINDOW_MS && Date.now() - kept <= OPEN_QUESTION_WINDOW_MS;
+    const at = Date.parse(asked?.createdAt ?? '');
+    return (
+      asked?.origin === 'routing' &&
+      !Number.isNaN(kept) &&
+      !Number.isNaN(at) &&
+      Math.abs(at - kept) <= OPEN_QUESTION_WINDOW_MS &&
+      Date.now() - kept <= OPEN_QUESTION_WINDOW_MS
+    );
   }
   const rootOf = (id: string): string => readQuestion(projectDir, id)?.composedFrom ?? id;
   return answered === request || rootOf(request) === rootOf(answered);
 }
 
 function planApprovalCreationGrantPath(projectDir: string, sessionId: string): string {
-  const segment = sessionId.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 96);
+  const segment = sessionId
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 96);
   return planApprovalRuntimeFile(projectDir, `plan-approval-off-at-creation-${segment}.json`);
 }
 
@@ -1248,8 +1510,10 @@ export function grantPlanApprovalOffAtCreation(
   theirs = true,
 ): TypedGuardSwitchOutcome {
   try {
-    const memoryStrict = memoryGuardPolicyDeclarations(projectDir, { ...(space === null ? {} : { space }), sessionId })
-      .find((declaration) => declaration.value === "strict");
+    const memoryStrict = memoryGuardPolicyDeclarations(projectDir, {
+      ...(space === null ? {} : { space }),
+      sessionId,
+    }).find((declaration) => declaration.value === 'strict');
     if (memoryStrict !== undefined) {
       return { applied: false, lines: [planApprovalMemoryLockRefusal(memoryStrict.path)] };
     }
@@ -1260,8 +1524,8 @@ export function grantPlanApprovalOffAtCreation(
   return {
     applied: true,
     lines: [
-      `Plan approval${settingPurpose("plan approval")} will be off ${forNext}${byYou(theirs)}. ` +
-        "You can ask to see a plan before it is built any time.",
+      `Plan approval${settingPurpose('plan approval')} will be off ${forNext}${byYou(theirs)}. ` +
+        'You can ask to see a plan before it is built any time.',
     ],
   };
 }
@@ -1275,12 +1539,18 @@ export function recordPlanApprovalCreationGrant(
   const grant: PlanApprovalCreationGrant = {
     version: 1,
     session: sessionId,
-    ...(theirs ? {} : { notTheirs: ["plan-approval"] }),
-    request: withDescription ? null : latestFrontQuestionId(projectDir, OPEN_QUESTION_WINDOW_MS, SHOWN),
+    ...(theirs ? {} : { notTheirs: ['plan-approval'] }),
+    request: withDescription
+      ? null
+      : latestFrontQuestionId(projectDir, OPEN_QUESTION_WINDOW_MS, SHOWN),
     recordedAt: isoTimestamp(),
     ...(withDescription ? { withDescription: true as const } : {}),
   };
-  writePlanApprovalRuntimeRecord(projectDir, planApprovalCreationGrantPath(projectDir, sessionId), `${JSON.stringify(grant)}\n`);
+  writePlanApprovalRuntimeRecord(
+    projectDir,
+    planApprovalCreationGrantPath(projectDir, sessionId),
+    `${JSON.stringify(grant)}\n`,
+  );
 }
 
 /**
@@ -1296,7 +1566,7 @@ export function planApprovalCreationGranted(
   try {
     const grant = readPlanApprovalRuntimeRecord<PlanApprovalCreationGrant>(
       planApprovalCreationGrantPath(projectDir, sessionId),
-      "plan approval creation grant",
+      'plan approval creation grant',
     );
     if (grant?.version !== 1 || grant.session !== sessionId || request === null) return false;
     // Words said at a report-only or task-less composition's gate answer that
@@ -1310,12 +1580,22 @@ export function planApprovalCreationGranted(
 /** Plan approval off asked for `request` in this chat before the work existed,
  *  by a person in the session: what intent create applies, and what the plan
  *  the person approved never fills over on its creation print. */
-export function planApprovalCreationAsked(projectDir: string, sessionId: string | null, request: string | null): boolean {
-  return planApprovalCreationGranted(projectDir, sessionId, request) && process.env.AIDLC_UNATTENDED !== "1";
+export function planApprovalCreationAsked(
+  projectDir: string,
+  sessionId: string | null,
+  request: string | null,
+): boolean {
+  return (
+    planApprovalCreationGranted(projectDir, sessionId, request) &&
+    process.env.AIDLC_UNATTENDED !== '1'
+  );
 }
 
 /** Spent by the next piece of work this chat creates, whether or not it was the one asked for. */
-export function consumePlanApprovalCreationGrant(projectDir: string, sessionId: string | null): void {
+export function consumePlanApprovalCreationGrant(
+  projectDir: string,
+  sessionId: string | null,
+): void {
   if (!sessionId) return;
   removePlanApprovalRuntimeRecord(planApprovalCreationGrantPath(projectDir, sessionId));
 }
@@ -1325,11 +1605,14 @@ export function consumePlanApprovalCreationGrant(projectDir: string, sessionId: 
 // same way as plan approval off: their words, kept by the human-turn hook, and
 // bound to the request they answered.
 interface GuardPolicyCreationGrant extends PlanApprovalCreationGrant {
-  value: "relaxed" | "off";
+  value: 'relaxed' | 'off';
 }
 
 function guardPolicyCreationGrantPath(projectDir: string, sessionId: string): string {
-  const segment = sessionId.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 96);
+  const segment = sessionId
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 96);
   return planApprovalRuntimeFile(projectDir, `guard-policy-at-creation-${segment}.json`);
 }
 
@@ -1337,25 +1620,34 @@ export function grantGuardPolicyAtCreation(
   projectDir: string,
   sessionId: string,
   space: string | null,
-  value: "relaxed" | "off",
+  value: 'relaxed' | 'off',
   withDescription = false,
   forNext = FOR_WORK_STARTED,
   theirs = true,
 ): TypedGuardSwitchOutcome {
   try {
-    const memoryStrict = memoryGuardPolicyDeclarations(projectDir, { ...(space === null ? {} : { space }), sessionId })
-      .find((declaration) => declaration.value === "strict");
-    if (memoryStrict !== undefined) return { applied: false, lines: [guardPolicyMemoryStrictRefusal(memoryStrict)] };
+    const memoryStrict = memoryGuardPolicyDeclarations(projectDir, {
+      ...(space === null ? {} : { space }),
+      sessionId,
+    }).find((declaration) => declaration.value === 'strict');
+    if (memoryStrict !== undefined)
+      return { applied: false, lines: [guardPolicyMemoryStrictRefusal(memoryStrict)] };
     const grant: GuardPolicyCreationGrant = {
       version: 1,
       session: sessionId,
       value,
-      ...(theirs ? {} : { notTheirs: ["guard-policy"] }),
-      request: withDescription ? null : latestFrontQuestionId(projectDir, OPEN_QUESTION_WINDOW_MS, SHOWN),
+      ...(theirs ? {} : { notTheirs: ['guard-policy'] }),
+      request: withDescription
+        ? null
+        : latestFrontQuestionId(projectDir, OPEN_QUESTION_WINDOW_MS, SHOWN),
       recordedAt: isoTimestamp(),
       ...(withDescription ? { withDescription: true as const } : {}),
     };
-    writePlanApprovalRuntimeRecord(projectDir, guardPolicyCreationGrantPath(projectDir, sessionId), `${JSON.stringify(grant)}\n`);
+    writePlanApprovalRuntimeRecord(
+      projectDir,
+      guardPolicyCreationGrantPath(projectDir, sessionId),
+      `${JSON.stringify(grant)}\n`,
+    );
   } catch (error) {
     return { applied: false, lines: [errorMessage(error)] };
   }
@@ -1363,9 +1655,11 @@ export function grantGuardPolicyAtCreation(
     applied: true,
     // What the setting is for comes with its name: the person reading this may
     // never have met it, and the fence lines beside it say the same.
-    lines: [withDescription
-      ? `${guardPolicyNamed()} is ${value} for the work you are asking for${byYou(theirs)}.`
-      : `${guardPolicyNamed()} is ${value} ${forNext}${byYou(theirs)}.`],
+    lines: [
+      withDescription
+        ? `${guardPolicyNamed()} is ${value} for the work you are asking for${byYou(theirs)}.`
+        : `${guardPolicyNamed()} is ${value} ${forNext}${byYou(theirs)}.`,
+    ],
   };
 }
 
@@ -1374,14 +1668,18 @@ export function guardPolicyCreationGranted(
   projectDir: string,
   sessionId: string | null,
   request: string | null = null,
-): "relaxed" | "off" | null {
-  if (!sessionId || request === null || process.env.AIDLC_UNATTENDED === "1") return null;
+): 'relaxed' | 'off' | null {
+  if (!sessionId || request === null || process.env.AIDLC_UNATTENDED === '1') return null;
   try {
     const grant = readPlanApprovalRuntimeRecord<GuardPolicyCreationGrant>(
       guardPolicyCreationGrantPath(projectDir, sessionId),
-      "Guard Policy creation grant",
+      'Guard Policy creation grant',
     );
-    if (grant?.version !== 1 || grant.session !== sessionId || (grant.value !== "relaxed" && grant.value !== "off")) {
+    if (
+      grant?.version !== 1 ||
+      grant.session !== sessionId ||
+      (grant.value !== 'relaxed' && grant.value !== 'off')
+    ) {
       return null;
     }
     return grantCovers(projectDir, grant, request) ? grant.value : null;
@@ -1391,7 +1689,10 @@ export function guardPolicyCreationGranted(
 }
 
 /** Spent by the next piece of work this chat creates, as plan approval off is. */
-export function consumeGuardPolicyCreationGrant(projectDir: string, sessionId: string | null): void {
+export function consumeGuardPolicyCreationGrant(
+  projectDir: string,
+  sessionId: string | null,
+): void {
   if (!sessionId) return;
   removePlanApprovalRuntimeRecord(guardPolicyCreationGrantPath(projectDir, sessionId));
 }
@@ -1399,24 +1700,34 @@ export function consumeGuardPolicyCreationGrant(projectDir: string, sessionId: s
 // Sensors, learnings and summary confirmation the person typed with the new
 // work, or before any work existed: their words, kept by the human-turn hook,
 // so the work this chat creates for that request says they set them.
-const CREATION_CEREMONY_FLAGS = ["sensors", "learnings", "summary-confirmation"];
+const CREATION_CEREMONY_FLAGS = ['sensors', 'learnings', 'summary-confirmation'];
 
 interface CeremoniesCreationGrant extends PlanApprovalCreationGrant {
   settings: Record<string, string>;
 }
 
 function ceremoniesCreationGrantPath(projectDir: string, sessionId: string): string {
-  const segment = sessionId.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 96);
+  const segment = sessionId
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 96);
   return planApprovalRuntimeFile(projectDir, `ceremonies-at-creation-${segment}.json`);
 }
 
-function readCeremoniesCreationGrant(projectDir: string, sessionId: string): CeremoniesCreationGrant | null {
+function readCeremoniesCreationGrant(
+  projectDir: string,
+  sessionId: string,
+): CeremoniesCreationGrant | null {
   const grant = readPlanApprovalRuntimeRecord<CeremoniesCreationGrant>(
     ceremoniesCreationGrantPath(projectDir, sessionId),
-    "ceremony creation grant",
+    'ceremony creation grant',
   );
-  return grant?.version === 1 && grant.session === sessionId && typeof grant.settings === "object" && grant.settings !== null
-    ? grant : null;
+  return grant?.version === 1 &&
+    grant.session === sessionId &&
+    typeof grant.settings === 'object' &&
+    grant.settings !== null
+    ? grant
+    : null;
 }
 
 export function recordCeremoniesAtCreation(
@@ -1442,11 +1753,11 @@ export function recordCeremoniesAtCreation(
     // would clear on selected work (perCheckSettingClearedBy), as strict does in
     // the checks' own record (withdrawFencesOffAtCreation), so work picked later
     // never gets a check the person's later word took back.
-    const cleared = perCheckSettingClearedBy(settings["guard-policy"]);
+    const cleared = perCheckSettingClearedBy(settings['guard-policy']);
     if (cleared !== null) {
       for (const fence of SWITCHABLE_GUARD_FENCES) {
         const key = guardFenceConfigKey(fence);
-        if (fence !== "plan-approval" && earlier[key] === cleared) delete earlier[key];
+        if (fence !== 'plan-approval' && earlier[key] === cleared) delete earlier[key];
       }
     }
     const merged = { ...earlier, ...settings };
@@ -1459,11 +1770,17 @@ export function recordCeremoniesAtCreation(
       session: sessionId,
       settings: merged,
       ...(commandsOwn.length > 0 ? { notTheirs: commandsOwn } : {}),
-      request: withDescription ? null : latestFrontQuestionId(projectDir, OPEN_QUESTION_WINDOW_MS, SHOWN),
+      request: withDescription
+        ? null
+        : latestFrontQuestionId(projectDir, OPEN_QUESTION_WINDOW_MS, SHOWN),
       recordedAt: isoTimestamp(),
       ...(withDescription ? { withDescription: true as const } : {}),
     };
-    writePlanApprovalRuntimeRecord(projectDir, ceremoniesCreationGrantPath(projectDir, sessionId), `${JSON.stringify(grant)}\n`);
+    writePlanApprovalRuntimeRecord(
+      projectDir,
+      ceremoniesCreationGrantPath(projectDir, sessionId),
+      `${JSON.stringify(grant)}\n`,
+    );
   } catch {
     // The label is the only thing at stake: a record that cannot be written leaves "set by a command".
   }
@@ -1474,16 +1791,17 @@ export function ceremoniesCreationGranted(
   projectDir: string,
   sessionId: string | null,
   request: string | null = null,
-): Partial<Record<CeremonyKey, "on" | "off">> {
-  if (!sessionId || request === null || process.env.AIDLC_UNATTENDED === "1") return {};
+): Partial<Record<CeremonyKey, 'on' | 'off'>> {
+  if (!sessionId || request === null || process.env.AIDLC_UNATTENDED === '1') return {};
   try {
     const grant = readCeremoniesCreationGrant(projectDir, sessionId);
     if (grant === null) return {};
     if (!grantCovers(projectDir, grant, request)) return {};
-    const out: Partial<Record<CeremonyKey, "on" | "off">> = {};
+    const out: Partial<Record<CeremonyKey, 'on' | 'off'>> = {};
     for (const [flag, value] of Object.entries(grant.settings)) {
       const key = CEREMONY_KEYS.find((candidate) => CEREMONY_FLAGS[candidate] === `--${flag}`);
-      if (key !== undefined && key !== "plan_approval" && (value === "on" || value === "off")) out[key] = value;
+      if (key !== undefined && key !== 'plan_approval' && (value === 'on' || value === 'off'))
+        out[key] = value;
     }
     return out;
   } catch {
@@ -1505,29 +1823,37 @@ interface FencesOffCreationGrant extends PlanApprovalCreationGrant {
 }
 
 function fencesOffCreationGrantPath(projectDir: string, sessionId: string): string {
-  const segment = sessionId.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 96);
+  const segment = sessionId
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 96);
   return planApprovalRuntimeFile(projectDir, `fences-off-at-creation-${segment}.json`);
 }
 
-function readFencesOffCreationGrant(projectDir: string, sessionId: string): FencesOffCreationGrant | null {
+function readFencesOffCreationGrant(
+  projectDir: string,
+  sessionId: string,
+): FencesOffCreationGrant | null {
   const grant = readPlanApprovalRuntimeRecord<FencesOffCreationGrant>(
     fencesOffCreationGrantPath(projectDir, sessionId),
-    "check creation grant",
+    'check creation grant',
   );
-  return grant?.version === 1 && grant.session === sessionId && Array.isArray(grant.fences) ? grant : null;
+  return grant?.version === 1 && grant.session === sessionId && Array.isArray(grant.fences)
+    ? grant
+    : null;
 }
 
 export function checksNamed(fences: readonly SwitchableGuardFence[]): string {
   if (fences.length === 1) return checkLabel(fences[0]);
-  const names = fences.map((fence) => checkLabel(fence).replace(/ check$/, ""));
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} checks`;
+  const names = fences.map((fence) => checkLabel(fence).replace(/ check$/, ''));
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} checks`;
 }
 
 export function checksAre(fences: readonly SwitchableGuardFence[]): string {
   // One check named says what it does for them; several would bury the sentence.
   const named = checksNamed(fences);
-  const purpose = fences.length === 1 ? settingPurpose(named) : "";
-  return `The ${named}${purpose} ${fences.length === 1 ? "is" : "are"}`;
+  const purpose = fences.length === 1 ? settingPurpose(named) : '';
+  return `The ${named}${purpose} ${fences.length === 1 ? 'is' : 'are'}`;
 }
 
 export function grantFencesOffAtCreation(
@@ -1540,9 +1866,12 @@ export function grantFencesOffAtCreation(
   theirs = true,
 ): TypedGuardSwitchOutcome {
   try {
-    const memoryStrict = memoryGuardPolicyDeclarations(projectDir, { ...(space === null ? {} : { space }), sessionId })
-      .find((declaration) => declaration.value === "strict");
-    if (memoryStrict !== undefined) return { applied: false, lines: [guardPolicyMemoryStrictRefusal(memoryStrict)] };
+    const memoryStrict = memoryGuardPolicyDeclarations(projectDir, {
+      ...(space === null ? {} : { space }),
+      sessionId,
+    }).find((declaration) => declaration.value === 'strict');
+    if (memoryStrict !== undefined)
+      return { applied: false, lines: [guardPolicyMemoryStrictRefusal(memoryStrict)] };
     // Each check said off before the work stays off with the next one said,
     // with whose each one is.
     let earlier: SwitchableGuardFence[] = [];
@@ -1562,21 +1891,31 @@ export function grantFencesOffAtCreation(
     const grant: FencesOffCreationGrant = {
       version: 1,
       session: sessionId,
-      fences: SWITCHABLE_GUARD_FENCES.filter((fence) => earlier.includes(fence) || fences.includes(fence)),
+      fences: SWITCHABLE_GUARD_FENCES.filter(
+        (fence) => earlier.includes(fence) || fences.includes(fence),
+      ),
       ...(commandsOwn.length > 0 ? { notTheirs: commandsOwn } : {}),
-      request: withDescription ? null : latestFrontQuestionId(projectDir, OPEN_QUESTION_WINDOW_MS, SHOWN),
+      request: withDescription
+        ? null
+        : latestFrontQuestionId(projectDir, OPEN_QUESTION_WINDOW_MS, SHOWN),
       recordedAt: isoTimestamp(),
       ...(withDescription ? { withDescription: true as const } : {}),
     };
-    writePlanApprovalRuntimeRecord(projectDir, fencesOffCreationGrantPath(projectDir, sessionId), `${JSON.stringify(grant)}\n`);
+    writePlanApprovalRuntimeRecord(
+      projectDir,
+      fencesOffCreationGrantPath(projectDir, sessionId),
+      `${JSON.stringify(grant)}\n`,
+    );
   } catch (error) {
     return { applied: false, lines: [errorMessage(error)] };
   }
   return {
     applied: true,
-    lines: [withDescription
-      ? `${checksAre(fences)} off for the work you are asking for${byYou(theirs)}.`
-      : `${checksAre(fences)} off ${forNext}${byYou(theirs)}.`],
+    lines: [
+      withDescription
+        ? `${checksAre(fences)} off for the work you are asking for${byYou(theirs)}.`
+        : `${checksAre(fences)} off ${forNext}${byYou(theirs)}.`,
+    ],
   };
 }
 
@@ -1586,12 +1925,13 @@ export function fencesOffCreationGranted(
   sessionId: string | null,
   request: string | null = null,
 ): SwitchableGuardFence[] {
-  if (!sessionId || request === null || process.env.AIDLC_UNATTENDED === "1") return [];
+  if (!sessionId || request === null || process.env.AIDLC_UNATTENDED === '1') return [];
   try {
     const grant = readFencesOffCreationGrant(projectDir, sessionId);
     if (grant === null) return [];
     return grantCovers(projectDir, grant, request)
-      ? SWITCHABLE_GUARD_FENCES.filter((fence) => grant.fences.includes(fence)) : [];
+      ? SWITCHABLE_GUARD_FENCES.filter((fence) => grant.fences.includes(fence))
+      : [];
   } catch {
     return [];
   }
@@ -1614,7 +1954,7 @@ export function switchKeptForNextWork(
   projectDir: string,
   sessionId: string | null,
 ): { request: string | null } | null {
-  if (!sessionId || process.env.AIDLC_UNATTENDED === "1") return null;
+  if (!sessionId || process.env.AIDLC_UNATTENDED === '1') return null;
   const fresh = (grant: PlanApprovalCreationGrant | null): boolean => {
     if (grant?.version !== 1 || grant.session !== sessionId) return false;
     const said = Date.parse(grant.recordedAt);
@@ -1626,11 +1966,11 @@ export function switchKeptForNextWork(
       readCeremoniesCreationGrant(projectDir, sessionId),
       readPlanApprovalRuntimeRecord<GuardPolicyCreationGrant>(
         guardPolicyCreationGrantPath(projectDir, sessionId),
-        "Guard Policy creation grant",
+        'Guard Policy creation grant',
       ),
       readPlanApprovalRuntimeRecord<PlanApprovalCreationGrant>(
         planApprovalCreationGrantPath(projectDir, sessionId),
-        "plan approval creation grant",
+        'plan approval creation grant',
       ),
     ].filter((grant): grant is PlanApprovalCreationGrant => fresh(grant));
     if (held.length === 0) return null;
@@ -1685,17 +2025,17 @@ export function withdrawFencesOffAtCreation(
 // test strategy and review are read back from it at creation when the command
 // carries none (levelsKeptForNextWork).
 
-const KEPT_LEVEL_KEYS = ["depth", "test-strategy", "review"] as const;
+const KEPT_LEVEL_KEYS = ['depth', 'test-strategy', 'review'] as const;
 type KeptLevelKey = (typeof KEPT_LEVEL_KEYS)[number];
 
 const KEPT_SETTING_LABELS: Record<string, string> = {
-  depth: "Depth",
-  "test-strategy": "Test strategy",
-  review: "Review",
-  sensors: "Sensors",
-  learnings: "Learnings",
-  "summary-confirmation": "Summary confirmation",
-  collaborators: "Collaborators",
+  depth: 'Depth',
+  'test-strategy': 'Test strategy',
+  review: 'Review',
+  sensors: 'Sensors',
+  learnings: 'Learnings',
+  'summary-confirmation': 'Summary confirmation',
+  collaborators: 'Collaborators',
 };
 
 export function keepSettingsForNextWork(
@@ -1712,35 +2052,38 @@ export function keepSettingsForNextWork(
   // proved by the caller.
   message?: StoredMessage,
 ): string[] {
-  const forNext = workToPick && latestFrontQuestionId(projectDir, OPEN_QUESTION_WINDOW_MS, SHOWN) === null
-    ? FOR_WORK_PICKED_OR_STARTED
-    : FOR_WORK_STARTED;
-  const value = (key: string): string | undefined => requested[key as ConfigKey]?.value.trim().toLowerCase();
+  const forNext =
+    workToPick && latestFrontQuestionId(projectDir, OPEN_QUESTION_WINDOW_MS, SHOWN) === null
+      ? FOR_WORK_PICKED_OR_STARTED
+      : FOR_WORK_STARTED;
+  const value = (key: string): string | undefined =>
+    requested[key as ConfigKey]?.value.trim().toLowerCase();
   // Kept as theirs only when a fact on record says so (settingTheirs), as on
   // open work; otherwise kept as the command's, and the line says nothing of them.
   const theirs = (key: string): boolean =>
     settingTheirs(projectDir, sessionId, key, value(key), message) !== null;
-  const planApproval = value("plan-approval") ?? value("guard.plan-approval");
-  const policy = value("guard-policy");
-  const fences = SWITCHABLE_GUARD_FENCES.filter((fence) => fence !== "plan-approval");
-  const fencesOff = fences.filter((fence) => value(guardFenceConfigKey(fence)) === "off");
-  const fencesOn = fences.filter((fence) => value(guardFenceConfigKey(fence)) === "on");
+  const planApproval = value('plan-approval') ?? value('guard.plan-approval');
+  const policy = value('guard-policy');
+  const fences = SWITCHABLE_GUARD_FENCES.filter((fence) => fence !== 'plan-approval');
+  const fencesOff = fences.filter((fence) => value(guardFenceConfigKey(fence)) === 'off');
+  const fencesOn = fences.filter((fence) => value(guardFenceConfigKey(fence)) === 'on');
   // The same words the setter would refuse on open work are refused here.
-  const depth = value("depth");
+  const depth = value('depth');
   if (depth !== undefined && !Object.hasOwn(VALID_DEPTHS, depth)) {
     fail(`Unknown depth: "${depth}". Valid depths: minimal, standard, comprehensive.`);
   }
-  const strategy = value("test-strategy");
+  const strategy = value('test-strategy');
   if (strategy !== undefined && !Object.hasOwn(VALID_TEST_STRATEGIES, strategy)) {
     fail(`Unknown test strategy: "${strategy}". Valid: minimal, standard, comprehensive.`);
   }
-  parseReviewOverride(value("review"), fail);
+  parseReviewOverride(value('review'), fail);
   if (policy !== undefined && parseGuardPolicy(policy) === null) {
-    fail(`Unknown Guard Policy value: "${policy}". Valid: ${GUARD_POLICY_VALUES.join(", ")}.`);
+    fail(`Unknown Guard Policy value: "${policy}". Valid: ${GUARD_POLICY_VALUES.join(', ')}.`);
   }
-  for (const key of [...CREATION_CEREMONY_FLAGS, "collaborators", "plan-approval"]) {
-    const typed = key === "plan-approval" ? planApproval : value(key);
-    if (typed !== undefined && parseCeremonySetting(typed) === null) fail(`--${key} requires <on|off>; received "${typed}".`);
+  for (const key of [...CREATION_CEREMONY_FLAGS, 'collaborators', 'plan-approval']) {
+    const typed = key === 'plan-approval' ? planApproval : value(key);
+    if (typed !== undefined && parseCeremonySetting(typed) === null)
+      fail(`--${key} requires <on|off>; received "${typed}".`);
   }
   for (const fence of fences) {
     const typed = value(guardFenceConfigKey(fence));
@@ -1751,42 +2094,72 @@ export function keepSettingsForNextWork(
   // Lowering a check is the person's call: their message in this chat stands
   // behind the setter the agent runs; an unattended driver never lowers one.
   const lowering: GuardSwitch[] = [];
-  if (planApproval === "off") lowering.push({ key: "plan-approval", value: "off" });
-  if (policy === "relaxed" || policy === "off") lowering.push({ key: "guard-policy", value: policy });
-  if (value("summary-confirmation") === "off") lowering.push({ key: "summary-confirmation", value: "off" });
-  for (const fence of fencesOff) lowering.push({ key: `guard.${fence}`, value: "off" });
+  if (planApproval === 'off') lowering.push({ key: 'plan-approval', value: 'off' });
+  if (policy === 'relaxed' || policy === 'off')
+    lowering.push({ key: 'guard-policy', value: policy });
+  if (value('summary-confirmation') === 'off')
+    lowering.push({ key: 'summary-confirmation', value: 'off' });
+  for (const fence of fencesOff) lowering.push({ key: `guard.${fence}`, value: 'off' });
   if (lowering.length > 0) {
-    if (process.env.AIDLC_UNATTENDED === "1") fail(guardSwitchRefusal(lowering[0]));
-    if (!commandAtPersonsTerminal() && !fenceKeyBypassed(projectDir, sessionId) && latestMessage(projectDir, sessionId) === null) {
+    if (process.env.AIDLC_UNATTENDED === '1') fail(guardSwitchRefusal(lowering[0]));
+    if (
+      !commandAtPersonsTerminal() &&
+      !fenceKeyBypassed(projectDir, sessionId) &&
+      latestMessage(projectDir, sessionId) === null
+    ) {
       fail(guardSwitchRefusal(lowering[0], projectDir));
     }
   }
   const lines: string[] = [];
   const keep = (outcome: TypedGuardSwitchOutcome): void => {
-    if (!outcome.applied) fail(outcome.lines.join(" "));
+    if (!outcome.applied) fail(outcome.lines.join(' '));
     lines.push(...outcome.lines);
   };
-  const planApprovalKey = requested["plan-approval"] !== undefined ? "plan-approval" : "guard.plan-approval";
-  if (planApproval === "off") {
-    keep(grantPlanApprovalOffAtCreation(projectDir, sessionId, space, false, forNext, theirs(planApprovalKey)));
-  } else if (planApproval === "on") {
+  const planApprovalKey =
+    requested['plan-approval'] !== undefined ? 'plan-approval' : 'guard.plan-approval';
+  if (planApproval === 'off') {
+    keep(
+      grantPlanApprovalOffAtCreation(
+        projectDir,
+        sessionId,
+        space,
+        false,
+        forNext,
+        theirs(planApprovalKey),
+      ),
+    );
+  } else if (planApproval === 'on') {
     consumePlanApprovalCreationGrant(projectDir, sessionId);
     lines.push(`Plan approval will be on ${forNext}${byYou(theirs(planApprovalKey))}.`);
   }
-  if (policy === "relaxed" || policy === "off") {
-    keep(grantGuardPolicyAtCreation(projectDir, sessionId, space, policy, false, forNext, theirs("guard-policy")));
-  } else if (policy === "strict") {
+  if (policy === 'relaxed' || policy === 'off') {
+    keep(
+      grantGuardPolicyAtCreation(
+        projectDir,
+        sessionId,
+        space,
+        policy,
+        false,
+        forNext,
+        theirs('guard-policy'),
+      ),
+    );
+  } else if (policy === 'strict') {
     consumeGuardPolicyCreationGrant(projectDir, sessionId);
     withdrawFencesOffAtCreation(projectDir, sessionId, SWITCHABLE_GUARD_FENCES);
-    lines.push(`${guardPolicyNamed()} will be strict ${forNext}${byYou(theirs("guard-policy"))}.`);
+    lines.push(`${guardPolicyNamed()} will be strict ${forNext}${byYou(theirs('guard-policy'))}.`);
   }
   if (fencesOff.length > 0) {
     const allTheirs = fencesOff.every((fence) => theirs(guardFenceConfigKey(fence)));
-    keep(grantFencesOffAtCreation(projectDir, sessionId, space, fencesOff, false, forNext, allTheirs));
+    keep(
+      grantFencesOffAtCreation(projectDir, sessionId, space, fencesOff, false, forNext, allTheirs),
+    );
   }
   if (fencesOn.length > 0) {
     withdrawFencesOffAtCreation(projectDir, sessionId, fencesOn);
-    lines.push(`${checksAre(fencesOn)} on ${forNext}${byYou(fencesOn.every((fence) => theirs(guardFenceConfigKey(fence))))}.`);
+    lines.push(
+      `${checksAre(fencesOn)} on ${forNext}${byYou(fencesOn.every((fence) => theirs(guardFenceConfigKey(fence))))}.`,
+    );
   }
   // Everything kept, as typed: the ceremonies and levels creation reads back,
   // and the rest as the mark that the setter ran since the person's message.
@@ -1796,19 +2169,22 @@ export function keepSettingsForNextWork(
     if (typed === undefined) continue;
     // One name for one setting, read as the setter reads it: the other name
     // for plan approval counts when the line does not name plan-approval too.
-    if (key === "guard.plan-approval") {
-      if (requested["plan-approval"] === undefined) kept["plan-approval"] = typed;
+    if (key === 'guard.plan-approval') {
+      if (requested['plan-approval'] === undefined) kept['plan-approval'] = typed;
     } else {
       kept[key] = typed;
     }
   }
-  const keptNotTheirs = Object.keys(kept).filter((key) =>
-    !theirs(key === "plan-approval" ? planApprovalKey : key));
+  const keptNotTheirs = Object.keys(kept).filter(
+    (key) => !theirs(key === 'plan-approval' ? planApprovalKey : key),
+  );
   recordCeremoniesAtCreation(projectDir, sessionId, kept, false, keptNotTheirs);
-  for (const key of [...CREATION_CEREMONY_FLAGS, "collaborators", ...KEPT_LEVEL_KEYS]) {
+  for (const key of [...CREATION_CEREMONY_FLAGS, 'collaborators', ...KEPT_LEVEL_KEYS]) {
     const typed = kept[key];
     if (typed !== undefined) {
-      lines.push(`${KEPT_SETTING_LABELS[key]} will be ${typed} ${forNext}${byYou(!keptNotTheirs.includes(key))}.`);
+      lines.push(
+        `${KEPT_SETTING_LABELS[key]} will be ${typed} ${forNext}${byYou(!keptNotTheirs.includes(key))}.`,
+      );
     }
   }
   return lines;
@@ -1820,14 +2196,14 @@ export function levelsKeptForNextWork(
   sessionId: string | null,
   request: string | null = null,
 ): Partial<Record<KeptLevelKey, string>> {
-  if (!sessionId || request === null || process.env.AIDLC_UNATTENDED === "1") return {};
+  if (!sessionId || request === null || process.env.AIDLC_UNATTENDED === '1') return {};
   try {
     const grant = readCeremoniesCreationGrant(projectDir, sessionId);
     if (grant === null || !grantCovers(projectDir, grant, request)) return {};
     const out: Partial<Record<KeptLevelKey, string>> = {};
     for (const key of KEPT_LEVEL_KEYS) {
       const typed = grant.settings[key];
-      if (typeof typed === "string") out[key] = typed;
+      if (typeof typed === 'string') out[key] = typed;
     }
     return out;
   } catch {
@@ -1842,8 +2218,11 @@ export function levelsKeptForNextWork(
  * sitting, and the run is attended. Kept while a new-work question was open,
  * it is that work's; older than the sitting, it is gone, as at creation.
  */
-export function keptForPickedWork(projectDir: string, sessionId: string | null): IntentSettingsRequest | null {
-  if (!sessionId || process.env.AIDLC_UNATTENDED === "1") return null;
+export function keptForPickedWork(
+  projectDir: string,
+  sessionId: string | null,
+): IntentSettingsRequest | null {
+  if (!sessionId || process.env.AIDLC_UNATTENDED === '1') return null;
   try {
     const grant = readCeremoniesCreationGrant(projectDir, sessionId);
     if (grant === null || grant.request !== null || grant.withDescription === true) return null;
@@ -1851,7 +2230,8 @@ export function keptForPickedWork(projectDir: string, sessionId: string | null):
     if (Number.isNaN(at) || Date.now() - at > OPEN_QUESTION_WINDOW_MS) return null;
     const kept: IntentSettingsRequest = {};
     for (const [key, value] of Object.entries(grant.settings)) {
-      if ((CONFIG_KEYS as readonly string[]).includes(key)) kept[key as ConfigKey] = { value, source: "you" };
+      if ((CONFIG_KEYS as readonly string[]).includes(key))
+        kept[key as ConfigKey] = { value, source: 'you' };
     }
     return Object.keys(kept).length > 0 ? kept : null;
   } catch {
@@ -1871,10 +2251,16 @@ export function keptSettingsNotTheirs(projectDir: string, sessionId: string | nu
   for (const read of [
     () => readFencesOffCreationGrant(projectDir, sessionId),
     () => readCeremoniesCreationGrant(projectDir, sessionId),
-    () => readPlanApprovalRuntimeRecord<GuardPolicyCreationGrant>(
-      guardPolicyCreationGrantPath(projectDir, sessionId), "Guard Policy creation grant"),
-    () => readPlanApprovalRuntimeRecord<PlanApprovalCreationGrant>(
-      planApprovalCreationGrantPath(projectDir, sessionId), "plan approval creation grant"),
+    () =>
+      readPlanApprovalRuntimeRecord<GuardPolicyCreationGrant>(
+        guardPolicyCreationGrantPath(projectDir, sessionId),
+        'Guard Policy creation grant',
+      ),
+    () =>
+      readPlanApprovalRuntimeRecord<PlanApprovalCreationGrant>(
+        planApprovalCreationGrantPath(projectDir, sessionId),
+        'plan approval creation grant',
+      ),
   ]) {
     try {
       records.push(read());
@@ -1883,12 +2269,13 @@ export function keptSettingsNotTheirs(projectDir: string, sessionId: string | nu
     }
   }
   for (const record of records) {
-    if (record?.version !== 1 || record.session !== sessionId || !Array.isArray(record.notTheirs)) continue;
-    for (const key of record.notTheirs) if (typeof key === "string") out.add(key);
+    if (record?.version !== 1 || record.session !== sessionId || !Array.isArray(record.notTheirs))
+      continue;
+    for (const key of record.notTheirs) if (typeof key === 'string') out.add(key);
   }
-  if (out.has("plan-approval") || out.has("guard.plan-approval")) {
-    out.add("plan-approval");
-    out.add("guard.plan-approval");
+  if (out.has('plan-approval') || out.has('guard.plan-approval')) {
+    out.add('plan-approval');
+    out.add('guard.plan-approval');
   }
   return out;
 }
@@ -1911,13 +2298,18 @@ export function settingsKeptSince(projectDir: string, sessionId: string, at: str
       readCeremoniesCreationGrant(projectDir, sessionId),
       readPlanApprovalRuntimeRecord<GuardPolicyCreationGrant>(
         guardPolicyCreationGrantPath(projectDir, sessionId),
-        "Guard Policy creation grant",
+        'Guard Policy creation grant',
       ),
       readPlanApprovalRuntimeRecord<PlanApprovalCreationGrant>(
         planApprovalCreationGrantPath(projectDir, sessionId),
-        "plan approval creation grant",
+        'plan approval creation grant',
       ),
-    ].some((grant) => grant?.version === 1 && grant.session === sessionId && Date.parse(grant.recordedAt) >= since);
+    ].some(
+      (grant) =>
+        grant?.version === 1 &&
+        grant.session === sessionId &&
+        Date.parse(grant.recordedAt) >= since,
+    );
   } catch {
     return false;
   }

@@ -11,17 +11,17 @@ same reply twice, the same file written nine times); a call's `input` label stan
 and a label from the redaction map can stand for a name's variants (an intent's folder and its short name). Labels from
 two folders are unrelated.
 
-| Kind | Stands for |
-|---|---|
-| `unit`, `intent`, `space` | a Unit's, an intent's or a space's name (`<unit-N>`, `<intent-N>` are the same, from the redaction map) |
-| `file` | a project file, by its path; a common extension is kept beside it (`.ts`, `.md`) |
-| `dir` | a folder inside AI-DLC's or an AI tool's own folders that is not a Unit's, an intent's or a space's |
-| `text` | anything a person or an agent wrote: a reply, a request, feedback, an agent's message, a question's option |
-| `value` | a word in a field that holds names, which is not AI-DLC's (a plugin's stage, an unknown status) |
-| `hash`, `id`, `session` | a digest or fingerprint, a record or call id, a session id (the same session id in `audit` and `transcripts`) |
-| `field` | the name of an audit field AI-DLC's tools do not write |
-| `stage`, `agent`, `hook`, `sensor`, `tool`, `model`, … | a name of that kind that is not AI-DLC's own (a plugin's, the team's) |
-| `<project>`, `<aidlc-install>`, `<user>` | the project folder, the install folder, the machine's user |
+| Kind                                                   | Stands for                                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `unit`, `intent`, `space`                              | a Unit's, an intent's or a space's name (`<unit-N>`, `<intent-N>` are the same, from the redaction map)       |
+| `file`                                                 | a project file, by its path; a common extension is kept beside it (`.ts`, `.md`)                              |
+| `dir`                                                  | a folder inside AI-DLC's or an AI tool's own folders that is not a Unit's, an intent's or a space's           |
+| `text`                                                 | anything a person or an agent wrote: a reply, a request, feedback, an agent's message, a question's option    |
+| `value`                                                | a word in a field that holds names, which is not AI-DLC's (a plugin's stage, an unknown status)               |
+| `hash`, `id`, `session`                                | a digest or fingerprint, a record or call id, a session id (the same session id in `audit` and `transcripts`) |
+| `field`                                                | the name of an audit field AI-DLC's tools do not write                                                        |
+| `stage`, `agent`, `hook`, `sensor`, `tool`, `model`, … | a name of that kind that is not AI-DLC's own (a plugin's, the team's)                                         |
+| `<project>`, `<aidlc-install>`, `<user>`               | the project folder, the install folder, the machine's user                                                    |
 
 ## Sections
 

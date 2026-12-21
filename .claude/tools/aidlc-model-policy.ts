@@ -1,10 +1,5 @@
-import {
-  existsSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-} from "node:fs";
-import { basename, join } from "node:path";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import {
   kiroModelDefaults,
   projectTier,
@@ -12,47 +7,38 @@ import {
   type Harness as TierHarness,
   type KiroEffort,
   type Tier,
-} from "./aidlc-tiers.ts";
-import { typedHarnessName } from "./aidlc-runtime-paths.ts";
+} from './aidlc-tiers.ts';
+import { typedHarnessName } from './aidlc-runtime-paths.ts';
 
-export const MODEL_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+export const MODEL_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
 export type ModelEffort = (typeof MODEL_EFFORTS)[number];
 
 export const MODEL_GROUPS = {
   deciding: {
-    label: "Deciding",
-    tier: "judgment",
+    label: 'Deciding',
+    tier: 'judgment',
     tradeoff:
-      "More effort gives design and implementation decisions more deliberation, with higher latency and cost.",
+      'More effort gives design and implementation decisions more deliberation, with higher latency and cost.',
   },
   reviewing: {
-    label: "Reviewing",
-    tier: "balanced",
+    label: 'Reviewing',
+    tier: 'balanced',
     tradeoff:
-      "More effort gives review passes more deliberation, trading review time and cost for correctness.",
+      'More effort gives review passes more deliberation, trading review time and cost for correctness.',
   },
-  "writing-up": {
-    label: "Writing up",
-    tier: "templated",
+  'writing-up': {
+    label: 'Writing up',
+    tier: 'templated',
     tradeoff:
-      "More effort gives plans, pipelines, and runbooks more polish, with higher latency and cost.",
+      'More effort gives plans, pipelines, and runbooks more polish, with higher latency and cost.',
   },
 } as const;
 
 export type ModelGroup = keyof typeof MODEL_GROUPS;
 export type ModelHarness =
-  | "claude"
-  | "codex"
-  | "copilot"
-  | "cursor"
-  | "kiro"
-  | "kiro-ide"
-  | "opencode";
+  'claude' | 'codex' | 'copilot' | 'cursor' | 'kiro' | 'kiro-ide' | 'opencode';
 export type ModelPolicyLayer =
-  | "agent-exception"
-  | "group-dial"
-  | "shipped-tier-default"
-  | "session-inherit";
+  'agent-exception' | 'group-dial' | 'shipped-tier-default' | 'session-inherit';
 
 export type ModelGroupPolicy = {
   effort: ModelEffort;
@@ -87,21 +73,21 @@ export type EffectiveModelPolicy = {
     from: ModelEffort;
     to: ModelEffort;
   };
-  unexpressed: Array<"model" | "effort">;
+  unexpressed: Array<'model' | 'effort'>;
 };
 
 const thoroughGroups = Object.freeze({
-  reviewing: Object.freeze({ effort: "xhigh" as const }),
+  reviewing: Object.freeze({ effort: 'xhigh' as const }),
 });
 const balancedGroups = Object.freeze({
-  deciding: Object.freeze({ effort: "medium" as const }),
-  reviewing: Object.freeze({ effort: "medium" as const }),
-  "writing-up": Object.freeze({ effort: "medium" as const }),
+  deciding: Object.freeze({ effort: 'medium' as const }),
+  reviewing: Object.freeze({ effort: 'medium' as const }),
+  'writing-up': Object.freeze({ effort: 'medium' as const }),
 });
 const minimalGroups = Object.freeze({
-  deciding: Object.freeze({ effort: "medium" as const }),
-  reviewing: Object.freeze({ effort: "medium" as const }),
-  "writing-up": Object.freeze({ effort: "low" as const }),
+  deciding: Object.freeze({ effort: 'medium' as const }),
+  reviewing: Object.freeze({ effort: 'medium' as const }),
+  'writing-up': Object.freeze({ effort: 'low' as const }),
 });
 
 export const MODEL_PRESETS = Object.freeze({
@@ -120,21 +106,19 @@ export const HARNESS_HONESTY = Object.freeze({
     model: true,
     effort: true,
     groupEffort: true,
-    message: "Claude Code can express model and effort policy on agent frontmatter.",
+    message: 'Claude Code can express model and effort policy on agent frontmatter.',
   }),
   codex: Object.freeze({
     model: true,
     effort: true,
     groupEffort: true,
-    message:
-      "Codex can express model and effort policy; max effort clamps down to xhigh.",
+    message: 'Codex can express model and effort policy; max effort clamps down to xhigh.',
   }),
   opencode: Object.freeze({
     model: true,
     effort: true,
     groupEffort: true,
-    message:
-      "opencode can express model and variant policy; xhigh effort clamps down to high.",
+    message: 'opencode can express model and variant policy; xhigh effort clamps down to high.',
   }),
   kiro: Object.freeze({
     model: true,
@@ -147,26 +131,26 @@ export const HARNESS_HONESTY = Object.freeze({
   // Kiro CLI 2.31.1 on its v3 engine and Kiro IDE 1.3.0; `effortLevel` is not
   // in Kiro's documentation). A preset or group dial has no per-agent surface
   // there.
-  "kiro-ide": Object.freeze({
+  'kiro-ide': Object.freeze({
     model: true,
     effort: true,
     groupEffort: false,
     message:
-      "Kiro takes a model and an effort set for one agent; a preset or group effort is kept for other tools and changes nothing in Kiro.",
+      'Kiro takes a model and an effort set for one agent; a preset or group effort is kept for other tools and changes nothing in Kiro.',
   }),
   cursor: Object.freeze({
     model: false,
     effort: false,
     groupEffort: false,
     message:
-      "Cursor runs every agent on the model you choose in its model picker, so a model or effort set here is kept for other tools and changes nothing in Cursor.",
+      'Cursor runs every agent on the model you choose in its model picker, so a model or effort set here is kept for other tools and changes nothing in Cursor.',
   }),
   copilot: Object.freeze({
     model: false,
     effort: false,
     groupEffort: false,
     message:
-      "GitHub Copilot runs every agent on the model you choose in its model picker (/model in the Copilot CLI), so a model or effort set here is kept for other tools and changes nothing in GitHub Copilot.",
+      'GitHub Copilot runs every agent on the model you choose in its model picker (/model in the Copilot CLI), so a model or effort set here is kept for other tools and changes nothing in GitHub Copilot.',
   }),
 });
 
@@ -190,7 +174,7 @@ export function sessionSetsAgentModels(harness: ModelHarness): boolean {
 // sets the session's effort (aidlc-kiro-session.ts). kiro-ide is: one agent's
 // model and effort apply there, a preset does not.
 export function presetsChangeNothing(harness: ModelHarness): boolean {
-  return harness !== "kiro" && !HARNESS_HONESTY[harness].groupEffort;
+  return harness !== 'kiro' && !HARNESS_HONESTY[harness].groupEffort;
 }
 
 // The project folder whose agent files carry a harness's model policy, or null
@@ -198,8 +182,8 @@ export function presetsChangeNothing(harness: ModelHarness): boolean {
 // the engine tree. The writer, the drift check and the open-work line all read
 // this, so they never disagree on where a change lands.
 export function modelPolicyAgentsDir(harness: ModelHarness, harnessDir: string): string | null {
-  if (harness === "opencode") return ".opencode/agents";
-  if (harness === "claude" || harness === "codex" || harness === "kiro" || harness === "kiro-ide") {
+  if (harness === 'opencode') return '.opencode/agents';
+  if (harness === 'claude' || harness === 'codex' || harness === 'kiro' || harness === 'kiro-ide') {
     return `${harnessDir}/agents`;
   }
   return null;
@@ -209,13 +193,13 @@ export function modelPolicyAgentsDir(harness: ModelHarness, harnessDir: string):
 // Fixed here rather than read from the project, so a project file cannot name
 // another host.
 export const HARNESS_PRODUCT_NAMES: Readonly<Record<ModelHarness, string>> = Object.freeze({
-  claude: "Claude Code",
-  codex: "Codex CLI",
-  copilot: "GitHub Copilot",
-  cursor: "Cursor",
-  kiro: "Kiro CLI",
-  "kiro-ide": "Kiro",
-  opencode: "opencode",
+  claude: 'Claude Code',
+  codex: 'Codex CLI',
+  copilot: 'GitHub Copilot',
+  cursor: 'Cursor',
+  kiro: 'Kiro CLI',
+  'kiro-ide': 'Kiro',
+  opencode: 'opencode',
 });
 
 // The one sentence setup and doctor show on those harnesses. A recorded policy
@@ -229,25 +213,25 @@ export function sessionModelsDetail(
     const shared = policy?.preset
       ? `; the recorded ${policy.preset} preset does not apply here`
       : Object.keys(policy?.groups ?? {}).length > 0
-      ? "; the recorded group efforts do not apply here"
-      : "";
+        ? '; the recorded group efforts do not apply here'
+        : '';
     return `every agent uses your ${HARNESS_PRODUCT_NAMES[harness]} session's model and effort unless a model or effort is set for that agent${shared}`;
   }
   const recorded = modelPolicyIsEmpty(policy)
-    ? ""
+    ? ''
     : policy?.preset
-    ? `; the recorded ${policy.preset} preset does not apply here`
-    : "; the recorded policy does not apply here";
+      ? `; the recorded ${policy.preset} preset does not apply here`
+      : '; the recorded policy does not apply here';
   return `every agent uses your ${HARNESS_PRODUCT_NAMES[harness]} session's model and effort${recorded}`;
 }
 
 export type AgentTiers = Record<string, Tier>;
 
-const POLICY_KEYS = new Set(["schemaVersion", "preset", "groups", "agents", "profiles"]);
+const POLICY_KEYS = new Set(['schemaVersion', 'preset', 'groups', 'agents', 'profiles']);
 const PROFILE_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 // A model id written into an agent file as a bare frontmatter or TOML value:
@@ -283,10 +267,8 @@ export function modelGroupForTier(tier: Tier): ModelGroup {
 }
 
 export function modelAgentName(value: string): string {
-  const leaf = value.replaceAll("\\", "/").split("/").pop() ?? value;
-  return leaf
-    .replace(/^aidlc-/, "")
-    .replace(/-agent(?:\.(?:md|json|toml))?$/, "");
+  const leaf = value.replaceAll('\\', '/').split('/').pop() ?? value;
+  return leaf.replace(/^aidlc-/, '').replace(/-agent(?:\.(?:md|json|toml))?$/, '');
 }
 
 export function modelAgentStem(name: string): string {
@@ -303,13 +285,11 @@ function parseGroupPolicies(
     if (!isModelGroup(name)) {
       throw new Error(`${where} has unknown group ${JSON.stringify(name)}`);
     }
-    if (!isRecord(raw) || Object.keys(raw).some((key) => key !== "effort")) {
+    if (!isRecord(raw) || Object.keys(raw).some((key) => key !== 'effort')) {
       throw new Error(`${where}.${name} must contain only effort`);
     }
-    if (typeof raw.effort !== "string" || !isModelEffort(raw.effort)) {
-      throw new Error(
-        `${where}.${name}.effort must be one of ${MODEL_EFFORTS.join(", ")}`,
-      );
+    if (typeof raw.effort !== 'string' || !isModelEffort(raw.effort)) {
+      throw new Error(`${where}.${name}.effort must be one of ${MODEL_EFFORTS.join(', ')}`);
     }
     groups[name] = { effort: raw.effort };
   }
@@ -318,51 +298,48 @@ function parseGroupPolicies(
 
 export function normalizeModelPolicy(value: unknown): ModelPolicyRecord | null {
   if (value === undefined || value === null) return null;
-  if (!isRecord(value)) throw new Error("models policy must be an object");
+  if (!isRecord(value)) throw new Error('models policy must be an object');
   if (value.schemaVersion !== 1) {
     throw new Error(`models policy schemaVersion must be 1`);
   }
   const unknown = Object.keys(value).filter((key) => !POLICY_KEYS.has(key));
   if (unknown.length > 0) {
-    throw new Error(`models policy has unknown key(s): ${unknown.join(", ")}`);
+    throw new Error(`models policy has unknown key(s): ${unknown.join(', ')}`);
   }
   const out: ModelPolicyRecord = { schemaVersion: 1 };
   if (value.preset !== undefined) {
-    if (typeof value.preset !== "string" || !isModelPreset(value.preset)) {
+    if (typeof value.preset !== 'string' || !isModelPreset(value.preset)) {
       throw new Error(
-        `models policy preset must be one of ${Object.keys(MODEL_PRESETS).join(", ")}`,
+        `models policy preset must be one of ${Object.keys(MODEL_PRESETS).join(', ')}`,
       );
     }
     out.preset = value.preset;
   }
   if (value.groups !== undefined) {
-    const groups = parseGroupPolicies(value.groups, "models.groups");
+    const groups = parseGroupPolicies(value.groups, 'models.groups');
     if (Object.keys(groups).length > 0) out.groups = groups;
   }
   if (value.agents !== undefined) {
-    if (!isRecord(value.agents)) throw new Error("models.agents must be an object");
+    if (!isRecord(value.agents)) throw new Error('models.agents must be an object');
     const agents: Record<string, ModelAgentPolicy> = {};
     for (const [name, raw] of Object.entries(value.agents)) {
       if (!PROFILE_NAME.test(name)) {
         throw new Error(`models.agents has invalid agent name ${JSON.stringify(name)}`);
       }
-      if (
-        !isRecord(raw) ||
-        Object.keys(raw).some((key) => key !== "effort" && key !== "model")
-      ) {
+      if (!isRecord(raw) || Object.keys(raw).some((key) => key !== 'effort' && key !== 'model')) {
         throw new Error(`${name} agent exception may contain only model and effort`);
       }
       const entry: ModelAgentPolicy = {};
       if (raw.effort !== undefined) {
-        if (typeof raw.effort !== "string" || !isModelEffort(raw.effort)) {
+        if (typeof raw.effort !== 'string' || !isModelEffort(raw.effort)) {
           throw new Error(
-            `models.agents.${name}.effort must be one of ${MODEL_EFFORTS.join(", ")}`,
+            `models.agents.${name}.effort must be one of ${MODEL_EFFORTS.join(', ')}`,
           );
         }
         entry.effort = raw.effort;
       }
       if (raw.model !== undefined) {
-        if (typeof raw.model !== "string" || raw.model.trim().length === 0) {
+        if (typeof raw.model !== 'string' || raw.model.trim().length === 0) {
           throw new Error(`models.agents.${name}.model must be a non-empty string`);
         }
         entry.model = raw.model.trim();
@@ -373,7 +350,7 @@ export function normalizeModelPolicy(value: unknown): ModelPolicyRecord | null {
   }
   if (value.profiles !== undefined) {
     if (!isRecord(value.profiles)) {
-      throw new Error("models.profiles must be an object");
+      throw new Error('models.profiles must be an object');
     }
     const profiles: Record<string, ModelProfile> = {};
     for (const [name, raw] of Object.entries(value.profiles)) {
@@ -382,7 +359,7 @@ export function normalizeModelPolicy(value: unknown): ModelPolicyRecord | null {
       }
       if (
         !isRecord(raw) ||
-        Object.keys(raw).some((key) => key !== "groups") ||
+        Object.keys(raw).some((key) => key !== 'groups') ||
         raw.groups === undefined
       ) {
         throw new Error(`${name} profile must contain only groups`);
@@ -397,13 +374,13 @@ export function normalizeModelPolicy(value: unknown): ModelPolicyRecord | null {
 }
 
 export function modelPolicyIsEmpty(policy: ModelPolicyRecord | null): boolean {
-  return policy === null ||
-    (
-      policy.preset === undefined &&
+  return (
+    policy === null ||
+    (policy.preset === undefined &&
       Object.keys(policy.groups ?? {}).length === 0 &&
       Object.keys(policy.agents ?? {}).length === 0 &&
-      Object.keys(policy.profiles ?? {}).length === 0
-    );
+      Object.keys(policy.profiles ?? {}).length === 0)
+  );
 }
 
 export function activeModelGroups(
@@ -425,33 +402,33 @@ export function profileGroups(
   const profile = policy?.profiles?.[name];
   if (!profile) {
     throw new Error(
-      `unknown model preset or profile ${JSON.stringify(name)}; presets: ${
-        Object.keys(MODEL_PRESETS).join(", ")
-      }`,
+      `unknown model preset or profile ${JSON.stringify(name)}; presets: ${Object.keys(
+        MODEL_PRESETS,
+      ).join(', ')}`,
     );
   }
   return { ...profile.groups };
 }
 
 function tierHarness(harness: ModelHarness): TierHarness {
-  return harness === "kiro-ide" ? "kiro" : harness;
+  return harness === 'kiro-ide' ? 'kiro' : harness;
 }
 
 function projectedEffort(value: ReturnType<typeof projectTier>): ModelEffort | undefined {
-  if ("effort" in value && value.effort) return value.effort;
-  if ("variant" in value && value.variant) return value.variant;
+  if ('effort' in value && value.effort) return value.effort;
+  if ('variant' in value && value.variant) return value.variant;
   return undefined;
 }
 
 function clampEffort(
   effort: ModelEffort,
   harness: ModelHarness,
-): { effort: ModelEffort; clamped?: EffectiveModelPolicy["clampedEffort"] } {
-  if (harness === "codex" && effort === "max") {
-    return { effort: "xhigh", clamped: { from: "max", to: "xhigh" } };
+): { effort: ModelEffort; clamped?: EffectiveModelPolicy['clampedEffort'] } {
+  if (harness === 'codex' && effort === 'max') {
+    return { effort: 'xhigh', clamped: { from: 'max', to: 'xhigh' } };
   }
-  if (harness === "opencode" && effort === "xhigh") {
-    return { effort: "high", clamped: { from: "xhigh", to: "high" } };
+  if (harness === 'opencode' && effort === 'xhigh') {
+    return { effort: 'high', clamped: { from: 'xhigh', to: 'high' } };
   }
   return { effort };
 }
@@ -473,43 +450,48 @@ export function resolveModelPolicy(
   const requestedModel = agentPolicy?.model;
   const requestedEffort = agentPolicy?.effort ?? groupPolicy?.effort;
   const layer: ModelPolicyLayer = agentPolicy
-    ? "agent-exception"
+    ? 'agent-exception'
     : groupPolicy
-    ? "group-dial"
-    : shippedModel !== undefined || shippedEffort !== undefined
-    ? "shipped-tier-default"
-    : "session-inherit";
+      ? 'group-dial'
+      : shippedModel !== undefined || shippedEffort !== undefined
+        ? 'shipped-tier-default'
+        : 'session-inherit';
   const honesty: HarnessHonesty = HARNESS_HONESTY[harness];
-  const unexpressed: Array<"model" | "effort"> = [];
+  const unexpressed: Array<'model' | 'effort'> = [];
   let model = shippedModel;
   let effort = shippedEffort;
-  let clampedEffort: EffectiveModelPolicy["clampedEffort"];
+  let clampedEffort: EffectiveModelPolicy['clampedEffort'];
 
   if (requestedModel !== undefined) {
-    if (honesty.model && (harness !== "kiro-ide" || isModelId(requestedModel))) model = requestedModel;
-    else unexpressed.push("model");
+    if (honesty.model && (harness !== 'kiro-ide' || isModelId(requestedModel)))
+      model = requestedModel;
+    else unexpressed.push('model');
   }
 
   if (requestedEffort !== undefined) {
-    const kiroHasModel = harness === "kiro" && model !== undefined;
+    const kiroHasModel = harness === 'kiro' && model !== undefined;
     // On kiro-ide only the agent's own effort has a surface (`effortLevel`);
     // a preset or group dial does not reach an agent that pins only a model.
-    const supported = honesty.effort &&
+    const supported =
+      honesty.effort &&
       (honesty.groupEffort || agentPolicy !== undefined || kiroHasModel) &&
-      (harness !== "kiro" || kiroHasModel) &&
-      (harness !== "kiro-ide" || agentPolicy?.effort !== undefined);
+      (harness !== 'kiro' || kiroHasModel) &&
+      (harness !== 'kiro-ide' || agentPolicy?.effort !== undefined);
     // On Kiro CLI a preset's effort rides on the session model (the person's
     // personal Kiro settings, see aidlc-kiro-session.ts), not on agents, so a
     // preset alone leaves agents inheriting and is not an unexpressed policy.
     // An explicit group dial still has no Kiro surface.
-    const kiroSessionCarried = harness === "kiro" && agentPolicy?.effort === undefined &&
-      policy?.preset !== undefined && policy.groups?.[group]?.effort === undefined;
+    const kiroSessionCarried =
+      harness === 'kiro' &&
+      agentPolicy?.effort === undefined &&
+      policy?.preset !== undefined &&
+      policy.groups?.[group]?.effort === undefined;
     if (supported) {
       const clamped = clampEffort(requestedEffort, harness);
       effort = clamped.effort;
       clampedEffort = clamped.clamped;
     } else if (!kiroSessionCarried) {
-      unexpressed.push("effort");
+      unexpressed.push('effort');
     }
   }
 
@@ -527,15 +509,15 @@ export function resolveModelPolicy(
 }
 
 export function readAgentTiers(harnessRoot: string): AgentTiers {
-  const path = join(harnessRoot, "tools", "data", "agent-tiers.json");
+  const path = join(harnessRoot, 'tools', 'data', 'agent-tiers.json');
   if (!existsSync(path)) throw new Error(`${path}: missing shipped agent tier data`);
-  const value = JSON.parse(readFileSync(path, "utf-8")) as unknown;
+  const value = JSON.parse(readFileSync(path, 'utf-8')) as unknown;
   if (!isRecord(value)) throw new Error(`${path}: root must be an object`);
   const out: AgentTiers = {};
   for (const [name, tier] of Object.entries(value)) {
     if (
       !PROFILE_NAME.test(name) ||
-      (tier !== "judgment" && tier !== "balanced" && tier !== "templated")
+      (tier !== 'judgment' && tier !== 'balanced' && tier !== 'templated')
     ) {
       throw new Error(`${path}: invalid agent tier entry ${JSON.stringify(name)}`);
     }
@@ -548,7 +530,7 @@ export function serializeAgentTiers(tiers: AgentTiers): string {
   return `${JSON.stringify(Object.fromEntries(Object.entries(tiers).sort()), null, 2)}\n`;
 }
 
-type MarkdownEffortKey = "effort" | "variant" | "effortLevel";
+type MarkdownEffortKey = 'effort' | 'variant' | 'effortLevel';
 
 type MarkdownProjectionOptions = {
   effortKey?: MarkdownEffortKey;
@@ -561,7 +543,7 @@ type MarkdownProjectionOptions = {
 };
 
 function effectiveProjectionLines(
-  effective: Pick<EffectiveModelPolicy, "model" | "effort">,
+  effective: Pick<EffectiveModelPolicy, 'model' | 'effort'>,
   effortKey: MarkdownEffortKey,
   quoteModel = false,
 ): string[] {
@@ -575,19 +557,19 @@ function effectiveProjectionLines(
 
 export function writeMarkdownAgentSurface(
   content: string,
-  effective: Pick<EffectiveModelPolicy, "model" | "effort">,
+  effective: Pick<EffectiveModelPolicy, 'model' | 'effort'>,
   options: MarkdownProjectionOptions = {},
 ): string {
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
-  if (!match) throw new Error("agent markdown has no closed frontmatter block");
-  const effortKey = options.effortKey ?? "effort";
+  if (!match) throw new Error('agent markdown has no closed frontmatter block');
+  const effortKey = options.effortKey ?? 'effort';
   const removeKeys = new Set([
-    "tier",
-    "model",
-    "effort",
-    "variant",
+    'tier',
+    'model',
+    'effort',
+    'variant',
     // Kiro's key; another harness's file keeps a line of that name as it is.
-    ...(effortKey === "effortLevel" ? ["effortLevel"] : []),
+    ...(effortKey === 'effortLevel' ? ['effortLevel'] : []),
     ...(options.removeKeys ?? []),
   ]);
   const source = match[1].split(/\r?\n/);
@@ -611,22 +593,18 @@ export function writeMarkdownAgentSurface(
     ...(options.afterProjectionLines ?? []),
   ];
   kept.splice(target, 0, ...projected);
-  return content.replace(match[0], () => `---\n${kept.join("\n")}\n---\n`);
+  return content.replace(match[0], () => `---\n${kept.join('\n')}\n---\n`);
 }
 
 export function writeCodexAgentSurface(
   content: string,
-  effective: Pick<EffectiveModelPolicy, "model" | "effort">,
+  effective: Pick<EffectiveModelPolicy, 'model' | 'effort'>,
 ): string {
-  const hadNewline = content.endsWith("\n");
-  const source = content.replace(/\r\n/g, "\n").split("\n");
+  const hadNewline = content.endsWith('\n');
+  const source = content.replace(/\r\n/g, '\n').split('\n');
   if (hadNewline) source.pop();
-  let insertAt = source.findIndex((line) =>
-    /^(?:model|model_reasoning_effort)\s*=/.test(line)
-  );
-  const kept = source.filter((line) =>
-    !/^(?:model|model_reasoning_effort)\s*=/.test(line)
-  );
+  let insertAt = source.findIndex((line) => /^(?:model|model_reasoning_effort)\s*=/.test(line));
+  const kept = source.filter((line) => !/^(?:model|model_reasoning_effort)\s*=/.test(line));
   if (insertAt < 0) {
     insertAt = kept.findIndex((line) => /^description\s*=/.test(line));
     insertAt = insertAt < 0 ? Math.min(2, kept.length) : insertAt + 1;
@@ -638,12 +616,12 @@ export function writeCodexAgentSurface(
       : []),
   ];
   kept.splice(insertAt, 0, ...lines);
-  return `${kept.join("\n")}${hadNewline ? "\n" : ""}`;
+  return `${kept.join('\n')}${hadNewline ? '\n' : ''}`;
 }
 
 export function writeKiroAgentSurface(
   content: string,
-  effective: Pick<EffectiveModelPolicy, "model">,
+  effective: Pick<EffectiveModelPolicy, 'model'>,
 ): string {
   const parsed = JSON.parse(content) as Record<string, unknown>;
   if (effective.model === undefined) delete parsed.model;
@@ -657,10 +635,10 @@ export function writeKiroCliSurface(
   cap: Tier | null = null,
 ): string {
   const parsed = JSON.parse(content) as Record<string, unknown>;
-  const defaults = isRecord(parsed["chat.modelDefaults"])
-    ? { ...parsed["chat.modelDefaults"] }
+  const defaults = isRecord(parsed['chat.modelDefaults'])
+    ? { ...parsed['chat.modelDefaults'] }
     : {};
-  const effortOrder: readonly KiroEffort[] = ["low", "medium", "high", "xhigh", "max"];
+  const effortOrder: readonly KiroEffort[] = ['low', 'medium', 'high', 'xhigh', 'max'];
   for (const [model, effort] of Object.entries(kiroModelDefaults(cap, modelEfforts))) {
     const rawEntry = defaults[model];
     if (!isRecord(rawEntry)) {
@@ -668,10 +646,11 @@ export function writeKiroCliSurface(
       continue;
     }
     const output = isRecord(rawEntry.output_config) ? rawEntry.output_config : {};
-    const current = typeof output.effort === "string" &&
-        (effortOrder as readonly string[]).includes(output.effort)
-      ? output.effort as KiroEffort
-      : undefined;
+    const current =
+      typeof output.effort === 'string' &&
+      (effortOrder as readonly string[]).includes(output.effort)
+        ? (output.effort as KiroEffort)
+        : undefined;
     if (!current || effortOrder.indexOf(effort) > effortOrder.indexOf(current)) {
       defaults[model] = {
         ...rawEntry,
@@ -685,8 +664,8 @@ export function writeKiroCliSurface(
   // A project chat.modelDefaults replaces the user's own map on Kiro CLI rather
   // than merging with it, so an empty one silently drops their per-model effort
   // defaults. Never introduce the key with nothing in it.
-  if (Object.keys(defaults).length > 0 || "chat.modelDefaults" in parsed) {
-    parsed["chat.modelDefaults"] = defaults;
+  if (Object.keys(defaults).length > 0 || 'chat.modelDefaults' in parsed) {
+    parsed['chat.modelDefaults'] = defaults;
   }
   return `${JSON.stringify(parsed, null, 2)}\n`;
 }
@@ -702,54 +681,58 @@ export function applyModelPolicyToProjection(
   const harnessRoot = join(projectionRoot, harnessDir);
   const policy = policyValue ?? null;
   const tiers = readAgentTiers(harnessRoot);
-  const cap = capValue === undefined
-    ? resolveTierCap(join(projectionRoot, "aidlc", "spaces", "default", "memory"))
-    : capValue;
-  const effective = Object.entries(tiers).sort(([left], [right]) =>
-    left.localeCompare(right)
-  ).map(([name, tier]) => resolveModelPolicy(policy, name, tier, harness, cap));
+  const cap =
+    capValue === undefined
+      ? resolveTierCap(join(projectionRoot, 'aidlc', 'spaces', 'default', 'memory'))
+      : capValue;
+  const effective = Object.entries(tiers)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([name, tier]) => resolveModelPolicy(policy, name, tier, harness, cap));
   const agentsDir = modelPolicyAgentsDir(harness, harnessDir);
   const agentsRoot = agentsDir === null ? harnessRoot : join(projectionRoot, agentsDir);
   // Changes the file only where the recorded policy changes it, and says which.
   const write = (path: string, update: (text: string) => string): void => {
-    const text = readFileSync(path, "utf-8");
+    const text = readFileSync(path, 'utf-8');
     const next = update(text);
     if (next === text) return;
     writeFileSync(path, next);
     written?.push(path);
   };
 
-  if (harness === "claude") {
+  if (harness === 'claude') {
     for (const item of effective) {
       const path = join(agentsRoot, `${modelAgentStem(item.agent)}.md`);
       if (!existsSync(path)) throw new Error(`${path}: missing agent surface`);
       write(path, (text) => writeMarkdownAgentSurface(text, item));
     }
-  } else if (harness === "codex") {
+  } else if (harness === 'codex') {
     for (const item of effective) {
       const path = join(agentsRoot, `${modelAgentStem(item.agent)}.toml`);
       if (!existsSync(path)) throw new Error(`${path}: missing agent surface`);
       write(path, (text) => writeCodexAgentSurface(text, item));
     }
-  } else if (harness === "opencode") {
+  } else if (harness === 'opencode') {
     for (const item of effective) {
       const path = join(agentsRoot, `${modelAgentStem(item.agent)}.md`);
       if (!existsSync(path)) throw new Error(`${path}: missing agent surface`);
       write(path, (text) =>
         writeMarkdownAgentSurface(text, item, {
-          effortKey: "variant",
-          insertBeforeKeys: ["mode"],
-        }));
+          effortKey: 'variant',
+          insertBeforeKeys: ['mode'],
+        }),
+      );
     }
-  } else if (harness === "kiro-ide") {
+  } else if (harness === 'kiro-ide') {
     // Kiro reads `model` and `effortLevel` from the agent at each dispatch; the
     // conductor (aidlc-aidlc.md) has no tier and is never written.
     for (const item of effective) {
       const path = join(agentsRoot, `${modelAgentStem(item.agent)}.md`);
       if (!existsSync(path)) throw new Error(`${path}: missing agent surface`);
-      write(path, (text) => writeMarkdownAgentSurface(text, item, { effortKey: "effortLevel", quoteModel: true }));
+      write(path, (text) =>
+        writeMarkdownAgentSurface(text, item, { effortKey: 'effortLevel', quoteModel: true }),
+      );
     }
-  } else if (harness === "kiro") {
+  } else if (harness === 'kiro') {
     const modelEfforts: Array<{ model: string; effort: KiroEffort }> = [];
     for (const item of effective) {
       const path = join(agentsRoot, `${modelAgentStem(item.agent)}.json`);
@@ -759,7 +742,7 @@ export function applyModelPolicyToProjection(
         modelEfforts.push({ model: item.model, effort: item.effort });
       }
     }
-    const path = join(harnessRoot, "settings", "cli.json");
+    const path = join(harnessRoot, 'settings', 'cli.json');
     if (!existsSync(path)) throw new Error(`${path}: missing Kiro CLI settings`);
     write(path, (text) => writeKiroCliSurface(text, modelEfforts, cap));
   }
@@ -770,7 +753,7 @@ function markdownSurfaceValues(
   content: string,
   effortKey: MarkdownEffortKey,
 ): { model?: string; effort?: ModelEffort } {
-  const fm = content.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "";
+  const fm = content.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
   const raw = /^model:\s*("(?:[^"\\]|\\.)*"|\S+)\s*$/m.exec(fm)?.[1];
   let model = raw;
   if (raw?.startsWith('"')) {
@@ -780,7 +763,7 @@ function markdownSurfaceValues(
       model = raw;
     }
   }
-  const effort = new RegExp(`^${effortKey}:\\s*(\\S+)\\s*$`, "m").exec(fm)?.[1];
+  const effort = new RegExp(`^${effortKey}:\\s*(\\S+)\\s*$`, 'm').exec(fm)?.[1];
   return {
     ...(model ? { model } : {}),
     ...(effort && isModelEffort(effort) ? { effort } : {}),
@@ -789,12 +772,14 @@ function markdownSurfaceValues(
 
 // The `model:` each shipped kiro-ide agent file carries, which is what Kiro
 // reads when it dispatches that agent.
-export function kiroIdeAgentFileModels(harnessRoot: string): Array<{ agent: string; model: string }> {
+export function kiroIdeAgentFileModels(
+  harnessRoot: string,
+): Array<{ agent: string; model: string }> {
   const models: Array<{ agent: string; model: string }> = [];
   for (const agent of Object.keys(readAgentTiers(harnessRoot)).sort()) {
-    const path = join(harnessRoot, "agents", `${modelAgentStem(agent)}.md`);
+    const path = join(harnessRoot, 'agents', `${modelAgentStem(agent)}.md`);
     if (!existsSync(path)) continue;
-    const model = markdownSurfaceValues(readFileSync(path, "utf-8"), "effortLevel").model;
+    const model = markdownSurfaceValues(readFileSync(path, 'utf-8'), 'effortLevel').model;
     if (model) models.push({ agent, model });
   }
   return models;
@@ -814,10 +799,12 @@ export function kiroAgentPinsAdded(
     const path = `${harnessDir}/agents/${modelAgentStem(name)}.md`;
     const staged = join(stagedRoot, path);
     if (!existsSync(staged)) continue;
-    const next = markdownSurfaceValues(readFileSync(staged, "utf-8"), "effortLevel");
+    const next = markdownSurfaceValues(readFileSync(staged, 'utf-8'), 'effortLevel');
     if (next.model === undefined && next.effort === undefined) continue;
     const installed = join(projectDir, path);
-    const before = existsSync(installed) ? markdownSurfaceValues(readFileSync(installed, "utf-8"), "effortLevel") : {};
+    const before = existsSync(installed)
+      ? markdownSurfaceValues(readFileSync(installed, 'utf-8'), 'effortLevel')
+      : {};
     const model = next.model !== before.model ? next.model : undefined;
     const effort = next.effort !== before.effort ? next.effort : undefined;
     if (model === undefined && effort === undefined) continue;
@@ -846,10 +833,10 @@ function valuesDiffer(
 ): string[] {
   const issues: string[] = [];
   if (actual.model !== expected.model) {
-    issues.push(`model ${actual.model ?? "inherit"} != ${expected.model ?? "inherit"}`);
+    issues.push(`model ${actual.model ?? 'inherit'} != ${expected.model ?? 'inherit'}`);
   }
   if (actual.effort !== expected.effort) {
-    issues.push(`effort ${actual.effort ?? "inherit"} != ${expected.effort ?? "inherit"}`);
+    issues.push(`effort ${actual.effort ?? 'inherit'} != ${expected.effort ?? 'inherit'}`);
   }
   return issues;
 }
@@ -862,8 +849,8 @@ function valuesDiffer(
 function reportedUnexpressed(
   effective: EffectiveModelPolicy,
   sessionSet: boolean,
-): Array<"model" | "effort"> {
-  return effective.unexpressed.filter((field) => !(sessionSet && field === "effort"));
+): Array<'model' | 'effort'> {
+  return effective.unexpressed.filter((field) => !(sessionSet && field === 'effort'));
 }
 
 export function modelPolicySurfaceDrift(
@@ -879,7 +866,7 @@ export function modelPolicySurfaceDrift(
   const agentsRoot = agentsDir === null ? harnessRoot : join(projectDir, agentsDir);
   const policy = normalizeModelPolicy(policyValue);
   const tiers = readAgentTiers(harnessRoot);
-  const cap = resolveTierCap(join(projectDir, "aidlc", "spaces", "default", "memory"));
+  const cap = resolveTierCap(join(projectDir, 'aidlc', 'spaces', 'default', 'memory'));
   const issues: string[] = [];
   // Doctor's rule: where a preset changes nothing, a shared effort is the
   // session's, not drift.
@@ -890,61 +877,65 @@ export function modelPolicySurfaceDrift(
       resolveModelPolicy(policy, name, tier, harness, cap),
     ]),
   ) as Record<string, EffectiveModelPolicy>;
-  const kiroCollapsed = harness === "kiro"
-    ? kiroModelDefaults(
-        cap,
-        Object.values(expectedByAgent)
-          .filter((item): item is EffectiveModelPolicy & {
-            model: string;
-            effort: KiroEffort;
-          } => Boolean(item.model && item.effort))
-          .map((item) => ({ model: item.model, effort: item.effort })),
-      )
-    : {};
-  for (const [name] of Object.entries(tiers).sort(([left], [right]) =>
-    left.localeCompare(right)
-  )) {
+  const kiroCollapsed =
+    harness === 'kiro'
+      ? kiroModelDefaults(
+          cap,
+          Object.values(expectedByAgent)
+            .filter(
+              (
+                item,
+              ): item is EffectiveModelPolicy & {
+                model: string;
+                effort: KiroEffort;
+              } => Boolean(item.model && item.effort),
+            )
+            .map((item) => ({ model: item.model, effort: item.effort })),
+        )
+      : {};
+  for (const [name] of Object.entries(tiers).sort(([left], [right]) => left.localeCompare(right))) {
     const expected = expectedByAgent[name];
-    const surfaceExpected = harness === "kiro" && expected.model && kiroCollapsed[expected.model]
-      ? { ...expected, effort: kiroCollapsed[expected.model] }
-      : expected;
+    const surfaceExpected =
+      harness === 'kiro' && expected.model && kiroCollapsed[expected.model]
+        ? { ...expected, effort: kiroCollapsed[expected.model] }
+        : expected;
     if (includeUnexpressed) {
       for (const field of reportedUnexpressed(expected, sessionSet)) {
         issues.push(`${name}: ${field} policy is not expressible on ${typedHarnessName(harness)}`);
       }
     }
-    let path = "";
+    let path = '';
     let actual: { model?: string; effort?: ModelEffort } = {};
-    if (harness === "claude") {
+    if (harness === 'claude') {
       path = join(agentsRoot, `${modelAgentStem(name)}.md`);
-      if (existsSync(path)) actual = markdownSurfaceValues(readFileSync(path, "utf-8"), "effort");
-    } else if (harness === "codex") {
+      if (existsSync(path)) actual = markdownSurfaceValues(readFileSync(path, 'utf-8'), 'effort');
+    } else if (harness === 'codex') {
       path = join(agentsRoot, `${modelAgentStem(name)}.toml`);
-      if (existsSync(path)) actual = codexSurfaceValues(readFileSync(path, "utf-8"));
-    } else if (harness === "opencode") {
+      if (existsSync(path)) actual = codexSurfaceValues(readFileSync(path, 'utf-8'));
+    } else if (harness === 'opencode') {
       path = join(agentsRoot, `${modelAgentStem(name)}.md`);
-      if (existsSync(path)) actual = markdownSurfaceValues(readFileSync(path, "utf-8"), "variant");
-    } else if (harness === "kiro-ide") {
+      if (existsSync(path)) actual = markdownSurfaceValues(readFileSync(path, 'utf-8'), 'variant');
+    } else if (harness === 'kiro-ide') {
       path = join(agentsRoot, `${modelAgentStem(name)}.md`);
-      if (existsSync(path)) actual = markdownSurfaceValues(readFileSync(path, "utf-8"), "effortLevel");
-    } else if (harness === "kiro") {
+      if (existsSync(path))
+        actual = markdownSurfaceValues(readFileSync(path, 'utf-8'), 'effortLevel');
+    } else if (harness === 'kiro') {
       path = join(agentsRoot, `${modelAgentStem(name)}.json`);
       if (existsSync(path)) {
-        const parsed = JSON.parse(readFileSync(path, "utf-8")) as Record<string, unknown>;
-        actual.model = typeof parsed.model === "string" ? parsed.model : undefined;
+        const parsed = JSON.parse(readFileSync(path, 'utf-8')) as Record<string, unknown>;
+        actual.model = typeof parsed.model === 'string' ? parsed.model : undefined;
         if (surfaceExpected.model && surfaceExpected.effort) {
           const cli = JSON.parse(
-            readFileSync(join(harnessRoot, "settings", "cli.json"), "utf-8"),
+            readFileSync(join(harnessRoot, 'settings', 'cli.json'), 'utf-8'),
           ) as Record<string, unknown>;
-          const defaults = isRecord(cli["chat.modelDefaults"])
-            ? cli["chat.modelDefaults"]
-            : {};
+          const defaults = isRecord(cli['chat.modelDefaults']) ? cli['chat.modelDefaults'] : {};
           const rawEntry = defaults[surfaceExpected.model];
           const entry: Record<string, unknown> = isRecord(rawEntry) ? rawEntry : {};
           const output = isRecord(entry.output_config) ? entry.output_config : {};
-          actual.effort = typeof output.effort === "string" && isModelEffort(output.effort)
-            ? output.effort
-            : undefined;
+          actual.effort =
+            typeof output.effort === 'string' && isModelEffort(output.effort)
+              ? output.effort
+              : undefined;
         }
       }
     } else {
@@ -972,7 +963,7 @@ export function modelPolicyDoctorIssues(
   const issues = Object.keys(policy.agents ?? {})
     .filter((name) => !(name in tiers))
     .map((name) => `orphaned agent exception: ${name}`);
-  const cap = resolveTierCap(join(harnessRoot, "..", "aidlc", "spaces", "default", "memory"));
+  const cap = resolveTierCap(join(harnessRoot, '..', 'aidlc', 'spaces', 'default', 'memory'));
   const sessionSet = presetsChangeNothing(harness);
   for (const [name, tier] of Object.entries(tiers)) {
     const effective = resolveModelPolicy(policy, name, tier, harness, cap);
@@ -992,7 +983,7 @@ export function harnessHonestyNotes(
   command: (args: string) => string = (args) => `aidlc config models ${args}`,
 ): string[] {
   const effective = Object.entries(tiers).map(([name, tier]) =>
-    resolveModelPolicy(policy, name, tier, harness, cap)
+    resolveModelPolicy(policy, name, tier, harness, cap),
   );
   const notes: string[] = [];
   if (effective.some((item) => item.unexpressed.length > 0)) {
@@ -1000,7 +991,7 @@ export function harnessHonestyNotes(
   }
   // A recorded kiro-ide id that is not one plain id is never written; name it,
   // so the person sets it again rather than reading the line above as Kiro's.
-  if (harness === "kiro-ide") {
+  if (harness === 'kiro-ide') {
     for (const [name, own] of Object.entries(normalizeModelPolicy(policy)?.agents ?? {}).sort()) {
       if (own.model !== undefined && !isModelId(own.model)) {
         notes.push(
@@ -1021,12 +1012,14 @@ export function harnessHonestyNotes(
 
 export function agentTiersFromAuthoredDirectory(agentsDir: string): AgentTiers {
   const tiers: AgentTiers = {};
-  for (const file of readdirSync(agentsDir).filter((name) => name.endsWith("-agent.md")).sort()) {
+  for (const file of readdirSync(agentsDir)
+    .filter((name) => name.endsWith('-agent.md'))
+    .sort()) {
     const path = join(agentsDir, file);
-    const content = readFileSync(path, "utf-8");
+    const content = readFileSync(path, 'utf-8');
     const fm = content.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
     const tier = fm ? /^tier:\s*(\S+)\s*$/m.exec(fm)?.[1] : undefined;
-    if (tier !== "judgment" && tier !== "balanced" && tier !== "templated") {
+    if (tier !== 'judgment' && tier !== 'balanced' && tier !== 'templated') {
       throw new Error(`${path}: agent frontmatter has no valid tier line`);
     }
     tiers[modelAgentName(basename(file))] = tier;

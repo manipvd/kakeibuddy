@@ -8,9 +8,9 @@
 // of its messages, which the report may quote as they are. Not covered: files a team had in a copied tree before its
 // first AI-DLC setup, which that setup records as its own.
 
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export type Vocab = {
   words: Set<string>;
@@ -49,16 +49,19 @@ const TEMPLATE = /`((?:[^`\\]|\\.)*)`/gs;
 const SLOT = /\$\{(?:[^{}]|\{[^{}]*\})*\}/g;
 function addPhrases(into: Set<string>, text: string): void {
   const keep = (piece: string) => {
-    const t = piece.replace(/\\(["'`\\])/g, "$1").trim();
-    if (t.length >= 16 && t.length <= 400 && t.split(/\s+/).length >= 3 && /[A-Za-z]/.test(t)) into.add(t);
+    const t = piece.replace(/\\(["'`\\])/g, '$1').trim();
+    if (t.length >= 16 && t.length <= 400 && t.split(/\s+/).length >= 3 && /[A-Za-z]/.test(t))
+      into.add(t);
   };
-  for (const m of text.matchAll(TEMPLATE)) for (const part of m[1].split(SLOT)) for (const line of part.split(/\\n|\n/)) keep(line);
-  for (const m of text.replace(TEMPLATE, "``").matchAll(STRING)) for (const line of (m[1] ?? m[2]).split(/\\n/)) keep(line);
+  for (const m of text.matchAll(TEMPLATE))
+    for (const part of m[1].split(SLOT)) for (const line of part.split(/\\n|\n/)) keep(line);
+  for (const m of text.replace(TEMPLATE, '``').matchAll(STRING))
+    for (const line of (m[1] ?? m[2]).split(/\\n/)) keep(line);
 }
 
 function readJson<T>(path: string): T | null {
   try {
-    return JSON.parse(readFileSync(path, "utf8")) as T;
+    return JSON.parse(readFileSync(path, 'utf8')) as T;
   } catch {
     return null;
   }
@@ -77,16 +80,19 @@ export function loadVocab(
   project: string,
   treeDirs: string[],
   findingId?: (label: string) => string,
-  holds: (content: Buffer, hash: string) => boolean = (content, hash) => hash === `sha256:${createHash("sha256").update(content).digest("hex")}`,
+  holds: (content: Buffer, hash: string) => boolean = (content, hash) =>
+    hash === `sha256:${createHash('sha256').update(content).digest('hex')}`,
 ): Vocab {
   const v = emptyVocab();
   for (const dir of treeDirs) {
-    const data = join(project, dir, "tools", "data");
-    const manifest = readJson<{ files?: Record<string, unknown> }>(join(data, "aidlc-manifest.json"));
+    const data = join(project, dir, 'tools', 'data');
+    const manifest = readJson<{ files?: Record<string, unknown> }>(
+      join(data, 'aidlc-manifest.json'),
+    );
     const shipped = new Set<string>();
     for (const [file, hash] of Object.entries(manifest?.files ?? {})) {
       const path = join(project, file);
-      if (typeof hash !== "string" || !existsSync(path)) continue;
+      if (typeof hash !== 'string' || !existsSync(path)) continue;
       let bytes: Buffer;
       try {
         bytes = readFileSync(path);
@@ -94,26 +100,25 @@ export function loadVocab(
         continue;
       }
       if (!holds(bytes, hash)) continue;
-      shipped.add(file.replaceAll("\\", "/"));
+      shipped.add(file.replaceAll('\\', '/'));
       const parts = file.split(/[\\/]/);
       const kind = parts[parts.length - 2];
       const base = parts[parts.length - 1];
-      const name = base.replace(/\.(?:md|json|ts|toml|yaml|yml)$/, "");
-      if (kind === "agents") v.agents.add(name);
-      else if (kind === "hooks") v.hooks.add(name.replace(/^aidlc-/, ""));
-      else if (kind === "sensors") v.sensors.add(name.replace(/^aidlc-/, ""));
+      const name = base.replace(/\.(?:md|json|ts|toml|yaml|yml)$/, '');
+      if (kind === 'agents') v.agents.add(name);
+      else if (kind === 'hooks') v.hooks.add(name.replace(/^aidlc-/, ''));
+      else if (kind === 'sensors') v.sensors.add(name.replace(/^aidlc-/, ''));
       // A scope is named by its file's `name:` (`feature` in aidlc-feature.md), the word the state file writes.
-      else if (kind === "scopes") {
+      else if (kind === 'scopes') {
         v.scopes.add(name);
-        const declared = bytes.toString("utf8").match(/^name:\s*([a-z][a-z0-9-]{0,40})\s*$/m)?.[1];
+        const declared = bytes.toString('utf8').match(/^name:\s*([a-z][a-z0-9-]{0,40})\s*$/m)?.[1];
         if (declared) v.scopes.add(declared);
-      }
-      else if (kind === "tools" && base.endsWith(".ts")) {
+      } else if (kind === 'tools' && base.endsWith('.ts')) {
         v.tools.add(base);
         v.tools.add(name);
       }
-      if (base.endsWith(".ts") && (kind === "tools" || kind === "hooks")) {
-        const text = bytes.toString("utf8");
+      if (base.endsWith('.ts') && (kind === 'tools' || kind === 'hooks')) {
+        const text = bytes.toString('utf8');
         addPhrases(v.phrases, text);
         for (const m of text.matchAll(LITERAL)) {
           v.words.add(m[1] ?? m[2]);
@@ -121,20 +126,28 @@ export function loadVocab(
         }
         if (findingId) for (const m of text.matchAll(TEMPLATE_HEAD)) v.words.add(findingId(m[1]));
         // The guards: the fence list AI-DLC declares (GUARD_FENCES).
-        if (base === "aidlc-guard-fences.ts") {
-          const list = text.match(/GUARD_FENCES\s*=\s*\[([^\]]*)\]/)?.[1] ?? "";
+        if (base === 'aidlc-guard-fences.ts') {
+          const list = text.match(/GUARD_FENCES\s*=\s*\[([^\]]*)\]/)?.[1] ?? '';
           for (const m of list.matchAll(LITERAL)) v.guards.add(m[1] ?? m[2]);
         }
       }
     }
-    const graph = readJson<{ slug?: unknown; phase?: unknown; plugin?: unknown }[]>(join(data, "stage-graph.json"));
+    const graph = readJson<{ slug?: unknown; phase?: unknown; plugin?: unknown }[]>(
+      join(data, 'stage-graph.json'),
+    );
     for (const node of Array.isArray(graph) ? graph : []) {
-      if (node.plugin !== undefined || typeof node.slug !== "string" || typeof node.phase !== "string") continue;
+      if (
+        node.plugin !== undefined ||
+        typeof node.slug !== 'string' ||
+        typeof node.phase !== 'string'
+      )
+        continue;
       if (!shipped.has(`${dir}/aidlc-common/stages/${node.phase}/${node.slug}.md`)) continue;
       v.stages.add(node.slug);
       v.phases.add(node.phase);
     }
   }
-  for (const set of [v.stages, v.phases, v.agents, v.scopes, v.sensors, v.hooks, v.tools, v.guards]) for (const w of set) v.words.add(w);
+  for (const set of [v.stages, v.phases, v.agents, v.scopes, v.sensors, v.hooks, v.tools, v.guards])
+    for (const w of set) v.words.add(w);
   return v;
 }

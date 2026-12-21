@@ -1,18 +1,18 @@
-import { spawnSync } from "node:child_process";
-import { projectDirFlag, settleClaudeTurnsFirst } from "./aidlc-claude-turn-pending.ts";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { appendAuditEntry } from "./aidlc-audit.ts";
-import { personGitNameField } from "./aidlc-git-name.ts";
-import { jumpDirection } from "./aidlc-record-core.ts";
-import { beforePerUnitBlock, withStageProgressRow } from "./aidlc-graph.ts";
-import { keptSinceFinished } from "./aidlc-message-store.ts";
-import { isNonAnswer } from "./aidlc-reply-reader.ts";
-import { readReviewArtifactContexts } from "./aidlc-review-brief.ts";
-import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from "./aidlc-runtime-budget.ts";
-import { bunLaunchFlags, isCompiledExecutable } from "./aidlc-runtime-paths.ts";
-import { stageLabel } from "./aidlc-validity.ts";
+import { spawnSync } from 'node:child_process';
+import { projectDirFlag, settleClaudeTurnsFirst } from './aidlc-claude-turn-pending.ts';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { appendAuditEntry } from './aidlc-audit.ts';
+import { personGitNameField } from './aidlc-git-name.ts';
+import { jumpDirection } from './aidlc-record-core.ts';
+import { beforePerUnitBlock, withStageProgressRow } from './aidlc-graph.ts';
+import { keptSinceFinished } from './aidlc-message-store.ts';
+import { isNonAnswer } from './aidlc-reply-reader.ts';
+import { readReviewArtifactContexts } from './aidlc-review-brief.ts';
+import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from './aidlc-runtime-budget.ts';
+import { bunLaunchFlags, isCompiledExecutable } from './aidlc-runtime-paths.ts';
+import { stageLabel } from './aidlc-validity.ts';
 import {
   addedStagesPassedOver,
   addPendingPersonLines,
@@ -64,7 +64,7 @@ import {
   effectiveUnitGateRhythm,
   isTeamUnitOwnership,
   unitMajorConstructionStageSlugs,
-} from "./aidlc-lib.js";
+} from './aidlc-lib.js';
 
 // The EFFECTIVE per-stage action: the live state file's EXECUTE/SKIP suffix
 // (a recomposed plan) wins over the static scope grid - the same resolution
@@ -72,7 +72,7 @@ import {
 // grid read goes through this so a jump and an advance can never disagree
 // about which stages are on the plan.
 function effectiveAction(
-  suffixes: Map<string, "EXECUTE" | "SKIP">,
+  suffixes: Map<string, 'EXECUTE' | 'SKIP'>,
   scopeMapping: { stages: Record<string, string> },
   slug: string,
 ): string | undefined {
@@ -82,27 +82,23 @@ function effectiveAction(
 const TOOLS_DIR = dirname(fileURLToPath(import.meta.url));
 
 // --- Audit emission helper ---
-function emitAudit(
-  pd: string,
-  eventType: string,
-  fields: Record<string, string>
-): void {
+function emitAudit(pd: string, eventType: string, fields: Record<string, string>): void {
   appendAuditEntry(eventType, fields, pd);
 }
 
 function stageArtifactPaths(pd: string, stage: StageEntry): string[] {
   const entries = reviewArtifactEntries(pd, stage) ?? [];
-  return [...new Set(entries.map((entry) =>
-    entry.path === null
-      ? entry.logicalPath
-      : toPosix(relative(pd, entry.path))
-  ))].sort();
+  return [
+    ...new Set(
+      entries.map((entry) =>
+        entry.path === null ? entry.logicalPath : toPosix(relative(pd, entry.path)),
+      ),
+    ),
+  ].sort();
 }
 
 function existingStageArtifactPaths(pd: string, stage: StageEntry): string[] {
-  return stageArtifactPaths(pd, stage).filter((path) =>
-    existsSync(resolveProjectPath(pd, path))
-  );
+  return stageArtifactPaths(pd, stage).filter((path) => existsSync(resolveProjectPath(pd, path)));
 }
 
 function resolveProjectPath(pd: string, path: string): string {
@@ -128,10 +124,8 @@ function stageReviewPaths(pd: string, stage: StageEntry): string[] {
   for (const path of existingStageArtifactPaths(pd, stage)) {
     try {
       if (
-        extractMarkdownSection(
-          readFileSync(resolveProjectPath(pd, path), "utf-8"),
-          "## Review",
-        ).length > 0
+        extractMarkdownSection(readFileSync(resolveProjectPath(pd, path), 'utf-8'), '## Review')
+          .length > 0
       ) {
         paths.add(`${path}#Review`);
       }
@@ -153,7 +147,7 @@ export async function main(argv: string[]): Promise<void> {
 
   const filteredArgs: string[] = [];
   for (let i = 0; i < rawArgs.length; i++) {
-    if (rawArgs[i] === "--project-dir" && i + 1 < rawArgs.length) {
+    if (rawArgs[i] === '--project-dir' && i + 1 < rawArgs.length) {
       projectDir = rawArgs[i + 1];
       i++;
     } else {
@@ -165,13 +159,13 @@ export async function main(argv: string[]): Promise<void> {
 
   try {
     switch (subcommand) {
-      case "resolve":
+      case 'resolve':
         handleResolve(filteredArgs.slice(1));
         break;
-      case "execute":
+      case 'execute':
         await handleExecute(filteredArgs.slice(1));
         break;
-      case "reopen":
+      case 'reopen':
         handleReopen(filteredArgs.slice(1));
         break;
       default:
@@ -203,7 +197,7 @@ export function forwardJumpNotice(
   wayBack = true,
 ): string {
   const and = (names: readonly string[]): string =>
-    names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+    names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   const label = (slug: string): string => stageLabel(stageOrNone(slug), slug) ?? slug;
   // The per-unit steps are said per unit below. With no unit sentence to say
   // (every unit finished them, at the one late question), the jump skips those
@@ -215,7 +209,7 @@ export function forwardJumpNotice(
     .filter((name): name is string => name !== null);
   const list = and(names);
   // Units with the same steps share one sentence.
-  const groups = (steps: ForwardJumpUnitSteps["skipped"]): [string, string[]][] => {
+  const groups = (steps: ForwardJumpUnitSteps['skipped']): [string, string[]][] => {
     const byWhat = new Map<string, string[]>();
     for (const [unit, own] of steps) {
       const what = and(own.map(label));
@@ -223,20 +217,32 @@ export function forwardJumpNotice(
     }
     return [...byWhat];
   };
-  const who = (unitNames: string[]): string => `unit${unitNames.length === 1 ? "" : "s"} ${and(unitNames)}`;
-  const sentences = units === null ? [] : [
-    ...groups(units.skipped).map(([what, unitNames]) => `Skipped for ${who(unitNames)}: ${what}.`),
-    ...(units.skipped.length > 0 ? ["Their files stay."] : []),
-    ...groups(units.redone).map(([what, unitNames]) =>
-      `Starting over for ${who(unitNames)}, which need${unitNames.length === 1 ? "s" : ""} your approval again: ${what}.`),
-  ];
-  const earliest = units?.skipped.map(([, steps]) => steps[0]).sort((a, b) => stageIndex(a) - stageIndex(b))[0];
+  const who = (unitNames: string[]): string =>
+    `unit${unitNames.length === 1 ? '' : 's'} ${and(unitNames)}`;
+  const sentences =
+    units === null
+      ? []
+      : [
+          ...groups(units.skipped).map(
+            ([what, unitNames]) => `Skipped for ${who(unitNames)}: ${what}.`,
+          ),
+          ...(units.skipped.length > 0 ? ['Their files stay.'] : []),
+          ...groups(units.redone).map(
+            ([what, unitNames]) =>
+              `Starting over for ${who(unitNames)}, which need${unitNames.length === 1 ? 's' : ''} your approval again: ${what}.`,
+          ),
+        ];
+  const earliest = units?.skipped
+    .map(([, steps]) => steps[0])
+    .sort((a, b) => stageIndex(a) - stageIndex(b))[0];
   const back = earliest ?? cameFrom;
   return [
-    `Moved to ${stageLabel(target, target.slug) ?? "that stage"}${list ? `; skipped ${list}` : ""}.`,
+    `Moved to ${stageLabel(target, target.slug) ?? 'that stage'}${list ? `; skipped ${list}` : ''}.`,
     ...sentences,
-    ...(wayBack ? [`You can go back to ${stageLabel(stageOrNone(back), back) ?? "where you were"} any time.`] : []),
-  ].join(" ");
+    ...(wayBack
+      ? [`You can go back to ${stageLabel(stageOrNone(back), back) ?? 'where you were'} any time.`]
+      : []),
+  ].join(' ');
 }
 
 // A stage by slug, or none when the graph cannot be read: the line then says
@@ -256,8 +262,10 @@ export function backwardJumpNotice(
   target: { slug: string; name: string; plugin?: string },
   from: { slug: string; name: string; plugin?: string },
 ): string {
-  return `Moved back to ${stageLabel(target, target.slug) ?? "that stage"}. ` +
-    `You can return to ${stageLabel(from, from.slug) ?? "where you were"} any time.`;
+  return (
+    `Moved back to ${stageLabel(target, target.slug) ?? 'that stage'}. ` +
+    `You can return to ${stageLabel(from, from.slug) ?? 'where you were'} any time.`
+  );
 }
 
 // The redo `next` names for Reverse Engineering owed behind the stage the
@@ -266,8 +274,12 @@ export function backwardJumpNotice(
 // said before the person next replies, which is at that stage's gate while it
 // still waits on their approval, so it reads true before the documenting, at
 // the gate, and after a revise.
-export function reverseEngineeringRedoNotice(from: { slug: string; name: string; plugin?: string }): string {
-  return `Once you approve the code's documentation, we're back at ${stageLabel(from, from.slug) ?? "where we were"}.`;
+export function reverseEngineeringRedoNotice(from: {
+  slug: string;
+  name: string;
+  plugin?: string;
+}): string {
+  return `Once you approve the code's documentation, we're back at ${stageLabel(from, from.slug) ?? 'where we were'}.`;
 }
 
 if (import.meta.main) {
@@ -276,12 +288,10 @@ if (import.meta.main) {
 
 // --- Parse named flags ---
 
-function parseFlags(
-  args: string[]
-): Record<string, string> {
+function parseFlags(args: string[]): Record<string, string> {
   const flags: Record<string, string> = {};
   for (let i = 0; i < args.length; i++) {
-    if (args[i].startsWith("--") && i + 1 < args.length) {
+    if (args[i].startsWith('--') && i + 1 < args.length) {
       flags[args[i].slice(2)] = args[i + 1];
       i++;
     }
@@ -312,9 +322,13 @@ function parseFlags(
 // place for every move of the jump tool, under the workspace lock the registry
 // write asks for.
 function backInFlight(pd: string, before: string, after: string): void {
-  if (getField(before, "Status")?.trim() !== "Completed" || getField(after, "Status")?.trim() !== "Running") return;
+  if (
+    getField(before, 'Status')?.trim() !== 'Completed' ||
+    getField(after, 'Status')?.trim() !== 'Running'
+  )
+    return;
   const { intent, space } = resolveWorkflowSelection(pd);
-  if (intent !== null) withAuditLock(pd, () => updateIntentStatus(pd, intent, "in-flight", space));
+  if (intent !== null) withAuditLock(pd, () => updateIntentStatus(pd, intent, 'in-flight', space));
 }
 
 // The change the person asked for, in their words. On finished work the
@@ -326,16 +340,20 @@ function backInFlight(pd: string, before: string, after: string): void {
 function changeAsked(pd: string, content: string, stage: string): GateReply {
   const session = resolveInvokingSessionId(pd);
   const reply = personsGateReply(pd, session, stage);
-  if (reply.words !== null || getField(content, "Status")?.trim() !== "Completed") return reply;
+  if (reply.words !== null || getField(content, 'Status')?.trim() !== 'Completed') return reply;
   const kept = keptSinceFinished(pd);
   // With no chat named, several chats' messages are nobody's to name, as at a gate.
-  if (kept.length === 0 || (session === null && new Set(kept.map((message) => message.session)).size > 1)) return reply;
+  if (
+    kept.length === 0 ||
+    (session === null && new Set(kept.map((message) => message.session)).size > 1)
+  )
+    return reply;
   const said = kept
-    .map((message) => (message.words ? personsWordsText(message.words) : ""))
+    .map((message) => (message.words ? personsWordsText(message.words) : ''))
     .filter((text) => !isNonAnswer(text));
   const whole = session !== null && kept.every((message) => message.cut !== true);
   return {
-    words: whole && said.length > 0 ? said.join("\n") : null,
+    words: whole && said.length > 0 ? said.join('\n') : null,
     messageId: kept.at(-1)?.id ?? null,
     replies: kept.map((message) => ({ id: message.id, at: message.at })),
     elsewhere: [],
@@ -348,20 +366,28 @@ function handleReopen(args: string[]): void {
   let content = readStateFile(pd);
   const stateBefore = content;
   const targetSlug = flags.target;
-  const units = (flags.units ?? "").split(",").map((unit) => unit.trim()).filter(Boolean);
+  const units = (flags.units ?? '')
+    .split(',')
+    .map((unit) => unit.trim())
+    .filter(Boolean);
   if (!targetSlug || units.length === 0) {
-    error("Usage: reopen --target <slug> [--stages <slug[,slug...]>] --units <unit[,unit...]> [--via redo|change] [--scope <scope>]");
+    error(
+      'Usage: reopen --target <slug> [--stages <slug[,slug...]>] --units <unit[,unit...]> [--via redo|change] [--scope <scope>]',
+    );
   }
   // `--via redo`: a redo of the step on re-entry, not a jump (the person's
   // Redo, or the redo the engine hands the agent for a Unit's step).
   // `--via change`: the person asked for a change to these Units' step.
-  if (flags.via !== undefined && flags.via !== "redo" && flags.via !== "change") {
+  if (flags.via !== undefined && flags.via !== 'redo' && flags.via !== 'change') {
     error(`Unknown --via: ${flags.via} (only "redo" or "change")`);
   }
   const targetStage = findStageBySlug(targetSlug);
   if (!targetStage || !isPerUnitStage(targetStage)) error(`Not a per-unit stage: ${targetSlug}`);
   // The target and the later per-unit steps it reopens with it.
-  const stages = (flags.stages ?? targetSlug).split(",").map((slug) => slug.trim()).filter(Boolean);
+  const stages = (flags.stages ?? targetSlug)
+    .split(',')
+    .map((slug) => slug.trim())
+    .filter(Boolean);
   if (stages[0] !== targetSlug) error(`--stages must start with the target "${targetSlug}"`);
   for (const slug of stages) {
     const stage = findStageBySlug(slug);
@@ -373,85 +399,116 @@ function handleReopen(args: string[]): void {
   const stageName = targetStage.name ?? targetSlug;
   // A change is kept in the person's own words, from the gate they answered,
   // with the messages they came in, as a gate's Request Changes row names them.
-  const gateStage = getField(content, "Current Stage")?.trim() ?? targetSlug;
-  const change = flags.via === "change" ? changeAsked(pd, content, gateStage) : null;
+  const gateStage = getField(content, 'Current Stage')?.trim() ?? targetSlug;
+  const change = flags.via === 'change' ? changeAsked(pd, content, gateStage) : null;
   // From a later stage of the same phase (Build and Test, say) the work moves
   // back to the target as a backward jump moves it, but with no STAGE_JUMPED or
   // STAGE_STARTED: only these Units start the step again. Each Unit's row names
   // the stage the work moved back from, the one record of that move (the Kiro
   // IDE audit-sync hook reads it).
-  const current = getField(content, "Current Stage")?.trim() ?? "";
+  const current = getField(content, 'Current Stage')?.trim() ?? '';
   const from = findStageBySlug(current);
   // While Construction runs on its own, the loop-back from Build and Test
   // reopens Units with nobody at the keyboard: those rows name nobody. A
   // change stands on the person's own reply at the gate.
-  const theirs = flags.via === "change" || !isAutonomousConstructionDecision(content, targetStage.phase);
+  const theirs =
+    flags.via === 'change' || !isAutonomousConstructionDecision(content, targetStage.phase);
   let stagesReset: string[] = [];
   let movedFrom: string | undefined;
   // Work whose walk ended on the target or a later stage of its phase (Units
   // built one at a time, the stages after Code Generation skipped) is put back
   // to Running on the target, as a redo or backward jump puts it, so `next`
   // takes these Units' step again; still only they start it over.
-  const finishedHere = getField(content, "Status")?.trim() === "Completed" && !!from &&
-    from.phase === targetStage.phase && stageIndex(current) >= stageIndex(targetSlug);
-  const fromLater = from && !isPerUnitStage(from) && from.phase === targetStage.phase &&
+  const finishedHere =
+    getField(content, 'Status')?.trim() === 'Completed' &&
+    !!from &&
+    from.phase === targetStage.phase &&
+    stageIndex(current) >= stageIndex(targetSlug);
+  const fromLater =
+    from &&
+    !isPerUnitStage(from) &&
+    from.phase === targetStage.phase &&
     stageIndex(current) > stageIndex(targetSlug);
   if (fromLater || finishedHere) {
-    const scope = flags.scope || getField(content, "Scope") || "feature";
+    const scope = flags.scope || getField(content, 'Scope') || 'feature';
     const scopeMapping = loadScopeMapping()[scope];
     if (!scopeMapping) error(`Unknown scope: ${scope}`);
-    const suffixes = scope === (getField(content, "Scope") || "")
-      ? parseStateStageSuffixes(content)
-      : new Map<string, "EXECUTE" | "SKIP">();
-    const direction = stageIndex(current) === stageIndex(targetSlug) ? "redo" : "backward";
-    const moved = movedState(content, targetSlug, targetStage, direction, scope, suffixes, scopeMapping);
+    const suffixes =
+      scope === (getField(content, 'Scope') || '')
+        ? parseStateStageSuffixes(content)
+        : new Map<string, 'EXECUTE' | 'SKIP'>();
+    const direction = stageIndex(current) === stageIndex(targetSlug) ? 'redo' : 'backward';
+    const moved = movedState(
+      content,
+      targetSlug,
+      targetStage,
+      direction,
+      scope,
+      suffixes,
+      scopeMapping,
+    );
     content = moved.content;
     stagesReset = moved.stagesReset;
     if (current !== targetSlug) movedFrom = current;
   }
   for (const unit of units) {
-    emitAudit(pd, "GATE_REJECTED", {
+    emitAudit(pd, 'GATE_REJECTED', {
       Stage: targetSlug,
-      "Gate Stages": stages.join(", "),
-      "Gate Scope": isTeamUnitOwnership(content) ? effectiveUnitGateRhythm(pd, content) : "unit-end",
+      'Gate Stages': stages.join(', '),
+      'Gate Scope': isTeamUnitOwnership(content)
+        ? effectiveUnitGateRhythm(pd, content)
+        : 'unit-end',
       Unit: unit,
       ...claimAttemptFields(pd, unit),
       // Marks the row as a redo or the person's jump, or the change they asked
       // for at the gate.
-      Reopen: flags.via ?? "jump",
-      ...(flags.via === "change" ? { "User Input": "Request Changes" } : {}),
-      Feedback: flags.via === "redo"
-        ? `Redid ${stageName} for unit ${unit} (redo on re-entry).`
-        : flags.via === "change"
-          ? change?.words ?? `Reopened ${stageName} for unit ${unit} for a change.`
-          : `Reopened ${stageName} for unit ${unit} (/aidlc --stage ${targetSlug}).`,
-      ...(change?.messageId ? { "Message Id": change.messageId } : {}),
+      Reopen: flags.via ?? 'jump',
+      ...(flags.via === 'change' ? { 'User Input': 'Request Changes' } : {}),
+      Feedback:
+        flags.via === 'redo'
+          ? `Redid ${stageName} for unit ${unit} (redo on re-entry).`
+          : flags.via === 'change'
+            ? (change?.words ?? `Reopened ${stageName} for unit ${unit} for a change.`)
+            : `Reopened ${stageName} for unit ${unit} (/aidlc --stage ${targetSlug}).`,
+      ...(change?.messageId ? { 'Message Id': change.messageId } : {}),
       ...(change ? windowMessageIds(change) : {}),
-      ...(movedFrom ? { "Moved From": movedFrom } : {}),
+      ...(movedFrom ? { 'Moved From': movedFrom } : {}),
       ...(theirs ? personGitNameField(pd) : {}),
     });
     // A redo answers the re-use question for this Unit's step too: recorded
     // here, so the reopened step redoes it without asking again.
-    if (flags.via === "redo") {
-      emitAudit(pd, "ARTIFACT_REUSED", {
+    if (flags.via === 'redo') {
+      emitAudit(pd, 'ARTIFACT_REUSED', {
         Stage: targetSlug,
-        Decision: "redo",
+        Decision: 'redo',
         Artifacts: `construction/${unit}/${targetSlug}/`,
         Unit: unit,
         Source: REDO_REUSE_SOURCE,
       });
     }
   }
-  for (const field of ["Active Unit", "Unit Stage", "Unit State", "Unit Pause Reason", "Unit Next Action"]) {
+  for (const field of [
+    'Active Unit',
+    'Unit Stage',
+    'Unit State',
+    'Unit Pause Reason',
+    'Unit Next Action',
+  ]) {
     content = removeField(content, field);
   }
-  content = setField(content, "Last Updated", isoTimestamp());
+  content = setField(content, 'Last Updated', isoTimestamp());
   writeStateFile(pd, content);
   backInFlight(pd, stateBefore, content);
-  console.log(JSON.stringify({
-    reopened: targetSlug, stages, units, ...(stagesReset.length > 0 ? { stages_reset: stagesReset } : {}),
-    state_updated: true, audit_appended: true,
-  }));
+  console.log(
+    JSON.stringify({
+      reopened: targetSlug,
+      stages,
+      units,
+      ...(stagesReset.length > 0 ? { stages_reset: stagesReset } : {}),
+      state_updated: true,
+      audit_appended: true,
+    }),
+  );
 }
 
 // --- Subcommand: resolve ---
@@ -460,12 +517,12 @@ function handleResolve(args: string[]): void {
   // --allow-skipped: resolve a --stage target the plan skips instead of
   // refusing it, marked target_skipped, so the engine can put it back on the
   // plan before the jump (the person asked for that stage by name).
-  const allowSkipped = args.includes("--allow-skipped");
-  const flags = parseFlags(args.filter((arg) => arg !== "--allow-skipped"));
+  const allowSkipped = args.includes('--allow-skipped');
+  const flags = parseFlags(args.filter((arg) => arg !== '--allow-skipped'));
   const pd = resolveProjectDir(projectDir);
   const content = readStateFile(pd);
 
-  const scope = flags.scope || getField(content, "Scope") || "feature";
+  const scope = flags.scope || getField(content, 'Scope') || 'feature';
   const scopeMapping = loadScopeMapping()[scope];
   if (!scopeMapping) error(`Unknown scope: ${scope}`);
   // The live plan's per-stage suffix overrides (a recomposed plan) - every
@@ -475,11 +532,11 @@ function handleResolve(args: string[]): void {
   // scope: an explicit `--scope <other>` asks about a DIFFERENT scope's plan,
   // and the state's suffixes describe the current plan, not that one.
   const suffixes =
-    scope === (getField(content, "Scope") || "")
+    scope === (getField(content, 'Scope') || '')
       ? parseStateStageSuffixes(content)
-      : new Map<string, "EXECUTE" | "SKIP">();
+      : new Map<string, 'EXECUTE' | 'SKIP'>();
 
-  const currentSlug = getField(content, "Current Stage") || "state-init";
+  const currentSlug = getField(content, 'Current Stage') || 'state-init';
   const currentStage = resolveStage(currentSlug);
   if (!currentStage) error(`Cannot resolve current stage: ${currentSlug}`);
 
@@ -492,10 +549,10 @@ function handleResolve(args: string[]): void {
     if (!targetStage) error(`Unknown stage: ${flags.stage}`);
 
     // Check if target is on the EFFECTIVE plan (suffix override wins).
-    if (effectiveAction(suffixes, scopeMapping, targetStage.slug) === "SKIP") {
+    if (effectiveAction(suffixes, scopeMapping, targetStage.slug) === 'SKIP') {
       if (!allowSkipped) {
         error(
-          `Stage "${targetStage.slug}" is skipped for scope "${scope}". Use \`next --stage ${targetStage.slug}\`, which handles a stage the plan skips.`
+          `Stage "${targetStage.slug}" is skipped for scope "${scope}". Use \`next --stage ${targetStage.slug}\`, which handles a stage the plan skips.`,
         );
       }
       targetSkipped = true;
@@ -517,15 +574,15 @@ function handleResolve(args: string[]): void {
       graphForPhase.find(
         (s) =>
           s.phase === canonicalPhase &&
-          effectiveAction(suffixes, scopeMapping, s.slug) === "EXECUTE",
+          effectiveAction(suffixes, scopeMapping, s.slug) === 'EXECUTE',
       ) ?? firstInScopeStageOfPhase(canonicalPhase, scope);
     if (!targetStage) {
-      error(
-        `Phase "${canonicalPhase}" has no executable stages for scope "${scope}".`
-      );
+      error(`Phase "${canonicalPhase}" has no executable stages for scope "${scope}".`);
     }
   } else {
-    error("Usage: resolve --stage <slug|#> [--allow-skipped] or --phase <name|#> [--scope <scope>]");
+    error(
+      'Usage: resolve --stage <slug|#> [--allow-skipped] or --phase <name|#> [--scope <scope>]',
+    );
   }
 
   const currentIdx = stageIndex(currentStage.slug);
@@ -536,15 +593,15 @@ function handleResolve(args: string[]): void {
   // Compute affected stages (against the EFFECTIVE plan, not the static grid)
   const affectedSlugs: string[] = [];
 
-  if (direction === "forward") {
+  if (direction === 'forward') {
     for (let i = currentIdx + 1; i < targetIdx; i++) {
-      if (effectiveAction(suffixes, scopeMapping, graph[i].slug) === "EXECUTE") {
+      if (effectiveAction(suffixes, scopeMapping, graph[i].slug) === 'EXECUTE') {
         affectedSlugs.push(graph[i].slug);
       }
     }
-  } else if (direction === "backward") {
+  } else if (direction === 'backward') {
     for (let i = targetIdx; i < graph.length; i++) {
-      if (effectiveAction(suffixes, scopeMapping, graph[i].slug) === "EXECUTE") {
+      if (effectiveAction(suffixes, scopeMapping, graph[i].slug) === 'EXECUTE') {
         affectedSlugs.push(graph[i].slug);
       }
     }
@@ -563,7 +620,7 @@ function handleResolve(args: string[]): void {
       affected_stages: affectedSlugs,
       ...(targetSkipped ? { target_skipped: true } : {}),
       valid: true,
-    })
+    }),
   );
 }
 
@@ -576,9 +633,9 @@ function movedState(
   content: string,
   targetSlug: string,
   targetStage: StageEntry,
-  direction: "forward" | "backward" | "redo",
+  direction: 'forward' | 'backward' | 'redo',
   scope: string,
-  suffixes: Map<string, "EXECUTE" | "SKIP">,
+  suffixes: Map<string, 'EXECUTE' | 'SKIP'>,
   scopeMapping: { stages: Record<string, string> },
   keepsUnitStages = false,
 ): {
@@ -601,17 +658,17 @@ function movedState(
   const stagesSkipped: string[] = [];
   const stagesReset: string[] = [];
 
-  const currentSlug = getField(content, "Current Stage") || "state-init";
+  const currentSlug = getField(content, 'Current Stage') || 'state-init';
 
   // States that count as "in-flight" (skip on forward jump, reset on backward jump)
   const IN_FLIGHT_STATES: CheckboxState[] = [
-    "pending",
-    "in-progress",
-    "awaiting-approval",
-    "revising",
+    'pending',
+    'in-progress',
+    'awaiting-approval',
+    'revising',
   ];
 
-  if (direction === "forward") {
+  if (direction === 'forward') {
     // Mark intermediate in-flight stages → [S], leave [x] alone. Gate on the
     // EFFECTIVE plan so a recompose-ADDed stage (grid SKIP, suffix EXECUTE)
     // is marked [S] like any other on-plan stage, and a recompose-SKIPped one
@@ -619,11 +676,11 @@ function movedState(
     const currentIdx = stageIndex(currentSlug);
     for (let i = currentIdx + 1; i < targetIdx; i++) {
       const slug = graph[i].slug;
-      if (effectiveAction(suffixes, scopeMapping, slug) !== "EXECUTE") continue;
+      if (effectiveAction(suffixes, scopeMapping, slug) !== 'EXECUTE') continue;
       if (keepsUnitStages && isPerUnitStage(graph[i])) continue;
       const state = checkboxMap.get(slug);
       if (state && IN_FLIGHT_STATES.includes(state)) {
-        content = setCheckbox(content, slug, "skipped");
+        content = setCheckbox(content, slug, 'skipped');
         stagesSkipped.push(slug);
       }
     }
@@ -631,54 +688,53 @@ function movedState(
     // forward (target !== current). When target === current, direction is "redo"
     // not "forward" — but guard explicitly in case caller mis-specifies.
     const currentNode = graph.find((node) => node.slug === currentSlug);
-    if (currentSlug !== targetSlug && !(keepsUnitStages && currentNode && isPerUnitStage(currentNode))) {
+    if (
+      currentSlug !== targetSlug &&
+      !(keepsUnitStages && currentNode && isPerUnitStage(currentNode))
+    ) {
       const currentState = checkboxMap.get(currentSlug);
-      if (
-        currentState &&
-        currentState !== "pending" &&
-        IN_FLIGHT_STATES.includes(currentState)
-      ) {
-        content = setCheckbox(content, currentSlug, "skipped");
+      if (currentState && currentState !== 'pending' && IN_FLIGHT_STATES.includes(currentState)) {
+        content = setCheckbox(content, currentSlug, 'skipped');
         stagesSkipped.push(currentSlug);
       }
     }
-  } else if (direction === "backward") {
+  } else if (direction === 'backward') {
     // Reset target + downstream [x]/[-]/[?]/[R]/[S] → [ ]
     const RESETTABLE: CheckboxState[] = [
-      "completed",
-      "in-progress",
-      "awaiting-approval",
-      "revising",
-      "skipped",
+      'completed',
+      'in-progress',
+      'awaiting-approval',
+      'revising',
+      'skipped',
     ];
     for (let i = targetIdx; i < graph.length; i++) {
       const slug = graph[i].slug;
       const state = checkboxMap.get(slug);
       // Effective plan again: a recompose-ADDed stage's [x] is reset by a
       // backward jump like any on-plan stage (ADD-then-jump consistency).
-      if (effectiveAction(suffixes, scopeMapping, slug) !== "EXECUTE") {
+      if (effectiveAction(suffixes, scopeMapping, slug) !== 'EXECUTE') {
         // A stage the plan skips that the work never finished (a scope switch
         // dropped it where the work stood, or after a jump past it) reads not
         // started, as intent creation writes it: adding it back, returning to
         // it or a scope that runs it then finds it ahead. Nothing of it reruns.
-        if (state && state !== "completed" && RESETTABLE.includes(state)) {
-          content = setCheckbox(content, slug, "pending");
+        if (state && state !== 'completed' && RESETTABLE.includes(state)) {
+          content = setCheckbox(content, slug, 'pending');
         }
         continue;
       }
       if (state && RESETTABLE.includes(state)) {
-        content = setCheckbox(content, slug, "pending");
+        content = setCheckbox(content, slug, 'pending');
         stagesReset.push(slug);
       }
     }
   } else {
-    content = setCheckbox(content, targetSlug, "pending");
+    content = setCheckbox(content, targetSlug, 'pending');
     stagesReset.push(targetSlug);
   }
 
   // Mark target [-] so state and checkbox agree, writing its row when the
   // record has none (a stage a newer release added).
-  content = setCheckbox(withStageProgressRow(content, targetSlug), targetSlug, "in-progress");
+  content = setCheckbox(withStageProgressRow(content, targetSlug), targetSlug, 'in-progress');
 
   // Detect phase-boundary crossing. Like advance, a forward jump records the
   // phase it leaves as completed; any other crossing only starts the target's
@@ -693,23 +749,29 @@ function movedState(
   const nextAfterTarget = nextInScopeStage(targetSlug, scope, content);
   const timestamp = isoTimestamp();
 
-  content = setField(content, "Lifecycle Phase", targetStage.phase.toUpperCase());
-  content = setField(content, "Current Stage", targetSlug);
+  content = setField(content, 'Lifecycle Phase', targetStage.phase.toUpperCase());
+  content = setField(content, 'Current Stage', targetSlug);
   // The active Unit's lifecycle mirror describes the step the jump left: its
   // STAGE_JUMPED starts a new attempt, and the next `unit start` writes the
   // mirror again, so a new chat and --status never name the abandoned step.
-  for (const field of ["Active Unit", "Unit Stage", "Unit State", "Unit Pause Reason", "Unit Next Action"]) {
+  for (const field of [
+    'Active Unit',
+    'Unit Stage',
+    'Unit State',
+    'Unit Pause Reason',
+    'Unit Next Action',
+  ]) {
     content = removeField(content, field);
   }
-  content = setField(content, "Next Stage", nextAfterTarget ? nextAfterTarget.slug : "none");
-  content = setField(content, "Active Agent", targetStage.lead_agent);
-  content = setField(content, "Status", "Running");
-  content = setField(content, "Last Updated", timestamp);
-  content = setField(content, "In Progress", targetSlug);
-  content = setField(content, "Next Action", `Execute ${targetStage.name}`);
+  content = setField(content, 'Next Stage', nextAfterTarget ? nextAfterTarget.slug : 'none');
+  content = setField(content, 'Active Agent', targetStage.lead_agent);
+  content = setField(content, 'Status', 'Running');
+  content = setField(content, 'Last Updated', timestamp);
+  content = setField(content, 'In Progress', targetSlug);
+  content = setField(content, 'Next Action', `Execute ${targetStage.name}`);
 
-  const completedCount = countCheckboxes(content, "completed");
-  content = setField(content, "Completed", String(completedCount));
+  const completedCount = countCheckboxes(content, 'completed');
+  content = setField(content, 'Completed', String(completedCount));
 
   // Phase Progress rows track the boundary crossing handleExecute records in
   // the audit. Forward: the source phase's remaining work was force-[S]'d and
@@ -723,46 +785,46 @@ function movedState(
   // state. Either way the target's phase is now the active one.
   const phasesJumpedOver: string[] = [];
   if (crossesPhaseBoundary && currentStageForPhase) {
-    const phaseIdx = (p: string): number =>
-      (PHASES as readonly string[]).indexOf(p);
+    const phaseIdx = (p: string): number => (PHASES as readonly string[]).indexOf(p);
     const runsOnPlan = (p: string): boolean =>
       graph.some(
-        (s) =>
-          s.phase === p &&
-          effectiveAction(suffixes, scopeMapping, s.slug) === "EXECUTE"
+        (s) => s.phase === p && effectiveAction(suffixes, scopeMapping, s.slug) === 'EXECUTE',
       );
-    if (direction === "forward") {
-      content = setPhaseProgress(content, currentStageForPhase.phase, "Verified");
-      for (
-        let i = phaseIdx(currentStageForPhase.phase) + 1;
-        i < phaseIdx(targetStage.phase);
-        i++
-      ) {
-        content = setPhaseProgress(content, PHASES[i], "Skipped");
+    if (direction === 'forward') {
+      content = setPhaseProgress(content, currentStageForPhase.phase, 'Verified');
+      for (let i = phaseIdx(currentStageForPhase.phase) + 1; i < phaseIdx(targetStage.phase); i++) {
+        content = setPhaseProgress(content, PHASES[i], 'Skipped');
         if (runsOnPlan(PHASES[i])) phasesJumpedOver.push(PHASES[i]);
       }
     } else {
       for (let i = phaseIdx(targetStage.phase) + 1; i < PHASES.length; i++) {
         const p = PHASES[i];
-        if (runsOnPlan(p)) content = setPhaseProgress(content, p, "Pending");
+        if (runsOnPlan(p)) content = setPhaseProgress(content, p, 'Pending');
       }
     }
-    content = setPhaseProgress(content, targetStage.phase, "Active");
+    content = setPhaseProgress(content, targetStage.phase, 'Active');
   }
 
   const allCheckboxes = parseCheckboxes(content);
-  let lastCompleted = "state-init";
+  let lastCompleted = 'state-init';
   for (let i = targetIdx - 1; i >= 0; i--) {
     const cb = allCheckboxes.find((c) => c.slug === graph[i].slug);
-    if (cb && cb.state === "completed") {
+    if (cb && cb.state === 'completed') {
       lastCompleted = graph[i].slug;
       break;
     }
   }
-  content = setField(content, "Last Completed Stage", lastCompleted);
+  content = setField(content, 'Last Completed Stage', lastCompleted);
   return {
-    content, stagesSkipped, stagesReset, currentSlug, currentStageForPhase,
-    crossesPhaseBoundary, phasesJumpedOver, completedCount, timestamp,
+    content,
+    stagesSkipped,
+    stagesReset,
+    currentSlug,
+    currentStageForPhase,
+    crossesPhaseBoundary,
+    phasesJumpedOver,
+    completedCount,
+    timestamp,
   };
 }
 
@@ -775,18 +837,17 @@ async function handleExecute(args: string[]): Promise<void> {
   const stateBefore = content;
 
   const targetSlug = flags.target;
-  if (!targetSlug) error("Usage: execute --target <slug> --direction <forward|backward|redo> [--units <unit[,unit...]> [--stages <slug[,slug...]>]] [--scope <scope>]");
+  if (!targetSlug)
+    error(
+      'Usage: execute --target <slug> --direction <forward|backward|redo> [--units <unit[,unit...]> [--stages <slug[,slug...]>]] [--scope <scope>]',
+    );
 
   const direction = flags.direction;
-  if (
-    direction !== "forward" &&
-    direction !== "backward" &&
-    direction !== "redo"
-  ) {
+  if (direction !== 'forward' && direction !== 'backward' && direction !== 'redo') {
     error(`Invalid direction: ${flags.direction}. Valid: forward, backward, redo`);
   }
 
-  const scope = flags.scope || getField(content, "Scope") || "feature";
+  const scope = flags.scope || getField(content, 'Scope') || 'feature';
   const scopeMapping = loadScopeMapping()[scope];
   if (!scopeMapping) error(`Unknown scope: ${scope}`);
   // The live plan's suffix overrides - execute resolves the same EFFECTIVE
@@ -795,9 +856,9 @@ async function handleExecute(args: string[]): Promise<void> {
   // scope-matches-state guard as resolve: a foreign --scope consults the
   // static grid only.
   const suffixes =
-    scope === (getField(content, "Scope") || "")
+    scope === (getField(content, 'Scope') || '')
       ? parseStateStageSuffixes(content)
-      : new Map<string, "EXECUTE" | "SKIP">();
+      : new Map<string, 'EXECUTE' | 'SKIP'>();
 
   const targetStage = findStageBySlug(targetSlug);
   if (!targetStage) error(`Unknown stage: ${targetSlug}`);
@@ -805,9 +866,9 @@ async function handleExecute(args: string[]): Promise<void> {
   // Scope validation - target must be EXECUTE on the EFFECTIVE plan (mirrors
   // resolve). Without this, an orchestrator bypassing resolve can land the
   // workflow on a stage the plan says should be skipped.
-  if (effectiveAction(suffixes, scopeMapping, targetSlug) === "SKIP") {
+  if (effectiveAction(suffixes, scopeMapping, targetSlug) === 'SKIP') {
     error(
-      `Stage "${targetSlug}" is skipped for scope "${scope}". Use \`next --stage ${targetSlug}\`, which handles a stage the plan skips.`
+      `Stage "${targetSlug}" is skipped for scope "${scope}". Use \`next --stage ${targetSlug}\`, which handles a stage the plan skips.`,
     );
   }
 
@@ -817,36 +878,42 @@ async function handleExecute(args: string[]): Promise<void> {
   }
 
   const graph = loadStageGraph();
-  const currentSlug = getField(content, "Current Stage") || "state-init";
+  const currentSlug = getField(content, 'Current Stage') || 'state-init';
   // While Construction runs on its own, its loop-back jump lands back inside
   // Construction with nobody at the keyboard, so its row names nobody.
   const theirs = !isAutonomousConstructionDecision(content, targetStage.phase);
   // Where the person was: the active Unit's own step in a unit-at-a-time walk,
   // which Current Stage does not name, or else the step the engine last put to
   // them (a Unit's code plan, say) while it still matches this state.
-  const unitStage = getField(content, "Unit Stage")?.trim() ?? "";
-  const shownStage = readActiveDirectiveMarker(pd, content)?.stage?.trim() ?? "";
+  const unitStage = getField(content, 'Unit Stage')?.trim() ?? '';
+  const shownStage = readActiveDirectiveMarker(pd, content)?.stage?.trim() ?? '';
   const cameFrom = graph.some((node) => node.slug === unitStage)
     ? unitStage
-    : shownStage !== targetSlug && graph.some((node) => node.slug === shownStage) ? shownStage : currentSlug;
+    : shownStage !== targetSlug && graph.some((node) => node.slug === shownStage)
+      ? shownStage
+      : currentSlug;
   // Back to a stage the plan added after the work had just passed over it: the
   // person never stood at the stage the work had just entered, and either the
   // add's own line said what changed or an update added it (the person sees it
   // start), so the move says nothing.
-  const addedBack = direction === "backward" && addedStagesPassedOver(content, pd).includes(targetSlug);
+  const addedBack =
+    direction === 'backward' && addedStagesPassedOver(content, pd).includes(targetSlug);
   // Under team ownership a move past the Unit stages leaves them open while one
   // is still open, as going back before them does, whether or not a team has
   // taken a Unit yet: the Units are the teams', and each still lands into them
   // as it finishes. With every Unit stage done the move is like any other. The
   // teams' claims are fetched first only so the line names who has each Unit.
   const unitStages = unitMajorConstructionStageSlugs(scope, content, true);
-  const keepsUnitStages = direction === "forward" && isTeamUnitOwnership(content) && unitStages.length > 0 &&
+  const keepsUnitStages =
+    direction === 'forward' &&
+    isTeamUnitOwnership(content) &&
+    unitStages.length > 0 &&
     stageIndex(targetSlug) > stageIndex(unitStages[unitStages.length - 1]) &&
     unitMajorConstructionStageSlugs(scope, content).length > 0;
   if (keepsUnitStages) {
     try {
       // This work's claims, by the one quiet fetch the board reads.
-      (await import("./aidlc-unit.ts")).refreshHomeClaims(pd, { now: true });
+      (await import('./aidlc-unit.ts')).refreshHomeClaims(pd, { now: true });
     } catch {
       // The claims as this checkout last saw them.
     }
@@ -859,52 +926,65 @@ async function handleExecute(args: string[]): Promise<void> {
   let stillOpen: string | null = null;
   // Through the lead's plan (a Home Location) going back after a kept move is an ordinary jump.
   let ordinaryWayBack = false;
-  if (direction === "forward") {
+  if (direction === 'forward') {
     try {
-      const { forwardJumpUnitSteps, unitsStillOpenLine } = await import("./aidlc-orchestrate.ts");
+      const { forwardJumpUnitSteps, unitsStillOpenLine } = await import('./aidlc-orchestrate.ts');
       unitSteps = forwardJumpUnitSteps(pd, scope, content, targetSlug);
       if (keepsUnitStages) {
         stillOpen = unitsStillOpenLine(pd);
-        ordinaryWayBack = (await import("./aidlc-unit-teams.ts")).homeLocation(content) !== null;
+        ordinaryWayBack = (await import('./aidlc-unit-teams.ts')).homeLocation(content) !== null;
       }
     } catch {
       // The line names the stages instead; the jump never fails for it.
     }
   }
-  const moved = movedState(content, targetSlug, targetStage, direction, scope, suffixes, scopeMapping, keepsUnitStages);
+  const moved = movedState(
+    content,
+    targetSlug,
+    targetStage,
+    direction,
+    scope,
+    suffixes,
+    scopeMapping,
+    keepsUnitStages,
+  );
   content = moved.content;
-  const { stagesSkipped, stagesReset, currentStageForPhase, crossesPhaseBoundary, phasesJumpedOver, completedCount, timestamp } = moved;
+  const {
+    stagesSkipped,
+    stagesReset,
+    currentStageForPhase,
+    crossesPhaseBoundary,
+    phasesJumpedOver,
+    completedCount,
+    timestamp,
+  } = moved;
 
   // One content-addressed snapshot is shared by both rows in the jump
   // transition. The companion STAGE_STARTED repeats the SAME authority rather
   // than creating a competing snapshot or clearing the jump boundary.
-  const jumpSourceBaseline = sourceBaselineAuditFields(
-    pd,
-    workspaceBaselineStageSlugs(targetSlug),
-  );
+  const jumpSourceBaseline = sourceBaselineAuditFields(pd, workspaceBaselineStageSlugs(targetSlug));
   const changedUpstreamArtifacts =
-    direction === "backward" ? stageArtifactPaths(pd, targetStage) : [];
+    direction === 'backward' ? stageArtifactPaths(pd, targetStage) : [];
   // Under team ownership each Unit's per-Unit work belongs to its claim: going
   // back to a stage before the per-Unit block (the Unit plan changing), or
   // redoing one there, keeps it, and a Unit goes back to work only by its own
   // reopen (`jump reopen --units`). The row says so, as does the move past the
   // block that keeps its stages open (`keepsUnitStages`); stageJumpReaches and
   // hasCurrentTeamUnitActivity (aidlc-state.ts) read it.
-  const keepsTeamUnitWork = direction !== "forward" && isTeamUnitOwnership(content) &&
+  const keepsTeamUnitWork =
+    direction !== 'forward' &&
+    isTeamUnitOwnership(content) &&
     beforePerUnitBlock(graph, targetSlug);
-  const downstreamStages = direction === "backward"
-    ? stagesReset
-      .filter((slug) => slug !== targetSlug)
-      .map((slug) => findStageBySlug(slug))
-      .filter((stage): stage is StageEntry => stage !== undefined)
-      .filter((stage) => !keepsTeamUnitWork || !isPerUnitStage(stage))
-    : [];
+  const downstreamStages =
+    direction === 'backward'
+      ? stagesReset
+          .filter((slug) => slug !== targetSlug)
+          .map((slug) => findStageBySlug(slug))
+          .filter((stage): stage is StageEntry => stage !== undefined)
+          .filter((stage) => !keepsTeamUnitWork || !isPerUnitStage(stage))
+      : [];
   const invalidatedDownstreamArtifacts = [
-    ...new Set(
-      downstreamStages.flatMap((stage) =>
-        existingStageArtifactPaths(pd, stage)
-      ),
-    ),
+    ...new Set(downstreamStages.flatMap((stage) => existingStageArtifactPaths(pd, stage))),
   ].sort();
   const invalidatedDownstreamReviews = [
     ...new Set(downstreamStages.flatMap((stage) => stageReviewPaths(pd, stage))),
@@ -913,10 +993,10 @@ async function handleExecute(args: string[]): Promise<void> {
   // Atomic audit emissions (audit-first — throws before writeStateFile if any fail)
   try {
     for (const skippedSlug of stagesSkipped) {
-      emitAudit(pd, "STAGE_SKIPPED", {
+      emitAudit(pd, 'STAGE_SKIPPED', {
         Stage: skippedSlug,
         Reason: `Skipped by jump to ${targetSlug} (${direction})`,
-        "Skip Kind": "jump",
+        'Skip Kind': 'jump',
       });
     }
 
@@ -925,25 +1005,25 @@ async function handleExecute(args: string[]): Promise<void> {
     // as skipped, as the Phase Progress rows say; going back leaves that phase
     // unfinished, so the record only starts the earlier phase again.
     if (crossesPhaseBoundary && currentStageForPhase) {
-      if (direction === "forward") {
-        emitAudit(pd, "PHASE_COMPLETED", {
-          "From phase": currentStageForPhase.phase,
-          "To phase": targetStage.phase,
-          "Stages completed": String(completedCount),
-          Details: "Phase boundary crossed via forward jump",
+      if (direction === 'forward') {
+        emitAudit(pd, 'PHASE_COMPLETED', {
+          'From phase': currentStageForPhase.phase,
+          'To phase': targetStage.phase,
+          'Stages completed': String(completedCount),
+          Details: 'Phase boundary crossed via forward jump',
         });
-        emitAudit(pd, "PHASE_VERIFIED", {
-          "Phase boundary": `${currentStageForPhase.phase} → ${targetStage.phase}`,
+        emitAudit(pd, 'PHASE_VERIFIED', {
+          'Phase boundary': `${currentStageForPhase.phase} → ${targetStage.phase}`,
         });
         for (const phase of phasesJumpedOver) {
-          emitAudit(pd, "PHASE_SKIPPED", {
+          emitAudit(pd, 'PHASE_SKIPPED', {
             Phase: phase,
             Scope: scope,
             Reason: `Skipped by jump to ${targetSlug} (forward)`,
           });
         }
       }
-      emitAudit(pd, "PHASE_STARTED", {
+      emitAudit(pd, 'PHASE_STARTED', {
         Phase: targetStage.phase,
         Scope: scope,
       });
@@ -951,30 +1031,27 @@ async function handleExecute(args: string[]): Promise<void> {
 
     // The jump boundary owns the baseline. Its companion STAGE_STARTED repeats
     // this exact field so stage-major consumers see one stable transition.
-    emitAudit(pd, "STAGE_JUMPED", {
+    emitAudit(pd, 'STAGE_JUMPED', {
       Direction: direction.toUpperCase(),
       Source: currentSlug,
       Target: targetSlug,
       Scope: scope,
       Details: `${direction.toUpperCase()} jump from ${currentSlug} to ${targetSlug} (${targetStage.number}). Scope: ${scope}.`,
-      ...(direction === "backward"
+      ...(direction === 'backward'
         ? {
-            "Changed Upstream Artifacts":
-              JSON.stringify(changedUpstreamArtifacts),
-            "Invalidated Downstream Artifacts":
-              JSON.stringify(invalidatedDownstreamArtifacts),
-            "Invalidated Downstream Reviews":
-              JSON.stringify(invalidatedDownstreamReviews),
+            'Changed Upstream Artifacts': JSON.stringify(changedUpstreamArtifacts),
+            'Invalidated Downstream Artifacts': JSON.stringify(invalidatedDownstreamArtifacts),
+            'Invalidated Downstream Reviews': JSON.stringify(invalidatedDownstreamReviews),
           }
         : {}),
-      ...(keepsTeamUnitWork || keepsUnitStages ? { "Unit Work": "kept" } : {}),
+      ...(keepsTeamUnitWork || keepsUnitStages ? { 'Unit Work': 'kept' } : {}),
       ...jumpSourceBaseline,
       ...(theirs ? personGitNameField(pd) : {}),
     });
 
     // Target enters Active state — emit STAGE_STARTED so audit reflects the
     // stage transition symmetric with advance's STAGE_STARTED emission.
-    emitAudit(pd, "STAGE_STARTED", {
+    emitAudit(pd, 'STAGE_STARTED', {
       Stage: targetSlug,
       Agent: targetStage.lead_agent,
       ...answerModeStageStartedFields(pd),
@@ -993,17 +1070,28 @@ async function handleExecute(args: string[]): Promise<void> {
   // rides the tool's output instead.
   const from = graph.find((node) => node.slug === cameFrom);
   let notice: string | undefined;
-  if (direction === "forward") {
+  if (direction === 'forward') {
     const skipped = graph.filter((node) => stagesSkipped.includes(node.slug));
     // With the teams' claims as refs in this repository, a move that kept the
     // Unit stages names no way back: once a team has taken a Unit, going back
     // reopens only the Units this checkout builds (teamRedoNarrowed). Through
     // the lead's plan going back is an ordinary jump, so the line names it.
-    notice = forwardJumpNotice(targetStage, skipped, cameFrom, unitSteps, !keepsUnitStages || ordinaryWayBack) +
-      (stillOpen ? ` ${stillOpen}` : "");
-  } else if (direction === "redo" && targetSlug === "reverse-engineering" && from && from.slug !== targetSlug) {
+    notice =
+      forwardJumpNotice(
+        targetStage,
+        skipped,
+        cameFrom,
+        unitSteps,
+        !keepsUnitStages || ordinaryWayBack,
+      ) + (stillOpen ? ` ${stillOpen}` : '');
+  } else if (
+    direction === 'redo' &&
+    targetSlug === 'reverse-engineering' &&
+    from &&
+    from.slug !== targetSlug
+  ) {
     notice = reverseEngineeringRedoNotice(from);
-  } else if (direction === "backward" && from && !addedBack) {
+  } else if (direction === 'backward' && from && !addedBack) {
     notice = backwardJumpNotice(targetStage, from);
   }
   if (notice !== undefined) {
@@ -1011,7 +1099,11 @@ async function handleExecute(args: string[]): Promise<void> {
       const session = resolveWorkflowSelection(pd).sessionId;
       // The move forward's line (what it passed over and the way back) is one a
       // hook may show the person itself, under the call that made the move.
-      if (session && addPendingPersonLines(pd, session, [notice], { tool: direction === "forward" })) notice = undefined;
+      if (
+        session &&
+        addPendingPersonLines(pd, session, [notice], { tool: direction === 'forward' })
+      )
+        notice = undefined;
     } catch {
       // No chat to hold it: the output carries it.
     }
@@ -1030,7 +1122,7 @@ async function handleExecute(args: string[]): Promise<void> {
       completed_count: completedCount,
       workflow_stopped: false,
       timestamp,
-    })
+    }),
   );
 }
 
@@ -1047,17 +1139,23 @@ function executeUnitsForward(
   targetStage: StageEntry,
   direction: string,
 ): void {
-  const units = flags.units.split(",").map((unit) => unit.trim()).filter(Boolean);
-  if (direction !== "forward" || units.length === 0 || !isPerUnitStage(targetStage)) {
+  const units = flags.units
+    .split(',')
+    .map((unit) => unit.trim())
+    .filter(Boolean);
+  if (direction !== 'forward' || units.length === 0 || !isPerUnitStage(targetStage)) {
     error(
-      "execute --units moves Units forward to a per-unit stage: " +
-        "--direction forward --units <unit[,unit...]> [--stages <slug[,slug...]>]",
+      'execute --units moves Units forward to a per-unit stage: ' +
+        '--direction forward --units <unit[,unit...]> [--stages <slug[,slug...]>]',
     );
   }
   for (const unit of units) {
     if (!UNIT_NAME_REGEX.test(unit)) error(`Invalid Unit name: ${unit}`);
   }
-  const stages = (flags.stages ?? "").split(",").map((slug) => slug.trim()).filter(Boolean);
+  const stages = (flags.stages ?? '')
+    .split(',')
+    .map((slug) => slug.trim())
+    .filter(Boolean);
   for (const slug of stages) {
     const stage = findStageBySlug(slug);
     if (!stage || !isPerUnitStage(stage) || stageIndex(slug) >= stageIndex(targetStage.slug)) {
@@ -1067,7 +1165,12 @@ function executeUnitsForward(
   for (const slug of stages) {
     for (const unit of units) {
       const run = runStateTool(pd, [
-        "skip", slug, "--unit", unit, "--reason", `Skipped by jump to ${targetStage.slug} (${direction})`,
+        'skip',
+        slug,
+        '--unit',
+        unit,
+        '--reason',
+        `Skipped by jump to ${targetStage.slug} (${direction})`,
       ]);
       if (!run.ok) error(toolError(run));
     }
@@ -1075,13 +1178,19 @@ function executeUnitsForward(
   // The active Unit's lifecycle mirror describes the step it left; the next
   // `unit start` writes it again.
   let content = readStateFile(pd);
-  if (units.includes(getField(content, "Active Unit")?.trim() ?? "")) {
-    for (const field of ["Active Unit", "Unit Stage", "Unit State", "Unit Pause Reason", "Unit Next Action"]) {
+  if (units.includes(getField(content, 'Active Unit')?.trim() ?? '')) {
+    for (const field of [
+      'Active Unit',
+      'Unit Stage',
+      'Unit State',
+      'Unit Pause Reason',
+      'Unit Next Action',
+    ]) {
       content = removeField(content, field);
     }
   }
   const timestamp = isoTimestamp();
-  content = setField(content, "Last Updated", timestamp);
+  content = setField(content, 'Last Updated', timestamp);
   writeStateFile(pd, content);
   console.log(
     JSON.stringify({
@@ -1093,10 +1202,10 @@ function executeUnitsForward(
       stages_reset: [],
       state_updated: true,
       audit_appended: stages.length > 0,
-      completed_count: countCheckboxes(content, "completed"),
+      completed_count: countCheckboxes(content, 'completed'),
       workflow_stopped: false,
       timestamp,
-    })
+    }),
   );
 }
 
@@ -1106,33 +1215,46 @@ function executeUnitsForward(
 // names, because it carries that token.
 function runStateTool(pd: string, args: string[]): { ok: boolean; stdout: string; stderr: string } {
   const command = isCompiledExecutable()
-    ? [process.execPath, "engine", "state", ...args, "--project-dir", pd]
-    : [process.execPath, ...bunLaunchFlags(), join(TOOLS_DIR, "aidlc-state.ts"), ...args, "--project-dir", pd];
+    ? [process.execPath, 'engine', 'state', ...args, '--project-dir', pd]
+    : [
+        process.execPath,
+        ...bunLaunchFlags(),
+        join(TOOLS_DIR, 'aidlc-state.ts'),
+        ...args,
+        '--project-dir',
+        pd,
+      ];
   const result = spawnSync(command[0], command.slice(1), {
-    encoding: "utf-8",
+    encoding: 'utf-8',
     cwd: pd,
     timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS,
-    env: { ...process.env, AIDLC_PROJECT_DIR: pd, AIDLC_STATE_TRANSITION_OWNER: `jump:${process.pid}` },
+    env: {
+      ...process.env,
+      AIDLC_PROJECT_DIR: pd,
+      AIDLC_STATE_TRANSITION_OWNER: `jump:${process.pid}`,
+    },
   });
-  return { ok: result.status === 0, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
+  return { ok: result.status === 0, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
 
 // The message of a tool's `{"error": ...}` envelope, or its raw stderr.
 function toolError(run: { stderr: string }): string {
   const raw = run.stderr.trim();
   try {
-    const parsed = JSON.parse(raw.split(/\r?\n/).find((line) => line.startsWith("{")) ?? raw) as { error?: unknown };
-    if (typeof parsed.error === "string") return parsed.error;
+    const parsed = JSON.parse(raw.split(/\r?\n/).find((line) => line.startsWith('{')) ?? raw) as {
+      error?: unknown;
+    };
+    if (typeof parsed.error === 'string') return parsed.error;
   } catch {
     // Not the envelope: the raw text below.
   }
-  return raw || "the state tool failed";
+  return raw || 'the state tool failed';
 }
 
 // --- Utility ---
 
 function error(msg: string): never {
   const pd = resolveProjectDir(projectDir);
-  const command = `aidlc-jump ${process.argv.slice(2).join(" ")}`.trim();
-  emitError(pd, "aidlc-jump", command, msg);
+  const command = `aidlc-jump ${process.argv.slice(2).join(' ')}`.trim();
+  emitError(pd, 'aidlc-jump', command, msg);
 }

@@ -22,7 +22,7 @@
 //     phase→rule import on the stage's existing phase: field, so phase
 //     rules attach to every stage in their phase — no glob filter needed)
 
-import { scalarField } from "./aidlc-lib.ts";
+import { scalarField } from './aidlc-lib.ts';
 
 export interface RuleFrontmatter {
   // pairing: "feedforward-only" or a sensor-id starting with "aidlc-".
@@ -34,7 +34,7 @@ export interface RuleFrontmatter {
 }
 
 function hasTopLevelField(frontmatter: string, key: string): boolean {
-  return new RegExp(`^${key}:`, "m").test(frontmatter);
+  return new RegExp(`^${key}:`, 'm').test(frontmatter);
 }
 
 // parseRuleFrontmatter — extract YAML frontmatter from a rule-file body.
@@ -52,21 +52,21 @@ function hasTopLevelField(frontmatter: string, key: string): boolean {
 // `^---\r?\n` regex anchor wouldn't match and the file would parse as
 // frontmatter-less, silently dropping `pairing:`.
 export function parseRuleFrontmatter(raw: string): RuleFrontmatter {
-  const cleaned = raw.charCodeAt(0) === 0xFEFF ? raw.slice(1) : raw;
+  const cleaned = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
   const m = cleaned.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!m) return {};
   const fm = m[1];
 
   const obj: RuleFrontmatter = {};
 
-  const pairing = scalarField(fm, "pairing");
-  if (pairing !== "") obj.pairing = pairing;
+  const pairing = scalarField(fm, 'pairing');
+  if (pairing !== '') obj.pairing = pairing;
 
-  const status = scalarField(fm, "status");
-  if (status !== "" || hasTopLevelField(fm, "status")) obj.status = status;
+  const status = scalarField(fm, 'status');
+  if (status !== '' || hasTopLevelField(fm, 'status')) obj.status = status;
 
-  const staleAfter = scalarField(fm, "stale_after");
-  if (staleAfter !== "" || hasTopLevelField(fm, "stale_after")) {
+  const staleAfter = scalarField(fm, 'stale_after');
+  if (staleAfter !== '' || hasTopLevelField(fm, 'stale_after')) {
     obj.stale_after = staleAfter;
   }
 
@@ -76,15 +76,12 @@ export function parseRuleFrontmatter(raw: string): RuleFrontmatter {
 // validateRuleFrontmatter — schema check on a parsed rule frontmatter.
 // Throws "<file>: <message>" on the first violation, mirroring
 // compileStageGraph's error pattern. Compile fails loud and names the file.
-export function validateRuleFrontmatter(
-  obj: RuleFrontmatter,
-  file: string,
-): void {
+export function validateRuleFrontmatter(obj: RuleFrontmatter, file: string): void {
   if (obj.pairing !== undefined) {
-    if (typeof obj.pairing !== "string" || obj.pairing.length === 0) {
+    if (typeof obj.pairing !== 'string' || obj.pairing.length === 0) {
       throw new Error(`${file}: pairing must be a non-empty string`);
     }
-    if (obj.pairing !== "feedforward-only" && !obj.pairing.startsWith("aidlc-")) {
+    if (obj.pairing !== 'feedforward-only' && !obj.pairing.startsWith('aidlc-')) {
       throw new Error(
         `${file}: pairing must be "feedforward-only" or start with "aidlc-" ` +
           `(sensor id shape); got "${obj.pairing}"`,
@@ -94,13 +91,12 @@ export function validateRuleFrontmatter(
 
   if (
     obj.status !== undefined &&
-    obj.status !== "active" &&
-    obj.status !== "deprecated" &&
-    obj.status !== "draft"
+    obj.status !== 'active' &&
+    obj.status !== 'deprecated' &&
+    obj.status !== 'draft'
   ) {
     throw new Error(
-      `${file}: status must be one of "active", "deprecated", or "draft"; ` +
-        `got "${obj.status}"`,
+      `${file}: status must be one of "active", "deprecated", or "draft"; ` + `got "${obj.status}"`,
     );
   }
 
@@ -119,10 +115,6 @@ export function validateRuleFrontmatter(
   }
 }
 
-export function isRuleStale(
-  obj: RuleFrontmatter,
-  today: string,
-): boolean {
-  return obj.status === "deprecated" ||
-    (obj.stale_after !== undefined && today > obj.stale_after);
+export function isRuleStale(obj: RuleFrontmatter, today: string): boolean {
+  return obj.status === 'deprecated' || (obj.stale_after !== undefined && today > obj.stale_after);
 }

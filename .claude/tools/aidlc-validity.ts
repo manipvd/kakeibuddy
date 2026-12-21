@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import {
   auditBlockField,
   committedTextBytes,
@@ -11,16 +11,16 @@ import {
   readAllAuditShards,
   rememberRawFingerprint,
   staleStageLine,
-} from "./aidlc-lib.js";
-import { loadGraph } from "./aidlc-graph.ts";
-import { withdrawnTurnPositions } from "./aidlc-record-core.ts";
-import { SLUG_RE as STAGE_SLUG_RE } from "./aidlc-stage-schema.ts";
-import { artifactFilename } from "./aidlc-artifact-vocabulary.ts";
+} from './aidlc-lib.js';
+import { loadGraph } from './aidlc-graph.ts';
+import { withdrawnTurnPositions } from './aidlc-record-core.ts';
+import { SLUG_RE as STAGE_SLUG_RE } from './aidlc-stage-schema.ts';
+import { artifactFilename } from './aidlc-artifact-vocabulary.ts';
 import {
   resolveArtifactInstances,
   type ArtifactResolutionOptions,
   type ArtifactInstance,
-} from "./aidlc-artifact-resolution.ts";
+} from './aidlc-artifact-resolution.ts';
 
 /**
  * Optional immutable receipt written on main-workflow STAGE_COMPLETED rows.
@@ -29,11 +29,11 @@ import {
  * this receipt and the current artifact tree, so the implementation does not
  * add a second mutable stale-state file that can drift independently.
  */
-export const VALIDATION_BASIS_FIELD = "Validation Basis";
-export const VALIDATION_WARNING_FIELD = "Validation Warning";
+export const VALIDATION_BASIS_FIELD = 'Validation Basis';
+export const VALIDATION_WARNING_FIELD = 'Validation Warning';
 const VALIDATION_BASIS_SCHEMA = 3 as const;
 
-export type StageValidityStatus = "stale" | "needs-revalidation";
+export type StageValidityStatus = 'stale' | 'needs-revalidation';
 
 /**
  * Stage-level summary of the concrete artifact instances resolved at
@@ -54,7 +54,7 @@ export interface ArtifactBasis {
 export interface StageValidationBasis {
   schema: typeof VALIDATION_BASIS_SCHEMA;
   graphContract: string;
-  projectType: "brownfield" | "greenfield" | null;
+  projectType: 'brownfield' | 'greenfield' | null;
   inputs: ArtifactBasis[];
   outputs: ArtifactBasis[];
 }
@@ -151,12 +151,12 @@ export interface CaptureStageValidationOptions {
 }
 
 function sha256(value: string | Uint8Array): string {
-  return createHash("sha256").update(value).digest("hex");
+  return createHash('sha256').update(value).digest('hex');
 }
 
 function canonicalValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalValue);
-  if (value !== null && typeof value === "object") {
+  if (value !== null && typeof value === 'object') {
     const result: Record<string, unknown> = {};
     for (const key of Object.keys(value as Record<string, unknown>).sort()) {
       const candidate = (value as Record<string, unknown>)[key];
@@ -213,38 +213,51 @@ interface InstanceFingerprint {
 // written.
 function markdownTableText(path: string, text: Buffer): Buffer {
   if (!/\.(md|markdown)$/i.test(path) || !text.includes(0x7c) || text.includes(13)) return text;
-  const source = text.toString("utf-8");
-  const lines = source.split("\n");
+  const source = text.toString('utf-8');
+  const lines = source.split('\n');
   const cellsOf = (line: string): string[] =>
-    line.split(/(?<!\\)\|/).slice(1, /\|[ \t]*$/.test(line) ? -1 : undefined).map((cell) => cell.replace(/^[ \t]+|[ \t]+$/g, ""));
+    line
+      .split(/(?<!\\)\|/)
+      .slice(1, /\|[ \t]*$/.test(line) ? -1 : undefined)
+      .map((cell) => cell.replace(/^[ \t]+|[ \t]+$/g, ''));
   const delimiterFor = (header: string, next: string | undefined): boolean => {
-    if (next === undefined || !next.startsWith("|")) return false;
+    if (next === undefined || !next.startsWith('|')) return false;
     const cells = cellsOf(next);
     return cells.length === cellsOf(header).length && cells.every((cell) => /^:?-+:?$/.test(cell));
   };
-  let fence = "";
+  let fence = '';
   let row = 0;
-  const read = lines.map((line, at) => {
-    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
-    if (!fence && marker) fence = marker;
-    else if (fence && marker?.[0] === fence[0] && marker.length >= fence.length && line.trim() === marker) fence = "";
-    const piped = !fence && !marker && line.startsWith("|");
-    row = !piped ? 0 : row > 0 ? row + 1 : delimiterFor(line, lines[at + 1]) ? 1 : 0;
-    if (row === 0) return line;
-    const cells = cellsOf(line);
-    return row === 2 ? `|${cells.map((cell) => cell.replace(/-+/, "---")).join("|")}|` : `| ${cells.join(" | ")} |`;
-  }).join("\n");
-  return read === source ? text : Buffer.from(read, "utf-8");
+  const read = lines
+    .map((line, at) => {
+      const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+      if (!fence && marker) fence = marker;
+      else if (
+        fence &&
+        marker?.[0] === fence[0] &&
+        marker.length >= fence.length &&
+        line.trim() === marker
+      )
+        fence = '';
+      const piped = !fence && !marker && line.startsWith('|');
+      row = !piped ? 0 : row > 0 ? row + 1 : delimiterFor(line, lines[at + 1]) ? 1 : 0;
+      if (row === 0) return line;
+      const cells = cellsOf(line);
+      return row === 2
+        ? `|${cells.map((cell) => cell.replace(/-+/, '---')).join('|')}|`
+        : `| ${cells.join(' | ')} |`;
+    })
+    .join('\n');
+  return read === source ? text : Buffer.from(read, 'utf-8');
 }
 
 function fingerprintInstance(instance: ArtifactInstance): InstanceFingerprint {
   const path = instance.absolutePath;
   if (!existsSync(path)) {
-    return { instance, sha256: "missing", present: false };
+    return { instance, sha256: 'missing', present: false };
   }
   try {
     if (!statSync(path).isFile()) {
-      return { instance, sha256: "not-a-file", present: false };
+      return { instance, sha256: 'not-a-file', present: false };
     }
     // A CRLF line ending is no change: text is read with CRLF as LF; a file Git
     // would take as binary (a lone CR, a NUL) is read as it is.
@@ -270,19 +283,17 @@ function fingerprintInstance(instance: ArtifactInstance): InstanceFingerprint {
 
 function instanceKey(fingerprint: InstanceFingerprint): string {
   return [
-    fingerprint.instance.unit ?? "",
-    fingerprint.instance.unitKind ?? "",
+    fingerprint.instance.unit ?? '',
+    fingerprint.instance.unitKind ?? '',
     fingerprint.instance.relativePath,
-  ].join("\u0000");
+  ].join('\u0000');
 }
 
 function artifactBasisKey(basis: ArtifactBasis): string {
-  return [basis.artifact, basis.producer].join("\u0000");
+  return [basis.artifact, basis.producer].join('\u0000');
 }
 
-function sortedArtifactBases(
-  bases: readonly ArtifactBasis[],
-): ArtifactBasis[] {
+function sortedArtifactBases(bases: readonly ArtifactBasis[]): ArtifactBasis[] {
   return [...bases].sort((left, right) =>
     artifactBasisKey(left).localeCompare(artifactBasisKey(right)),
   );
@@ -324,7 +335,7 @@ function aggregateArtifactBasis(
   // As it was recorded before tables were read lined up (CRLF read as LF), and
   // before line endings were read as LF (the raw bytes); the raw form last, so
   // it stays the one rawFingerprintForm names.
-  for (const older of ["committedSha256", "rawSha256"] as const) {
+  for (const older of ['committedSha256', 'rawSha256'] as const) {
     if (fingerprints.every((fingerprint) => fingerprint[older] === undefined)) continue;
     const form = fingerprints.map((fingerprint) => ({
       path: fingerprint.instance.relativePath,
@@ -350,10 +361,7 @@ function producersByArtifact(
 ): Map<string, StageValidityNode[]> {
   const result = new Map<string, StageValidityNode[]>();
   for (const stage of stages) {
-    for (const artifact of [
-      ...(stage.produces ?? []),
-      ...(stage.optional_produces ?? []),
-    ]) {
+    for (const artifact of [...(stage.produces ?? []), ...(stage.optional_produces ?? [])]) {
       const producers = result.get(artifact) ?? [];
       producers.push(stage);
       result.set(artifact, producers);
@@ -378,14 +386,12 @@ function uniqueProducer(
 
 function validationErrorMessage(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
-  return raw.replace(/[\r\n\u2028\u2029]+/g, " ").trim();
+  return raw.replace(/[\r\n\u2028\u2029]+/g, ' ').trim();
 }
 
-function projectTypeFrom(
-  stateContent: string,
-): "brownfield" | "greenfield" | null {
-  const raw = getField(stateContent, "Project Type")?.toLowerCase();
-  return raw === "brownfield" || raw === "greenfield" ? raw : null;
+function projectTypeFrom(stateContent: string): 'brownfield' | 'greenfield' | null {
+  const raw = getField(stateContent, 'Project Type')?.toLowerCase();
+  return raw === 'brownfield' || raw === 'greenfield' ? raw : null;
 }
 
 // A project-type change (the person said the work is existing code, or a new
@@ -394,13 +400,15 @@ function projectTypeFrom(
 // Construction testing plan and in-place rule follow it). Every other finished
 // stage stays valid, so the advisory names a stage worth redoing.
 function workDependsOnProjectType(stage: StageValidityNode): boolean {
-  return stage.phase === "construction" ||
-    (stage.consumes ?? []).some((consume) => consume.conditional_on !== undefined);
+  return (
+    stage.phase === 'construction' ||
+    (stage.consumes ?? []).some((consume) => consume.conditional_on !== undefined)
+  );
 }
 
 function consumeIsApplicable(
   conditionalOn: string | undefined,
-  projectType: "brownfield" | "greenfield" | null,
+  projectType: 'brownfield' | 'greenfield' | null,
 ): boolean {
   return !conditionalOn || !projectType || conditionalOn === projectType;
 }
@@ -413,11 +421,21 @@ function resolvedInputs(
   projectDir: string,
   stage: StageValidityNode,
   stages: readonly StageValidityNode[],
-  projectType: "brownfield" | "greenfield" | null,
-  resolution: CaptureStageValidationOptions["resolution"],
-): { artifact: string; owner: StageValidityNode; required: boolean; instances: ArtifactInstance[] }[] {
+  projectType: 'brownfield' | 'greenfield' | null,
+  resolution: CaptureStageValidationOptions['resolution'],
+): {
+  artifact: string;
+  owner: StageValidityNode;
+  required: boolean;
+  instances: ArtifactInstance[];
+}[] {
   const producers = producersByArtifact(stages);
-  const inputs: { artifact: string; owner: StageValidityNode; required: boolean; instances: ArtifactInstance[] }[] = [];
+  const inputs: {
+    artifact: string;
+    owner: StageValidityNode;
+    required: boolean;
+    instances: ArtifactInstance[];
+  }[] = [];
   for (const consume of stage.consumes ?? []) {
     if (!consumeIsApplicable(consume.conditional_on, projectType)) continue;
     const required = consume.required !== false;
@@ -436,12 +454,17 @@ function captureInputBasis(
   projectDir: string,
   stage: StageValidityNode,
   stages: readonly StageValidityNode[],
-  projectType: "brownfield" | "greenfield" | null,
+  projectType: 'brownfield' | 'greenfield' | null,
   options: CaptureStageValidationOptions,
 ): ArtifactBasis[] {
   const inputs: ArtifactBasis[] = [];
   for (const input of resolvedInputs(projectDir, stage, stages, projectType, options.resolution)) {
-    const basis = aggregateArtifactBasis(input.artifact, input.owner.slug, input.required, input.instances);
+    const basis = aggregateArtifactBasis(
+      input.artifact,
+      input.owner.slug,
+      input.required,
+      input.instances,
+    );
     if (basis) inputs.push(basis);
   }
   return sortedArtifactBases(inputs);
@@ -460,12 +483,17 @@ export function unitInputGaps(
   stages: readonly StageValidityNode[] = loadGraph(),
 ): { producer: string; units: string[]; missing: string[] }[] {
   const gaps = new Map<string, { units: Set<string>; missing: Set<string> }>();
-  const inputs = resolvedInputs(projectDir, stage, stages, projectTypeFrom(stateContent), { stateContent });
+  const inputs = resolvedInputs(projectDir, stage, stages, projectTypeFrom(stateContent), {
+    stateContent,
+  });
   for (const input of inputs) {
     if (!input.required) continue;
     for (const instance of input.instances) {
       if (instance.unit === null) continue;
-      const gap = gaps.get(input.owner.slug) ?? { units: new Set<string>(), missing: new Set<string>() };
+      const gap = gaps.get(input.owner.slug) ?? {
+        units: new Set<string>(),
+        missing: new Set<string>(),
+      };
       gap.units.add(instance.unit);
       if (!fingerprintInstance(instance).present) gap.missing.add(instance.unit);
       gaps.set(input.owner.slug, gap);
@@ -488,18 +516,8 @@ function captureOutputBasis(
   const optional = new Set(stage.optional_produces ?? []);
   for (const artifact of [...required, ...optional]) {
     const isRequired = required.has(artifact);
-    const instances = resolveArtifactInstances(
-      projectDir,
-      artifact,
-      stage,
-      options.resolution,
-    );
-    const basis = aggregateArtifactBasis(
-      artifact,
-      stage.slug,
-      isRequired,
-      instances,
-    );
+    const instances = resolveArtifactInstances(projectDir, artifact, stage, options.resolution);
+    const basis = aggregateArtifactBasis(artifact, stage.slug, isRequired, instances);
     if (basis) outputs.push(basis);
   }
   return sortedArtifactBases(outputs);
@@ -524,13 +542,7 @@ export function captureStageValidationBasis(
     schema: VALIDATION_BASIS_SCHEMA,
     graphContract: graphContractFingerprint(stage),
     projectType,
-    inputs: captureInputBasis(
-      projectDir,
-      stage,
-      stages,
-      projectType,
-      captureOptions,
-    ),
+    inputs: captureInputBasis(projectDir, stage, stages, projectType, captureOptions),
     outputs: captureOutputBasis(projectDir, stage, captureOptions),
   };
 }
@@ -546,61 +558,52 @@ export function stageValidationAuditFields(
   try {
     return {
       [VALIDATION_BASIS_FIELD]: canonicalJson(
-        captureStageValidationBasis(
-          projectDir,
-          stage,
-          stateContent,
-          stages,
-          options,
-        ),
+        captureStageValidationBasis(projectDir, stage, stateContent, stages, options),
       ),
     };
   } catch (error) {
     return {
       [VALIDATION_WARNING_FIELD]:
-        `Validity receipt omitted for stage "${stage.slug}": ` +
-        validationErrorMessage(error),
+        `Validity receipt omitted for stage "${stage.slug}": ` + validationErrorMessage(error),
     };
   }
 }
 
 function isArtifactBasis(value: unknown): value is ArtifactBasis {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     return false;
   }
   const candidate = value as Record<string, unknown>;
   return (
-    typeof candidate.artifact === "string" &&
-    typeof candidate.producer === "string" &&
-    typeof candidate.required === "boolean" &&
+    typeof candidate.artifact === 'string' &&
+    typeof candidate.producer === 'string' &&
+    typeof candidate.required === 'boolean' &&
     Number.isInteger(candidate.instanceCount) &&
-    typeof candidate.instanceCount === "number" &&
+    typeof candidate.instanceCount === 'number' &&
     candidate.instanceCount >= 0 &&
     Number.isInteger(candidate.presentCount) &&
-    typeof candidate.presentCount === "number" &&
+    typeof candidate.presentCount === 'number' &&
     candidate.presentCount >= 0 &&
     candidate.presentCount <= candidate.instanceCount &&
-    typeof candidate.structureHash === "string" &&
-    typeof candidate.contentHash === "string"
+    typeof candidate.structureHash === 'string' &&
+    typeof candidate.contentHash === 'string'
   );
 }
 
-export function parseStageValidationBasis(
-  raw: string | null,
-): StageValidationBasis | null {
+export function parseStageValidationBasis(raw: string | null): StageValidationBasis | null {
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return null;
     }
     const candidate = parsed as Record<string, unknown>;
     if (candidate.schema !== VALIDATION_BASIS_SCHEMA) return null;
-    if (typeof candidate.graphContract !== "string") return null;
+    if (typeof candidate.graphContract !== 'string') return null;
     if (
       candidate.projectType !== null &&
-      candidate.projectType !== "brownfield" &&
-      candidate.projectType !== "greenfield"
+      candidate.projectType !== 'brownfield' &&
+      candidate.projectType !== 'greenfield'
     ) {
       return null;
     }
@@ -626,20 +629,20 @@ export function parseStageValidationBasis(
 
 function orderedMainWorkflowEvents(audit: string): OrderedAuditEvent[] {
   if (audit.length === 0) return [];
-  const blocks = audit.replaceAll("\r\n", "\n").split(/\n---\n/);
+  const blocks = audit.replaceAll('\r\n', '\n').split(/\n---\n/);
   const withdrawn = withdrawnTurnPositions(blocks);
   const events = blocks
     .map((block, position): OrderedAuditEvent | null => {
       if (withdrawn.has(position)) return null;
-      const event = auditBlockField(block, "Event");
+      const event = auditBlockField(block, 'Event');
       if (!event) return null;
-      if (auditBlockField(block, "Workflow")?.startsWith("single-stage:")) {
+      if (auditBlockField(block, 'Workflow')?.startsWith('single-stage:')) {
         return null;
       }
       return {
         event,
         block,
-        timestamp: auditBlockField(block, "Timestamp") ?? "",
+        timestamp: auditBlockField(block, 'Timestamp') ?? '',
         position,
       };
     })
@@ -651,9 +654,7 @@ function orderedMainWorkflowEvents(audit: string): OrderedAuditEvent[] {
       return left.position - right.position;
     });
 
-  const workflowStart = events.findLastIndex(
-    (event) => event.event === "WORKFLOW_STARTED",
-  );
+  const workflowStart = events.findLastIndex((event) => event.event === 'WORKFLOW_STARTED');
   return workflowStart === -1 ? events : events.slice(workflowStart);
 }
 
@@ -670,26 +671,26 @@ function completionReceiptsFromAudit(audit: string): CompletionReceipts {
   let latestMessage: string | null = null;
 
   for (const event of orderedMainWorkflowEvents(audit)) {
-    if (event.event === "HUMAN_TURN") {
-      latestMessage = auditBlockField(event.block, "Message Id");
+    if (event.event === 'HUMAN_TURN') {
+      latestMessage = auditBlockField(event.block, 'Message Id');
       continue;
     }
     if (MESSAGE_SPENDING_EVENTS.has(event.event)) {
-      const message = auditBlockField(event.block, "Message Id");
+      const message = auditBlockField(event.block, 'Message Id');
       for (const named of [approvals, approvedWith]) {
         for (const [slug, id] of named) if (id !== message) named.delete(slug);
       }
     }
-    const stage = auditBlockField(event.block, "Stage");
+    const stage = auditBlockField(event.block, 'Stage');
     if (!stage) continue;
-    if (event.event === "GATE_APPROVED") {
-      const message = auditBlockField(event.block, "Message Id");
+    if (event.event === 'GATE_APPROVED') {
+      const message = auditBlockField(event.block, 'Message Id');
       if (message) approvals.set(stage, message);
       else approvals.delete(stage);
       approvedAt.set(stage, event.timestamp);
       continue;
     }
-    if (event.event === "STAGE_STARTED") {
+    if (event.event === 'STAGE_STARTED') {
       // The previous receipt still describes the dependency graph that may have
       // fed later completed stages, but it is no longer current evidence for
       // this stage's execution attempt.
@@ -700,8 +701,9 @@ function completionReceiptsFromAudit(audit: string): CompletionReceipts {
       continue;
     }
     if (
-      event.event === "STAGE_DEFINITION_CHANGED" || event.event === "STAGE_OUTPUT_AMENDED" ||
-      event.event === "SHARED_INPUT_AMENDED"
+      event.event === 'STAGE_DEFINITION_CHANGED' ||
+      event.event === 'STAGE_OUTPUT_AMENDED' ||
+      event.event === 'SHARED_INPUT_AMENDED'
     ) {
       // The stage itself changed after it finished, or its own documents did
       // before the person's next message after its approval, or an input it
@@ -713,20 +715,18 @@ function completionReceiptsFromAudit(audit: string): CompletionReceipts {
         latestKnown.set(stage, basis);
         if (current.has(stage)) {
           current.set(stage, basis);
-          if (event.event === "STAGE_DEFINITION_CHANGED") renewed.add(stage);
+          if (event.event === 'STAGE_DEFINITION_CHANGED') renewed.add(stage);
         }
       }
       continue;
     }
-    if (event.event !== "STAGE_COMPLETED") continue;
+    if (event.event !== 'STAGE_COMPLETED') continue;
     renewed.delete(stage);
     const approved = approvals.get(stage);
     approvals.delete(stage);
     if (approved) approvedWith.set(stage, approved);
     else approvedWith.delete(stage);
-    const basis = parseStageValidationBasis(
-      auditBlockField(event.block, VALIDATION_BASIS_FIELD),
-    );
+    const basis = parseStageValidationBasis(auditBlockField(event.block, VALIDATION_BASIS_FIELD));
     if (basis) {
       current.set(stage, basis);
       latestKnown.set(stage, basis);
@@ -747,11 +747,17 @@ function completionReceiptsFromAudit(audit: string): CompletionReceipts {
  * (null with no receipt to compare, or none that could be read).
  */
 export function approvedStageVersions(
-  projectDir: string, stateContent: string, slugs: Iterable<string>, audit: string,
+  projectDir: string,
+  stateContent: string,
+  slugs: Iterable<string>,
+  audit: string,
 ): Map<string, { at: string | undefined; changed: ReadonlySet<string> | null }> {
   const { latestKnown, approvedAt } = completionReceiptsFromAudit(audit);
   const stages = loadGraph();
-  const versions = new Map<string, { at: string | undefined; changed: ReadonlySet<string> | null }>();
+  const versions = new Map<
+    string,
+    { at: string | undefined; changed: ReadonlySet<string> | null }
+  >();
   for (const slug of slugs) {
     const receipt = latestKnown.get(slug);
     const stage = stages.find((node) => node.slug === slug);
@@ -760,8 +766,11 @@ export function approvedStageVersions(
       if (receipt !== undefined && stage !== undefined) {
         // Captured first: a receipt's older forms are known once its files are read.
         const current = captureStageValidationBasis(projectDir, stage, stateContent, stages);
-        changed = new Set(diffStageValidationBasis(basisInCurrentForm(receipt), current)
-          .flatMap((change) => change.startsWith("output:") ? [change.slice("output:".length)] : []));
+        changed = new Set(
+          diffStageValidationBasis(basisInCurrentForm(receipt), current).flatMap((change) =>
+            change.startsWith('output:') ? [change.slice('output:'.length)] : [],
+          ),
+        );
       }
     } catch {
       // Not read: the stage keeps its approval time.
@@ -772,14 +781,12 @@ export function approvedStageVersions(
 }
 
 /** Return schema-3 receipts for each stage's current attempt. */
-export function latestCompletionBasesFromAudit(
-  audit: string,
-): Map<string, StageValidationBasis> {
+export function latestCompletionBasesFromAudit(audit: string): Map<string, StageValidationBasis> {
   return completionReceiptsFromAudit(audit).current;
 }
 
 function artifactBasisChanges(
-  label: "input" | "output",
+  label: 'input' | 'output',
   before: readonly ArtifactBasis[],
   after: readonly ArtifactBasis[],
 ): string[] {
@@ -803,30 +810,38 @@ type EntryChange = (was: ArtifactBasis | undefined, now: ArtifactBasis | undefin
 // An edit to a document that is still there: same producer, same instances,
 // same presence, other content.
 const contentOnly: EntryChange = (was, now) =>
-  was !== undefined && now !== undefined &&
-  canonicalJson({ ...was, contentHash: "" }) === canonicalJson({ ...now, contentHash: "" });
+  was !== undefined &&
+  now !== undefined &&
+  canonicalJson({ ...was, contentHash: '' }) === canonicalJson({ ...now, contentHash: '' });
 
 // What a change to the stage itself explains: an input or output it now reads
 // or writes, or no longer does, or one whose required flag moved.
 const definitionOnly: EntryChange = (was, now) =>
-  was === undefined || now === undefined ||
+  was === undefined ||
+  now === undefined ||
   canonicalJson({ ...was, required: false }) === canonicalJson({ ...now, required: false });
 
 // The stage itself now needs an input it did not need when it ran: a new
 // required one, or one made required.
 function needsMoreThanItHad(before: StageValidationBasis, after: StageValidationBasis): boolean {
-  const had = new Set(before.inputs.filter((input) => input.required).map((input) => input.artifact));
+  const had = new Set(
+    before.inputs.filter((input) => input.required).map((input) => input.artifact),
+  );
   return after.inputs.some((input) => input.required && !had.has(input.artifact));
 }
 
 // The input and output changes `explains` accounts for. A change named by both
 // such an entry and another kind of change stays out.
-function changesExplainedBy(before: StageValidationBasis, after: StageValidationBasis, explains: EntryChange): Set<string> {
+function changesExplainedBy(
+  before: StageValidationBasis,
+  after: StageValidationBasis,
+  explains: EntryChange,
+): Set<string> {
   const only = new Set<string>();
   const other = new Set<string>();
   for (const [label, left, right] of [
-    ["input", before.inputs, after.inputs],
-    ["output", before.outputs, after.outputs],
+    ['input', before.inputs, after.inputs],
+    ['output', before.outputs, after.outputs],
   ] as const) {
     const previous = new Map(left.map((item) => [artifactBasisKey(item), item]));
     const current = new Map(right.map((item) => [artifactBasisKey(item), item]));
@@ -848,7 +863,10 @@ function changesExplainedBy(before: StageValidationBasis, after: StageValidation
 
 function basisInCurrentForm(basis: StageValidationBasis): StageValidationBasis {
   const current = (items: ArtifactBasis[]): ArtifactBasis[] =>
-    items.map((item) => ({ ...item, contentHash: currentFingerprintForm(item.contentHash) ?? item.contentHash }));
+    items.map((item) => ({
+      ...item,
+      contentHash: currentFingerprintForm(item.contentHash) ?? item.contentHash,
+    }));
   return { ...basis, inputs: current(basis.inputs), outputs: current(basis.outputs) };
 }
 
@@ -858,11 +876,11 @@ export function diffStageValidationBasis(
 ): string[] {
   const changes: string[] = [];
   if (before.graphContract !== after.graphContract) {
-    changes.push("graph-contract");
+    changes.push('graph-contract');
   }
-  if (before.projectType !== after.projectType) changes.push("project-type");
-  changes.push(...artifactBasisChanges("input", before.inputs, after.inputs));
-  changes.push(...artifactBasisChanges("output", before.outputs, after.outputs));
+  if (before.projectType !== after.projectType) changes.push('project-type');
+  changes.push(...artifactBasisChanges('input', before.inputs, after.inputs));
+  changes.push(...artifactBasisChanges('output', before.outputs, after.outputs));
   return changes;
 }
 
@@ -873,7 +891,7 @@ function observedDependencyEdges(
   const seen = new Set<string>();
   for (const [consumer, basis] of bases) {
     for (const input of basis.inputs) {
-      const key = [input.producer, consumer, input.artifact].join("\u0000");
+      const key = [input.producer, consumer, input.artifact].join('\u0000');
       if (seen.has(key)) continue;
       seen.add(key);
       const outgoing = edges.get(input.producer) ?? [];
@@ -942,9 +960,7 @@ export function propagateStageInvalidation(
 
     for (const edge of edges.get(current.slug) ?? []) {
       if (!known.has(edge.to)) continue;
-      const reason =
-        `depends on stale stage "${current.slug}" via ` +
-        `artifact:${edge.artifact}`;
+      const reason = `depends on stale stage "${current.slug}" via ` + `artifact:${edge.artifact}`;
       if (completedSlugs.has(edge.to)) {
         const existing = issues.get(edge.to);
         if (existing) {
@@ -969,7 +985,7 @@ export function propagateStageInvalidation(
       if (!issue) throw new Error(`Missing validity issue for ${stage.slug}`);
       return {
         stage: stage.slug,
-        status: issue.direct ? "stale" : "needs-revalidation",
+        status: issue.direct ? 'stale' : 'needs-revalidation',
         direct: issue.direct,
         reasons: [...issue.reasons].sort(),
         roots: [...issue.roots].sort(),
@@ -983,7 +999,10 @@ export function propagateStageInvalidation(
  * display name is the plugin's own text). A slug of any other shape is not
  * named. The engine's advisory and status both name stages this way.
  */
-export function stageLabel(stage: { slug: string; name: string; plugin?: string } | undefined, slug: string): string | null {
+export function stageLabel(
+  stage: { slug: string; name: string; plugin?: string } | undefined,
+  slug: string,
+): string | null {
   if (stage !== undefined && stage.plugin === undefined) return stage.name;
   const typed = stage?.slug ?? slug;
   return STAGE_SLUG_RE.test(typed) ? typed : null;
@@ -997,15 +1016,20 @@ export function stageLabel(stage: { slug: string; name: string; plugin?: string 
  * The engine's advisory and status both say it this way.
  */
 export function staleStageNote(
-  name: string, issue: Pick<StageValidityIssue, "reasons" | "edited">, stateContent: string,
+  name: string,
+  issue: Pick<StageValidityIssue, 'reasons' | 'edited'>,
+  stateContent: string,
 ): string {
-  if (issue.reasons.includes("project-type") && projectTypeFrom(stateContent) === "brownfield") {
+  if (issue.reasons.includes('project-type') && projectTypeFrom(stateContent) === 'brownfield') {
     return codeArrivedStageLine(name);
   }
   // Only the stage's own documents were edited after it finished: the change
   // stands, and the redo goes over the stage again with it.
   return issue.edited && issue.reasons.length > 0
-    ? ownDocumentChangedLine(name, issue.reasons.map((reason) => artifactFilename(reason.slice("output:".length))))
+    ? ownDocumentChangedLine(
+        name,
+        issue.reasons.map((reason) => artifactFilename(reason.slice('output:'.length))),
+      )
     : staleStageLine(name);
 }
 
@@ -1013,9 +1037,11 @@ export function staleStageNote(
 // the person answers in their own words whether to redo the stage instead.
 export function ownDocumentChangedLine(name: string, files: readonly string[]): string {
   const several = files.length > 1;
-  const listed = several ? `${files.slice(0, -1).join(", ")} and ${files.at(-1)}` : files[0];
-  return `${listed} changed after ${name} finished. I'm carrying on with ${several ? "them as they are" : "it as it is"}. ` +
-    `Do you want me to redo ${name} with your ${several ? "changes" : "change"} instead?`;
+  const listed = several ? `${files.slice(0, -1).join(', ')} and ${files.at(-1)}` : files[0];
+  return (
+    `${listed} changed after ${name} finished. I'm carrying on with ${several ? 'them as they are' : 'it as it is'}. ` +
+    `Do you want me to redo ${name} with your ${several ? 'changes' : 'change'} instead?`
+  );
 }
 
 // Stages AI-DLC itself now does differently (an update, a plugin, a stage
@@ -1023,43 +1049,55 @@ export function ownDocumentChangedLine(name: string, files: readonly string[]): 
 // way back is named with what it reopens.
 export function stageDefinitionChangedLine(names: readonly string[], firstSlug: string): string {
   const several = names.length > 1;
-  const listed = several ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
-  return `AI-DLC now does ${listed} differently from when yours ran; your work stands, and ` +
-    `\`${entrySkillInvocation()} --stage ${firstSlug}\` goes back to ${several ? "the first" : "it"} ` +
-    "(the stages after it reopen too).";
+  const listed = several ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  return (
+    `AI-DLC now does ${listed} differently from when yours ran; your work stands, and ` +
+    `\`${entrySkillInvocation()} --stage ${firstSlug}\` goes back to ${several ? 'the first' : 'it'} ` +
+    '(the stages after it reopen too).'
+  );
 }
 
 /** The record of a stage's receipt for its new definition, and what the person was told. */
 export function stageDefinitionChangedFields(
-  stage: string, basis: StageValidationBasis, line: string | null,
+  stage: string,
+  basis: StageValidationBasis,
+  line: string | null,
 ): Record<string, string> {
   return {
     Stage: stage,
     [VALIDATION_BASIS_FIELD]: canonicalJson(basis),
-    Details: line ?? "Not said: the stage needs nothing it did not need when it ran.",
+    Details: line ?? 'Not said: the stage needs nothing it did not need when it ran.',
   };
 }
 
 /** The record of a stage's receipt for its own documents as they were changed before the person's next message. */
 export function stageOutputAmendedFields(
-  stage: string, basis: StageValidationBasis, message: string,
+  stage: string,
+  basis: StageValidationBasis,
+  message: string,
 ): Record<string, string> {
   return {
     Stage: stage,
     [VALIDATION_BASIS_FIELD]: canonicalJson(basis),
-    "Message Id": message,
+    'Message Id': message,
     Details: `changed before the person's next message after ${message}; receipt renewed`,
   };
 }
 
 /** The record of a stage's receipt renewed for an amended shared input. */
-export function sharedInputAmendedFields(stage: string, basis: StageValidationBasis, input: string): Record<string, string> {
+export function sharedInputAmendedFields(
+  stage: string,
+  basis: StageValidationBasis,
+  input: string,
+): Record<string, string> {
   return { Stage: stage, [VALIDATION_BASIS_FIELD]: canonicalJson(basis), Input: input };
 }
 
 export function codeArrivedStageLine(name: string): string {
-  return `${name} ran before the code was here. I'm carrying on with it as it is. ` +
-    `Do you want me to redo ${name} with the code?`;
+  return (
+    `${name} ran before the code was here. I'm carrying on with it as it is. ` +
+    `Do you want me to redo ${name} with the code?`
+  );
 }
 
 /**
@@ -1085,7 +1123,7 @@ export function inspectStageValidity(
   const stageBySlug = new Map(stages.map((stage) => [stage.slug, stage]));
   const completedSlugs = new Set(
     parseCheckboxes(stateContent)
-      .filter((checkbox) => checkbox.state === "completed")
+      .filter((checkbox) => checkbox.state === 'completed')
       .map((checkbox) => checkbox.slug),
   );
   const audit = options.audit ?? readAllAuditShards(projectDir);
@@ -1108,8 +1146,7 @@ export function inspectStageValidity(
     } catch (error) {
       unavailable.add(slug);
       warnings.push(
-        `Validity inspection unavailable for stage "${slug}": ` +
-          validationErrorMessage(error),
+        `Validity inspection unavailable for stage "${slug}": ` + validationErrorMessage(error),
       );
       continue;
     }
@@ -1117,7 +1154,7 @@ export function inspectStageValidity(
     const recorded = basisInCurrentForm(previous);
     const edited = changesExplainedBy(recorded, current, contentOnly);
     const found = diffStageValidationBasis(recorded, current).filter(
-      (change) => change !== "project-type" || workDependsOnProjectType(stage),
+      (change) => change !== 'project-type' || workDependsOnProjectType(stage),
     );
     edits.set(slug, edited);
     // Only its own documents were edited, before the person's next message
@@ -1126,8 +1163,10 @@ export function inspectStageValidity(
     // the files as they are.
     const approvedIn = receipts.approvedIn.get(slug);
     if (
-      approvedIn !== undefined && completedSlugs.has(slug) && found.length > 0 &&
-      found.every((change) => change.startsWith("output:") && edited.has(change))
+      approvedIn !== undefined &&
+      completedSlugs.has(slug) &&
+      found.length > 0 &&
+      found.every((change) => change.startsWith('output:') && edited.has(change))
     ) {
       amended.set(slug, { basis: current, message: approvedIn });
       continue;
@@ -1138,7 +1177,10 @@ export function inspectStageValidity(
     // finished one hands back its new receipt. An optional document that came
     // or went in the same window reads as the definition's.
     const defined = changesExplainedBy(recorded, current, definitionOnly);
-    if (changes.includes("graph-contract") && changes.every((change) => change === "graph-contract" || defined.has(change))) {
+    if (
+      changes.includes('graph-contract') &&
+      changes.every((change) => change === 'graph-contract' || defined.has(change))
+    ) {
       if (completedSlugs.has(slug)) {
         redefined.set(slug, { basis: current, said: needsMoreThanItHad(recorded, current) });
       }
@@ -1152,9 +1194,14 @@ export function inspectStageValidity(
     completedSlugs,
     directReasons,
     receipts.latestKnown,
-  ).map((issue) => issue.direct && issue.reasons.every((reason) =>
-    reason.startsWith("output:") && edits.get(issue.stage)?.has(reason))
-    ? { ...issue, edited: true as const } : issue);
+  ).map((issue) =>
+    issue.direct &&
+    issue.reasons.every(
+      (reason) => reason.startsWith('output:') && edits.get(issue.stage)?.has(reason),
+    )
+      ? { ...issue, edited: true as const }
+      : issue,
+  );
   const untracked = stages
     .filter(
       (stage) =>
@@ -1167,12 +1214,14 @@ export function inspectStageValidity(
     issues,
     untracked,
     warnings,
-    redefined: stages.filter((stage) => redefined.has(stage.slug))
+    redefined: stages
+      .filter((stage) => redefined.has(stage.slug))
       .map((stage) => ({ stage: stage.slug, ...redefined.get(stage.slug)! })),
     renewed: stages
       .filter((stage) => completedSlugs.has(stage.slug) && receipts.renewed.has(stage.slug))
       .map((stage) => stage.slug),
-    amended: stages.filter((stage) => amended.has(stage.slug))
+    amended: stages
+      .filter((stage) => amended.has(stage.slug))
       .map((stage) => ({ stage: stage.slug, ...amended.get(stage.slug)! })),
   };
 }

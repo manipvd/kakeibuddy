@@ -43,8 +43,8 @@
 // the run's record shows when the bound bit; audit failures never change the
 // decision.
 
-import { existsSync, readdirSync, statSync, unlinkSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { existsSync, readdirSync, statSync, unlinkSync } from 'node:fs';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import {
   hookOutsideGate,
   enterHookWorkflow,
@@ -73,16 +73,16 @@ import {
   writeGuardStoodAside,
   recordGuardBlockedRow,
   validSessionId,
-} from "../tools/aidlc-lib.ts";
-import { scopeStampLanded } from "../tools/aidlc-unit-landing.ts";
+} from '../tools/aidlc-lib.ts';
+import { scopeStampLanded } from '../tools/aidlc-unit-landing.ts';
 import {
   RG_SHORT_VALUE_OPTIONS,
   RG_VALUE_OPTIONS,
   shellPatchTargets,
   writeTargets,
-} from "./review-freeze-command.ts";
+} from './review-freeze-command.ts';
 
-const HOOK_NAME = "reviewer-scope";
+const HOOK_NAME = 'reviewer-scope';
 
 // --- The pure matcher --------------------------------------------------------
 //
@@ -146,37 +146,37 @@ const WILDCARD_RE = /[*?[\]{}]/;
 function candidateStrings(
   toolName: string,
   toolInput: Record<string, unknown> | undefined,
-): Array<{ text: string; kind: "path" | "command" | "glob" | "search-root" }> {
+): Array<{ text: string; kind: 'path' | 'command' | 'glob' | 'search-root' }> {
   const ti = toolInput ?? {};
-  const out: Array<{ text: string; kind: "path" | "command" | "glob" | "search-root" }> = [];
-  const push = (v: unknown, kind: "path" | "command" | "glob" | "search-root") => {
-    if (typeof v === "string" && v.length > 0) out.push({ text: v, kind });
+  const out: Array<{ text: string; kind: 'path' | 'command' | 'glob' | 'search-root' }> = [];
+  const push = (v: unknown, kind: 'path' | 'command' | 'glob' | 'search-root') => {
+    if (typeof v === 'string' && v.length > 0) out.push({ text: v, kind });
   };
   switch (toolName) {
-    case "Bash":
-      push(ti.command, "command");
+    case 'Bash':
+      push(ti.command, 'command');
       break;
-    case "Read":
-    case "NotebookRead":
-    case "Edit":
-    case "MultiEdit":
-    case "Write":
-    case "NotebookEdit":
-      push(ti.file_path, "path");
-      push(ti.notebook_path, "path");
-      push(ti.path, "path");
-      if (Array.isArray(ti.paths)) for (const p of ti.paths) push(p, "path");
+    case 'Read':
+    case 'NotebookRead':
+    case 'Edit':
+    case 'MultiEdit':
+    case 'Write':
+    case 'NotebookEdit':
+      push(ti.file_path, 'path');
+      push(ti.notebook_path, 'path');
+      push(ti.path, 'path');
+      if (Array.isArray(ti.paths)) for (const p of ti.paths) push(p, 'path');
       break;
-    case "LS":
-      push(ti.path, "search-root");
+    case 'LS':
+      push(ti.path, 'search-root');
       break;
-    case "Glob":
-      push(ti.pattern, "glob");
-      push(ti.path, "search-root");
+    case 'Glob':
+      push(ti.pattern, 'glob');
+      push(ti.path, 'search-root');
       break;
-    case "Grep":
-      push(ti.glob, "glob");
-      push(ti.path, "search-root");
+    case 'Grep':
+      push(ti.glob, 'glob');
+      push(ti.path, 'search-root');
       break;
     default:
       break;
@@ -193,9 +193,9 @@ function candidateStrings(
 // in judgeOccurrence apply to whatever remains).
 function normalizedComps(p: string): string[] {
   const out: string[] = [];
-  for (const c of toPosix(p).split("/")) {
-    if (c.length === 0 || c === ".") continue;
-    if (c === ".." && out.length > 0 && out[out.length - 1] !== "..") {
+  for (const c of toPosix(p).split('/')) {
+    if (c.length === 0 || c === '.') continue;
+    if (c === '..' && out.length > 0 && out[out.length - 1] !== '..') {
       out.pop();
       continue;
     }
@@ -214,28 +214,28 @@ function normalizedCompsFolded(p: string): string[] {
 
 function globComponentMatchesConstruction(component: string): boolean {
   const c = fold(component);
-  if (c === "construction") return true;
+  if (c === 'construction') return true;
   if (!WILDCARD_RE.test(c)) return false;
-  if (c.replace(/[*?[\]{}!,]/g, "").length === 0) return false;
-  let re = "^";
+  if (c.replace(/[*?[\]{}!,]/g, '').length === 0) return false;
+  let re = '^';
   for (let i = 0; i < c.length; i++) {
     const ch = c[i];
-    if (ch === "*") re += ".*";
-    else if (ch === "?") re += ".";
-    else re += ch.replace(/[\\^$+?.()|[\]{}]/g, "\\$&");
+    if (ch === '*') re += '.*';
+    else if (ch === '?') re += '.';
+    else re += ch.replace(/[\\^$+?.()|[\]{}]/g, '\\$&');
   }
-  re += "$";
-  return new RegExp(re).test("construction");
+  re += '$';
+  return new RegExp(re).test('construction');
 }
 
 function constructionIndex(comps: string[], allowGlob = false): number {
-  return comps.findIndex((c) =>
-    fold(c) === "construction" || (allowGlob && globComponentMatchesConstruction(c))
+  return comps.findIndex(
+    (c) => fold(c) === 'construction' || (allowGlob && globComponentMatchesConstruction(c)),
   );
 }
 
 function canonicalSuffix(comps: string[]): string {
-  return comps.map(fold).join("/");
+  return comps.map(fold).join('/');
 }
 
 // The construction/-suffix of an exempt entry, component-normalized, or null
@@ -283,8 +283,8 @@ interface PreparedScope {
 
 function normalizeForCompare(p: string): string {
   const posix = toPosix(p);
-  const absolute = posix.startsWith("/");
-  const body = normalizedCompsFolded(posix).join("/");
+  const absolute = posix.startsWith('/');
+  const body = normalizedCompsFolded(posix).join('/');
   return absolute ? `/${body}` : body;
 }
 
@@ -310,17 +310,17 @@ function isExactExempt(path: string, suffixComps: string[], scope: PreparedScope
 }
 
 function prepareScope(
-  dispatch: Pick<ReviewerDispatch, "unit" | "exempt">,
+  dispatch: Pick<ReviewerDispatch, 'unit' | 'exempt'>,
   context: ScopeContext | undefined,
 ): PreparedScope {
   const exemptSuffixes = new Set<string>();
   const exemptPaths = new Set<string>();
 
   const recordRoot = context?.recordRoot ? resolve(context.recordRoot) : undefined;
-  const constructionRoot = recordRoot ? resolve(recordRoot, "construction") : undefined;
+  const constructionRoot = recordRoot ? resolve(recordRoot, 'construction') : undefined;
   const unitRoot = constructionRoot ? resolve(constructionRoot, dispatch.unit) : undefined;
   const cwd = context?.cwd ? resolve(context.cwd) : undefined;
-  const bases = uniqueStrings([cwd ?? "", recordRoot ?? "", unitRoot ?? ""]);
+  const bases = uniqueStrings([cwd ?? '', recordRoot ?? '', unitRoot ?? '']);
 
   for (const e of dispatch.exempt) {
     const s = exemptSuffixOf(e);
@@ -359,7 +359,9 @@ function judgeLexicalPath(text: string, scope: PreparedScope): ScopeVerdict | nu
     if (constructionIndex([comps[i]], true) !== 0) continue;
     if (judgeOccurrence(comps.slice(i), scope.unitFolded, scope.exemptSuffixes)) {
       // A folder named construction itself, with no unit named after it.
-      return i === comps.length - 1 && constructionIndex([comps[i]]) === 0 ? { ...verdict(text), above: true } : verdict(text);
+      return i === comps.length - 1 && constructionIndex([comps[i]]) === 0
+        ? { ...verdict(text), above: true }
+        : verdict(text);
     }
   }
   return null;
@@ -369,10 +371,18 @@ function judgeLexicalPath(text: string, scope: PreparedScope): ScopeVerdict | nu
 // expand to, ".." (a brace piece "..", or a dot-led pattern such as ".*"):
 // resolving the path would fold it away before the cut below could see it.
 function climbsAfterWildcard(text: string): boolean {
-  const comps = toPosix(text).split("/");
+  const comps = toPosix(text).split('/');
   const wild = comps.findIndex((comp) => WILDCARD_RE.test(comp));
-  return wild !== -1 && comps.slice(wild).some((comp) =>
-    comp.split(/[{},]/).some((piece) => piece === ".." || (piece.startsWith(".") && WILDCARD_RE.test(piece))));
+  return (
+    wild !== -1 &&
+    comps
+      .slice(wild)
+      .some((comp) =>
+        comp
+          .split(/[{},]/)
+          .some((piece) => piece === '..' || (piece.startsWith('.') && WILDCARD_RE.test(piece))),
+      )
+  );
 }
 
 // Read from the folder the hook tracks for the tool, a path in a checkout the
@@ -381,20 +391,25 @@ function climbsAfterWildcard(text: string): boolean {
 // "../shop-web/app.js" would read as a Unit named shop-web. The path is cut at
 // its first wildcard folder, and opens only when that lies neither in nor above
 // the record's construction/ folder and nothing from the wildcard on climbs.
-function readsRecordedCheckout(text: string, scope: PreparedScope, bases: readonly string[]): boolean {
+function readsRecordedCheckout(
+  text: string,
+  scope: PreparedScope,
+  bases: readonly string[],
+): boolean {
   const construction = scope.constructionRoot;
-  if (!scope.toolDirFirst || construction === undefined || scope.checkoutRoots.length === 0) return false;
+  if (!scope.toolDirFirst || construction === undefined || scope.checkoutRoots.length === 0)
+    return false;
   if (climbsAfterWildcard(text)) return false;
-  const comps = normalizeForCompare(resolvePathStrings(text, bases)[0]).split("/");
+  const comps = normalizeForCompare(resolvePathStrings(text, bases)[0]).split('/');
   const wild = comps.findIndex((comp) => WILDCARD_RE.test(comp));
-  const path = (wild === -1 ? comps : comps.slice(0, wild)).join("/");
+  const path = (wild === -1 ? comps : comps.slice(0, wild)).join('/');
   if (containsPath(construction, path) || containsPath(path, construction)) return false;
   return scope.checkoutRoots.some((root) => containsPath(root, path));
 }
 
 function judgeResolvedPath(
   text: string,
-  mode: "target" | "search-root",
+  mode: 'target' | 'search-root',
   scope: PreparedScope,
   bases: readonly string[] = scope.bases,
 ): ScopeVerdict | null {
@@ -403,10 +418,11 @@ function judgeResolvedPath(
 
   for (const path of normalizeResolved(text, bases)) {
     if (containsPath(scope.constructionRoot, path)) {
-      const rest = path === scope.constructionRoot
-        ? []
-        : path.slice(scope.constructionRoot.length + 1).split("/");
-      const suffixComps = ["construction", ...rest];
+      const rest =
+        path === scope.constructionRoot
+          ? []
+          : path.slice(scope.constructionRoot.length + 1).split('/');
+      const suffixComps = ['construction', ...rest];
       if (isExactExempt(path, suffixComps, scope)) continue;
       if (judgeOccurrence(suffixComps, scope.unitFolded, scope.exemptSuffixes)) {
         return verdict(text);
@@ -415,7 +431,7 @@ function judgeResolvedPath(
 
     // Recursive/search roots above construction/ sweep every sibling unit even
     // when the command never spells `construction` (for example `rg X .`).
-    if (mode === "search-root" && containsPath(path, scope.constructionRoot)) {
+    if (mode === 'search-root' && containsPath(path, scope.constructionRoot)) {
       return { ...verdict(text), above: true };
     }
   }
@@ -424,7 +440,7 @@ function judgeResolvedPath(
 
 function judgePathAccess(
   text: string,
-  mode: "target" | "search-root",
+  mode: 'target' | 'search-root',
   scope: PreparedScope,
   bases: readonly string[] = scope.bases,
 ): ScopeVerdict | null {
@@ -459,11 +475,11 @@ type ShellToken = ShellWord | { sep: true; pipe: boolean };
 
 function shellTokens(command: string): ShellToken[] {
   const tokens: ShellToken[] = [];
-  let text = "";
+  let text = '';
   let quoted = false;
   const pushWord = () => {
     if (text.length > 0 || quoted) tokens.push({ text, quoted });
-    text = "";
+    text = '';
     quoted = false;
   };
 
@@ -478,26 +494,26 @@ function shellTokens(command: string): ShellToken[] {
       const quote = ch;
       i++;
       while (i < command.length && command[i] !== quote) {
-        if (quote === '"' && command[i] === "\\" && i + 1 < command.length) i++;
+        if (quote === '"' && command[i] === '\\' && i + 1 < command.length) i++;
         text += command[i];
         i++;
       }
       continue;
     }
-    if (ch === "\\") {
+    if (ch === '\\') {
       if (i + 1 < command.length) {
         i++;
         text += command[i];
       }
       continue;
     }
-    if (";|&()".includes(ch)) {
+    if (';|&()'.includes(ch)) {
       pushWord();
-      const doubled = (ch === "|" || ch === "&") && command[i + 1] === ch;
+      const doubled = (ch === '|' || ch === '&') && command[i + 1] === ch;
       if (doubled) i++;
       // A single `|` pipes stdout to the next command's stdin; `||` (doubled)
       // is logical-or and does not.
-      tokens.push({ sep: true, pipe: ch === "|" && !doubled });
+      tokens.push({ sep: true, pipe: ch === '|' && !doubled });
       continue;
     }
     text += ch;
@@ -519,7 +535,7 @@ function shellSegments(command: string): ShellSegment[] {
   let current: ShellWord[] = [];
   let pipedFrom = false;
   for (const token of shellTokens(command)) {
-    if ("sep" in token) {
+    if ('sep' in token) {
       if (current.length > 0) segments.push({ words: current, pipedFrom });
       current = [];
       pipedFrom = token.pipe;
@@ -537,7 +553,7 @@ function commandBasename(command: string): string {
 }
 
 function isOption(word: string): boolean {
-  return word.length > 1 && word.startsWith("-");
+  return word.length > 1 && word.startsWith('-');
 }
 
 function firstOperand(words: ShellWord[]): number {
@@ -548,17 +564,32 @@ function firstOperand(words: ShellWord[]): number {
 }
 
 const GREP_VALUE_OPTIONS = new Set([
-  "--after-context", "--before-context", "--binary-files", "--context",
-  "--devices", "--directories", "--exclude", "--exclude-dir", "--exclude-from",
-  "--file", "--group-separator", "--include", "--include-dir", "--label",
-  "--max-count", "--regexp",
+  '--after-context',
+  '--before-context',
+  '--binary-files',
+  '--context',
+  '--devices',
+  '--directories',
+  '--exclude',
+  '--exclude-dir',
+  '--exclude-from',
+  '--file',
+  '--group-separator',
+  '--include',
+  '--include-dir',
+  '--label',
+  '--max-count',
+  '--regexp',
 ]);
 
 // Parse options before deciding which positional word is a content pattern.
 // With -e/-f (even after an operand), every positional word names a file.
 // Short options may be bundled, and the rest of an argument-taking option's
 // word is its value: `-nefoo` is -n plus the pattern "foo", not more flags.
-function searchArguments(words: ShellWord[], ripgrep: boolean): {
+function searchArguments(
+  words: ShellWord[],
+  ripgrep: boolean,
+): {
   paths: string[];
   inputFiles: string[];
   globs: string[];
@@ -573,44 +604,47 @@ function searchArguments(words: ShellWord[], ripgrep: boolean): {
   let stdinPatterns = false;
   let optionsEnded = false;
   const valueOptions = ripgrep ? RG_VALUE_OPTIONS : GREP_VALUE_OPTIONS;
-  const shortValueOptions = ripgrep ? RG_SHORT_VALUE_OPTIONS : "ABCDdefm";
+  const shortValueOptions = ripgrep ? RG_SHORT_VALUE_OPTIONS : 'ABCDdefm';
   const option = (name: string, value: string) => {
-    if (name === "-e" || name === "--regexp") {
+    if (name === '-e' || name === '--regexp') {
       patternSupplied = true;
-    } else if (name === "-f" || name === "--file") {
+    } else if (name === '-f' || name === '--file') {
       patternSupplied = true;
       inputFiles.push(value);
-      stdinPatterns ||= value === "-";
-    } else if (name === "--exclude-from" || name === "--ignore-file") {
+      stdinPatterns ||= value === '-';
+    } else if (name === '--exclude-from' || name === '--ignore-file') {
       inputFiles.push(value);
-    } else if (ripgrep && (name === "-g" || name === "--glob" || name === "--iglob")) {
+    } else if (ripgrep && (name === '-g' || name === '--glob' || name === '--iglob')) {
       globs.push(value);
-    } else if (ripgrep && name === "--files") {
+    } else if (ripgrep && name === '--files') {
       listsFiles = true;
     } else if (!ripgrep) {
-      if (["-r", "-R", "--recursive", "--dereference-recursive"].includes(name)) {
+      if (['-r', '-R', '--recursive', '--dereference-recursive'].includes(name)) {
         recursive = true;
-      } else if (name === "-d" || name === "--directories") {
-        recursive = value === "recurse";
+      } else if (name === '-d' || name === '--directories') {
+        recursive = value === 'recurse';
       }
     }
   };
 
   for (let i = 1; i < words.length; i++) {
     const w = words[i].text;
-    if (!optionsEnded && w === "--") {
+    if (!optionsEnded && w === '--') {
       optionsEnded = true;
-    } else if (!optionsEnded && w.startsWith("--")) {
-      const equals = w.indexOf("=");
+    } else if (!optionsEnded && w.startsWith('--')) {
+      const equals = w.indexOf('=');
       const name = equals === -1 ? w : w.slice(0, equals);
-      const value = equals !== -1
-        ? w.slice(equals + 1)
-        : valueOptions.has(name) ? (words[++i]?.text ?? "") : "";
+      const value =
+        equals !== -1
+          ? w.slice(equals + 1)
+          : valueOptions.has(name)
+            ? (words[++i]?.text ?? '')
+            : '';
       option(name, value);
     } else if (!optionsEnded && isOption(w)) {
       for (let j = 1; j < w.length; j++) {
         const takesValue = shortValueOptions.includes(w[j]);
-        const value = takesValue ? (w.slice(j + 1) || words[++i]?.text || "") : "";
+        const value = takesValue ? w.slice(j + 1) || words[++i]?.text || '' : '';
         option(`-${w[j]}`, value);
         if (takesValue) break;
       }
@@ -635,19 +669,19 @@ function judgeGrepLike(
 ): ScopeVerdict | null {
   const args = searchArguments(words, false);
   for (const file of args.inputFiles) {
-    if (file === "-") continue;
-    const v = judgePathAccess(file, "target", scope, bases);
+    if (file === '-') continue;
+    const v = judgePathAccess(file, 'target', scope, bases);
     if (v !== null) return v;
   }
   for (const path of args.paths) {
-    if (path === "-") continue;
-    const v = judgePathAccess(path, "search-root", scope, bases);
+    if (path === '-') continue;
+    const v = judgePathAccess(path, 'search-root', scope, bases);
     if (v !== null) return v;
   }
   // GNU grep's recursive mode defaults to "." even with piped stdin. Plain
   // filters can use the pipe; first-segment searches keep the conservative root.
   if (args.paths.length > 0 || (readsStdin && !args.searchesFiles)) return null;
-  return markDefaulted(judgePathAccess(".", "search-root", scope, bases));
+  return markDefaulted(judgePathAccess('.', 'search-root', scope, bases));
 }
 
 function judgeRipgrep(
@@ -658,26 +692,27 @@ function judgeRipgrep(
 ): ScopeVerdict | null {
   const args = searchArguments(words, true);
   for (const file of args.inputFiles) {
-    if (file === "-") continue;
-    const v = judgePathAccess(file, "target", scope, bases);
+    if (file === '-') continue;
+    const v = judgePathAccess(file, 'target', scope, bases);
     if (v !== null) return v;
   }
   let constrainedToCurrent = false;
   for (const glob of args.globs) {
     if (glob.length === 0) continue;
-    const v = judgePathAccess(glob, "target", scope, bases);
+    const v = judgePathAccess(glob, 'target', scope, bases);
     if (v !== null) return v;
     constrainedToCurrent ||= patternLimitsToCurrentUnit(glob, scope);
   }
   for (const path of args.paths) {
-    if (path === "-") continue;
-    const v = judgePathAccess(path, "search-root", scope, bases);
+    if (path === '-') continue;
+    const v = judgePathAccess(path, 'search-root', scope, bases);
     if (v !== null) return v;
   }
   // --files traverses directories; -f - consumes the pipe as patterns and then
   // searches files. Preserve the explicit current-unit glob exception.
-  if (args.paths.length > 0 || constrainedToCurrent || (readsStdin && !args.searchesFiles)) return null;
-  return markDefaulted(judgePathAccess(".", "search-root", scope, bases));
+  if (args.paths.length > 0 || constrainedToCurrent || (readsStdin && !args.searchesFiles))
+    return null;
+  return markDefaulted(judgePathAccess('.', 'search-root', scope, bases));
 }
 
 function judgeFind(
@@ -688,29 +723,29 @@ function judgeFind(
   let rootSeen = false;
   for (let i = 1; i < words.length; i++) {
     const w = words[i].text;
-    if (isOption(w) || w === "!" || w === "(" || w === ")") break;
+    if (isOption(w) || w === '!' || w === '(' || w === ')') break;
     rootSeen = true;
-    const v = judgePathAccess(w, "search-root", scope, bases);
+    const v = judgePathAccess(w, 'search-root', scope, bases);
     if (v !== null) return v;
   }
-  if (!rootSeen) return markDefaulted(judgePathAccess(".", "search-root", scope, bases));
+  if (!rootSeen) return markDefaulted(judgePathAccess('.', 'search-root', scope, bases));
   return null;
 }
 
 function isPathish(word: string): boolean {
   return (
-    word === "." ||
-    word === ".." ||
-    word.includes("/") ||
+    word === '.' ||
+    word === '..' ||
+    word.includes('/') ||
     WILDCARD_RE.test(word) ||
-    fold(word) === "construction" ||
+    fold(word) === 'construction' ||
     globComponentMatchesConstruction(word)
   );
 }
 
 function judgeSimpleFileCommand(
   words: ShellWord[],
-  mode: "target" | "search-root",
+  mode: 'target' | 'search-root',
   scope: PreparedScope,
   bases: readonly string[],
 ): ScopeVerdict | null {
@@ -722,8 +757,8 @@ function judgeSimpleFileCommand(
     const v = judgePathAccess(w, mode, scope, bases);
     if (v !== null) return v;
   }
-  if (!sawOperand && mode === "search-root") {
-    return markDefaulted(judgePathAccess(".", "search-root", scope, bases));
+  if (!sawOperand && mode === 'search-root') {
+    return markDefaulted(judgePathAccess('.', 'search-root', scope, bases));
   }
   return null;
 }
@@ -736,7 +771,7 @@ function judgeGenericCommand(
   for (let i = 1; i < words.length; i++) {
     const w = words[i].text;
     if (isOption(w) || !isPathish(w)) continue;
-    const v = judgePathAccess(w, "target", scope, bases);
+    const v = judgePathAccess(w, 'target', scope, bases);
     if (v !== null) return v;
   }
   return null;
@@ -747,27 +782,31 @@ function judgeCommandText(text: string, scope: PreparedScope): ScopeVerdict | nu
   for (const { words: segment, pipedFrom } of shellSegments(text)) {
     if (segment.length === 0) continue;
     const cmd = commandBasename(segment[0].text);
-    if (cmd === "cd") {
+    if (cmd === 'cd') {
       const idx = firstOperand(segment);
-      if (idx === -1 || segment[idx].text === "-") continue;
+      if (idx === -1 || segment[idx].text === '-') continue;
       const next = segment[idx].text;
-      const v = judgePathAccess(next, "search-root", scope, bases);
+      const v = judgePathAccess(next, 'search-root', scope, bases);
       if (v !== null) return v;
       bases = uniqueStrings(resolvePathStrings(next, bases));
       continue;
     }
 
     const v =
-      cmd === "grep" || cmd === "egrep" || cmd === "fgrep"
+      cmd === 'grep' || cmd === 'egrep' || cmd === 'fgrep'
         ? judgeGrepLike(segment, scope, bases, pipedFrom)
-        : cmd === "rg" || cmd === "ripgrep"
+        : cmd === 'rg' || cmd === 'ripgrep'
           ? judgeRipgrep(segment, scope, bases, pipedFrom)
-          : cmd === "find"
+          : cmd === 'find'
             ? judgeFind(segment, scope, bases)
-            : cmd === "ls"
-              ? judgeSimpleFileCommand(segment, "search-root", scope, bases)
-              : cmd === "cat" || cmd === "less" || cmd === "more" || cmd === "head" || cmd === "tail"
-                ? judgeSimpleFileCommand(segment, "target", scope, bases)
+            : cmd === 'ls'
+              ? judgeSimpleFileCommand(segment, 'search-root', scope, bases)
+              : cmd === 'cat' ||
+                  cmd === 'less' ||
+                  cmd === 'more' ||
+                  cmd === 'head' ||
+                  cmd === 'tail'
+                ? judgeSimpleFileCommand(segment, 'target', scope, bases)
                 : judgeGenericCommand(segment, scope, bases);
     if (v !== null) return v;
   }
@@ -783,7 +822,7 @@ function judgeCommandText(text: string, scope: PreparedScope): ScopeVerdict | nu
 export function evaluateReviewerScope(
   toolName: string,
   toolInput: Record<string, unknown> | undefined,
-  dispatch: Pick<ReviewerDispatch, "unit" | "exempt">,
+  dispatch: Pick<ReviewerDispatch, 'unit' | 'exempt'>,
   context?: ScopeContext,
 ): ScopeVerdict {
   const scope = prepareScope(dispatch, context);
@@ -792,16 +831,16 @@ export function evaluateReviewerScope(
   let sawSearchRoot = false;
 
   for (const { text, kind } of candidateStrings(toolName, toolInput)) {
-    if (kind === "path") {
-      const v = judgePathAccess(text, "target", scope);
+    if (kind === 'path') {
+      const v = judgePathAccess(text, 'target', scope);
       if (v !== null) return v;
-    } else if (kind === "search-root") {
+    } else if (kind === 'search-root') {
       sawSearchRoot = true;
-      const v = judgePathAccess(text, "search-root", scope);
+      const v = judgePathAccess(text, 'search-root', scope);
       if (v !== null) return v;
-    } else if (kind === "glob") {
+    } else if (kind === 'glob') {
       sawGlob = true;
-      const v = judgePathAccess(text, "target", scope);
+      const v = judgePathAccess(text, 'target', scope);
       if (v !== null) return v;
       globConstrainedToCurrent ||= patternLimitsToCurrentUnit(text, scope);
     } else {
@@ -812,12 +851,12 @@ export function evaluateReviewerScope(
 
   // Pathless Grep recurses from cwd. Pathless Glob does too unless the pattern
   // itself explicitly constrains the search to the current unit/exempt file.
-  if (toolName === "Grep" && !sawSearchRoot && !globConstrainedToCurrent) {
-    const v = markDefaulted(judgePathAccess(".", "search-root", scope));
+  if (toolName === 'Grep' && !sawSearchRoot && !globConstrainedToCurrent) {
+    const v = markDefaulted(judgePathAccess('.', 'search-root', scope));
     if (v !== null) return v;
   }
-  if (toolName === "Glob" && !sawSearchRoot && sawGlob && !globConstrainedToCurrent) {
-    const v = markDefaulted(judgePathAccess(".", "search-root", scope));
+  if (toolName === 'Glob' && !sawSearchRoot && sawGlob && !globConstrainedToCurrent) {
+    const v = markDefaulted(judgePathAccess('.', 'search-root', scope));
     if (v !== null) return v;
   }
   return { block: false };
@@ -827,12 +866,12 @@ export function evaluateReviewerScope(
 export function parseDispatchRecord(raw: string): ReviewerDispatch | null {
   try {
     const o: unknown = JSON.parse(raw);
-    if (o === null || typeof o !== "object") return null;
+    if (o === null || typeof o !== 'object') return null;
     const r = o as Record<string, unknown>;
-    if (typeof r.reviewer !== "string" || r.reviewer.length === 0) return null;
-    if (typeof r.unit !== "string" || r.unit.length === 0) return null;
-    if (typeof r.stage !== "string") return null;
-    if (!Array.isArray(r.exempt) || !r.exempt.every((e) => typeof e === "string")) return null;
+    if (typeof r.reviewer !== 'string' || r.reviewer.length === 0) return null;
+    if (typeof r.unit !== 'string' || r.unit.length === 0) return null;
+    if (typeof r.stage !== 'string') return null;
+    if (!Array.isArray(r.exempt) || !r.exempt.every((e) => typeof e === 'string')) return null;
     return { reviewer: r.reviewer, stage: r.stage, unit: r.unit, exempt: r.exempt as string[] };
   } catch {
     return null;
@@ -850,16 +889,17 @@ export function blockReason(
   starts?: StartsBelow,
 ): string {
   if (starts) {
-    const implied = defaulted ? " (the folder this call starts in when it names none)" : "";
-    const why = starts.alsoMeans === undefined
-      ? "a search or a listing that starts there runs through every unit's folder"
-      : `this check also takes "${target}" to mean ${starts.alsoMeans}, and a search or a listing that ` +
-        `starts there runs through every unit's folder`;
+    const implied = defaulted ? ' (the folder this call starts in when it names none)' : '';
+    const why =
+      starts.alsoMeans === undefined
+        ? "a search or a listing that starts there runs through every unit's folder"
+        : `this check also takes "${target}" to mean ${starts.alsoMeans}, and a search or a listing that ` +
+          `starts there runs through every unit's folder`;
     const below = starts.onlyUnit
-      ? ""
+      ? ''
       : starts.folders.length === 0
         ? `, or in the folder below "${target}" that holds the code you mean`
-        : `, or in one of these: ${starts.folders.join(", ")}${starts.more > 0 ? ` (and ${starts.more} more)` : ""}`;
+        : `, or in one of these: ${starts.folders.join(', ')}${starts.more > 0 ? ` (and ${starts.more} more)` : ''}`;
     return (
       `This review cannot open "${target}"${implied} because ${why}; the current review covers ` +
       `${dispatch.unit}. Start it lower instead: in ${starts.unitFolder} for this unit's documents${below}.`
@@ -868,7 +908,7 @@ export function blockReason(
   const defaultNote = defaulted
     ? ` (this command names no path, so "${target}" is the implicit recursive search ` +
       `root it falls back to - not a path you typed; give it an explicit in-scope path)`
-    : "";
+    : '';
   return (
     `This review cannot open "${target}"${defaultNote} because it belongs to another unit; the current ` +
     `review covers ${dispatch.unit}. Use the files supplied with the review and the files ` +
@@ -904,24 +944,31 @@ export interface StartsBelow {
  */
 export function startsBelow(
   target: string,
-  dispatch: Pick<ReviewerDispatch, "unit" | "exempt">,
+  dispatch: Pick<ReviewerDispatch, 'unit' | 'exempt'>,
   context: ScopeContext,
   projectDir: string,
 ): StartsBelow | undefined {
-  const unitFolder = toPosix(resolve(context.recordRoot ?? "", "construction", dispatch.unit));
-  const open = (path: string) => !evaluateReviewerScope("LS", { path }, dispatch, context).block;
+  const unitFolder = toPosix(resolve(context.recordRoot ?? '', 'construction', dispatch.unit));
+  const open = (path: string) => !evaluateReviewerScope('LS', { path }, dispatch, context).block;
   if (!open(unitFolder)) return undefined;
-  const refused = resolve(context.cwd ?? "", target);
+  const refused = resolve(context.cwd ?? '', target);
   if (open(toPosix(refused))) {
     // Refused where the matcher also read the path from the record or this unit's folder.
     const scope = prepareScope(dispatch, context);
-    const alsoMeans = scope.bases.slice(scope.toolDirFirst ? 1 : 0)
+    const alsoMeans = scope.bases
+      .slice(scope.toolDirFirst ? 1 : 0)
       .map((base) => toPosix(resolve(base, target)))
       .find((path) => !open(path));
     // Not refused from any base this context knows (a cd earlier in the line moved it): this unit's folder only.
     if (alsoMeans === undefined) return { unitFolder, folders: [], more: 0, onlyUnit: true };
     const own = normalizeForCompare(refused) === normalizeForCompare(unitFolder);
-    return { unitFolder, folders: own ? [] : [toPosix(refused)], more: 0, onlyUnit: own, alsoMeans };
+    return {
+      unitFolder,
+      folders: own ? [] : [toPosix(refused)],
+      more: 0,
+      onlyUnit: own,
+      alsoMeans,
+    };
   }
   if (constructionIndex(normalizedComps(target).slice(-1)) === 0) {
     return { unitFolder, folders: [], more: 0, onlyUnit: true };
@@ -930,16 +977,21 @@ export function startsBelow(
   if (containsPath(normalizeForCompare(resolve(projectDir)), normalizeForCompare(refused))) {
     try {
       names = readdirSync(refused, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+        .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
         .map((entry) => entry.name)
         .sort();
     } catch {
       // Not a folder that can be listed: the unit's folder is still named.
     }
   }
-  const root = toPosix(target).replace(/\/+$/, "");
-  const folders = names.map((name) => (root === "." ? name : `${root}/${name}`)).filter(open);
-  return { unitFolder, folders: folders.slice(0, FOLDERS_NAMED), more: Math.max(0, folders.length - FOLDERS_NAMED), onlyUnit: false };
+  const root = toPosix(target).replace(/\/+$/, '');
+  const folders = names.map((name) => (root === '.' ? name : `${root}/${name}`)).filter(open);
+  return {
+    unitFolder,
+    folders: folders.slice(0, FOLDERS_NAMED),
+    more: Math.max(0, folders.length - FOLDERS_NAMED),
+    onlyUnit: false,
+  };
 }
 
 /**
@@ -959,18 +1011,18 @@ function reviewerScopeStandsAside(
 ): boolean {
   let gate: ReturnType<typeof decideFence>;
   try {
-    gate = decideFence(projectDir, "reviewer-scope", { hookInput: parsed });
+    gate = decideFence(projectDir, 'reviewer-scope', { hookInput: parsed });
   } catch (e) {
     recordHookDrop(projectDir, HOOK_NAME, errorMessage(e));
     return false;
   }
-  if (gate.decision !== "stand-aside") return false;
+  if (gate.decision !== 'stand-aside') return false;
   const detail = `${target} (unit ${unit})`;
   if (guardStandAsideSpeaks(gate)) {
-    writeGuardStoodAside(guardStoodAsideLine("reviewer-scope", gate.source, detail));
+    writeGuardStoodAside(guardStoodAsideLine('reviewer-scope', gate.source, detail));
   }
   recordGuardStoodAside(projectDir, {
-    fence: "reviewer-scope",
+    fence: 'reviewer-scope',
     authority: gate.authority,
     ...(stage ? { stage } : {}),
     tool: toolName,
@@ -988,14 +1040,14 @@ function emitReviewerScopeBlocked(
   session: unknown = null,
 ): void {
   recordGuardBlockedRow(projectDir, {
-    eventType: "REVIEWER_SCOPE_BLOCKED",
+    eventType: 'REVIEWER_SCOPE_BLOCKED',
     hook: HOOK_NAME,
-    reason: "reviewer-read-scope",
+    reason: 'reviewer-read-scope',
     tool: toolName,
     target,
     stage,
     unit,
-    session: validSessionId(typeof session === "string" ? session : undefined),
+    session: validSessionId(typeof session === 'string' ? session : undefined),
   });
 }
 
@@ -1021,8 +1073,8 @@ function perUnitReviewOwed(projectDir: string, stateContent: string | null): boo
   if (stateContent === null) return false;
   const active = readActiveDirectiveMarker(projectDir, stateContent);
   return (
-    (active?.unit ?? "").length > 0 ||
-    (active?.kind === "invoke-swarm" && (active.units?.length ?? 0) > 0)
+    (active?.unit ?? '').length > 0 ||
+    (active?.kind === 'invoke-swarm' && (active.units?.length ?? 0) > 0)
   );
 }
 
@@ -1045,7 +1097,12 @@ export async function run(input: string): Promise<number> {
     const outside = hookOutsideGate(workflow);
     // A chat on the work that has taken no AI-DLC step there yet is outside the
     // read scope, but the hook ran in a chat on the work: it beats.
-    return await checkScope(input, projectDir, outside, !outside || workflow.participation === "participant");
+    return await checkScope(
+      input,
+      projectDir,
+      outside,
+      !outside || workflow.participation === 'participant',
+    );
   } finally {
     workflow.restore();
   }
@@ -1054,7 +1111,12 @@ export async function run(input: string): Promise<number> {
 // `outside`: this conversation has not joined the selected workflow. The
 // claimed-checkout write bound still applies; its bookkeeping and the reviewer
 // read scope, which belong to that workflow, do not.
-async function checkScope(input: string, projectDir: string, outside: boolean, beats = !outside): Promise<number> {
+async function checkScope(
+  input: string,
+  projectDir: string,
+  outside: boolean,
+  beats = !outside,
+): Promise<number> {
   if (beats) {
     try {
       const healthDir = hooksHealthDir(projectDir);
@@ -1073,9 +1135,22 @@ async function checkScope(input: string, projectDir: string, outside: boolean, b
     return 0; // malformed stdin - fail open
   }
 
-  const toolName = parsed.tool_name ?? "";
+  const toolName = parsed.tool_name ?? '';
   const toolInput = parsed.tool_input;
-  if (!["Read", "NotebookRead", "Edit", "MultiEdit", "Write", "NotebookEdit", "LS", "Glob", "Grep", "Bash"].includes(toolName)) {
+  if (
+    ![
+      'Read',
+      'NotebookRead',
+      'Edit',
+      'MultiEdit',
+      'Write',
+      'NotebookEdit',
+      'LS',
+      'Glob',
+      'Grep',
+      'Bash',
+    ].includes(toolName)
+  ) {
     return 0;
   }
 
@@ -1092,31 +1167,28 @@ async function checkScope(input: string, projectDir: string, outside: boolean, b
   } catch {
     // No active team workflow means no claimed-checkout write bound.
   }
-  if (
-    unitScope &&
-    ["Edit", "MultiEdit", "Write", "NotebookEdit", "Bash"].includes(toolName)
-  ) {
+  if (unitScope && ['Edit', 'MultiEdit', 'Write', 'NotebookEdit', 'Bash'].includes(toolName)) {
     let scopedVerdict: ScopeVerdict = { block: false };
     try {
       const cwdField = (parsed as { cwd?: unknown }).cwd;
       const context = {
         recordRoot: dirname(dirname(reviewerDispatchPath(projectDir))),
-        cwd: typeof cwdField === "string" && cwdField.length > 0 ? cwdField : projectDir,
+        cwd: typeof cwdField === 'string' && cwdField.length > 0 ? cwdField : projectDir,
       };
       // A shell call that writes nothing (a read, a listing, a search) is the
       // checkout owner's own: only a command that writes is held to this Unit.
       // A line whose every write is a patch's file is judged by those files,
       // never by the patch's text, which may name another Unit's folder.
-      const written = toolName === "Bash" ? writeTargets("Bash", toolInput, context.cwd) : [];
-      const command = typeof toolInput?.command === "string" ? toolInput.command : "";
-      const patched = toolName === "Bash" ? shellPatchTargets(command, context.cwd) : [];
+      const written = toolName === 'Bash' ? writeTargets('Bash', toolInput, context.cwd) : [];
+      const command = typeof toolInput?.command === 'string' ? toolInput.command : '';
+      const patched = toolName === 'Bash' ? shellPatchTargets(command, context.cwd) : [];
       const scope = { unit: unitScope.unit, exempt: [] };
       if (patched.length > 0 && written.every((target) => patched.includes(target))) {
         for (const file of patched) {
-          scopedVerdict = evaluateReviewerScope("Write", { file_path: file }, scope, context);
+          scopedVerdict = evaluateReviewerScope('Write', { file_path: file }, scope, context);
           if (scopedVerdict.block) break;
         }
-      } else if (toolName !== "Bash" || written.length > 0) {
+      } else if (toolName !== 'Bash' || written.length > 0) {
         scopedVerdict = evaluateReviewerScope(toolName, toolInput, scope, context);
       }
     } catch (e) {
@@ -1129,18 +1201,18 @@ async function checkScope(input: string, projectDir: string, outside: boolean, b
       // reviewer's read boundary only; none authorizes writes into a sibling
       // Unit's construction subtree.
       const defaultNote = scopedVerdict.defaulted
-        ? " (an implicit search root the command falls back to with no path, not a path you typed)"
-        : "";
+        ? ' (an implicit search root the command falls back to with no path, not a path you typed)'
+        : '';
       process.stderr.write(
-        `This checkout is scoped to Unit "${unitScope.unit}"; refusing cross-unit write target "${scopedVerdict.target ?? ""}"${defaultNote}. ` +
+        `This checkout is scoped to Unit "${unitScope.unit}"; refusing cross-unit write target "${scopedVerdict.target ?? ''}"${defaultNote}. ` +
           `This checkout changes only Unit "${unitScope.unit}"'s files: make that change from the project's main checkout, ` +
-          "or ask whoever claimed that Unit.\n",
+          'or ask whoever claimed that Unit.\n',
       );
       emitReviewerScopeBlocked(
         projectDir,
         toolName,
-        scopedVerdict.target ?? "",
-        "claimed-checkout",
+        scopedVerdict.target ?? '',
+        'claimed-checkout',
         unitScope.unit,
         parsed.session_id,
       );
@@ -1150,7 +1222,7 @@ async function checkScope(input: string, projectDir: string, outside: boolean, b
 
   // The deterministic off-switch applies only to reviewer read-scope
   // enforcement. Mandatory claimed-checkout ownership was handled above.
-  if (outside || resolveProjectFlag("AIDLC_DISABLE_REVIEWER_SCOPE_HOOK") === "1") return 0;
+  if (outside || resolveProjectFlag('AIDLC_DISABLE_REVIEWER_SCOPE_HOOK') === '1') return 0;
 
   // A record that cannot be located (delegated worktree metadata that does not
   // validate) is unavailable dispatch evidence: the read scope fails open, and
@@ -1172,15 +1244,16 @@ async function checkScope(input: string, projectDir: string, outside: boolean, b
     // one drop line per tool call; a marker file in the health dir dedupes the
     // advisory to one line per 10 minutes.
     try {
-      const agent = parsed.agent_type ?? "";
+      const agent = parsed.agent_type ?? '';
       if (REVIEW_AGENT_RE.test(agent)) {
         const touchesConstruction = candidateStrings(toolName, toolInput).some((c) =>
-          toPosix(c.text).includes("construction/"),
+          toPosix(c.text).includes('construction/'),
         );
         if (touchesConstruction && perUnitReviewOwed(projectDir, stateContent)) {
           const markerName = `${HOOK_NAME}.missing-record.last`;
           const marker = join(hooksHealthDir(projectDir), markerName);
-          const fresh = existsSync(marker) && Date.now() - statSync(marker).mtimeMs < 10 * 60 * 1000;
+          const fresh =
+            existsSync(marker) && Date.now() - statSync(marker).mtimeMs < 10 * 60 * 1000;
           if (!fresh) {
             writeHookStatusFile(hooksHealthDir(projectDir), markerName, isoTimestamp());
             recordHookDrop(
@@ -1212,7 +1285,7 @@ async function checkScope(input: string, projectDir: string, outside: boolean, b
       recordHookDrop(
         projectDir,
         HOOK_NAME,
-        "ignoring an orphaned reviewer dispatch record (older than the freshness window); cleaned it up",
+        'ignoring an orphaned reviewer dispatch record (older than the freshness window); cleaned it up',
       );
       return 0;
     }
@@ -1222,7 +1295,11 @@ async function checkScope(input: string, projectDir: string, outside: boolean, b
     return 0; // unreadable record - fail open
   }
   if (dispatch === null) {
-    recordHookDrop(projectDir, HOOK_NAME, "reviewer dispatch record is malformed; enforcement skipped");
+    recordHookDrop(
+      projectDir,
+      HOOK_NAME,
+      'reviewer dispatch record is malformed; enforcement skipped',
+    );
     return 0;
   }
 
@@ -1238,7 +1315,7 @@ async function checkScope(input: string, projectDir: string, outside: boolean, b
   // carry no agent_type, so no stable identity/target contract exists there.)
   // Anything else - the conductor's own calls, other subagents - passes
   // through untouched.
-  const agentType = parsed.agent_type ?? "";
+  const agentType = parsed.agent_type ?? '';
   const scopedRegistration = parsed.scoped_registration === true;
   const isDispatchedReviewer =
     agentType.length > 0 ? agentType === dispatch.reviewer : scopedRegistration;
@@ -1261,7 +1338,7 @@ async function checkScope(input: string, projectDir: string, outside: boolean, b
   const cwdField = (parsed as { cwd?: unknown }).cwd;
   const scopeContext: ScopeContext = {
     recordRoot: dirname(dirname(recordPath)),
-    cwd: typeof cwdField === "string" && cwdField.length > 0 ? cwdField : projectDir,
+    cwd: typeof cwdField === 'string' && cwdField.length > 0 ? cwdField : projectDir,
     checkouts,
   };
   try {
@@ -1272,24 +1349,33 @@ async function checkScope(input: string, projectDir: string, outside: boolean, b
   }
   if (!verdict.block) return 0;
 
-  if (reviewerScopeStandsAside(projectDir, parsed, toolName, dispatch.unit, verdict.target ?? "", dispatch.stage)) {
+  if (
+    reviewerScopeStandsAside(
+      projectDir,
+      parsed,
+      toolName,
+      dispatch.unit,
+      verdict.target ?? '',
+      dispatch.stage,
+    )
+  ) {
     return 0;
   }
   let starts: StartsBelow | undefined;
   if (verdict.above) {
     try {
-      starts = startsBelow(verdict.target ?? ".", dispatch, scopeContext, projectDir);
+      starts = startsBelow(verdict.target ?? '.', dispatch, scopeContext, projectDir);
     } catch {
       // The refusal stands, in the other wording.
     }
   }
   process.stderr.write(
-    `${blockReason(verdict.target ?? "", dispatch, verdict.defaulted, starts)}\n`,
+    `${blockReason(verdict.target ?? '', dispatch, verdict.defaulted, starts)}\n`,
   );
   emitReviewerScopeBlocked(
     projectDir,
     toolName,
-    verdict.target ?? "",
+    verdict.target ?? '',
     dispatch.stage,
     dispatch.unit,
     parsed.session_id,

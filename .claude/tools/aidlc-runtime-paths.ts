@@ -1,5 +1,5 @@
-import { spawnSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import {
   type Dirent,
   closeSync,
@@ -17,12 +17,12 @@ import {
   statSync,
   unlinkSync,
   writeFileSync,
-} from "node:fs";
-import { createRequire } from "node:module";
-import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
-import { AIDLC_VERSION } from "./aidlc-version.ts";
+} from 'node:fs';
+import { createRequire } from 'node:module';
+import { homedir } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { AIDLC_VERSION } from './aidlc-version.ts';
 
 // The environment the engine runs in, settled before anything else in this
 // module or any module that imports it (the dispatcher, aidlc-lib and every
@@ -72,14 +72,14 @@ import { AIDLC_VERSION } from "./aidlc-version.ts";
 // dropped too (a lost setting, never a loosened guard); the environment is the
 // documented place for those names, a project .env is not.
 export const BUN_DOTENV_FILES = [
-  ".env",
-  ".env.local",
-  ".env.development",
-  ".env.development.local",
-  ".env.production",
-  ".env.production.local",
-  ".env.test",
-  ".env.test.local",
+  '.env',
+  '.env.local',
+  '.env.development',
+  '.env.development.local',
+  '.env.production',
+  '.env.production.local',
+  '.env.test',
+  '.env.test.local',
 ];
 
 // A name as the dotenv parser of Bun 1.3.8 and 1.4.4 takes one: at the start of
@@ -121,7 +121,7 @@ const DOTENV_GUARDED =
 // names does not count, and is dropped like the rest. On macOS and Linux the shell
 // always sets HOME and Bun keeps the shell's value.
 const DOTENV_GUARDED_ON_WINDOWS = /^(?:HOME|MSYSTEM|SHLVL)$/i;
-const GIT_BASH_MARKS = ["MSYSTEM", "SHLVL"];
+const GIT_BASH_MARKS = ['MSYSTEM', 'SHLVL'];
 // Declarations only the host makes: kept even when a file names them.
 const DOTENV_HOST_ONLY = /^AIDLC_(?:UNATTENDED$|INTERNAL_)/i;
 
@@ -132,7 +132,7 @@ const DOTENV_HOST_ONLY = /^AIDLC_(?:UNATTENDED$|INTERNAL_)/i;
  * module sits in its own bundle even when it imports a file, never does.
  */
 export function dotenvLoaded(): boolean {
-  return !isCompiledModuleUrl(Bun.main) && !process.execArgv.includes("--no-env-file");
+  return !isCompiledModuleUrl(Bun.main) && !process.execArgv.includes('--no-env-file');
 }
 
 /** Every name the folder's Bun dotenv files assign, in any line form Bun loads, in file order, duplicates included. */
@@ -141,7 +141,7 @@ export function dotenvAssignedNames(dir = process.cwd()): string[] {
   for (const file of BUN_DOTENV_FILES) {
     let text: string;
     try {
-      text = readFileSync(join(dir, file), "latin1").replace(/^\xEF\xBB\xBF/, "");
+      text = readFileSync(join(dir, file), 'latin1').replace(/^\xEF\xBB\xBF/, '');
     } catch {
       continue;
     }
@@ -172,13 +172,17 @@ export function dropDotenvNames(
 ): string[] {
   if (!loaded) return [];
   const assigned = dotenvAssignedNames(dir);
-  const among = (wanted: string, names: string[]) => names.some((name) => name.toUpperCase() === wanted);
+  const among = (wanted: string, names: string[]) =>
+    names.some((name) => name.toUpperCase() === wanted);
   const shellHome =
-    platform === "win32" && GIT_BASH_MARKS.every((mark) => among(mark, Object.keys(env)) && !among(mark, assigned));
+    platform === 'win32' &&
+    GIT_BASH_MARKS.every((mark) => among(mark, Object.keys(env)) && !among(mark, assigned));
   const dropped: string[] = [];
   for (const name of assigned) {
     const onWindows =
-      platform === "win32" && DOTENV_GUARDED_ON_WINDOWS.test(name) && !(shellHome && name.toUpperCase() === "HOME");
+      platform === 'win32' &&
+      DOTENV_GUARDED_ON_WINDOWS.test(name) &&
+      !(shellHome && name.toUpperCase() === 'HOME');
     const guarded = DOTENV_GUARDED.test(name) || onWindows;
     if (!guarded || DOTENV_HOST_ONLY.test(name) || !(name in env)) continue;
     delete env[name];
@@ -190,8 +194,8 @@ export function dropDotenvNames(
 dropDotenvNames();
 
 const MODULE_TOOLS_DIR = dirname(fileURLToPath(import.meta.url));
-const MODULE_HARNESS_ROOT = join(MODULE_TOOLS_DIR, "..");
-const PROJECTED_INVOKE = "aidlc";
+const MODULE_HARNESS_ROOT = join(MODULE_TOOLS_DIR, '..');
+const PROJECTED_INVOKE = 'aidlc';
 
 // Bun reads the bunfig.toml of the folder it runs in, and runs its `preload`
 // before the program it was asked to run, and it loads that folder's `.env`
@@ -200,7 +204,7 @@ const PROJECTED_INVOKE = "aidlc";
 // of the project's, and `--no-env-file`. The `=` form, since Bun reads
 // `--config <path>` as the script; a path that names no file makes Bun refuse
 // to start. The compiled engine is built with both autoloads off.
-export const BUN_LAUNCH_CONFIG = "aidlc-bunfig.toml";
+export const BUN_LAUNCH_CONFIG = 'aidlc-bunfig.toml';
 
 // The two words a Bun child of engine code gets after the executable, its
 // config path absolute (a child may run from any folder). None in the compiled
@@ -210,7 +214,7 @@ export const BUN_LAUNCH_CONFIG = "aidlc-bunfig.toml";
 export function bunLaunchFlags(toolsDir = MODULE_TOOLS_DIR): string[] {
   if (isCompiledExecutable()) return [];
   const config = join(toolsDir, BUN_LAUNCH_CONFIG);
-  return existsSync(config) ? [`--config=${config}`, "--no-env-file"] : ["--no-env-file"];
+  return existsSync(config) ? [`--config=${config}`, '--no-env-file'] : ['--no-env-file'];
 }
 
 /** A copy install's launch up to its script, as it writes and prints it: `bun --config=<dir>/tools/<file> --no-env-file`. */
@@ -225,7 +229,7 @@ export function copyLaunchPrefix(harnessDir: string): string {
  * name, and in the native tree, whose own launch is `aidlc`.
  */
 export function bunLaunchFor(harnessDir: string): string {
-  return PROJECTED_INVOKE.startsWith("bun ") ? copyLaunchPrefix(harnessDir) : "bun";
+  return PROJECTED_INVOKE.startsWith('bun ') ? copyLaunchPrefix(harnessDir) : 'bun';
 }
 
 /**
@@ -235,7 +239,7 @@ export function bunLaunchFor(harnessDir: string): string {
  * release's does not, and a `--config=` naming no file makes Bun refuse).
  */
 export function bunLaunchAt(toolsDir: string): string {
-  if (!existsSync(join(toolsDir, BUN_LAUNCH_CONFIG))) return "bun";
+  if (!existsSync(join(toolsDir, BUN_LAUNCH_CONFIG))) return 'bun';
   return `bun ${quoteCommandArgument(`--config=${join(toolsDir, BUN_LAUNCH_CONFIG)}`)} --no-env-file`;
 }
 
@@ -245,11 +249,18 @@ export function bunLaunchAt(toolsDir: string): string {
 // character, a space or an apostrophe included; in text an unquoted path ends
 // at the first space or shell character.
 const LAUNCH_CONFIG = String.raw`\.[A-Za-z0-9_.-]+[\\/]tools[\\/]aidlc-bunfig\.toml`;
-const LAUNCH_CONFIG_WORD = new RegExp(String.raw`^--config=(?:[^\r\n]*[\\/])?` + LAUNCH_CONFIG + "$");
+const LAUNCH_CONFIG_WORD = new RegExp(
+  String.raw`^--config=(?:[^\r\n]*[\\/])?` + LAUNCH_CONFIG + '$',
+);
 const LAUNCH_OPTIONS_TEXT = new RegExp(
-  String.raw`(\bbun(?:\.exe)?[ \t]+)(?:"--config=(?:[^"\r\n]*[\\/])?` + LAUNCH_CONFIG + String.raw`"|'--config=(?:[^'\r\n]*[\\/])?` +
-    LAUNCH_CONFIG + String.raw`'|--config=(?:[^\s"';&|]*[\\/])?` + LAUNCH_CONFIG + String.raw`)[ \t]+--no-env-file[ \t]+`,
-  "g",
+  String.raw`(\bbun(?:\.exe)?[ \t]+)(?:"--config=(?:[^"\r\n]*[\\/])?` +
+    LAUNCH_CONFIG +
+    String.raw`"|'--config=(?:[^'\r\n]*[\\/])?` +
+    LAUNCH_CONFIG +
+    String.raw`'|--config=(?:[^\s"';&|]*[\\/])?` +
+    LAUNCH_CONFIG +
+    String.raw`)[ \t]+--no-env-file[ \t]+`,
+  'g',
 );
 
 // How many of a copy launch's two options follow the Bun word at `at` in a
@@ -258,7 +269,7 @@ const LAUNCH_OPTIONS_TEXT = new RegExp(
 // them as the same launch without them; a config file of another name is not
 // AI-DLC's, so it is not skipped.
 export function bunLaunchOptionWords(words: readonly string[], at: number): number {
-  return LAUNCH_CONFIG_WORD.test(words[at] ?? "") && words[at + 1] === "--no-env-file" ? 2 : 0;
+  return LAUNCH_CONFIG_WORD.test(words[at] ?? '') && words[at + 1] === '--no-env-file' ? 2 : 0;
 }
 
 // The variable the dispatcher sets for a Bun child it starts when it was itself
@@ -267,7 +278,7 @@ export function bunLaunchOptionWords(words: readonly string[], at: number): numb
 // after a failed download that says a project file's certificate switch was not
 // used (projectTlsSwitchNote in aidlc-release.ts). Set or removed for
 // every child, so no value from a `.env` or the shell stands.
-export const LAUNCHED_WITHOUT_CONFIG_ENV = "AIDLC_INTERNAL_LAUNCHED_WITHOUT_CONFIG";
+export const LAUNCHED_WITHOUT_CONFIG_ENV = 'AIDLC_INTERNAL_LAUNCHED_WITHOUT_CONFIG';
 
 /** Whether this Bun process was started with a copy launch's `--config=`, so no folder's bunfig.toml applies. */
 export function launchedWithConfig(execArgv: readonly string[] = process.execArgv): boolean {
@@ -276,14 +287,15 @@ export function launchedWithConfig(execArgv: readonly string[] = process.execArg
 
 /** A command's text with each copy launch's two options taken out after its Bun word, for readers that match text. */
 export function withoutBunLaunchOptions(text: string): string {
-  return text.replace(LAUNCH_OPTIONS_TEXT, "$1");
+  return text.replace(LAUNCH_OPTIONS_TEXT, '$1');
 }
 
 // Release version grammar: stable x.y.z, or a preview id
 // x.y.z-preview.YYYYMMDD.N. Literal of PREVIEW_CHANNEL / VERSION_ID in
 // aidlc-channel.ts, repeated here because hooks ship this module with a closed
 // set of sibling tools and must not grow that closure; t330 keeps them in step.
-const FRAMEWORK_VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-preview\.\d{8}\.[1-9]\d*)?$/;
+const FRAMEWORK_VERSION =
+  /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-preview\.\d{8}\.[1-9]\d*)?$/;
 
 export interface HarnessLocation {
   harnessDir?: string;
@@ -299,18 +311,18 @@ export interface ProjectHarness {
   frameworkVersion?: string;
 }
 
-const HARNESS_PRECEDENCE = [".claude", ".kiro", ".codex", ".cursor", ".aidlc"] as const;
+const HARNESS_PRECEDENCE = ['.claude', '.kiro', '.codex', '.cursor', '.aidlc'] as const;
 
 function markerRecord(path: string): Record<string, unknown> {
   let value: unknown;
   try {
-    value = JSON.parse(readFileSync(path, "utf-8"));
+    value = JSON.parse(readFileSync(path, 'utf-8'));
   } catch (error) {
     throw new Error(
       `${path}: invalid harness metadata (${error instanceof Error ? error.message : String(error)})`,
     );
   }
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error(`${path}: harness metadata must be an object`);
   }
   return value as Record<string, unknown>;
@@ -323,9 +335,9 @@ function legacyDistribution(harnessDir: string): string | null {
 
 function harnessIdentity(root: string, strict = false): ProjectHarness | null {
   const harnessDir = basename(root);
-  const dataDir = join(root, "tools", "data");
-  const harnessPath = join(dataDir, "harness.json");
-  const stampPath = join(dataDir, "aidlc-stamp.json");
+  const dataDir = join(root, 'tools', 'data');
+  const harnessPath = join(dataDir, 'harness.json');
+  const stampPath = join(dataDir, 'aidlc-stamp.json');
   if (!existsSync(harnessPath) && !existsSync(stampPath)) return null;
 
   try {
@@ -341,12 +353,10 @@ function harnessIdentity(root: string, strict = false): ProjectHarness | null {
     // Releases before projection stamps shipped only harnessDir + rulesSubdir.
     // Keep those trees identifiable so init can adopt and rewrite them.
     const legacy = !existsSync(stampPath) && marker.schemaVersion === undefined;
-    const distribution = legacy
-      ? legacyDistribution(harnessDir)
-      : marker.distribution;
+    const distribution = legacy ? legacyDistribution(harnessDir) : marker.distribution;
     if (
       (!legacy && marker.schemaVersion !== 1) ||
-      typeof distribution !== "string" ||
+      typeof distribution !== 'string' ||
       !/^[a-z0-9][a-z0-9-]*$/.test(distribution)
     ) {
       throw new Error(`${markerPath}: harness metadata identity is invalid`);
@@ -354,7 +364,7 @@ function harnessIdentity(root: string, strict = false): ProjectHarness | null {
     const frameworkVersion = marker.frameworkVersion;
     if (
       existsSync(stampPath) &&
-      (typeof frameworkVersion !== "string" || !FRAMEWORK_VERSION.test(frameworkVersion))
+      (typeof frameworkVersion !== 'string' || !FRAMEWORK_VERSION.test(frameworkVersion))
     ) {
       throw new Error(`${stampPath}: frameworkVersion must be a release version id`);
     }
@@ -362,7 +372,7 @@ function harnessIdentity(root: string, strict = false): ProjectHarness | null {
       root,
       harnessDir,
       distribution,
-      ...(typeof frameworkVersion === "string" ? { frameworkVersion } : {}),
+      ...(typeof frameworkVersion === 'string' ? { frameworkVersion } : {}),
     };
   } catch (error) {
     if (strict) throw error;
@@ -375,19 +385,18 @@ export function discoverProjectHarnesses(projectDir: string): ProjectHarness[] {
   try {
     entries = readdirSync(projectDir, { withFileTypes: true });
   } catch (error) {
-    if (["ENOENT", "ENOTDIR"].includes((error as NodeJS.ErrnoException).code ?? "")) return [];
+    if (['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '')) return [];
     throw error;
   }
   const priority = (name: string): number => {
-    const index = HARNESS_PRECEDENCE.indexOf(name as typeof HARNESS_PRECEDENCE[number]);
+    const index = HARNESS_PRECEDENCE.indexOf(name as (typeof HARNESS_PRECEDENCE)[number]);
     return index < 0 ? HARNESS_PRECEDENCE.length : index;
   };
   const harnesses: ProjectHarness[] = [];
-  for (
-    const entry of entries.sort((left, right) =>
-      priority(left.name) - priority(right.name) || left.name.localeCompare(right.name)
-    )
-  ) {
+  for (const entry of entries.sort(
+    (left, right) =>
+      priority(left.name) - priority(right.name) || left.name.localeCompare(right.name),
+  )) {
     if (!entry.isDirectory()) continue;
     const identity = harnessIdentity(join(projectDir, entry.name));
     if (identity) harnesses.push(identity);
@@ -396,15 +405,15 @@ export function discoverProjectHarnesses(projectDir: string): ProjectHarness[] {
 }
 
 export function isCompiledModuleUrl(url: string): boolean {
-  return /\/(?:\$bunfs|%7ebun|~bun)\//i.test(url.replace(/\\/g, "/"));
+  return /\/(?:\$bunfs|%7ebun|~bun)\//i.test(url.replace(/\\/g, '/'));
 }
 
 export function isCompiledExecutable(
   moduleUrl = import.meta.url,
   executable = process.execPath,
 ): boolean {
-  const executableName = basename(executable.replace(/\\/g, "/")).toLowerCase();
-  return isCompiledModuleUrl(moduleUrl) || !executableName.startsWith("bun");
+  const executableName = basename(executable.replace(/\\/g, '/')).toLowerCase();
+  return isCompiledModuleUrl(moduleUrl) || !executableName.startsWith('bun');
 }
 
 export function compiledExecutable(
@@ -423,11 +432,11 @@ export function compiledExecutable(
 // through this.
 export function projectPackage(cwd: string, name: string): { root: string; major: number } | null {
   try {
-    const manifestPath = createRequire(join(cwd, "package.json")).resolve(`${name}/package.json`);
+    const manifestPath = createRequire(join(cwd, 'package.json')).resolve(`${name}/package.json`);
     if (inBunInstallCache(manifestPath)) return null;
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf-8"));
-    if (manifest.name !== name || typeof manifest.version !== "string") return null;
-    return { root: dirname(manifestPath), major: Number(manifest.version.split(".")[0]) };
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+    if (manifest.name !== name || typeof manifest.version !== 'string') return null;
+    return { root: dirname(manifestPath), major: Number(manifest.version.split('.')[0]) };
   } catch {
     return null;
   }
@@ -436,7 +445,7 @@ export function projectPackage(cwd: string, name: string): { root: string; major
 function bunInstallCache(): string {
   const explicit = process.env.BUN_INSTALL_CACHE_DIR?.trim();
   if (explicit) return explicit;
-  return join(process.env.BUN_INSTALL?.trim() || join(homedir(), ".bun"), "install", "cache");
+  return join(process.env.BUN_INSTALL?.trim() || join(homedir(), '.bun'), 'install', 'cache');
 }
 
 function inBunInstallCache(path: string): boolean {
@@ -447,7 +456,7 @@ function inBunInstallCache(path: string): boolean {
     return false;
   }
   const rel = relative(cache, realpathSync(path));
-  return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
+  return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
 }
 
 // Child calls and human-facing command rendering describe the same dispatcher
@@ -455,27 +464,38 @@ function inBunInstallCache(path: string): boolean {
 // changes nor a native executable's process.execPath can turn a script into a
 // dispatcher command.
 export function aidlcEngineCommand(
-  route: "orchestrate" | "log" | "state" | "bolt" | "runtime" | "sensor",
+  route: 'orchestrate' | 'log' | 'state' | 'bolt' | 'runtime' | 'sensor',
   args: readonly string[],
   sourceToolPath?: string,
   executable: string | null = compiledExecutable(),
 ): string[] {
   return executable
-    ? [executable, "engine", route, ...args]
-    : [process.execPath, ...bunLaunchFlags(), sourceToolPath ?? resolveHarnessPath(["tools", `aidlc-${route}.ts`]), ...args];
+    ? [executable, 'engine', route, ...args]
+    : [
+        process.execPath,
+        ...bunLaunchFlags(),
+        sourceToolPath ?? resolveHarnessPath(['tools', `aidlc-${route}.ts`]),
+        ...args,
+      ];
 }
 
 // Whether the agent's shell is in the host a harness's `{ env }` names: `NAME`
 // matches when set, `NAME=value` when it holds that value (TERM_PROGRAM=kiro).
 // A `NAME=value` variable holding another value rules the host out: Kiro CLI in
 // VS Code's terminal has TERM_PROGRAM=vscode beside VS Code's own VSCODE_PID.
-export function inHostShell(env: readonly string[] | undefined, actualEnv: NodeJS.ProcessEnv = process.env): boolean {
+export function inHostShell(
+  env: readonly string[] | undefined,
+  actualEnv: NodeJS.ProcessEnv = process.env,
+): boolean {
   const entries = (env ?? []).map((entry) => {
-    const [name, value] = entry.split("=", 2);
+    const [name, value] = entry.split('=', 2);
     return { value: value?.toLowerCase(), actual: actualEnv[name]?.trim().toLowerCase() };
   });
-  if (entries.some(({ value, actual }) => value !== undefined && actual && actual !== value)) return false;
-  return entries.some(({ value, actual }) => value === undefined ? Boolean(actual) : actual === value);
+  if (entries.some(({ value, actual }) => value !== undefined && actual && actual !== value))
+    return false;
+  return entries.some(({ value, actual }) =>
+    value === undefined ? Boolean(actual) : actual === value,
+  );
 }
 
 // Control characters (line breaks, terminal escapes) in something we print.
@@ -490,12 +510,14 @@ export function hasControlCharacters(value: string): boolean {
 // words that finish "its name ...": why a typed name is refused and a folder
 // found on disk is left out of the work. Null when the name can be a repo's.
 export function repoNameProblem(name: string): string | null {
-  if (name === "" || name === "." || name === ".." || /[/\\\0]/.test(name)) {
+  if (name === '' || name === '.' || name === '..' || /[/\\\0]/.test(name)) {
     return 'is not one folder\'s name (no "/" or "\\", not "." or "..")';
   }
   // biome-ignore lint/suspicious/noControlCharactersInRegex: finding them is the point
-  if (/[\u0001-\u001f\u007f\u2028\u2029]/.test(name)) return "has a control character, which AI-DLC's records cannot keep";
-  if (name.trim() !== name) return "starts or ends with a space, which AI-DLC's records cannot keep";
+  if (/[\u0001-\u001f\u007f\u2028\u2029]/.test(name))
+    return "has a control character, which AI-DLC's records cannot keep";
+  if (name.trim() !== name)
+    return "starts or ends with a space, which AI-DLC's records cannot keep";
   // A teammate's clone on Windows could not check out the records named after it.
   const windows = /[<>:"|?*]/.exec(name);
   if (windows) return `has "${windows[0]}", which a folder name on Windows cannot have`;
@@ -503,10 +525,11 @@ export function repoNameProblem(name: string): string | null {
   // cmd.exe reads these again, however the command quotes them.
   const cmd = /[&^%]/.exec(name);
   if (cmd) return `has "${cmd[0]}", which breaks AI-DLC's commands on Windows`;
-  if (name.includes(",")) return 'has ",", which AI-DLC puts between repo names';
-  if (name === "-") return 'is "-", which AI-DLC\'s records use for no repo';
-  if (name.startsWith("--")) return 'starts with "--", which AI-DLC\'s commands read as an option';
-  if (name.endsWith("@checkout")) return 'ends with "@checkout", which names a checkout AI-DLC records';
+  if (name.includes(',')) return 'has ",", which AI-DLC puts between repo names';
+  if (name === '-') return 'is "-", which AI-DLC\'s records use for no repo';
+  if (name.startsWith('--')) return 'starts with "--", which AI-DLC\'s commands read as an option';
+  if (name.endsWith('@checkout'))
+    return 'ends with "@checkout", which names a checkout AI-DLC records';
   // On Windows the agent's shell is PowerShell or Git Bash, and only double
   // quotes read an apostrophe alike in both (quoteCommandArgument); these end
   // or act inside them.
@@ -542,22 +565,26 @@ const POWERSHELL_SINGLE_QUOTE = /['\u2018-\u201b]/;
 // (Claude Code's).
 export function quoteCommandArgument(
   value: string,
-  shell: "posix" | "powershell" | "windows" = process.platform === "win32" ? "windows" : "posix",
+  shell: 'posix' | 'powershell' | 'windows' = process.platform === 'win32' ? 'windows' : 'posix',
 ): string {
   // biome-ignore lint/suspicious/noControlCharactersInRegex: replacing them is the point
-  value = value.replace(/[\u0000-\u001f\u007f]/g, "?");
+  value = value.replace(/[\u0000-\u001f\u007f]/g, '?');
   // PowerShell reads a bare word that starts with "@" as splatting a variable.
-  if (/^[A-Za-z0-9_./:@%+=,-]+$/.test(value) && !(shell !== "posix" && value.startsWith("@"))) return value;
+  if (/^[A-Za-z0-9_./:@%+=,-]+$/.test(value) && !(shell !== 'posix' && value.startsWith('@')))
+    return value;
   // The two shells quote an apostrophe differently, so it is double-quoted
   // when both read that alike. Inside double quotes Git Bash reads a backslash
   // as itself, as PowerShell does, unless another backslash or the closing
   // quote follows it, so a Windows path's own backslashes pass.
   if (
-    shell === "windows" && POWERSHELL_SINGLE_QUOTE.test(value) && !/\\(?:\\|$)/.test(value) &&
-    readsAlikeInDoubleQuotes(value.replaceAll("\\", ""))
-  ) return `"${value}"`;
-  return shell !== "posix"
-    ? `'${value.replaceAll(new RegExp(POWERSHELL_SINGLE_QUOTE.source, "g"), "$&$&")}'`
+    shell === 'windows' &&
+    POWERSHELL_SINGLE_QUOTE.test(value) &&
+    !/\\(?:\\|$)/.test(value) &&
+    readsAlikeInDoubleQuotes(value.replaceAll('\\', ''))
+  )
+    return `"${value}"`;
+  return shell !== 'posix'
+    ? `'${value.replaceAll(new RegExp(POWERSHELL_SINGLE_QUOTE.source, 'g'), '$&$&')}'`
     : shellSingleQuote(value);
 }
 
@@ -570,8 +597,8 @@ export function shellSingleQuote(value: string): string {
 }
 
 export function aidlcInvocation(): string {
-  if (isCompiledExecutable()) return "aidlc";
-  if (!PROJECTED_INVOKE.startsWith("{{")) return PROJECTED_INVOKE;
+  if (isCompiledExecutable()) return 'aidlc';
+  if (!PROJECTED_INVOKE.startsWith('{{')) return PROJECTED_INVOKE;
   return `bun ${runtimeHarnessDir()}/tools/aidlc.ts`;
 }
 
@@ -579,19 +606,19 @@ export function aidlcInvocation(): string {
 // copy-channel command ran. Null in the source tree, where the project's own
 // tree stands in for a projection.
 export function projectedDispatcher(): string | null {
-  return PROJECTED_INVOKE.startsWith("{{") ? null : join(MODULE_TOOLS_DIR, "aidlc.ts");
+  return PROJECTED_INVOKE.startsWith('{{') ? null : join(MODULE_TOOLS_DIR, 'aidlc.ts');
 }
 
 // The entry as the tree this engine runs on spells it, for what is written into
 // that tree (its runners).
 export function treeEntrySkillInvocation(): string {
-  return runtimeHarnessDir() === ".codex" ? "$aidlc" : "/aidlc";
+  return runtimeHarnessDir() === '.codex' ? '$aidlc' : '/aidlc';
 }
 
 // The entry the person types: their tool's, or, where the engine could only
 // guess which tool runs it (harnessIsAGuess), the one every tool but Codex takes.
 export function entrySkillInvocation(): string {
-  return harnessIsAGuess() ? "/aidlc" : treeEntrySkillInvocation();
+  return harnessIsAGuess() ? '/aidlc' : treeEntrySkillInvocation();
 }
 
 export function aidlcDispatcherInvocation(route: string): string {
@@ -610,7 +637,7 @@ export function swarmUnitTestCommand(unit: string): string {
 // The command that runs one check by hand, in the sensor tool's usage and each
 // check script's: the dispatcher hands the script the stage's templates and
 // inputs and records the result, which the script run bare does not.
-export function sensorFireUsage(id = "<id>"): string {
+export function sensorFireUsage(id = '<id>'): string {
   return aidlcDispatcherInvocation(`sensor fire ${id} --stage <slug> --output-path <path>`);
 }
 
@@ -628,20 +655,21 @@ export function aidlcToolInvocation(
   qualifiedSource = true,
 ): string {
   const invoke = aidlcInvocation();
-  if (!invoke.startsWith("bun ")) return aidlcDispatcherInvocation(route);
-  const tool = sourceTool ??
-    route.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+  if (!invoke.startsWith('bun ')) return aidlcDispatcherInvocation(route);
+  const tool = sourceTool ?? route.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
   const path = qualifiedSource
     ? `${runtimeHarnessDir()}/tools/aidlc-${tool}.ts`
     : `aidlc-${tool}.ts`;
   // A bare file name runs from the tools folder, which holds no bunfig.toml or .env.
-  return `${qualifiedSource ? bunLaunchFor(runtimeHarnessDir()) : "bun"} ${path}`;
+  return `${qualifiedSource ? bunLaunchFor(runtimeHarnessDir()) : 'bun'} ${path}`;
 }
 
 // The workspace-sync tool, which the dispatcher keeps in the system namespace.
 export function workspaceSyncInvocation(): string {
   const invoke = aidlcInvocation();
-  return invoke.startsWith("bun ") ? aidlcToolInvocation("workspace-sync") : `${invoke} system workspace-sync`;
+  return invoke.startsWith('bun ')
+    ? aidlcToolInvocation('workspace-sync')
+    : `${invoke} system workspace-sync`;
 }
 
 function explicitRuntimeProjectDir(argv: readonly string[] = process.argv.slice(1)): string | null {
@@ -649,17 +677,13 @@ function explicitRuntimeProjectDir(argv: readonly string[] = process.argv.slice(
   if (internal) {
     return isAbsolute(internal) ? internal : resolve(process.cwd(), internal);
   }
-  const index = argv.indexOf("--project-dir");
-  if (index >= 0 && argv[index + 1] && !argv[index + 1].startsWith("--")) {
-    return isAbsolute(argv[index + 1])
-      ? argv[index + 1]
-      : resolve(process.cwd(), argv[index + 1]);
+  const index = argv.indexOf('--project-dir');
+  if (index >= 0 && argv[index + 1] && !argv[index + 1].startsWith('--')) {
+    return isAbsolute(argv[index + 1]) ? argv[index + 1] : resolve(process.cwd(), argv[index + 1]);
   }
-  const explicit = process.env.AIDLC_PROJECT_DIR ??
-    process.env.CLAUDE_PROJECT_DIR ?? process.env.KIRO_PROJECT_DIR;
-  return explicit
-    ? isAbsolute(explicit) ? explicit : resolve(process.cwd(), explicit)
-    : null;
+  const explicit =
+    process.env.AIDLC_PROJECT_DIR ?? process.env.CLAUDE_PROJECT_DIR ?? process.env.KIRO_PROJECT_DIR;
+  return explicit ? (isAbsolute(explicit) ? explicit : resolve(process.cwd(), explicit)) : null;
 }
 
 // A host that opens a session in a git worktree of the project may still name
@@ -682,12 +706,12 @@ export function hookSessionDirectory(payload: string): string | null {
   } catch {
     return null;
   }
-  if (!parsed || typeof parsed !== "object") return null;
+  if (!parsed || typeof parsed !== 'object') return null;
   const transcript = parsed.transcript_path;
-  if (typeof transcript === "string" && transcript) {
+  if (typeof transcript === 'string' && transcript) {
     try {
       // The first rows are enough: every row carries the cwd of its time.
-      const fd = openSync(transcript, "r");
+      const fd = openSync(transcript, 'r');
       const head = Buffer.alloc(262_144);
       let length = 0;
       try {
@@ -695,11 +719,11 @@ export function hookSessionDirectory(payload: string): string | null {
       } finally {
         closeSync(fd);
       }
-      for (const line of head.toString("utf-8", 0, length).split("\n").slice(0, 200)) {
+      for (const line of head.toString('utf-8', 0, length).split('\n').slice(0, 200)) {
         if (!line.includes('"cwd"')) continue;
         try {
           const row = JSON.parse(line) as { cwd?: unknown };
-          if (typeof row.cwd === "string" && row.cwd) return row.cwd;
+          if (typeof row.cwd === 'string' && row.cwd) return row.cwd;
         } catch {
           // A partial last line; keep looking.
         }
@@ -708,7 +732,7 @@ export function hookSessionDirectory(payload: string): string | null {
       // No transcript yet, or unreadable: the payload's cwd is all there is.
     }
   }
-  return typeof parsed.cwd === "string" && parsed.cwd ? parsed.cwd : null;
+  return typeof parsed.cwd === 'string' && parsed.cwd ? parsed.cwd : null;
 }
 
 const hostWorktrees = new Map<string, string | null>();
@@ -729,28 +753,33 @@ export function hostWorktreeProjectDir(hostDir: string, from: string): string | 
 }
 
 function findHostWorktree(hostDir: string, from: string): string | null {
-  if (resolve(from) === resolve(hostDir) || within(join(hostDir, ".aidlc", "worktrees"), from)) return null;
+  if (resolve(from) === resolve(hostDir) || within(join(hostDir, '.aidlc', 'worktrees'), from))
+    return null;
   if (!existsSync(from)) return null;
   const git = (dir: string, args: string[]): string[] | null => {
-    const result = spawnSync("git", ["rev-parse", ...args], {
+    const result = spawnSync('git', ['rev-parse', ...args], {
       cwd: dir,
-      encoding: "utf-8",
-      stdio: ["ignore", "pipe", "ignore"],
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
     });
-    const lines = (result.stdout ?? "").trim().split(/\r?\n/);
-    return result.status === 0 && lines.length === args.length && lines.every(Boolean) ? lines : null;
+    const lines = (result.stdout ?? '').trim().split(/\r?\n/);
+    return result.status === 0 && lines.length === args.length && lines.every(Boolean)
+      ? lines
+      : null;
   };
-  const here = git(from, ["--show-toplevel", "--git-common-dir"]);
+  const here = git(from, ['--show-toplevel', '--git-common-dir']);
   if (!here) return null;
   const [top, common] = here;
   if (samePath(top, hostDir)) return null;
-  if (existsSync(join(top, ".aidlc", "worktree-meta.json"))) return null;
-  if (!existsSync(join(top, "aidlc"))) return null;
+  if (existsSync(join(top, '.aidlc', 'worktree-meta.json'))) return null;
+  if (!existsSync(join(top, 'aidlc'))) return null;
   if (discoverProjectHarnesses(top).length === 0) return null;
   // A worktree of the project the host named, not some other checkout that
   // happens to hold a workspace: both share one git common directory.
-  const hostCommon = git(hostDir, ["--git-common-dir"]);
-  return hostCommon !== null && samePath(resolve(hostDir, hostCommon[0]), resolve(from, common)) ? top : null;
+  const hostCommon = git(hostDir, ['--git-common-dir']);
+  return hostCommon !== null && samePath(resolve(hostDir, hostCommon[0]), resolve(from, common))
+    ? top
+    : null;
 }
 
 // The project a hook acts on, given the directory the host resolved and the
@@ -766,9 +795,11 @@ export function hookSessionProjectDir(hostDir: string, payload: string): string 
 // which reads its worker's identity from its own folder. A session folder a
 // run left behind (`aidlc/.aidlc-sessions/`) is none of these.
 export function isAidlcProjectFolder(dir: string): boolean {
-  return existsSync(join(dir, "aidlc", "spaces")) ||
-    existsSync(join(dir, ".aidlc", "worktree-meta.json")) ||
-    discoverProjectHarnesses(dir).length > 0;
+  return (
+    existsSync(join(dir, 'aidlc', 'spaces')) ||
+    existsSync(join(dir, '.aidlc', 'worktree-meta.json')) ||
+    discoverProjectHarnesses(dir).length > 0
+  );
 }
 
 // The project these modules' own path names (`<project>/<harness>/tools/`: the
@@ -776,7 +807,8 @@ export function isAidlcProjectFolder(dir: string): boolean {
 // live in the runtime payload, and for a source checkout.
 export function moduleProjectDir(): string | null {
   if (isCompiledExecutable()) return null;
-  return basename(MODULE_TOOLS_DIR) === "tools" && /^\.[a-z0-9][a-z0-9._-]*$/i.test(basename(MODULE_HARNESS_ROOT))
+  return basename(MODULE_TOOLS_DIR) === 'tools' &&
+    /^\.[a-z0-9][a-z0-9._-]*$/i.test(basename(MODULE_HARNESS_ROOT))
     ? dirname(MODULE_HARNESS_ROOT)
     : null;
 }
@@ -789,7 +821,11 @@ export function enclosingProjectDir(dir: string): string | null {
   let current = resolve(dir);
   try {
     if (isAidlcProjectFolder(current)) return null;
-    for (let parent = dirname(current); parent !== current; current = parent, parent = dirname(parent)) {
+    for (
+      let parent = dirname(current);
+      parent !== current;
+      current = parent, parent = dirname(parent)
+    ) {
       if (isAidlcProjectFolder(parent)) return parent;
     }
   } catch {
@@ -800,7 +836,7 @@ export function enclosingProjectDir(dir: string): string | null {
 
 function within(parent: string, path: string): boolean {
   const rel = relative(resolve(parent), resolve(path));
-  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
 
 function samePath(left: string, right: string): boolean {
@@ -827,22 +863,20 @@ export function runtimeHarnessDir(projectDir = runtimeProjectDir()): string {
   const explicit = process.env.AIDLC_HARNESS_DIR?.trim();
   if (explicit) return explicit;
 
-  if (basename(MODULE_TOOLS_DIR) === "tools") {
+  if (basename(MODULE_TOOLS_DIR) === 'tools') {
     const candidate = basename(MODULE_HARNESS_ROOT);
     if (/^\.[a-z0-9][a-z0-9._-]*$/i.test(candidate)) return candidate;
   }
 
-  return discoverProjectHarnesses(projectDir)[0]?.harnessDir ?? ".claude";
+  return discoverProjectHarnesses(projectDir)[0]?.harnessDir ?? '.claude';
 }
 
 function readHarnessName(root: string): string | null {
   try {
     const parsed = JSON.parse(
-      readFileSync(join(root, "tools", "data", "harness.json"), "utf-8"),
+      readFileSync(join(root, 'tools', 'data', 'harness.json'), 'utf-8'),
     ) as { name?: unknown };
-    return typeof parsed.name === "string" && parsed.name.trim()
-      ? parsed.name.trim()
-      : null;
+    return typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : null;
   } catch {
     return null;
   }
@@ -855,16 +889,16 @@ function readHarnessName(root: string): string | null {
  * distribution shipped a tree, not its layout, so code that depends on the
  * layout asks for it here.
  */
-export type KiroLayout = "agent-v1" | "kas";
+export type KiroLayout = 'agent-v1' | 'kas';
 
 /** The layout a harness.json record declares, or the one its row name implied before the field existed. */
 export function kiroLayoutOf(record: unknown): KiroLayout | null {
-  if (!record || typeof record !== "object") return null;
+  if (!record || typeof record !== 'object') return null;
   const { kiroLayout, name, distribution } = record as Record<string, unknown>;
-  if (kiroLayout === "agent-v1" || kiroLayout === "kas") return kiroLayout;
-  const row = typeof name === "string" ? name : distribution;
-  if (row === "kiro-ide") return "kas";
-  if (row === "kiro") return "agent-v1";
+  if (kiroLayout === 'agent-v1' || kiroLayout === 'kas') return kiroLayout;
+  const row = typeof name === 'string' ? name : distribution;
+  if (row === 'kiro-ide') return 'kas';
+  if (row === 'kiro') return 'agent-v1';
   return null;
 }
 
@@ -877,14 +911,18 @@ export function kiroLayoutOf(record: unknown): KiroLayout | null {
 export function kiroTreeLayout(harnessRoot: string): KiroLayout | null {
   try {
     const layout = kiroLayoutOf(
-      JSON.parse(readFileSync(join(harnessRoot, "tools", "data", "harness.json"), "utf-8")),
+      JSON.parse(readFileSync(join(harnessRoot, 'tools', 'data', 'harness.json'), 'utf-8')),
     );
     if (layout) return layout;
   } catch {
     // A tree without readable metadata still has its conductor file.
   }
-  if (existsSync(join(harnessRoot, "agents", "aidlc-aidlc.md")) || existsSync(join(harnessRoot, "agents", "aidlc.md"))) return "kas";
-  if (existsSync(join(harnessRoot, "agents", "aidlc.json"))) return "agent-v1";
+  if (
+    existsSync(join(harnessRoot, 'agents', 'aidlc-aidlc.md')) ||
+    existsSync(join(harnessRoot, 'agents', 'aidlc.md'))
+  )
+    return 'kas';
+  if (existsSync(join(harnessRoot, 'agents', 'aidlc.json'))) return 'agent-v1';
   return null;
 }
 
@@ -893,17 +931,21 @@ export function kiroTreeLayout(harnessRoot: string): KiroLayout | null {
 // directive limit, so a project configured before the field existed has them,
 // then the project's file.
 function hostShellMarks(harness: ProjectHarness): string[] | undefined {
-  const file = join(harness.root, "tools", "data", "harness.json");
+  const file = join(harness.root, 'tools', 'data', 'harness.json');
   const project = (): Record<string, unknown> | null => {
     try {
-      return JSON.parse(readFileSync(file, "utf-8")) as Record<string, unknown>;
+      return JSON.parse(readFileSync(file, 'utf-8')) as Record<string, unknown>;
     } catch {
       return null;
     }
   };
   for (const data of [releasedHarnessData(file), project()]) {
     const env = (data?.hostShell as { env?: unknown } | null | undefined)?.env;
-    if (Array.isArray(env) && env.length > 0 && env.every((name) => typeof name === "string" && name !== "")) {
+    if (
+      Array.isArray(env) &&
+      env.length > 0 &&
+      env.every((name) => typeof name === 'string' && name !== '')
+    ) {
       return env as string[];
     }
   }
@@ -949,7 +991,7 @@ export function discoverableRuntimeHarness(
     if (caller) return { harnessDir: caller.harnessDir, guessed: false };
     return { harnessDir: runtimeHarnessDir(projectDir), guessed: installed.length > 1 };
   } catch (error) {
-    if (["EACCES", "EPERM"].includes((error as NodeJS.ErrnoException).code ?? "")) return null;
+    if (['EACCES', 'EPERM'].includes((error as NodeJS.ErrnoException).code ?? '')) return null;
     throw error;
   }
 }
@@ -957,7 +999,7 @@ export function discoverableRuntimeHarness(
 // The harness the dispatcher pinned with no tool's mark to go by, among several
 // installed. Read only while it is still the pin, so a later pin of another
 // harness is never a guess; pinRuntimeHarness and keepRuntimeHarnessPin write it.
-const GUESSED_HARNESS_DIR = "AIDLC_HARNESS_DIR_GUESSED";
+const GUESSED_HARNESS_DIR = 'AIDLC_HARNESS_DIR_GUESSED';
 
 /** Pin the harness this process and the tools it loads run on; `guessed` marks the first of several installed that no tool's mark named. */
 export function pinRuntimeHarness(harnessDir: string, guessed = false): void {
@@ -992,7 +1034,7 @@ export function runtimeHarnessName(
   if (explicit) return explicit;
 
   const projectRoot =
-    basename(projectDir) === harnessDir && existsSync(join(projectDir, "tools"))
+    basename(projectDir) === harnessDir && existsSync(join(projectDir, 'tools'))
       ? projectDir
       : join(projectDir, harnessDir);
   for (const root of [projectRoot, MODULE_HARNESS_ROOT]) {
@@ -1003,11 +1045,11 @@ export function runtimeHarnessName(
   // Copilot and OpenCode intentionally share .aidlc. Their harness.json name
   // above is the authoritative discriminator; retain OpenCode only as the
   // metadata-unavailable compatibility fallback.
-  if (harnessDir === ".aidlc") return "opencode";
-  if (harnessDir === ".codex") return "codex";
-  if (harnessDir === ".kiro") return "kiro";
-  if (harnessDir === ".cursor") return "cursor";
-  return "claude";
+  if (harnessDir === '.aidlc') return 'opencode';
+  if (harnessDir === '.codex') return 'codex';
+  if (harnessDir === '.kiro') return 'kiro';
+  if (harnessDir === '.cursor') return 'cursor';
+  return 'claude';
 }
 
 // The name a person types after --harness, where it differs from the harness
@@ -1018,8 +1060,8 @@ export function runtimeHarnessName(
 // is how another release's files tell that it reads these names
 // (runtimePathsReadTypedNames).
 const TYPED_HARNESS_NAMES: Readonly<Record<string, string>> = Object.freeze({
-  kiro: "kiro-v2",
-  "kiro-ide": "kiro",
+  kiro: 'kiro-v2',
+  'kiro-ide': 'kiro',
 });
 const TYPED_NAMES_MARK = 'kiro: "kiro-v2"';
 
@@ -1029,7 +1071,7 @@ const TYPED_NAMES_MARK = 'kiro: "kiro-v2"';
  */
 export function runtimePathsReadTypedNames(file: string): boolean {
   try {
-    return readFileSync(file, "utf-8").includes(TYPED_NAMES_MARK);
+    return readFileSync(file, 'utf-8').includes(TYPED_NAMES_MARK);
   } catch {
     return false;
   }
@@ -1037,7 +1079,7 @@ export function runtimePathsReadTypedNames(file: string): boolean {
 
 /** Whether the `aidlc.ts` tool at this path reads the typed names, as its files are now. */
 export function toolReadsTypedNames(tool: string): boolean {
-  return runtimePathsReadTypedNames(join(dirname(tool), "aidlc-runtime-paths.ts"));
+  return runtimePathsReadTypedNames(join(dirname(tool), 'aidlc-runtime-paths.ts'));
 }
 
 /** The name to print after --harness for a harness id, for the `aidlc.ts` tool that will read it. */
@@ -1058,17 +1100,21 @@ export function harnessIdFromTyped(name: string): string {
 
 /** Every harness this release ships, in id order: its id, the name --harness takes, and its host's name. */
 export function typedHarnessHosts(): { id: string; name: string; host: string }[] {
-  return Object.keys(HOST_LABELS).sort().map((id) => ({ id, name: typedHarnessName(id), host: HOST_LABELS[id] }));
+  return Object.keys(HOST_LABELS)
+    .sort()
+    .map((id) => ({ id, name: typedHarnessName(id), host: HOST_LABELS[id] }));
 }
 
 /** A command line's --harness values, typed names read as harness ids. */
 export function harnessArgsAsIds(args: readonly string[]): string[] {
-  return args.map((arg, index) => (index > 0 && args[index - 1] === "--harness" ? harnessIdFromTyped(arg) : arg));
+  return args.map((arg, index) =>
+    index > 0 && args[index - 1] === '--harness' ? harnessIdFromTyped(arg) : arg,
+  );
 }
 
 /** The same line with each --harness id written by `name`, to print. */
 export function harnessArgsWith(args: readonly string[], name: (id: string) => string): string[] {
-  return args.map((arg, index) => (index > 0 && args[index - 1] === "--harness" ? name(arg) : arg));
+  return args.map((arg, index) => (index > 0 && args[index - 1] === '--harness' ? name(arg) : arg));
 }
 
 /** The same line with its --harness ids written as the names a person types, to print. */
@@ -1105,25 +1151,23 @@ function explicitHarnessRoot(harnessDir: string, distribution: string): string |
 }
 
 function moduleHarnessRoot(harnessDir: string): string | null {
-  return existsSync(join(MODULE_HARNESS_ROOT, "tools")) &&
-    (
-      basename(MODULE_HARNESS_ROOT) === harnessDir ||
+  return existsSync(join(MODULE_HARNESS_ROOT, 'tools')) &&
+    (basename(MODULE_HARNESS_ROOT) === harnessDir ||
       !isCompiledExecutable() ||
-      basename(process.execPath).startsWith("bun")
-    )
+      basename(process.execPath).startsWith('bun'))
     ? MODULE_HARNESS_ROOT
     : null;
 }
 
 function isAidlcHarnessRoot(root: string): boolean {
-  return existsSync(join(root, "tools", "data", "harness.json"));
+  return existsSync(join(root, 'tools', 'data', 'harness.json'));
 }
 
 export function packagedDistributionRoot(
   harnessDir = runtimeHarnessDir(),
   distribution = distributionFor(harnessDir),
 ): string {
-  return join(dirname(process.execPath), "runtime", distribution);
+  return join(dirname(process.execPath), 'runtime', distribution);
 }
 
 /**
@@ -1136,18 +1180,29 @@ export function packagedDistributionRoot(
 export function releasedHarnessData(projectHarnessData: string): Record<string, unknown> | null {
   if (!isCompiledExecutable()) return null;
   try {
-    const declared = JSON.parse(readFileSync(projectHarnessData, "utf-8")) as Record<string, unknown>;
+    const declared = JSON.parse(readFileSync(projectHarnessData, 'utf-8')) as Record<
+      string,
+      unknown
+    >;
     const { name, harnessDir } = declared;
     if (
-      typeof name !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(name) ||
-      typeof harnessDir !== "string" || !/^\.[a-z0-9][a-z0-9._-]*$/i.test(harnessDir)
+      typeof name !== 'string' ||
+      !/^[a-z0-9][a-z0-9-]*$/.test(name) ||
+      typeof harnessDir !== 'string' ||
+      !/^\.[a-z0-9][a-z0-9._-]*$/i.test(harnessDir)
     ) {
       return null;
     }
-    const released = join(packagedDistributionRoot(harnessDir, name), harnessDir, "tools", "data", "harness.json");
+    const released = join(
+      packagedDistributionRoot(harnessDir, name),
+      harnessDir,
+      'tools',
+      'data',
+      'harness.json',
+    );
     if (resolve(released) === resolve(projectHarnessData)) return null;
-    const copy = JSON.parse(readFileSync(released, "utf-8")) as unknown;
-    if (copy === null || typeof copy !== "object" || Array.isArray(copy)) return null;
+    const copy = JSON.parse(readFileSync(released, 'utf-8')) as unknown;
+    if (copy === null || typeof copy !== 'object' || Array.isArray(copy)) return null;
     const data = copy as Record<string, unknown>;
     return data.name === name && data.harnessDir === harnessDir ? data : null;
   } catch {
@@ -1165,29 +1220,30 @@ export interface DirectiveLimit {
 // project-editable, so its own productName never reaches the model: the id
 // only selects one of these fixed names.
 const HOST_LABELS: Readonly<Record<string, string>> = {
-  claude: "Claude Code",
-  codex: "Codex CLI",
-  copilot: "GitHub Copilot",
-  cursor: "Cursor",
-  kiro: "Kiro CLI",
-  "kiro-ide": "Kiro",
-  opencode: "opencode",
+  claude: 'Claude Code',
+  codex: 'Codex CLI',
+  copilot: 'GitHub Copilot',
+  cursor: 'Cursor',
+  kiro: 'Kiro CLI',
+  'kiro-ide': 'Kiro',
+  opencode: 'opencode',
 };
 
 // A limit is a positive whole number; anything else declares none.
 function declaredLimit(data: Record<string, unknown>): DirectiveLimit | null {
   const bytes = data.directiveMaxBytes;
   if (!Number.isSafeInteger(bytes) || (bytes as number) <= 0) return null;
-  const host = typeof data.name === "string" && Object.hasOwn(HOST_LABELS, data.name)
-    ? HOST_LABELS[data.name]
-    : "this assistant";
+  const host =
+    typeof data.name === 'string' && Object.hasOwn(HOST_LABELS, data.name)
+      ? HOST_LABELS[data.name]
+      : 'this assistant';
   return { bytes: bytes as number, host };
 }
 
 function harnessDataLimit(harnessData: string): DirectiveLimit | null {
   let own: DirectiveLimit | null = null;
   try {
-    own = declaredLimit(JSON.parse(readFileSync(harnessData, "utf-8")) as Record<string, unknown>);
+    own = declaredLimit(JSON.parse(readFileSync(harnessData, 'utf-8')) as Record<string, unknown>);
   } catch {
     // An unreadable file declares nothing of its own.
   }
@@ -1208,12 +1264,15 @@ function harnessDataLimit(harnessData: string): DirectiveLimit | null {
  * smallest wins. Each harness's value is the smaller of its project file's and
  * its release copy's, or whichever of the two declares one.
  */
-export function directiveLimitFor(harnessData: string[], projectDir?: string): DirectiveLimit | null {
+export function directiveLimitFor(
+  harnessData: string[],
+  projectDir?: string,
+): DirectiveLimit | null {
   const files = [...harnessData];
   if (projectDir !== undefined) {
     try {
       for (const harness of discoverProjectHarnesses(projectDir)) {
-        files.push(join(harness.root, "tools", "data", "harness.json"));
+        files.push(join(harness.root, 'tools', 'data', 'harness.json'));
       }
     } catch {
       // An unreadable project keeps the engine's own value.
@@ -1234,7 +1293,7 @@ export function directiveLimitFor(harnessData: string[], projectDir?: string): D
 // not inside the project is not this check's to judge.
 export function linkOnTheWay(projectDir: string, target: string): string | null {
   const rel = relative(projectDir, target);
-  if (rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return null;
+  if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return null;
   let path = projectDir;
   for (const part of rel.split(/[\\/]/).filter(Boolean)) {
     path = join(path, part);
@@ -1251,9 +1310,31 @@ export function linkOnTheWay(projectDir: string, target: string): string | null 
 // as far as it is made of these, so no name a repository chose reaches the
 // reader: a link deeper down is named by the AI-DLC folder that holds it.
 const AIDLC_FOLDER_NAMES = new Set([
-  ".aidlc", ".agents", ".claude", ".codex", ".cursor", ".github", ".kiro", ".opencode",
-  "agents", "aidlc", "aidlc-common", "command", "data", "hooks", "knowledge", "plugin",
-  "rules", "scopes", "sensors", "settings", "skills", "spaces", "stages", "steering", "tools",
+  '.aidlc',
+  '.agents',
+  '.claude',
+  '.codex',
+  '.cursor',
+  '.github',
+  '.kiro',
+  '.opencode',
+  'agents',
+  'aidlc',
+  'aidlc-common',
+  'command',
+  'data',
+  'hooks',
+  'knowledge',
+  'plugin',
+  'rules',
+  'scopes',
+  'sensors',
+  'settings',
+  'skills',
+  'spaces',
+  'stages',
+  'steering',
+  'tools',
 ]);
 
 export class LinkedFolderError extends Error {
@@ -1263,9 +1344,9 @@ export class LinkedFolderError extends Error {
     super(
       known === -1
         ? `${folder} is a link, so AI-DLC changed nothing there. ` +
-          "Replace the link with a real folder or file, then run this again."
-        : `${known === 0 ? "This project" : parts.slice(0, known).join(sep)} holds a link, so AI-DLC changed nothing there. ` +
-          "Replace the link with a real folder or file, then run this again.",
+            'Replace the link with a real folder or file, then run this again.'
+        : `${known === 0 ? 'This project' : parts.slice(0, known).join(sep)} holds a link, so AI-DLC changed nothing there. ` +
+            'Replace the link with a real folder or file, then run this again.',
     );
   }
 }
@@ -1290,7 +1371,7 @@ export function refuseLinkOnTheWay(projectDir: string, target: string): void {
 // The move runs in the read-only engine observers too (the Stop hook's probe,
 // the route check): it keeps every byte, and an observer that skipped it would
 // read no approval and no open question.
-export const WORKSPACE_ENGINE_DIR = ".aidlc-engine";
+export const WORKSPACE_ENGINE_DIR = '.aidlc-engine';
 
 // Each entry an earlier release kept at the top of aidlc/, and where it lives
 // now under aidlc/.aidlc-engine/. A folder moves file by file. The background
@@ -1300,25 +1381,25 @@ export const WORKSPACE_ENGINE_DIR = ".aidlc-engine";
 // a project may have committed it, so AI-DLC never moves, writes or deletes it,
 // and the doctor names the step that takes it out of git.
 const LEGACY_ENGINE_ENTRIES: ReadonlyMap<string, string> = new Map([
-  [".aidlc-clone-id", "clone-id"],
-  [".aidlc-sessions", "sessions"],
-  [".aidlc-turn-counter", "sessions/kiro-turn-counter"],
-  [".aidlc-readonly-latch", "sessions/kiro-readonly-latch"],
-  [".aidlc-cursor-subagents", "sessions/cursor-subagents"],
-  [".aidlc-claim-registry.json", "units/claim-registry.json"],
-  [".aidlc-claim-generations.json", "units/claim-generations.json"],
-  [".aidlc-unit-scope.json", "units/claimed.json"],
-  [".aidlc-unit-participant", "units/participant"],
-  [".aidlc-unit-parked", "units/parked"],
-  [".aidlc-unit-releases", "units/releases"],
-  [".aidlc-unit-merges", "units/merges"],
+  ['.aidlc-clone-id', 'clone-id'],
+  ['.aidlc-sessions', 'sessions'],
+  ['.aidlc-turn-counter', 'sessions/kiro-turn-counter'],
+  ['.aidlc-readonly-latch', 'sessions/kiro-readonly-latch'],
+  ['.aidlc-cursor-subagents', 'sessions/cursor-subagents'],
+  ['.aidlc-claim-registry.json', 'units/claim-registry.json'],
+  ['.aidlc-claim-generations.json', 'units/claim-generations.json'],
+  ['.aidlc-unit-scope.json', 'units/claimed.json'],
+  ['.aidlc-unit-participant', 'units/participant'],
+  ['.aidlc-unit-parked', 'units/parked'],
+  ['.aidlc-unit-releases', 'units/releases'],
+  ['.aidlc-unit-merges', 'units/merges'],
 ]);
 // Cursor's dispatch witnesses, each at the top of aidlc/ under its own name.
 const LEGACY_CURSOR_WITNESS = /^\.aidlc-cursor-subagent-[^/\\]+\.json$/;
 /** Where Cursor's delegation witnesses live inside aidlc/.aidlc-engine/, under
  *  their own names: beside its Task ledger folder (sessions/cursor-subagents/),
  *  never inside it, so the attribution outlives a lost ledger. */
-export const CURSOR_WITNESS_DIR = "sessions";
+export const CURSOR_WITNESS_DIR = 'sessions';
 const LEGACY_NAMES: ReadonlyMap<string, string> = new Map(
   [...LEGACY_ENGINE_ENTRIES].map(([legacy, now]) => [now, legacy]),
 );
@@ -1441,7 +1522,7 @@ function moveEngineEntry(from: string, to: string, root: string, top: string): v
     }
     for (const child of children) {
       // Every release reads the pin marker here (projectPinTargetPath).
-      if (from === top && child === "pin-target") continue;
+      if (from === top && child === 'pin-target') continue;
       moveEngineEntry(join(from, child), join(to, child), root, top);
     }
     try {
@@ -1451,7 +1532,7 @@ function moveEngineEntry(from: string, to: string, root: string, top: string): v
     }
     return;
   }
-  if (stat.isFile()) moveEngineFile(from, to, root, basename(top) === ".aidlc-clone-id");
+  if (stat.isFile()) moveEngineFile(from, to, root, basename(top) === '.aidlc-clone-id');
 }
 
 // A project pinned to another release (`.aidlc-version`) runs that release,
@@ -1460,8 +1541,8 @@ function moveEngineEntry(from: string, to: string, root: string, top: string): v
 // reply tee, the pin command itself).
 function pinnedElsewhere(projectDir: string): boolean {
   try {
-    const pinned = readFileSync(join(projectDir, ".aidlc-version"), "utf-8").trim();
-    return pinned !== "" && pinned !== AIDLC_VERSION;
+    const pinned = readFileSync(join(projectDir, '.aidlc-version'), 'utf-8').trim();
+    return pinned !== '' && pinned !== AIDLC_VERSION;
   } catch {
     return false;
   }
@@ -1475,7 +1556,7 @@ function pinnedElsewhere(projectDir: string): boolean {
  * throws. Returns the folder.
  */
 export function ensureWorkspaceEngineFolder(projectDir: string): string {
-  const aidlc = join(projectDir, "aidlc");
+  const aidlc = join(projectDir, 'aidlc');
   const folder = join(aidlc, WORKSPACE_ENGINE_DIR);
   const key = resolve(folder);
   if (SETTLED_ENGINE_FOLDERS.has(key)) return folder;
@@ -1485,21 +1566,22 @@ export function ensureWorkspaceEngineFolder(projectDir: string): string {
     mkdirSync(folder, { recursive: true });
     if (!isRealFolder(folder)) return folder;
     try {
-      writeFileSync(join(folder, ".gitignore"), "*\n", { flag: "wx" });
+      writeFileSync(join(folder, '.gitignore'), '*\n', { flag: 'wx' });
     } catch {
       // Already there, as the person or an earlier process left it.
     }
-    for (const sub of ["sessions", "units"]) realFolderChain(folder, join(folder, sub));
+    for (const sub of ['sessions', 'units']) realFolderChain(folder, join(folder, sub));
     if (pinnedElsewhere(projectDir)) {
       SETTLED_ENGINE_FOLDERS.add(key);
       return folder;
     }
     for (const name of readdirSync(aidlc)) {
-      const now = LEGACY_ENGINE_ENTRIES.get(name) ??
+      const now =
+        LEGACY_ENGINE_ENTRIES.get(name) ??
         (LEGACY_CURSOR_WITNESS.test(name) ? `${CURSOR_WITNESS_DIR}/${name}` : undefined);
       if (now === undefined) continue;
       const from = join(aidlc, name);
-      moveEngineEntry(from, join(folder, ...now.split("/")), folder, from);
+      moveEngineEntry(from, join(folder, ...now.split('/')), folder, from);
     }
     SETTLED_ENGINE_FOLDERS.add(key);
   } catch {
@@ -1512,7 +1594,7 @@ export function ensureWorkspaceEngineFolder(projectDir: string): string {
  *  process: a command that hands the project to that release reads them by
  *  path and must not move them first (engineFolderGoingBackLine). */
 export function leaveEarlierEngineFiles(projectDir: string): void {
-  SETTLED_ENGINE_FOLDERS.add(resolve(join(projectDir, "aidlc", WORKSPACE_ENGINE_DIR)));
+  SETTLED_ENGINE_FOLDERS.add(resolve(join(projectDir, 'aidlc', WORKSPACE_ENGINE_DIR)));
 }
 
 /** The project folder where a person's request for `next --request-file` is
@@ -1522,12 +1604,12 @@ export const REQUEST_TEXT_DIR = `aidlc/${WORKSPACE_ENGINE_DIR}/request-text`;
 /** Every folder a request file is read from: this release's, and the one an
  *  earlier release named, which a chat that loaded that release's text still
  *  writes to. Request files are never moved. */
-export const REQUEST_TEXT_DIRS: readonly string[] = [REQUEST_TEXT_DIR, "aidlc/.aidlc-request-text"];
+export const REQUEST_TEXT_DIRS: readonly string[] = [REQUEST_TEXT_DIR, 'aidlc/.aidlc-request-text'];
 
 /** A path under `aidlc/.aidlc-engine/`, the folder made first where aidlc/ exists. */
 export function workspaceEnginePath(projectDir: string, ...parts: string[]): string {
-  if (existsSync(join(projectDir, "aidlc"))) ensureWorkspaceEngineFolder(projectDir);
-  return join(projectDir, "aidlc", WORKSPACE_ENGINE_DIR, ...parts);
+  if (existsSync(join(projectDir, 'aidlc'))) ensureWorkspaceEngineFolder(projectDir);
+  return join(projectDir, 'aidlc', WORKSPACE_ENGINE_DIR, ...parts);
 }
 
 /**
@@ -1537,10 +1619,10 @@ export function workspaceEnginePath(projectDir: string, ...parts: string[]): str
  * clone id above all, whose token names this clone's audit shard.
  */
 export function workspaceEngineFile(projectDir: string, rel: string): string {
-  const path = workspaceEnginePath(projectDir, ...rel.split("/"));
+  const path = workspaceEnginePath(projectDir, ...rel.split('/'));
   const legacy = LEGACY_NAMES.get(rel);
   if (legacy === undefined || existsSync(path)) return path;
-  const old = join(projectDir, "aidlc", legacy);
+  const old = join(projectDir, 'aidlc', legacy);
   try {
     return lstatSync(old, { throwIfNoEntry: false })?.isFile() ? old : path;
   } catch {
@@ -1553,8 +1635,7 @@ export function resolveHarnessRoot(location: HarnessLocation = {}): string {
   const harnessDir = location.harnessDir ?? runtimeHarnessDir(projectDir);
   const distribution = location.distribution ?? distributionFor(harnessDir, projectDir);
   const projectRoot =
-    basename(projectDir) === harnessDir &&
-    existsSync(join(projectDir, "tools"))
+    basename(projectDir) === harnessDir && existsSync(join(projectDir, 'tools'))
       ? projectDir
       : join(projectDir, harnessDir);
 
@@ -1563,9 +1644,10 @@ export function resolveHarnessRoot(location: HarnessLocation = {}): string {
   // harness root when it has one, else the project root. Explicit and packaged
   // roots are read fallbacks only and must never become a write target.
   if (location.mutable) {
-    const root = location.projectDir !== undefined || explicitRuntimeProjectDir()
-      ? projectRoot
-      : moduleHarnessRoot(harnessDir) ?? projectRoot;
+    const root =
+      location.projectDir !== undefined || explicitRuntimeProjectDir()
+        ? projectRoot
+        : (moduleHarnessRoot(harnessDir) ?? projectRoot);
     refuseLinkOnTheWay(projectDir, root);
     return root;
   }
@@ -1597,22 +1679,24 @@ export function resolveSkillsPath(
 ): string {
   const projectDir = location.projectDir ?? runtimeProjectDir();
   const harnessDir = location.harnessDir ?? runtimeHarnessDir(projectDir);
-  const harnessSkills = resolveHarnessPath(["skills", ...segments], {
+  const harnessSkills = resolveHarnessPath(['skills', ...segments], {
     ...location,
     harnessDir,
   });
-  const distribution = location.distribution ??
-    runtimeHarnessName(projectDir, harnessDir);
-  const distributionRoot = dirname(resolveHarnessRoot({
-    ...location,
-    harnessDir,
-    distribution,
-  }));
-  const shared = distribution === "copilot"
-    ? join(distributionRoot, ".github", "skills", ...segments)
-    : distribution === "codex" && !existsSync(harnessSkills)
-    ? join(distributionRoot, ".agents", "skills", ...segments)
-    : null;
+  const distribution = location.distribution ?? runtimeHarnessName(projectDir, harnessDir);
+  const distributionRoot = dirname(
+    resolveHarnessRoot({
+      ...location,
+      harnessDir,
+      distribution,
+    }),
+  );
+  const shared =
+    distribution === 'copilot'
+      ? join(distributionRoot, '.github', 'skills', ...segments)
+      : distribution === 'codex' && !existsSync(harnessSkills)
+        ? join(distributionRoot, '.agents', 'skills', ...segments)
+        : null;
   if (shared === null) return harnessSkills;
   if (location.mutable) refuseLinkOnTheWay(projectDir, shared);
   return shared;
@@ -1623,10 +1707,7 @@ export function resolveDistributionPath(
   location: HarnessLocation = {},
 ): string {
   const projectDir = location.projectDir ?? runtimeProjectDir();
-  if (
-    location.mutable ||
-    isAidlcHarnessRoot(join(projectDir, runtimeHarnessDir(projectDir)))
-  ) {
+  if (location.mutable || isAidlcHarnessRoot(join(projectDir, runtimeHarnessDir(projectDir)))) {
     return join(projectDir, ...segments);
   }
   return join(
@@ -1645,13 +1726,16 @@ export const SPACE_NAME_REGEX = /^[a-z][a-z0-9-]*$/;
 // The space the active-space cursor names: its text, when that is a space name
 // whose folder exists under <workspace>/spaces/; anything else is the default
 // space.
-export function knownActiveSpace(workspaceRootDir: string, cursorText: string | null | undefined): string {
-  const name = (cursorText ?? "").trim();
-  if (!SPACE_NAME_REGEX.test(name)) return "default";
+export function knownActiveSpace(
+  workspaceRootDir: string,
+  cursorText: string | null | undefined,
+): string {
+  const name = (cursorText ?? '').trim();
+  if (!SPACE_NAME_REGEX.test(name)) return 'default';
   try {
-    return statSync(join(workspaceRootDir, "spaces", name)).isDirectory() ? name : "default";
+    return statSync(join(workspaceRootDir, 'spaces', name)).isDirectory() ? name : 'default';
   } catch {
-    return "default";
+    return 'default';
   }
 }
 
@@ -1670,10 +1754,10 @@ export function normalizeDriveLetter(p: string): string {
 // The sync services whose macOS File Provider folder is
 // ~/Library/CloudStorage/<name>-<account> (or <name> alone).
 const CLOUD_STORAGE_SERVICES = new Map([
-  ["GoogleDrive", "Google Drive"],
-  ["OneDrive", "OneDrive"],
-  ["Dropbox", "Dropbox"],
-  ["Box", "Box"],
+  ['GoogleDrive', 'Google Drive'],
+  ['OneDrive', 'OneDrive'],
+  ['Dropbox', 'Dropbox'],
+  ['Box', 'Box'],
 ]);
 
 // A blank or relative value is unset: a relative one would resolve against the
@@ -1690,22 +1774,25 @@ function realDirectory(path: string | undefined): string | null {
 
 function pathWithin(root: string, path: string): boolean {
   const rel = relative(root, path);
-  return rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }
 
 function dropboxRoots(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, home: string): string[] {
-  const files = platform === "win32"
-    ? [env.APPDATA, env.LOCALAPPDATA].map((dir) => (dir && isAbsolute(dir) ? join(dir, "Dropbox", "info.json") : ""))
-    : [isAbsolute(home) ? join(home, ".dropbox", "info.json") : ""];
+  const files =
+    platform === 'win32'
+      ? [env.APPDATA, env.LOCALAPPDATA].map((dir) =>
+          dir && isAbsolute(dir) ? join(dir, 'Dropbox', 'info.json') : '',
+        )
+      : [isAbsolute(home) ? join(home, '.dropbox', 'info.json') : ''];
   const roots: string[] = [];
   for (const file of files) {
     if (!file) continue;
     try {
-      const info = JSON.parse(readFileSync(file, "utf-8")) as unknown;
-      if (info === null || typeof info !== "object") continue;
+      const info = JSON.parse(readFileSync(file, 'utf-8')) as unknown;
+      if (info === null || typeof info !== 'object') continue;
       for (const account of Object.values(info)) {
         const path = (account as { path?: unknown } | null)?.path;
-        if (typeof path === "string") roots.push(path);
+        if (typeof path === 'string') roots.push(path);
       }
     } catch {
       // No Dropbox here, or a file it is still writing: nothing to name.
@@ -1729,25 +1816,25 @@ export function syncServiceHolding(
   const home = options.home ?? homedir();
   const project = realDirectory(projectDir);
   if (project === null) return null;
-  if (platform === "darwin" && isAbsolute(home)) {
-    const cloud = realDirectory(join(home, "Library", "CloudStorage"));
+  if (platform === 'darwin' && isAbsolute(home)) {
+    const cloud = realDirectory(join(home, 'Library', 'CloudStorage'));
     if (cloud !== null && pathWithin(cloud, project)) {
-      const folder = relative(cloud, project).split(sep)[0] ?? "";
-      const service = CLOUD_STORAGE_SERVICES.get(folder.split("-")[0] ?? "");
+      const folder = relative(cloud, project).split(sep)[0] ?? '';
+      const service = CLOUD_STORAGE_SERVICES.get(folder.split('-')[0] ?? '');
       if (service) return service;
     }
-    const icloud = realDirectory(join(home, "Library", "Mobile Documents"));
-    if (icloud !== null && pathWithin(icloud, project)) return "iCloud Drive";
+    const icloud = realDirectory(join(home, 'Library', 'Mobile Documents'));
+    if (icloud !== null && pathWithin(icloud, project)) return 'iCloud Drive';
   }
-  if (platform === "win32") {
-    for (const name of ["OneDrive", "OneDriveCommercial", "OneDriveConsumer"]) {
+  if (platform === 'win32') {
+    for (const name of ['OneDrive', 'OneDriveCommercial', 'OneDriveConsumer']) {
       const root = realDirectory(env[name]);
-      if (root !== null && pathWithin(root, project)) return "OneDrive";
+      if (root !== null && pathWithin(root, project)) return 'OneDrive';
     }
   }
   for (const path of dropboxRoots(platform, env, home)) {
     const root = realDirectory(path);
-    if (root !== null && pathWithin(root, project)) return "Dropbox";
+    if (root !== null && pathWithin(root, project)) return 'Dropbox';
   }
   return null;
 }
@@ -1755,14 +1842,14 @@ export function syncServiceHolding(
 // The words doctor's row and the refusals share: the row's label and fix, and
 // the same two as sentences on a refusal of a change nobody may have made.
 export function syncFolderLabel(service: string): string {
-  return `This project is in ${service === "iCloud Drive" ? "an" : "a"} ${service} folder; sync can change files AI-DLC checks`;
+  return `This project is in ${service === 'iCloud Drive' ? 'an' : 'a'} ${service} folder; sync can change files AI-DLC checks`;
 }
-export const SYNC_FOLDER_STEP = "move it out of the synced folder or pause sync for it";
+export const SYNC_FOLDER_STEP = 'move it out of the synced folder or pause sync for it';
 
 /** The two sentences and a trailing space for a project in a synced folder, else "". */
 export function syncFolderClause(projectDir: string): string {
   const service = syncServiceHolding(projectDir);
-  if (service === null) return "";
+  if (service === null) return '';
   return `${syncFolderLabel(service)}. ${SYNC_FOLDER_STEP[0]!.toUpperCase()}${SYNC_FOLDER_STEP.slice(1)}. `;
 }
 
@@ -1772,7 +1859,7 @@ export function inertPath(path: string): string {
   return path.replace(
     // biome-ignore lint/suspicious/noControlCharactersInRegex: escaping them is the point
     /[\u0000-\u001f\u007f-\u009f\u{200e}\u{200f}\u{2028}\u{2029}\u{202a}-\u{202e}\u{2066}-\u{2069}]/gu,
-    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
   );
 }
 
@@ -1782,7 +1869,7 @@ export function inertPath(path: string): string {
 // link that is Drive's, not an alias someone planted. Only this folder name is
 // known; a link anywhere else stays a refusal.
 export const SYNC_UPLOAD_FOLDERS: ReadonlyMap<string, string> = new Map([
-  [".tmp.driveupload", "Google Drive Folder backup"],
+  ['.tmp.driveupload', 'Google Drive Folder backup'],
 ]);
 // Drive's layout inside the folder is not documented, so the search is
 // recursive; the cap keeps a huge upload folder from stalling every read.
@@ -1825,17 +1912,26 @@ export function resetSyncUploadCacheForTests(): void {
 // A folder someone else could have made, or a link to one, could hold any
 // file's second link; only a real folder the current user owns is Drive's.
 // Windows has no uid, so there the real-folder check alone applies.
-function ownUploadFolder(path: string, platform: NodeJS.Platform, uid: number | undefined): boolean {
+function ownUploadFolder(
+  path: string,
+  platform: NodeJS.Platform,
+  uid: number | undefined,
+): boolean {
   const st = lstatSync(path, { throwIfNoEntry: false });
   if (st === undefined || st.isSymbolicLink() || !st.isDirectory()) return false;
-  if (platform === "win32") return true;
+  if (platform === 'win32') return true;
   return uid !== undefined && st.uid === uid;
 }
 
 // Every regular file under `folder` with this identity, never through a link.
 // Incomplete when the cap is reached or a folder cannot be listed: a link
 // could be in the part not seen.
-function linksInFolder(folder: string, stat: LinkStat, self: string, maxEntries: number): SyncUploadLinks {
+function linksInFolder(
+  folder: string,
+  stat: LinkStat,
+  self: string,
+  maxEntries: number,
+): SyncUploadLinks {
   const found: SyncUploadLinks = { service: null, paths: [], complete: true };
   const pending = [folder];
   let seen = 0;
@@ -1865,7 +1961,11 @@ function linksInFolder(folder: string, stat: LinkStat, self: string, maxEntries:
  * upload folder. Looks in each ancestor of the file's real folder, up to the
  * home folder when the file is inside it and to the filesystem root otherwise.
  */
-export function syncUploadLinks(path: string, stat: LinkStat, options: SyncUploadOptions = {}): SyncUploadLinks {
+export function syncUploadLinks(
+  path: string,
+  stat: LinkStat,
+  options: SyncUploadOptions = {},
+): SyncUploadLinks {
   syncUploadWalks++;
   const platform = options.platform ?? process.platform;
   const uid = options.uid ?? process.getuid?.();
@@ -1950,27 +2050,36 @@ export function linksSteadyWhileReading(
 
 /** The way past a hardlink refusal. Said in words: a chained shell command does
  *  not parse in Windows PowerShell 5.1, and cmd has no cp or mv. */
-export const HARDLINK_REMEDY = "Copy the file, delete the original, give the copy the original's name, then re-run.";
+export const HARDLINK_REMEDY =
+  "Copy the file, delete the original, give the copy the original's name, then re-run.";
 
 /**
  * The refusal of a multiply linked file, naming what AI-DLC found of its other
  * links. `subject` leads the line ("record file", or the knowledge tool's file
  * name or "it"); `path`, when given, follows it.
  */
-export function hardLinkRefusal(subject: string, path: string | null, nlink: number, result: SyncUploadLinks): string {
+export function hardLinkRefusal(
+  subject: string,
+  path: string | null,
+  nlink: number,
+  result: SyncUploadLinks,
+): string {
   const others = nlink - 1;
   const found = result.paths.length;
   const missing = Math.max(0, others - found);
-  const where = found === 0
-    ? `It has ${nlink} links, and AI-DLC cannot see where ` +
-      `${others === 1 ? "the other one is" : `the other ${others} are`}. `
-    : `It has ${nlink} links. ${found === 1 ? "One other link is" : `${found} other links are`} in ` +
-      `${result.service}'s upload folder (${result.paths.map(inertPath).join(", ")}); ` +
-      `${missing} ${missing === 1 ? "link" : "links"} unaccounted for. `;
-  const cut = result.complete ? "" : "AI-DLC could not search an upload folder to the end. ";
+  const where =
+    found === 0
+      ? `It has ${nlink} links, and AI-DLC cannot see where ` +
+        `${others === 1 ? 'the other one is' : `the other ${others} are`}. `
+      : `It has ${nlink} links. ${found === 1 ? 'One other link is' : `${found} other links are`} in ` +
+        `${result.service}'s upload folder (${result.paths.map(inertPath).join(', ')}); ` +
+        `${missing} ${missing === 1 ? 'link' : 'links'} unaccounted for. `;
+  const cut = result.complete ? '' : 'AI-DLC could not search an upload folder to the end. ';
   // The leading words are the refusal callers and scripts already match on.
-  return `${inertPath(subject)} is multiply linked (a hardlink) and is not trusted${path === null ? "" : `: ${inertPath(path)}`}. ` +
+  return (
+    `${inertPath(subject)} is multiply linked (a hardlink) and is not trusted${path === null ? '' : `: ${inertPath(path)}`}. ` +
     `${where}${cut}` +
-    "A hardlink can alias content from elsewhere on the filesystem into this directory; backup and sync " +
-    `clients commonly make them. ${HARDLINK_REMEDY}`;
+    'A hardlink can alias content from elsewhere on the filesystem into this directory; backup and sync ' +
+    `clients commonly make them. ${HARDLINK_REMEDY}`
+  );
 }

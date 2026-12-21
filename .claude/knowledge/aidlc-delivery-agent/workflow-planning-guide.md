@@ -5,6 +5,7 @@ Domain-specific guidance for the Delivery Planning stage.
 ## Work Stream Identification Patterns
 
 ### Grouping strategies
+
 - **By domain area**: Group requirements/stories that share domain entities and business rules
 - **By user persona**: Group requirements serving the same user type
 - **By dependency chain**: Group requirements where one enables another
@@ -12,11 +13,13 @@ Domain-specific guidance for the Delivery Planning stage.
 - **By delivery boundary**: Group work that can be independently delivered and tested
 
 ### Stream sizing guidance
+
 - **Simple projects** (1-2 streams): Single feature additions, bug fixes, focused refactoring
 - **Standard projects** (2-4 streams): Multi-feature work with some cross-cutting concerns
 - **Complex projects** (4-6 streams): Distributed changes, multiple integration points, significant architectural work
 
 ### Sequencing strategies
+
 1. **Foundation first**: Infrastructure and shared services before dependent features
 2. **High-risk early**: Tackle uncertainty before investing in dependent work
 3. **Value delivery**: Arrange so partial delivery still provides user value
@@ -33,8 +36,8 @@ Per the canonical Glossary (`stage-protocol.md` Terminology), a **Bolt** is the 
 
 Heuristics for Bolt sequencing:
 
-- **Walking skeleton first** (Cockburn, *Crystal Clear*) — the first Bolt is a minimal end-to-end implementation that proves the architecture works, before adding features.
-- **WSJF / Cost of Delay ÷ Duration** (Reinertsen, *Principles of Product Development Flow*; SAFe) — order Bolts by (value + time criticality + risk reduction) divided by job size.
+- **Walking skeleton first** (Cockburn, _Crystal Clear_) — the first Bolt is a minimal end-to-end implementation that proves the architecture works, before adding features.
+- **WSJF / Cost of Delay ÷ Duration** (Reinertsen, _Principles of Product Development Flow_; SAFe) — order Bolts by (value + time criticality + risk reduction) divided by job size.
 - **Risk-first** (Boehm, Spiral Model) — sequence the highest-uncertainty Bolts early so decisions are calibrated before dependent work commits.
 - **Value-first** — ship Bolts in value order when risk is low and value delivery is the dominant constraint.
 
@@ -49,9 +52,10 @@ Every execution plan MUST include these sections:
 3. **Detailed Analysis Summary** — scope metrics, change impact, component relationships
 4. **Risk Assessment** — risk register with likelihood, impact, and mitigation
 5. **Workflow Visualization** — Mermaid flowchart of stage execution flow
-7. **Success Criteria** — measurable outcomes for project completion
+6. **Success Criteria** — measurable outcomes for project completion
 
 Optional sections (include when applicable):
+
 - **Transformation Scope** — for brownfield projects with significant refactoring
 - **Package Change Sequence** — for multi-unit projects with dependency ordering
 - **Multi-Module Coordination** — for brownfield projects touching multiple packages
@@ -60,16 +64,17 @@ Optional sections (include when applicable):
 
 ### Severity Levels
 
-| Level | Description | Indicators | Example |
-|-------|-------------|------------|---------|
-| **Low** | Well-understood, minimal dependencies | Standard patterns, established tech, isolated changes | Adding a new REST endpoint to an existing API |
-| **Medium** | Some unknowns, moderate dependencies | New library adoption, moderate cross-component impact | Integrating a third-party auth provider |
-| **High** | Significant unknowns, complex dependencies | New technology, data migration, multiple integration points | Migrating from SQL to NoSQL for a core domain |
-| **Critical** | Architectural changes, breaking changes | Fundamental pattern changes, data schema overhaul, API contract changes | Rewriting monolith services into microservices |
+| Level        | Description                                | Indicators                                                              | Example                                        |
+| ------------ | ------------------------------------------ | ----------------------------------------------------------------------- | ---------------------------------------------- |
+| **Low**      | Well-understood, minimal dependencies      | Standard patterns, established tech, isolated changes                   | Adding a new REST endpoint to an existing API  |
+| **Medium**   | Some unknowns, moderate dependencies       | New library adoption, moderate cross-component impact                   | Integrating a third-party auth provider        |
+| **High**     | Significant unknowns, complex dependencies | New technology, data migration, multiple integration points             | Migrating from SQL to NoSQL for a core domain  |
+| **Critical** | Architectural changes, breaking changes    | Fundamental pattern changes, data schema overhaul, API contract changes | Rewriting monolith services into microservices |
 
 ### Risk Documentation Pattern
 
 For each identified risk, document:
+
 - **Risk**: What could go wrong
 - **Likelihood**: Low / Medium / High
 - **Impact**: Low / Medium / High / Critical
@@ -78,18 +83,21 @@ For each identified risk, document:
 ## Unit Decomposition Heuristics
 
 ### When to use single-unit delivery
+
 - Fewer than 5 user stories
 - All stories share the same components
 - No independent deploy/test boundaries
 - Simple feature addition or bug fix
 
 ### When to use multi-unit delivery
+
 - 5+ user stories spanning different domains
 - Independent feature groups that can be delivered and tested separately
 - Different risk profiles across feature groups (ship low-risk first)
 - Cross-cutting concerns (e.g., auth, logging) that should be built before dependent features
 
 ### Unit ordering principles
+
 1. **Foundation first**: Infrastructure and shared services before dependent features
 2. **High-risk early**: Tackle uncertainty before investing in dependent work
 3. **Value delivery**: Arrange so partial delivery still provides user value
@@ -98,6 +106,7 @@ For each identified risk, document:
 ## Depth Calibration
 
 ### Simple project indicators
+
 - Single page or single API endpoint
 - No external integrations
 - Single user role
@@ -105,6 +114,7 @@ For each identified risk, document:
 - Internal tool or prototype
 
 ### Standard project indicators
+
 - Multi-page application or multi-endpoint API
 - 1-3 external integrations
 - 2-4 user roles with different permissions
@@ -112,6 +122,7 @@ For each identified risk, document:
 - Production-grade with moderate traffic expectations
 
 ### Complex project indicators
+
 - Distributed system or microservice architecture
 - 4+ external integrations or real-time data flows
 - Complex authorization model (RBAC, ABAC, multi-tenancy)

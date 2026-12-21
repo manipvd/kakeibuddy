@@ -1,12 +1,17 @@
 // AI-DLC's own records: audit shards, workflow state, hook health, session folder. Each row keeps every field
 // (rowEntries) for lib-rows.ts to shape; what reaches safe.json is decided there.
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
-import type { Prompt } from "./lib-transcripts.ts";
-import type { AidlcTools, Intent } from "./lib-project.ts";
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Prompt } from './lib-transcripts.ts';
+import type { AidlcTools, Intent } from './lib-project.ts';
 
-export type AuditRow = { ts: string; event: string; fields: Record<string, string>; intent: string };
+export type AuditRow = {
+  ts: string;
+  event: string;
+  fields: Record<string, string>;
+  intent: string;
+};
 
 // The session a row was recorded for (its Session field), kept beside the row and never in safe.json.
 export const rowSession = new WeakMap<AuditRow, string>();
@@ -18,16 +23,40 @@ const FIELD_LINE = /^\s*(?:-\s+)?\*\*([^*\n]{1,80})\*\*:/gm;
 // The fields the collector itself reads off a row (the Units for the dictionary, a guard switch's scope); safe.json
 // carries every field of every row through lib-rows.ts instead.
 export const AUDIT_FIELDS = new Set([
-  "Stage", "Stage slug", "Current Stage", "Next Stage", "Phase", "Lifecycle Phase", "Unit", "Tool", "Guard", "Sensor ID",
-  "Direction", "Exit Code", "Error Fingerprint", "Findings count", "Revision count", "Revision Count", "State Validity",
-  "Status", "Verdict", "Result", "Harness", "Cap layer", "Fallback driver", "Failed Bolt", "Checkpoint", "Source", "Target",
-  "Scope",
+  'Stage',
+  'Stage slug',
+  'Current Stage',
+  'Next Stage',
+  'Phase',
+  'Lifecycle Phase',
+  'Unit',
+  'Tool',
+  'Guard',
+  'Sensor ID',
+  'Direction',
+  'Exit Code',
+  'Error Fingerprint',
+  'Findings count',
+  'Revision count',
+  'Revision Count',
+  'State Validity',
+  'Status',
+  'Verdict',
+  'Result',
+  'Harness',
+  'Cap layer',
+  'Fallback driver',
+  'Failed Bolt',
+  'Checkpoint',
+  'Source',
+  'Target',
+  'Scope',
 ]);
 
 // One field of a row, the first time it is written: AI-DLC's own auditBlockField when the install has it.
 type FieldReader = (block: string, name: string) => string | null;
 const ownField: FieldReader = (block, name) => {
-  for (const line of block.split("\n")) {
+  for (const line of block.split('\n')) {
     const m = line.match(/^\s*(?:-\s+)?\*\*([^*]+)\*\*:\s*(.*)$/);
     if (m && m[1].trim() === name) return m[2].trim();
   }
@@ -38,9 +67,9 @@ function parseAuditBlocks(blocks: string[], intent: string, field: FieldReader):
   const rows: AuditRow[] = [];
   for (const raw of blocks) {
     // A record written on Windows ends its lines with CRLF.
-    const block = raw.replace(/\r\n?/g, "\n");
+    const block = raw.replace(/\r\n?/g, '\n');
     const fields: Record<string, string> = {};
-    for (const name of ["Event", "Timestamp", "Error", "Session", ...AUDIT_FIELDS]) {
+    for (const name of ['Event', 'Timestamp', 'Error', 'Session', ...AUDIT_FIELDS]) {
       const v = field(block, name);
       if (v !== null) fields[name] = v;
     }
@@ -71,27 +100,39 @@ function parseAuditBlocks(blocks: string[], intent: string, field: FieldReader):
 
 function mdFilesUnder(dir: string): string[] {
   if (!existsSync(dir)) return [];
-  return readdirSync(dir).filter((f) => f.endsWith(".md")).map((f) => join(dir, f));
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => join(dir, f));
 }
 
 // One audit folder's shard files. A copied shard file's rows are read once, by AI-DLC's own rule when the
 // install has it (lib-project.ts importAidlcTools).
 function readAuditFolder(dir: string, intent: string, tools?: AidlcTools): AuditRow[] {
-  const shards = mdFilesUnder(dir).map((shard) => ({ shard, content: readFileSync(shard, "utf8") }));
+  const shards = mdFilesUnder(dir).map((shard) => ({
+    shard,
+    content: readFileSync(shard, 'utf8'),
+  }));
   const copies = tools?.auditCopies;
   const copied = copies ? copies.copied(shards) : shards.map(() => new Set<number>());
   return shards.flatMap(({ content }, i) => {
-    const blocks = copies ? copies.blocks(content) : content.replace(/\r\n?/g, "\n").split(/\n-{3,}\s*\n/);
-    return parseAuditBlocks(blocks.filter((_, pos) => !copied[i].has(pos)), intent, tools?.auditField ?? ownField);
+    const blocks = copies
+      ? copies.blocks(content)
+      : content.replace(/\r\n?/g, '\n').split(/\n-{3,}\s*\n/);
+    return parseAuditBlocks(
+      blocks.filter((_, pos) => !copied[i].has(pos)),
+      intent,
+      tools?.auditField ?? ownField,
+    );
   });
 }
 
 export function readAudit(project: string, intents: Intent[], tools?: AidlcTools): AuditRow[] {
   const rows: AuditRow[] = [];
-  for (const it of intents) rows.push(...readAuditFolder(join(it.path, "audit"), it.dir, tools));
-  const spacesDir = join(project, "aidlc", "spaces");
+  for (const it of intents) rows.push(...readAuditFolder(join(it.path, 'audit'), it.dir, tools));
+  const spacesDir = join(project, 'aidlc', 'spaces');
   if (existsSync(spacesDir)) {
-    for (const space of readdirSync(spacesDir)) rows.push(...readAuditFolder(join(spacesDir, space, "intents", "audit"), "(space)", tools));
+    for (const space of readdirSync(spacesDir))
+      rows.push(...readAuditFolder(join(spacesDir, space, 'intents', 'audit'), '(space)', tools));
   }
   // By time, not by text: a Timestamp may carry an offset or no milliseconds.
   const at = (r: AuditRow) => {
@@ -107,39 +148,45 @@ export function readAudit(project: string, intents: Intent[], tools?: AidlcTools
   return rows;
 }
 
-
 // aidlc-state.md: current position and lowered checks.
 // `getField`: AI-DLC's own state-field reader, from the install (lib-project.ts importAidlcTools). Without it, a field
 // is read on its own line only, so an empty one is empty, never the next line.
-export function readState(it: Intent, getField?: (content: string, field: string) => string | null) {
-  const path = join(it.path, "aidlc-state.md");
+export function readState(
+  it: Intent,
+  getField?: (content: string, field: string) => string | null,
+) {
+  const path = join(it.path, 'aidlc-state.md');
   if (!existsSync(path)) return null;
-  const text = readFileSync(path, "utf8").replace(/\r\n?/g, "\n");
+  const text = readFileSync(path, 'utf8').replace(/\r\n?/g, '\n');
   const field = (name: string) => {
-    const v = getField ? getField(text, name) : (text.match(new RegExp(`^\\s*(?:-\\s+)?\\*\\*${name}\\*\\*:[ \\t]*(.*)$`, "m"))?.[1] ?? null);
+    const v = getField
+      ? getField(text, name)
+      : (text.match(new RegExp(`^\\s*(?:-\\s+)?\\*\\*${name}\\*\\*:[ \\t]*(.*)$`, 'm'))?.[1] ??
+        null);
     return v?.trim() ? v.trim().slice(0, 80) : null;
   };
   const stages: Record<string, string> = {};
-  for (const m of text.matchAll(/^\s*-\s*\[([ xX\-?RS])\]\s*([a-z0-9-]+)/gm)) stages[m[2]] = m[1] === " " ? "todo" : m[1];
+  for (const m of text.matchAll(/^\s*-\s*\[([ xX\-?RS])\]\s*([a-z0-9-]+)/gm))
+    stages[m[2]] = m[1] === ' ' ? 'todo' : m[1];
   return {
     intent: it.dir,
-    phase: field("Lifecycle Phase"),
-    currentStage: field("Current Stage"),
-    nextStage: field("Next Stage"),
-    status: field("Status"),
-    lastUpdated: field("Last Updated"),
-    revisionCount: field("Revision Count"),
-    scope: field("Scope"),
-    depth: field("Depth"),
-    testStrategy: field("Test Strategy"),
-    totalStages: field("Total Stages"),
-    completed: field("Completed"),
-    inProgress: field("In Progress"),
-    guardPolicy: field("Guard Policy"),
-    guardsOn: field("Guards On"),
-    guardsOff: field("Guards Off"),
-    sensors: field("Sensors"),
-    planApproval: field("Plan Approval"),
+    phase: field('Lifecycle Phase'),
+    currentStage: field('Current Stage'),
+    nextStage: field('Next Stage'),
+    status: field('Status'),
+    lastUpdated: field('Last Updated'),
+    revisionCount: field('Revision Count'),
+    scope: field('Scope'),
+    depth: field('Depth'),
+    testStrategy: field('Test Strategy'),
+    totalStages: field('Total Stages'),
+    completed: field('Completed'),
+    inProgress: field('In Progress'),
+    guardPolicy: field('Guard Policy'),
+    guardsOn: field('Guards On'),
+    guardsOff: field('Guards Off'),
+    sensors: field('Sensors'),
+    planApproval: field('Plan Approval'),
     stages,
   };
 }
@@ -148,9 +195,14 @@ export function readState(it: Intent, getField?: (content: string, field: string
 // .drops keep only the reason up to its first colon (doctor's own rule);
 // .trace lines are normal decisions and are skipped; old releases wrote
 // Stop-hook carve-outs into continue-workflow.drops, which look like traces.
-const TRACE_LIKE = /(let the turn end|carve-out|pending[- ]question|human[- ]wait|waiting for the person)/i;
+const TRACE_LIKE =
+  /(let the turn end|carve-out|pending[- ]question|human[- ]wait|waiting for the person)/i;
 
-export function readHooksHealth(dirs: string[], sinceMs: number, untilMs = Number.POSITIVE_INFINITY) {
+export function readHooksHealth(
+  dirs: string[],
+  sinceMs: number,
+  untilMs = Number.POSITIVE_INFINITY,
+) {
   const last: Record<string, string> = {};
   const drops: { ts: string; hook: string; reason: string; degraded: boolean }[] = [];
   for (const dir of dirs) {
@@ -164,20 +216,20 @@ export function readHooksHealth(dirs: string[], sinceMs: number, untilMs = Numbe
         // a dangling link: nothing to read
       }
       if (!file) continue;
-      if (f.endsWith(".last")) {
+      if (f.endsWith('.last')) {
         const hook = f.slice(0, -5);
-        const ts = readFileSync(path, "utf8").trim().slice(0, 40);
+        const ts = readFileSync(path, 'utf8').trim().slice(0, 40);
         if (!last[hook] || ts > last[hook]) last[hook] = ts;
-      } else if (f.endsWith(".drops")) {
+      } else if (f.endsWith('.drops')) {
         const hook = f.slice(0, -6);
-        for (const line of readFileSync(path, "utf8").split("\n")) {
-          const [ts, ...rest] = line.split("\t");
-          const reasonFull = rest.join("\t").trim();
+        for (const line of readFileSync(path, 'utf8').split('\n')) {
+          const [ts, ...rest] = line.split('\t');
+          const reasonFull = rest.join('\t').trim();
           const at = Date.parse(ts);
           // A line whose time does not parse cannot be placed in the window, so it is not counted in it.
           if (!ts || !reasonFull || Number.isNaN(at) || at < sinceMs || at > untilMs) continue;
           if (TRACE_LIKE.test(reasonFull)) continue;
-          const reason = reasonFull.split(":")[0].slice(0, 100);
+          const reason = reasonFull.split(':')[0].slice(0, 100);
           drops.push({ ts, hook, reason, degraded: /\[degraded\]/i.test(reasonFull) });
         }
       }
@@ -188,24 +240,32 @@ export function readHooksHealth(dirs: string[], sinceMs: number, untilMs = Numbe
 }
 
 export function hookHealthDirs(project: string, intents: Intent[]): string[] {
-  const dirs = intents.flatMap((it) => [join(it.path, ".aidlc-engine", "hooks-health"), join(it.path, ".aidlc-hooks-health")]);
-  const spacesDir = join(project, "aidlc", "spaces");
-  if (existsSync(spacesDir)) for (const s of readdirSync(spacesDir)) dirs.push(join(spacesDir, s, "intents", ".aidlc-engine", "hooks-health"));
+  const dirs = intents.flatMap((it) => [
+    join(it.path, '.aidlc-engine', 'hooks-health'),
+    join(it.path, '.aidlc-hooks-health'),
+  ]);
+  const spacesDir = join(project, 'aidlc', 'spaces');
+  if (existsSync(spacesDir))
+    for (const s of readdirSync(spacesDir))
+      dirs.push(join(spacesDir, s, 'intents', '.aidlc-engine', 'hooks-health'));
   return dirs;
 }
 
 // aidlc/.aidlc-engine/sessions/ (aidlc/.aidlc-sessions/ where an earlier
 // release's files have not moved yet): counts only, never the bodies.
 export function readSessionsFolder(project: string) {
-  const moved = join(project, "aidlc", ".aidlc-engine", "sessions");
-  const base = existsSync(moved) ? moved : join(project, "aidlc", ".aidlc-sessions");
-  const count = (sub: string) => (existsSync(join(base, sub)) ? readdirSync(join(base, sub)).filter((f) => !f.startsWith(".")).length : 0);
+  const moved = join(project, 'aidlc', '.aidlc-engine', 'sessions');
+  const base = existsSync(moved) ? moved : join(project, 'aidlc', '.aidlc-sessions');
+  const count = (sub: string) =>
+    existsSync(join(base, sub))
+      ? readdirSync(join(base, sub)).filter((f) => !f.startsWith('.')).length
+      : 0;
   let unboundApprovals = 0;
-  const pa = join(base, "plan-approval");
+  const pa = join(base, 'plan-approval');
   if (existsSync(pa)) {
-    for (const f of readdirSync(pa).filter((f) => f.startsWith("ask-") && f.endsWith(".json"))) {
+    for (const f of readdirSync(pa).filter((f) => f.startsWith('ask-') && f.endsWith('.json'))) {
       try {
-        const j = JSON.parse(readFileSync(join(pa, f), "utf8"));
+        const j = JSON.parse(readFileSync(join(pa, f), 'utf8'));
         if (j.bound === false) unboundApprovals++;
       } catch {
         // unreadable ask: not counted
@@ -214,7 +274,9 @@ export function readSessionsFolder(project: string) {
   }
   let ledger: { cursors?: Record<string, unknown> } | null = null;
   try {
-    ledger = JSON.parse(readFileSync(join(base, "usage-ledger.json"), "utf8")) as { cursors?: Record<string, unknown> };
+    ledger = JSON.parse(readFileSync(join(base, 'usage-ledger.json'), 'utf8')) as {
+      cursors?: Record<string, unknown>;
+    };
   } catch {
     ledger = null;
   }
@@ -222,26 +284,36 @@ export function readSessionsFolder(project: string) {
   // person's); only how many there are and which tool wrote them leaves here.
   const cursorPaths = ledger?.cursors ? Object.keys(ledger.cursors) : [];
   const toolOf = (p: string) =>
-    /[\\/]\.claude[\\/]/.test(p) ? "claude" : /[\\/]\.codex[\\/]/.test(p) ? "codex" : "other";
+    /[\\/]\.claude[\\/]/.test(p) ? 'claude' : /[\\/]\.codex[\\/]/.test(p) ? 'codex' : 'other';
   return {
     exists: existsSync(base),
-    openQuestions: count("questions"),
+    openQuestions: count('questions'),
     unboundApprovals,
-    kiroIdePending: count("kiro-ide-pending"),
-    transcriptCursors: { count: cursorPaths.length, tools: [...new Set(cursorPaths.map(toolOf))].sort() },
+    kiroIdePending: count('kiro-ide-pending'),
+    transcriptCursors: {
+      count: cursorPaths.length,
+      tools: [...new Set(cursorPaths.map(toolOf))].sort(),
+    },
   };
 }
 
 // The rows a doctor run writes about itself, not the run's activity; AI-DLC's own DOCTOR_RUN_AUDIT_EVENTS when the
 // install has it.
-const DOCTOR_RUN_EVENTS: ReadonlySet<string> = new Set(["GUARDRAIL_LOADED", "HEALTH_CHECKED"]);
+const DOCTOR_RUN_EVENTS: ReadonlySet<string> = new Set(['GUARDRAIL_LOADED', 'HEALTH_CHECKED']);
 
 // The stretch of time collect.ts reads: what the person named, else from 7 days
 // before the last AI-DLC activity up to now. The end is now, not the last audit
 // row: when the hooks stopped writing (the trouble itself), the record ends
 // before the trouble while the chat logs go on. This skill's own doctor run
 // leaves its own rows, which are not the run's activity.
-export function timeWindow(o: { since?: string; until?: string; days?: string; rows: AuditRow[]; now: number; doctorRunEvents?: ReadonlySet<string> }): {
+export function timeWindow(o: {
+  since?: string;
+  until?: string;
+  days?: string;
+  rows: AuditRow[];
+  now: number;
+  doctorRunEvents?: ReadonlySet<string>;
+}): {
   since: number;
   until: number;
   lastActivity: string | null;
@@ -264,14 +336,15 @@ export function timeWindow(o: { since?: string; until?: string; days?: string; r
   // asking for this report (the window then still reaches to now, so a run that ended on a reply keeps it).
   const timed = o.rows.filter((r) => !doctorRun.has(r.event) && Number.isFinite(Date.parse(r.ts)));
   let last = timed.length - 1;
-  while (last >= 0 && timed[last].event === "HUMAN_TURN") last--;
+  while (last >= 0 && timed[last].event === 'HUMAN_TURN') last--;
   // With nothing but HUMAN_TURN rows, the last of them is the last activity.
   const lastActivity = (last >= 0 ? timed[last] : timed.at(-1))?.ts ?? null;
-  const givenSince = parse("since", o.since);
-  const givenUntil = parse("until", o.until);
+  const givenSince = parse('since', o.since);
+  const givenUntil = parse('until', o.until);
   const asked = Number(o.days ?? 7);
   const days = Number.isFinite(asked) && asked > 0 && asked <= 366 ? asked : 7;
-  if (days !== asked && givenSince === null) notes.push("--days was not a number of days from 1 to 366; left out, so the window is 7 days");
+  if (days !== asked && givenSince === null)
+    notes.push('--days was not a number of days from 1 to 366; left out, so the window is 7 days');
   let until = givenUntil ?? o.now;
   // Without --since, the window reaches back from the last AI-DLC activity, or from --until when that is
   // earlier: the days before the end the person gave.
@@ -279,7 +352,7 @@ export function timeWindow(o: { since?: string; until?: string; days?: string; r
   let since = givenSince ?? end - days * DAY_MS - 2 * HOUR_MS;
   if (since > until) {
     [since, until] = [until, since];
-    notes.push("the end was before the start; the two were swapped");
+    notes.push('the end was before the start; the two were swapped');
   }
   return { since, until, lastActivity, notes };
 }
@@ -293,7 +366,7 @@ export function timeWindow(o: { since?: string; until?: string; days?: string; r
 // (aidlc-kiro-adapter.ts terminalSessionId): when no HUMAN_TURN row names it, it is read by time only. Which reply took
 // which row is not decided here: replies and rows both keep their time and session label for the reader.
 export function withoutReportTurns(rows: AuditRow[], prompts: Prompt[]): AuditRow[] {
-  const turns = rows.filter((r) => r.event === "HUMAN_TURN");
+  const turns = rows.filter((r) => r.event === 'HUMAN_TURN');
   const named = new Set(turns.map((r) => rowSession.get(r)).filter(Boolean));
   const starts = new Map<string, number>();
   const loose: number[] = [];

@@ -1,34 +1,28 @@
-import { accessSync, constants, statSync } from "node:fs";
-import { homedir } from "node:os";
-import { basename, isAbsolute, join, resolve } from "node:path";
+import { accessSync, constants, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, isAbsolute, join, resolve } from 'node:path';
 // The file-writing tools whose targets the freeze inspects. Read-only tools
 // never invalidate a receipt.
-const WRITE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
+const WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 
 // Whether the backslash at `at` escapes the next character in POSIX shell:
 // anywhere outside single quotes, but inside "..." only before $ ` " \ and a
 // newline, so a quoted Windows path keeps its separators.
-export function posixBackslashEscapes(
-  text: string,
-  at: number,
-  quote: "'" | '"' | null,
-): boolean {
+export function posixBackslashEscapes(text: string, at: number, quote: "'" | '"' | null): boolean {
   return (
-    text[at] === "\\" &&
-    quote !== "'" &&
-    (quote !== '"' || '$`"\\\n'.includes(text[at + 1] ?? ""))
+    text[at] === '\\' && quote !== "'" && (quote !== '"' || '$`"\\\n'.includes(text[at + 1] ?? ''))
   );
 }
 
 function shellWords(command: string): string[] {
   const words: string[] = [];
-  let word = "";
+  let word = '';
   let wordStarted = false;
   let quote: "'" | '"' | null = null;
   let escaped = false;
   const push = () => {
     if (wordStarted) words.push(word);
-    word = "";
+    word = '';
     wordStarted = false;
   };
   for (let i = 0; i < command.length; i++) {
@@ -54,9 +48,10 @@ function shellWords(command: string): string[] {
       wordStarted = true;
       continue;
     }
-    if (ch === "<" || ch === ">" || (!wordStarted && /\d/.test(ch))) {
-      const descriptorRedirect =
-        /^\d*[<>]&[ \t]*(?:\d+|-)(?=$|[ \t\n;|&()<>])/.exec(command.slice(i));
+    if (ch === '<' || ch === '>' || (!wordStarted && /\d/.test(ch))) {
+      const descriptorRedirect = /^\d*[<>]&[ \t]*(?:\d+|-)(?=$|[ \t\n;|&()<>])/.exec(
+        command.slice(i),
+      );
       if (descriptorRedirect) {
         // Shell descriptors are syntax, not argv. In particular, keeping a
         // trailing "2" or "1" would change a mutator's apparent destination.
@@ -65,7 +60,7 @@ function shellWords(command: string): string[] {
         continue;
       }
     }
-    if (/\s/.test(ch) || ";|&()<>".includes(ch)) {
+    if (/\s/.test(ch) || ';|&()<>'.includes(ch)) {
       push();
       continue;
     }
@@ -102,17 +97,16 @@ function shellCommandSegments(command: string): string[] {
     // Descriptor duplication/closure is one redirection operator, not a
     // background separator followed by a command named "1" or "-". Only shell
     // blanks/newlines delimit it: Unicode whitespace can be part of a filename.
-    if (ch === ">" || ch === "<") {
-      const descriptorRedirect =
-        /^[<>]&[ \t]*(?:\d+|-)(?=$|[ \t\n;|&()<>])/.exec(command.slice(i));
+    if (ch === '>' || ch === '<') {
+      const descriptorRedirect = /^[<>]&[ \t]*(?:\d+|-)(?=$|[ \t\n;|&()<>])/.exec(command.slice(i));
       if (descriptorRedirect) {
         i += descriptorRedirect[0].length - 1;
         continue;
       }
     }
-    if (ch !== ";" && ch !== "\n" && ch !== "|" && ch !== "&") continue;
+    if (ch !== ';' && ch !== '\n' && ch !== '|' && ch !== '&') continue;
     segments.push(command.slice(start, i));
-    if ((ch === "|" || ch === "&") && command[i + 1] === ch) i++;
+    if ((ch === '|' || ch === '&') && command[i + 1] === ch) i++;
     start = i + 1;
   }
   segments.push(command.slice(start));
@@ -134,9 +128,9 @@ export interface ShellInvocationDetails extends ShellInvocation {
 }
 
 function shellExecutableName(value: string): string {
-  const normalized = value.replaceAll("\\", "/");
-  const leaf = normalized.slice(normalized.lastIndexOf("/") + 1);
-  return leaf.replace(/\.(?:exe|com|cmd|bat)$/i, "").toLowerCase();
+  const normalized = value.replaceAll('\\', '/');
+  const leaf = normalized.slice(normalized.lastIndexOf('/') + 1);
+  return leaf.replace(/\.(?:exe|com|cmd|bat)$/i, '').toLowerCase();
 }
 
 interface WrapperOptionSpec {
@@ -158,15 +152,43 @@ interface ShellInvocationParseState {
 // ripgrep's options that take a value, by long name and by short letter. A
 // word written apart after one of them is its value, never another option.
 export const RG_VALUE_OPTIONS: ReadonlySet<string> = new Set([
-  "--after-context", "--before-context", "--color", "--colors", "--context",
-  "--context-separator", "--dfa-size-limit", "--encoding", "--engine",
-  "--field-context-separator", "--field-match-separator", "--file", "--generate",
-  "--glob", "--hostname-bin", "--hyperlink-format", "--iglob", "--ignore-file",
-  "--max-columns", "--max-count", "--max-depth", "--max-filesize", "--path-separator",
-  "--pre", "--pre-glob", "--regex-size-limit", "--regexp", "--replace", "--sort",
-  "--sortr", "--threads", "--type", "--type-add", "--type-clear", "--type-not",
+  '--after-context',
+  '--before-context',
+  '--color',
+  '--colors',
+  '--context',
+  '--context-separator',
+  '--dfa-size-limit',
+  '--encoding',
+  '--engine',
+  '--field-context-separator',
+  '--field-match-separator',
+  '--file',
+  '--generate',
+  '--glob',
+  '--hostname-bin',
+  '--hyperlink-format',
+  '--iglob',
+  '--ignore-file',
+  '--max-columns',
+  '--max-count',
+  '--max-depth',
+  '--max-filesize',
+  '--path-separator',
+  '--pre',
+  '--pre-glob',
+  '--regex-size-limit',
+  '--regexp',
+  '--replace',
+  '--sort',
+  '--sortr',
+  '--threads',
+  '--type',
+  '--type-add',
+  '--type-clear',
+  '--type-not',
 ]);
-export const RG_SHORT_VALUE_OPTIONS = "ABCEMdefgjmrtT";
+export const RG_SHORT_VALUE_OPTIONS = 'ABCEMdefgjmrtT';
 
 function changesExecutableResolution(name: string): boolean {
   return /^(?:PATH|PATHEXT)$/i.test(name);
@@ -185,10 +207,10 @@ function consumeWrapperOptions(
   const longFlags = new Set(spec.longFlags ?? []);
   while (index < words.length) {
     const option = words[index];
-    if (option === "--") return { index: index + 1, ambiguous: false };
-    if (option === "-" || !option.startsWith("-")) return { index, ambiguous: false };
-    if (option.startsWith("--")) {
-      const equals = option.indexOf("=");
+    if (option === '--') return { index: index + 1, ambiguous: false };
+    if (option === '-' || !option.startsWith('-')) return { index, ambiguous: false };
+    if (option.startsWith('--')) {
+      const equals = option.indexOf('=');
       const name = equals === -1 ? option : option.slice(0, equals);
       if (longValues.has(name)) {
         if (equals !== -1) {
@@ -225,10 +247,7 @@ function consumeWrapperOptions(
       index++;
       continue;
     }
-    if (
-      option.length > 1 &&
-      [...option.slice(1)].every((flag) => shortFlags.has(`-${flag}`))
-    ) {
+    if (option.length > 1 && [...option.slice(1)].every((flag) => shortFlags.has(`-${flag}`))) {
       index++;
       continue;
     }
@@ -263,75 +282,72 @@ function shellInvocation(
 
   while (index < words.length) {
     const wrapper = shellExecutableName(words[index]);
-    if (["}", "fi", "done", "esac"].includes(wrapper)) return null;
-    if (["{", "then", "else", "do", "!"].includes(wrapper)) {
+    if (['}', 'fi', 'done', 'esac'].includes(wrapper)) return null;
+    if (['{', 'then', 'else', 'do', '!'].includes(wrapper)) {
       index++;
       skipAssignments();
       continue;
     }
-    if (["for", "select", "case"].includes(wrapper)) return null;
-    if (["if", "elif", "while", "until"].includes(wrapper)) {
+    if (['for', 'select', 'case'].includes(wrapper)) return null;
+    if (['if', 'elif', 'while', 'until'].includes(wrapper)) {
       index++;
       skipAssignments();
       continue;
     }
-    if (wrapper === "command") {
+    if (wrapper === 'command') {
       launchers.push(words[index]);
       index++;
-      while (index < words.length && words[index].startsWith("-")) {
+      while (index < words.length && words[index].startsWith('-')) {
         const option = words[index++];
-        if (option === "--") break;
+        if (option === '--') break;
         // `command -v/-V` queries a name; it does not execute the following word.
-        if (option.includes("v") || option.includes("V")) return null;
-        if (![...option.slice(1)].every((flag) => flag === "p")) {
-          return { name: "", args: [], ambiguous: true };
+        if (option.includes('v') || option.includes('V')) return null;
+        if (![...option.slice(1)].every((flag) => flag === 'p')) {
+          return { name: '', args: [], ambiguous: true };
         }
       }
       skipAssignments();
       continue;
     }
-    if (wrapper === "builtin") {
+    if (wrapper === 'builtin') {
       launchers.push(words[index]);
       index++;
-      if (words[index] === "--") index++;
-      else if ((words[index] ?? "").startsWith("-")) {
-        return { name: "", args: [], ambiguous: true };
+      if (words[index] === '--') index++;
+      else if ((words[index] ?? '').startsWith('-')) {
+        return { name: '', args: [], ambiguous: true };
       }
       skipAssignments();
       continue;
     }
-    if (wrapper === "env") {
+    if (wrapper === 'env') {
       launchers.push(words[index]);
       index++;
       let splitCommand: string[] = [];
       while (index < words.length) {
         const option = words[index];
-        if (option === "--") {
+        if (option === '--') {
           index++;
           break;
         }
-        if (option === "-S" || option === "--split-string") {
+        if (option === '-S' || option === '--split-string') {
           const value = words[index + 1];
           if (!value) return null;
           splitCommand = shellWords(value);
           index += 2;
           continue;
         }
-        if (option.startsWith("--split-string=")) {
-          splitCommand = shellWords(option.slice("--split-string=".length));
+        if (option.startsWith('--split-string=')) {
+          splitCommand = shellWords(option.slice('--split-string='.length));
           index++;
           continue;
         }
-        if (option.startsWith("-S") && option.length > 2) {
+        if (option.startsWith('-S') && option.length > 2) {
           splitCommand = shellWords(option.slice(2));
           index++;
           continue;
         }
         if (/^-(?:u|C|a).+/.test(option)) {
-          if (
-            option.startsWith("-u") &&
-            changesExecutableResolution(option.slice(2))
-          ) {
+          if (option.startsWith('-u') && changesExecutableResolution(option.slice(2))) {
             state.executableResolutionChanged = true;
           }
           index++;
@@ -339,16 +355,16 @@ function shellInvocation(
         }
         if (/^(?:-u|--unset|-C|--chdir|-a|--argv0)$/.test(option)) {
           if (
-            (option === "-u" || option === "--unset") &&
-            changesExecutableResolution(words[index + 1] ?? "")
+            (option === '-u' || option === '--unset') &&
+            changesExecutableResolution(words[index + 1] ?? '')
           ) {
             state.executableResolutionChanged = true;
           }
           index += 2;
           continue;
         }
-        if (option.startsWith("--unset=")) {
-          if (changesExecutableResolution(option.slice("--unset=".length))) {
+        if (option.startsWith('--unset=')) {
+          if (changesExecutableResolution(option.slice('--unset='.length))) {
             state.executableResolutionChanged = true;
           }
           index++;
@@ -356,39 +372,35 @@ function shellInvocation(
         }
         if (
           /^(?:--chdir|--argv0)=/.test(option) ||
-          option === "-" ||
-          option === "-i" ||
-          option === "--ignore-environment" ||
-          option === "-0" ||
-          option === "--null"
+          option === '-' ||
+          option === '-i' ||
+          option === '--ignore-environment' ||
+          option === '-0' ||
+          option === '--null'
         ) {
-          if (
-            option === "-" ||
-            option === "-i" ||
-            option === "--ignore-environment"
-          ) {
+          if (option === '-' || option === '-i' || option === '--ignore-environment') {
             state.executableResolutionChanged = true;
           }
           index++;
           continue;
         }
         if (/^-[i0v]+$/.test(option)) {
-          if (option.includes("i")) state.executableResolutionChanged = true;
+          if (option.includes('i')) state.executableResolutionChanged = true;
           index++;
           continue;
         }
         if (
-          option === "-v" ||
-          option === "--debug" ||
-          option === "--list-signal-handling" ||
-          option === "--help" ||
-          option === "--version" ||
+          option === '-v' ||
+          option === '--debug' ||
+          option === '--list-signal-handling' ||
+          option === '--help' ||
+          option === '--version' ||
           /^(?:--default-signal|--ignore-signal|--block-signal)(?:=.*)?$/.test(option)
         ) {
           index++;
           continue;
         }
-        if (option.startsWith("-")) return { name: "", args: [], ambiguous: true };
+        if (option.startsWith('-')) return { name: '', args: [], ambiguous: true };
         break;
       }
       skipAssignments();
@@ -404,132 +416,126 @@ function shellInvocation(
       continue;
     }
 
-    if (wrapper === "busybox" || wrapper === "toybox") {
+    if (wrapper === 'busybox' || wrapper === 'toybox') {
       launchers.push(words[index]);
       index++;
-      if (!words[index] || words[index].startsWith("-")) {
-        return { name: "", args: [], ambiguous: true, launchers };
+      if (!words[index] || words[index].startsWith('-')) {
+        return { name: '', args: [], ambiguous: true, launchers };
       }
       continue;
     }
 
     const simpleWrappers: Record<string, WrapperOptionSpec> = {
-      exec: { shortValues: ["-a"], shortFlags: ["-c", "-l"] },
-      nohup: { longFlags: ["--help", "--version"] },
+      exec: { shortValues: ['-a'], shortFlags: ['-c', '-l'] },
+      nohup: { longFlags: ['--help', '--version'] },
       nice: {
-        shortValues: ["-n"],
-        longValues: ["--adjustment"],
-        longFlags: ["--help", "--version"],
+        shortValues: ['-n'],
+        longValues: ['--adjustment'],
+        longFlags: ['--help', '--version'],
         numericShortValue: true,
       },
       ionice: {
-        shortValues: ["-c", "-n", "-p", "-P", "-u"],
-        longValues: ["--class", "--classdata", "--pid", "--pgid", "--uid"],
-        shortFlags: ["-t"],
-        longFlags: ["--ignore", "--help", "--version"],
+        shortValues: ['-c', '-n', '-p', '-P', '-u'],
+        longValues: ['--class', '--classdata', '--pid', '--pgid', '--uid'],
+        shortFlags: ['-t'],
+        longFlags: ['--ignore', '--help', '--version'],
       },
       stdbuf: {
-        shortValues: ["-i", "-o", "-e"],
-        longValues: ["--input", "--output", "--error"],
-        longFlags: ["--help", "--version"],
+        shortValues: ['-i', '-o', '-e'],
+        longValues: ['--input', '--output', '--error'],
+        longFlags: ['--help', '--version'],
       },
       setsid: {
-        shortFlags: ["-c", "-f", "-w"],
-        longFlags: ["--ctty", "--fork", "--wait", "--help", "--version"],
+        shortFlags: ['-c', '-f', '-w'],
+        longFlags: ['--ctty', '--fork', '--wait', '--help', '--version'],
       },
       sudo: {
-        shortValues: ["-C", "-D", "-g", "-h", "-p", "-r", "-t", "-T", "-u"],
+        shortValues: ['-C', '-D', '-g', '-h', '-p', '-r', '-t', '-T', '-u'],
         longValues: [
-          "--chdir",
-          "--close-from",
-          "--group",
-          "--host",
-          "--prompt",
-          "--role",
-          "--type",
-          "--user",
+          '--chdir',
+          '--close-from',
+          '--group',
+          '--host',
+          '--prompt',
+          '--role',
+          '--type',
+          '--user',
         ],
-        shortOptionalValues: ["-E"],
-        longOptionalValues: ["--preserve-env"],
-        shortFlags: ["-A", "-b", "-e", "-H", "-K", "-k", "-l", "-n", "-P", "-S", "-s", "-V", "-v"],
+        shortOptionalValues: ['-E'],
+        longOptionalValues: ['--preserve-env'],
+        shortFlags: ['-A', '-b', '-e', '-H', '-K', '-k', '-l', '-n', '-P', '-S', '-s', '-V', '-v'],
         longFlags: [
-          "--askpass",
-          "--background",
-          "--edit",
-          "--help",
-          "--login",
-          "--non-interactive",
-          "--remove-timestamp",
-          "--reset-timestamp",
-          "--set-home",
-          "--shell",
-          "--stdin",
-          "--validate",
-          "--version",
+          '--askpass',
+          '--background',
+          '--edit',
+          '--help',
+          '--login',
+          '--non-interactive',
+          '--remove-timestamp',
+          '--reset-timestamp',
+          '--set-home',
+          '--shell',
+          '--stdin',
+          '--validate',
+          '--version',
         ],
       },
       doas: {
-        shortValues: ["-C", "-u"],
-        shortFlags: ["-L", "-n", "-s"],
+        shortValues: ['-C', '-u'],
+        shortFlags: ['-L', '-n', '-s'],
       },
       xargs: {
-        shortValues: ["-a", "-d", "-E", "-I", "-J", "-L", "-n", "-P", "-s"],
+        shortValues: ['-a', '-d', '-E', '-I', '-J', '-L', '-n', '-P', '-s'],
         longValues: [
-          "--arg-file",
-          "--delimiter",
-          "--max-args",
-          "--max-procs",
-          "--max-chars",
-          "--process-slot-var",
+          '--arg-file',
+          '--delimiter',
+          '--max-args',
+          '--max-procs',
+          '--max-chars',
+          '--process-slot-var',
         ],
-        shortOptionalValues: ["-e", "-i", "-l"],
-        longOptionalValues: ["--eof", "--replace", "--max-lines"],
-        shortFlags: ["-0", "-o", "-p", "-r", "-t", "-x"],
+        shortOptionalValues: ['-e', '-i', '-l'],
+        longOptionalValues: ['--eof', '--replace', '--max-lines'],
+        shortFlags: ['-0', '-o', '-p', '-r', '-t', '-x'],
         longFlags: [
-          "--null",
-          "--open-tty",
-          "--interactive",
-          "--no-run-if-empty",
-          "--show-limits",
-          "--verbose",
-          "--exit",
-          "--help",
-          "--version",
+          '--null',
+          '--open-tty',
+          '--interactive',
+          '--no-run-if-empty',
+          '--show-limits',
+          '--verbose',
+          '--exit',
+          '--help',
+          '--version',
         ],
       },
       time: {
-        shortValues: ["-f", "-o"],
-        longValues: ["--format", "--output"],
-        shortFlags: ["-a", "-p", "-v"],
-        longFlags: ["--append", "--portability", "--verbose", "--help", "--version"],
+        shortValues: ['-f', '-o'],
+        longValues: ['--format', '--output'],
+        shortFlags: ['-a', '-p', '-v'],
+        longFlags: ['--append', '--portability', '--verbose', '--help', '--version'],
       },
-      unbuffer: { shortFlags: ["-p"] },
+      unbuffer: { shortFlags: ['-p'] },
     };
     const spec = simpleWrappers[wrapper];
     if (spec) {
       launchers.push(words[index]);
       const consumed = consumeWrapperOptions(words, index + 1, spec);
-      if (consumed.ambiguous) return { name: "", args: [], ambiguous: true };
+      if (consumed.ambiguous) return { name: '', args: [], ambiguous: true };
       index = consumed.index;
-      dataDriven ||= wrapper === "xargs";
+      dataDriven ||= wrapper === 'xargs';
       skipAssignments();
       continue;
     }
 
-    if (wrapper === "timeout") {
+    if (wrapper === 'timeout') {
       launchers.push(words[index]);
       const consumed = consumeWrapperOptions(words, index + 1, {
-        shortValues: ["-k", "-s"],
-        longValues: ["--kill-after", "--signal"],
-        longFlags: [
-          "--foreground",
-          "--preserve-status",
-          "--verbose",
-          "--help",
-          "--version",
-        ],
+        shortValues: ['-k', '-s'],
+        longValues: ['--kill-after', '--signal'],
+        longFlags: ['--foreground', '--preserve-status', '--verbose', '--help', '--version'],
       });
-      if (consumed.ambiguous) return { name: "", args: [], ambiguous: true };
+      if (consumed.ambiguous) return { name: '', args: [], ambiguous: true };
       index = consumed.index;
       if (index < words.length) index++; // duration
       skipAssignments();
@@ -549,18 +555,12 @@ function shellInvocation(
     executable,
     ...(launchers.length > 0 ? { launchers } : {}),
     ...(dataDriven ? { dataDriven: true } : {}),
-    ...(dataDriven && invocationMayMutate(name, args)
-      ? { dataDrivenMutation: true }
-      : {}),
-    ...(state.executableResolutionChanged
-      ? { executableResolutionChanged: true }
-      : {}),
+    ...(dataDriven && invocationMayMutate(name, args) ? { dataDrivenMutation: true } : {}),
+    ...(state.executableResolutionChanged ? { executableResolutionChanged: true } : {}),
   };
 }
 
-export function shellCommandInvocationDetails(
-  command: string,
-): ShellInvocationDetails[] {
+export function shellCommandInvocationDetails(command: string): ShellInvocationDetails[] {
   const invocations: ShellInvocationDetails[] = [];
   for (const segment of shellCommandSegments(command)) {
     const invocation = shellInvocation(shellWords(segment));
@@ -614,7 +614,7 @@ export function shellCommandInvocations(command: string): ShellInvocation[] {
 }
 
 function shellWordAt(command: string, start: number): { word: string; end: number } | null {
-  let word = "";
+  let word = '';
   let quote: "'" | '"' | null = null;
   let escaped = false;
   let i = start;
@@ -638,25 +638,23 @@ function shellWordAt(command: string, start: number): { word: string; end: numbe
       quote = ch;
       continue;
     }
-    if (/\s/.test(ch) || ";|&()<>".includes(ch)) break;
+    if (/\s/.test(ch) || ';|&()<>'.includes(ch)) break;
     word += ch;
   }
   return quote === null && word.length > 0 ? { word, end: i } : null;
 }
 
 function normalizeShellTarget(target: string, cwd: string): string {
-  const bracedPwd = "$" + "{PWD}";
-  let cleaned = target
-    .replace(/^of=/, "")
-    .replace(/^[,:[\]{}()]+|[,:[\]{}()]+$/g, "");
-  if (cleaned === "$PWD" || cleaned === bracedPwd) {
+  const bracedPwd = '$' + '{PWD}';
+  let cleaned = target.replace(/^of=/, '').replace(/^[,:[\]{}()]+|[,:[\]{}()]+$/g, '');
+  if (cleaned === '$PWD' || cleaned === bracedPwd) {
     cleaned = cwd;
-  } else if (cleaned.startsWith("$PWD/")) {
-    cleaned = join(cwd, cleaned.slice("$PWD/".length));
+  } else if (cleaned.startsWith('$PWD/')) {
+    cleaned = join(cwd, cleaned.slice('$PWD/'.length));
   } else if (cleaned.startsWith(`${bracedPwd}/`)) {
     cleaned = join(cwd, cleaned.slice(`${bracedPwd}/`.length));
   }
-  if (cleaned.length === 0 || /[$`*?]/.test(cleaned)) return "";
+  if (cleaned.length === 0 || /[$`*?]/.test(cleaned)) return '';
   return isAbsolute(cleaned) ? resolve(cleaned) : resolve(cwd, cleaned);
 }
 
@@ -684,16 +682,16 @@ function parseShellArgs(
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (!optionsEnded && arg === "--") {
+    if (!optionsEnded && arg === '--') {
       optionsEnded = true;
       continue;
     }
-    if (optionsEnded || arg === "-" || !arg.startsWith("-")) {
+    if (optionsEnded || arg === '-' || !arg.startsWith('-')) {
       operands.push(arg);
       continue;
     }
-    if (arg.startsWith("--")) {
-      const equals = arg.indexOf("=");
+    if (arg.startsWith('--')) {
+      const equals = arg.indexOf('=');
       const name = equals === -1 ? arg : arg.slice(0, equals);
       options.add(name);
       if (!longValueOptions.has(name)) continue;
@@ -719,50 +717,44 @@ function parseShellArgs(
 
 function findTraversalRoots(args: string[]): string[] {
   let index = 0;
-  while (["-H", "-L", "-P"].includes(args[index] ?? "")) index++;
-  while ((args[index] ?? "").startsWith("-D")) {
-    if (args[index] === "-D") index += 2;
+  while (['-H', '-L', '-P'].includes(args[index] ?? '')) index++;
+  while ((args[index] ?? '').startsWith('-D')) {
+    if (args[index] === '-D') index += 2;
     else index++;
   }
-  if (/^-O\d+$/.test(args[index] ?? "")) index++;
+  if (/^-O\d+$/.test(args[index] ?? '')) index++;
 
   const roots: string[] = [];
   for (; index < args.length; index++) {
     const arg = args[index];
-    if (
-      arg === "!" ||
-      arg === "(" ||
-      arg === ")" ||
-      arg.startsWith("-") ||
-      arg === ","
-    ) {
+    if (arg === '!' || arg === '(' || arg === ')' || arg.startsWith('-') || arg === ',') {
       break;
     }
     roots.push(arg);
   }
-  return roots.length > 0 ? roots : ["."];
+  return roots.length > 0 ? roots : ['.'];
 }
 
 const STATIC_REMOVE_COMMANDS = new Set([
-  "rmdir",
-  "rd",
-  "del",
-  "erase",
-  "shred",
-  "remove-item",
-  "clear-item",
-  "ri",
-  "cli",
+  'rmdir',
+  'rd',
+  'del',
+  'erase',
+  'shred',
+  'remove-item',
+  'clear-item',
+  'ri',
+  'cli',
 ]);
 
 const STATIC_MOVE_COMMANDS = new Set([
-  "move",
-  "rename",
-  "move-item",
-  "rename-item",
-  "mi",
-  "ren",
-  "rni",
+  'move',
+  'rename',
+  'move-item',
+  'rename-item',
+  'mi',
+  'ren',
+  'rni',
 ]);
 
 // A PowerShell command argument: a parameter (`-Name`, or `-Name:value` with
@@ -799,87 +791,92 @@ interface CmdletWrite {
 }
 
 const COMMON_VALUED_PARAMETERS = [
-  "erroraction",
-  "errorvariable",
-  "informationaction",
-  "informationvariable",
-  "outbuffer",
-  "outvariable",
-  "pipelinevariable",
-  "progressaction",
-  "warningaction",
-  "warningvariable",
+  'erroraction',
+  'errorvariable',
+  'informationaction',
+  'informationvariable',
+  'outbuffer',
+  'outvariable',
+  'pipelinevariable',
+  'progressaction',
+  'warningaction',
+  'warningvariable',
 ];
-const COMMON_SWITCH_PARAMETERS = ["confirm", "debug", "verbose", "whatif"];
+const COMMON_SWITCH_PARAMETERS = ['confirm', 'debug', 'verbose', 'whatif'];
 const COMMON_PARAMETER_ALIASES: Record<string, string> = {
-  cf: "confirm",
-  db: "debug",
-  ea: "erroraction",
-  ev: "errorvariable",
-  infa: "informationaction",
-  iv: "informationvariable",
-  ob: "outbuffer",
-  ov: "outvariable",
-  proga: "progressaction",
-  pv: "pipelinevariable",
-  vb: "verbose",
-  wa: "warningaction",
-  wi: "whatif",
-  wv: "warningvariable",
+  cf: 'confirm',
+  db: 'debug',
+  ea: 'erroraction',
+  ev: 'errorvariable',
+  infa: 'informationaction',
+  iv: 'informationvariable',
+  ob: 'outbuffer',
+  ov: 'outvariable',
+  proga: 'progressaction',
+  pv: 'pipelinevariable',
+  vb: 'verbose',
+  wa: 'warningaction',
+  wi: 'whatif',
+  wv: 'warningvariable',
 };
 
 const CONTENT_WRITE: CmdletWrite = {
-  positional: [["path", "literalpath"], ["value"]],
-  paths: ["path", "literalpath"],
-  valued: ["value", "encoding", "filter", "include", "exclude", "credential", "stream"],
-  switches: ["passthru", "force", "nonewline", "asbytestream"],
-  aliases: { pspath: "literalpath", lp: "literalpath" },
+  positional: [['path', 'literalpath'], ['value']],
+  paths: ['path', 'literalpath'],
+  valued: ['value', 'encoding', 'filter', 'include', 'exclude', 'credential', 'stream'],
+  switches: ['passthru', 'force', 'nonewline', 'asbytestream'],
+  aliases: { pspath: 'literalpath', lp: 'literalpath' },
   pipelinePath: true,
 };
 
 const CMDLET_WRITES: Record<string, CmdletWrite> = {
-  "set-content": CONTENT_WRITE,
-  "add-content": CONTENT_WRITE,
-  "clear-content": {
-    positional: [["path", "literalpath"]],
-    paths: ["path", "literalpath"],
-    valued: ["filter", "include", "exclude", "credential", "stream"],
-    switches: ["force"],
-    aliases: { pspath: "literalpath", lp: "literalpath" },
+  'set-content': CONTENT_WRITE,
+  'add-content': CONTENT_WRITE,
+  'clear-content': {
+    positional: [['path', 'literalpath']],
+    paths: ['path', 'literalpath'],
+    valued: ['filter', 'include', 'exclude', 'credential', 'stream'],
+    switches: ['force'],
+    aliases: { pspath: 'literalpath', lp: 'literalpath' },
     pipelinePath: true,
   },
-  "out-file": {
-    positional: [["filepath", "literalpath"], ["encoding"]],
-    paths: ["filepath", "literalpath"],
-    valued: ["encoding", "inputobject", "width"],
-    switches: ["append", "force", "noclobber", "nonewline"],
-    aliases: { path: "filepath", pspath: "literalpath", lp: "literalpath", nooverwrite: "noclobber" },
+  'out-file': {
+    positional: [['filepath', 'literalpath'], ['encoding']],
+    paths: ['filepath', 'literalpath'],
+    valued: ['encoding', 'inputobject', 'width'],
+    switches: ['append', 'force', 'noclobber', 'nonewline'],
+    aliases: {
+      path: 'filepath',
+      pspath: 'literalpath',
+      lp: 'literalpath',
+      nooverwrite: 'noclobber',
+    },
     pipelinePath: false,
   },
-  "tee-object": {
-    positional: [["filepath", "literalpath"]],
-    paths: ["filepath", "literalpath"],
-    fileless: "variable",
-    valued: ["encoding", "inputobject", "variable"],
-    switches: ["append"],
-    aliases: { path: "filepath", pspath: "literalpath", lp: "literalpath" },
+  'tee-object': {
+    positional: [['filepath', 'literalpath']],
+    paths: ['filepath', 'literalpath'],
+    fileless: 'variable',
+    valued: ['encoding', 'inputobject', 'variable'],
+    switches: ['append'],
+    aliases: { path: 'filepath', pspath: 'literalpath', lp: 'literalpath' },
     pipelinePath: false,
   },
-  "new-item": {
-    positional: [["path"]],
-    paths: ["path"],
-    child: "name",
-    valued: ["name", "itemtype", "value", "credential"],
-    switches: ["force"],
-    aliases: { type: "itemtype", target: "value" },
+  'new-item': {
+    positional: [['path']],
+    paths: ['path'],
+    child: 'name',
+    valued: ['name', 'itemtype', 'value', 'credential'],
+    switches: ['force'],
+    aliases: { type: 'itemtype', target: 'value' },
     pipelinePath: true,
   },
-  "set-item": {
-    positional: [["path", "literalpath"], ["value"]],
-    paths: ["path", "literalpath"],
-    valued: ["value", "filter", "include", "exclude", "credential"],
-    switches: ["force", "passthru"],
-    aliases: { pspath: "literalpath", lp: "literalpath" },
+  'set-item': {
+    positional: [['path', 'literalpath'], ['value']],
+    paths: ['path', 'literalpath'],
+    valued: ['value', 'filter', 'include', 'exclude', 'credential'],
+    switches: ['force', 'passthru'],
+    aliases: { pspath: 'literalpath', lp: 'literalpath' },
     pipelinePath: true,
   },
 };
@@ -929,7 +926,9 @@ function cmdletWriteTargets(
       }
       // After --, a word that looked like a parameter is the value as written.
       positionals.push(
-        arg.parameter === undefined ? arg.values : [arg.written ?? `-${arg.parameter}`, ...arg.values],
+        arg.parameter === undefined
+          ? arg.values
+          : [arg.written ?? `-${arg.parameter}`, ...arg.values],
       );
       continue;
     }
@@ -941,7 +940,7 @@ function cmdletWriteTargets(
     }
     if (switches.has(name)) {
       // `-Switch: value` gives the switch the next word, whatever it is.
-      if (!arg.attached && arg.written?.endsWith(":") && index + 1 < args.length) {
+      if (!arg.attached && arg.written?.endsWith(':') && index + 1 < args.length) {
         index++;
         if (!exact) starved.push(arg.written);
       }
@@ -963,7 +962,8 @@ function cmdletWriteTargets(
   // A dequoted reading knows the binding is fileless only when nothing in it
   // is in doubt; with the quotes known, a bound -Variable settles it.
   if (
-    spec.fileless !== undefined && (bound.get(spec.fileless)?.length ?? 0) > 0 &&
+    spec.fileless !== undefined &&
+    (bound.get(spec.fileless)?.length ?? 0) > 0 &&
     !spec.paths.some((name) => bound.has(name)) &&
     (exact || (starved.length === 0 && !unknownParameter && positionals.length === 0 && end < 0))
   ) {
@@ -979,7 +979,7 @@ function cmdletWriteTargets(
   let targets = spec.paths.flatMap((name) => bound.get(name) ?? []);
   const children = spec.child === undefined ? undefined : bound.get(spec.child);
   if (children !== undefined) {
-    const parents = targets.length > 0 ? targets : ["."];
+    const parents = targets.length > 0 ? targets : ['.'];
     targets = parents.flatMap((parent) => children.map((child) => join(parent, child)));
   }
   targets.push(...positionals.flat());
@@ -998,7 +998,7 @@ function cmdletWriteTargets(
 
 // A bare --: PowerShell reads every later word as a value.
 function isEndOfParameters(arg: CmdletArg): boolean {
-  return arg.parameter === undefined && arg.values.length === 1 && arg.values[0] === "--";
+  return arg.parameter === undefined && arg.values.length === 1 && arg.values[0] === '--';
 }
 
 // POSIX shell words read as PowerShell arguments. A value is also read as
@@ -1007,12 +1007,15 @@ function isEndOfParameters(arg: CmdletArg): boolean {
 // -Name{x} also as what follows the name, where PowerShell ends it.
 function cmdletArgs(words: string[]): CmdletArg[] {
   const parts = (value: string): string[] =>
-    [...new Set([value, ...value.split(",")])].filter((part) => part !== "");
+    [...new Set([value, ...value.split(',')])].filter((part) => part !== '');
   return words.map((word) => {
     const match = /^-([A-Za-z_][\w-]*)(?::(.*))?$/s.exec(word);
     if (!match) {
-      const attachedValue = ATTACHED_OPTION.exec(word)?.[2] ?? /^-[A-Za-z_][\w-]*([.([{].*)$/s.exec(word)?.[1];
-      return { values: [...new Set([...parts(word), ...(attachedValue ? parts(attachedValue) : [])])] };
+      const attachedValue =
+        ATTACHED_OPTION.exec(word)?.[2] ?? /^-[A-Za-z_][\w-]*([.([{].*)$/s.exec(word)?.[1];
+      return {
+        values: [...new Set([...parts(word), ...(attachedValue ? parts(attachedValue) : [])])],
+      };
     }
     // `-Name: value` takes the next word, as `-Name value` does.
     return !match[2]
@@ -1026,13 +1029,7 @@ const ATTACHED_OPTION = /^-{1,2}([^:=]+)[:=](.+)$/s;
 
 function attachedPathOptionValues(
   args: string[],
-  pathOptions = new Set([
-    "path",
-    "literalpath",
-    "destination",
-    "newname",
-    "filepath",
-  ]),
+  pathOptions = new Set(['path', 'literalpath', 'destination', 'newname', 'filepath']),
 ): string[] {
   const out: string[] = [];
   for (const arg of args) {
@@ -1045,17 +1042,17 @@ function attachedPathOptionValues(
 function invocationMayMutate(commandName: string, args: string[]): boolean {
   if (
     [
-      "cp",
-      "dd",
-      "install",
-      "mv",
-      "rm",
-      "rsync",
-      "tee",
-      "touch",
-      "truncate",
-      "unlink",
-      "copy-item",
+      'cp',
+      'dd',
+      'install',
+      'mv',
+      'rm',
+      'rsync',
+      'tee',
+      'touch',
+      'truncate',
+      'unlink',
+      'copy-item',
     ].includes(commandName) ||
     STATIC_REMOVE_COMMANDS.has(commandName) ||
     STATIC_MOVE_COMMANDS.has(commandName) ||
@@ -1063,32 +1060,27 @@ function invocationMayMutate(commandName: string, args: string[]): boolean {
   ) {
     return true;
   }
-  if (commandName === "sed") {
+  if (commandName === 'sed') {
     const parsed = parseShellArgs(
       args,
-      new Set(["-e", "-f", "-l"]),
-      new Set(["--expression", "--file", "--line-length"]),
+      new Set(['-e', '-f', '-l']),
+      new Set(['--expression', '--file', '--line-length']),
     );
-    return parsed.options.has("-i") || parsed.options.has("--in-place");
+    return parsed.options.has('-i') || parsed.options.has('--in-place');
   }
-  if (commandName === "perl") {
-    const parsed = parseShellArgs(
-      args,
-      new Set(["-E", "-F", "-I", "-M", "-e", "-m"]),
-    );
-    return parsed.options.has("-i") || parsed.options.has("--in-place");
+  if (commandName === 'perl') {
+    const parsed = parseShellArgs(args, new Set(['-E', '-F', '-I', '-M', '-e', '-m']));
+    return parsed.options.has('-i') || parsed.options.has('--in-place');
   }
   return (
-    commandName === "find" &&
-    args.some((arg) =>
-      ["-delete", "-fprint", "-fprint0", "-fprintf", "-fls"].includes(arg)
-    )
+    commandName === 'find' &&
+    args.some((arg) => ['-delete', '-fprint', '-fprint0', '-fprintf', '-fls'].includes(arg))
   );
 }
 
 // The shell a command line is written for. The adapter says when a command
 // runs in PowerShell; every other command is read as POSIX shell.
-export type CommandShell = "posix" | "powershell";
+export type CommandShell = 'posix' | 'powershell';
 
 // PowerShell reads the typographic quotes and dashes as ' " and -.
 export const isPowerShellSingleQuote = (ch: string | undefined): boolean =>
@@ -1097,8 +1089,7 @@ export const isPowerShellDoubleQuote = (ch: string | undefined): boolean =>
   ch !== undefined && '"“”„'.includes(ch);
 const POWERSHELL_PARAMETER = /^[-–—―]([A-Za-z_][\w-]*)$/;
 const POWERSHELL_TYPE_NAME = /\[[^\s;|&<>\]]*\]/y;
-const isPowerShellBlank = (ch: string): boolean =>
-  ch !== "\n" && ch !== "\r" && /\s/.test(ch);
+const isPowerShellBlank = (ch: string): boolean => ch !== '\n' && ch !== '\r' && /\s/.test(ch);
 
 // The index after a quoted string that opens at `start`, or the end of the
 // command when it never closes. A doubled quote is one literal quote.
@@ -1107,11 +1098,11 @@ function powerShellQuoteEnd(command: string, start: number): number {
   const closes = double ? isPowerShellDoubleQuote : isPowerShellSingleQuote;
   for (let i = start + 1; i < command.length; i++) {
     const ch = command[i];
-    if (double && ch === "`") {
+    if (double && ch === '`') {
       i++;
       continue;
     }
-    if (double && ch === "$" && command[i + 1] === "(") {
+    if (double && ch === '$' && command[i + 1] === '(') {
       i = powerShellGroupEnd(command, i + 1) - 1;
       continue;
     }
@@ -1131,16 +1122,16 @@ function powerShellGroupEnd(command: string, start: number): number {
   const closers: string[] = [];
   for (let i = start; i < command.length; i++) {
     const ch = command[i];
-    if (ch === "`") {
+    if (ch === '`') {
       i++;
     } else if (isPowerShellSingleQuote(ch) || isPowerShellDoubleQuote(ch)) {
       i = powerShellQuoteEnd(command, i) - 1;
-    } else if (ch === "(") {
-      closers.push(")");
-    } else if (ch === "{") {
-      closers.push("}");
-    } else if (ch === "[") {
-      closers.push("]");
+    } else if (ch === '(') {
+      closers.push(')');
+    } else if (ch === '{') {
+      closers.push('}');
+    } else if (ch === '[') {
+      closers.push(']');
     } else if (ch === closers.at(-1)) {
       closers.pop();
       if (closers.length === 0) return i + 1;
@@ -1172,7 +1163,7 @@ function powerShellWord(
   asValue = false,
 ): { word: PowerShellWord; end: number } {
   const values: string[] = [];
-  let value = "";
+  let value = '';
   let parameter: string | undefined;
   let attached = false;
   let bare = true;
@@ -1183,23 +1174,28 @@ function powerShellWord(
   let i = start;
   while (i < command.length) {
     const ch = command[i];
-    if (isPowerShellBlank(ch) || ";|&<>\n\r".includes(ch)) break;
-    if (ch === "`") {
-      if (command[i + 1] === "\n" || command[i + 1] === "\r") break;
+    if (isPowerShellBlank(ch) || ';|&<>\n\r'.includes(ch)) break;
+    if (ch === '`') {
+      if (command[i + 1] === '\n' || command[i + 1] === '\r') break;
       escaped = true;
-      value += command[i + 1] ?? "";
+      value += command[i + 1] ?? '';
       i += 2;
       continue;
     }
-    if (ch === ",") {
+    if (ch === ',') {
       // An array continues past blanks after its comma: a, b is one value.
       values.push(value);
-      value = "";
+      value = '';
       i++;
       for (;;) {
-        if (i < command.length && (isPowerShellBlank(command[i]) || command[i] === "\n" || command[i] === "\r")) i++;
-        else if (command[i] === "`" && command[i + 1] === "\n") i += 2;
-        else if (command[i] === "`" && command[i + 1] === "\r") i += command[i + 2] === "\n" ? 3 : 2;
+        if (
+          i < command.length &&
+          (isPowerShellBlank(command[i]) || command[i] === '\n' || command[i] === '\r')
+        )
+          i++;
+        else if (command[i] === '`' && command[i + 1] === '\n') i += 2;
+        else if (command[i] === '`' && command[i + 1] === '\r')
+          i += command[i + 2] === '\n' ? 3 : 2;
         else break;
       }
       continue;
@@ -1224,9 +1220,9 @@ function powerShellWord(
       let j = i + 1;
       for (; j < command.length; j++) {
         const inner = command[j];
-        if (inner === "`") {
-          value += command[++j] ?? "";
-        } else if (inner === "$" && command[j + 1] === "(") {
+        if (inner === '`') {
+          value += command[++j] ?? '';
+        } else if (inner === '$' && command[j + 1] === '(') {
           const groupEnd = powerShellGroupEnd(command, j + 1);
           nested.push(command.slice(j + 2, groupEnd - 1));
           value += command.slice(j, groupEnd);
@@ -1236,7 +1232,7 @@ function powerShellWord(
           if (!isPowerShellDoubleQuote(command[j + 1])) break;
           value += command[j++];
         } else {
-          if (inner === "$") computed = true;
+          if (inner === '$') computed = true;
           value += inner;
         }
       }
@@ -1248,24 +1244,29 @@ function powerShellWord(
     // A parameter name ends at ( { . or [: -Path(...) and -Path.x are -Path
     // and its value.
     if (
-      "({.[".includes(ch) && parameter === undefined && bare && !escaped &&
-      values.length === 0 && POWERSHELL_PARAMETER.test(value)
+      '({.['.includes(ch) &&
+      parameter === undefined &&
+      bare &&
+      !escaped &&
+      values.length === 0 &&
+      POWERSHELL_PARAMETER.test(value)
     ) {
       break;
     }
-    const sigil = (ch === "$" || ch === "@") && "({".includes(command[i + 1] ?? "");
+    const sigil = (ch === '$' || ch === '@') && '({'.includes(command[i + 1] ?? '');
     // [Type] closes within the word; any other [ is an ordinary character.
     POWERSHELL_TYPE_NAME.lastIndex = i;
-    const typeName = ch === "[" && value === "" && POWERSHELL_TYPE_NAME.test(command);
-    if (sigil || ch === "(" || ch === "{" || typeName) {
+    const typeName = ch === '[' && value === '' && POWERSHELL_TYPE_NAME.test(command);
+    if (sigil || ch === '(' || ch === '{' || typeName) {
       const open = sigil ? i + 1 : i;
       const end = powerShellGroupEnd(command, open);
       // ${name} is a variable and [Type] a type name: neither runs commands.
-      if (!(ch === "$" && command[open] === "{") && ch !== "[") {
+      if (!(ch === '$' && command[open] === '{') && ch !== '[') {
         nested.push(command.slice(open + 1, Math.max(open + 1, end - 1)));
       }
       // A group that holds one string literal is that string.
-      const literal = (ch === "(" || (ch === "@" && command[open] === "(")) &&
+      const literal =
+        (ch === '(' || (ch === '@' && command[open] === '(')) &&
         /^\(\s*(?:'([^']*)'|"([^"`$]*)")\s*\)$/.exec(command.slice(open, end));
       if (literal) {
         value += literal[1] ?? literal[2];
@@ -1281,16 +1282,16 @@ function powerShellWord(
       continue;
     }
     // $name is a variable and @name splats one.
-    if (ch === "$" || (ch === "@" && value === "" && /[\w?]/.test(command[i + 1] ?? ""))) {
+    if (ch === '$' || (ch === '@' && value === '' && /[\w?]/.test(command[i + 1] ?? ''))) {
       bare = false;
       computed = true;
     }
-    if (ch === ":" && parameter === undefined && bare && !escaped && values.length === 0) {
+    if (ch === ':' && parameter === undefined && bare && !escaped && values.length === 0) {
       const match = POWERSHELL_PARAMETER.exec(value);
       if (match) {
         parameter = match[1];
         attached = true;
-        value = "";
+        value = '';
         i++;
         continue;
       }
@@ -1298,19 +1299,26 @@ function powerShellWord(
     value += ch;
     i++;
   }
-  if (value !== "" || quoted || values.length > 0 || attached) values.push(value);
+  if (value !== '' || quoted || values.length > 0 || attached) values.push(value);
   if (parameter === undefined && bare && !escaped && values.length === 1) {
     const match = POWERSHELL_PARAMETER.exec(values[0]);
     if (match) {
       return {
-        word: { arg: { parameter: match[1], values: [], written: command.slice(start, i) }, bare, computed },
+        word: {
+          arg: { parameter: match[1], values: [], written: command.slice(start, i) },
+          bare,
+          computed,
+        },
         end: i,
       };
     }
   }
   // `-Name: value` attaches the next word.
-  if (attached && values.length === 1 && values[0] === "" && !quoted) {
-    return { word: { arg: { parameter, values: [], written: command.slice(start, i) }, bare, computed }, end: i };
+  if (attached && values.length === 1 && values[0] === '' && !quoted) {
+    return {
+      word: { arg: { parameter, values: [], written: command.slice(start, i) }, bare, computed },
+      end: i,
+    };
   }
   return {
     word: {
@@ -1357,24 +1365,30 @@ function readPowerShell(
     // ($x, $x.y, ${x}, $a[0], [type]$x) and operator (=, +=, ??=), glued or
     // spaced, through a chain of up to eight assignments.
     const rightOf = (text: string, rest: PowerShellWord[]): PowerShellWord[] =>
-      text === ""
+      text === ''
         ? rest
-        : [{ arg: { values: [text] }, bare: !/^[$[]/.test(text), computed: /^[$[]/.test(text) }, ...rest];
+        : [
+            { arg: { values: [text] }, bare: !/^[$[]/.test(text), computed: /^[$[]/.test(text) },
+            ...rest,
+          ];
     for (let chain = 0; chain < 8 && !call && words.length > 0; chain++) {
       const [first, second] = words;
       if (first.arg.parameter !== undefined || !first.computed) break;
-      const text = first.arg.values.join(",");
+      const text = first.arg.values.join(',');
       const glued = /^(?:\[[^\]]*\])*\$[^=\s]*?(?:[-+*/%]|\?\?)?=(.*)$/s.exec(text);
-      const spaced = second !== undefined && second.arg.parameter === undefined
-        ? /^(?:[-+*/%]|\?\?)?=(.*)$/s.exec(second.arg.values.join(","))
-        : null;
+      const spaced =
+        second !== undefined && second.arg.parameter === undefined
+          ? /^(?:[-+*/%]|\?\?)?=(.*)$/s.exec(second.arg.values.join(','))
+          : null;
       if (glued) words = rightOf(glued[1], words.slice(1));
       else if (spaced) words = rightOf(spaced[1], words.slice(2));
       else break;
     }
     if (words.length > 0) {
       const [first, ...rest] = words;
-      const named = first.arg.parameter === undefined && first.arg.values.length === 1 &&
+      const named =
+        first.arg.parameter === undefined &&
+        first.arg.values.length === 1 &&
         (call ? !first.computed : first.bare && !/^[\d.]+$/.test(first.arg.values[0]));
       commands.push({
         name: named ? shellExecutableName(first.arg.values[0]) : null,
@@ -1393,24 +1407,24 @@ function readPowerShell(
       i++;
       continue;
     }
-    if (ch === "`" && (command[i + 1] === "\n" || command[i + 1] === "\r")) {
-      i += command[i + 1] === "\r" && command[i + 2] === "\n" ? 3 : 2;
+    if (ch === '`' && (command[i + 1] === '\n' || command[i + 1] === '\r')) {
+      i += command[i + 1] === '\r' && command[i + 2] === '\n' ? 3 : 2;
       continue;
     }
-    if (ch === "\n" || ch === "\r" || ch === ";") {
+    if (ch === '\n' || ch === '\r' || ch === ';') {
       // A newline after | continues the pipeline on the next line.
-      if (ch === ";" || !piped || words.length > 0) finish(false);
+      if (ch === ';' || !piped || words.length > 0) finish(false);
       i++;
       continue;
     }
-    if (ch === "|") {
-      const or = command[i + 1] === "|";
+    if (ch === '|') {
+      const or = command[i + 1] === '|';
       finish(!or);
       i += or ? 2 : 1;
       continue;
     }
-    if (ch === "&") {
-      if (command[i + 1] === "&") {
+    if (ch === '&') {
+      if (command[i + 1] === '&') {
         finish(false);
         i += 2;
       } else if (words.length === 0 && !call) {
@@ -1422,16 +1436,16 @@ function readPowerShell(
       }
       continue;
     }
-    if (ch === "#") {
-      while (i < command.length && command[i] !== "\n" && command[i] !== "\r") i++;
+    if (ch === '#') {
+      while (i < command.length && command[i] !== '\n' && command[i] !== '\r') i++;
       continue;
     }
-    if (ch === "<" && command[i + 1] === "#") {
-      const close = command.indexOf("#>", i + 2);
+    if (ch === '<' && command[i + 1] === '#') {
+      const close = command.indexOf('#>', i + 2);
       i = close < 0 ? command.length : close + 2;
       continue;
     }
-    if (ch === "<") {
+    if (ch === '<') {
       i++;
       continue;
     }
@@ -1443,7 +1457,7 @@ function readPowerShell(
       while (i < command.length && isPowerShellBlank(command[i])) i++;
       const target = powerShellWord(command, i, nested, true);
       i = target.end;
-      if (target.word.arg.values.length > 0) redirects.push(target.word.arg.values.join(","));
+      if (target.word.arg.values.length > 0) redirects.push(target.word.arg.values.join(','));
       continue;
     }
     const wordStart = i;
@@ -1453,10 +1467,15 @@ function readPowerShell(
       continue;
     }
     i = end;
-    if (word.bare && !word.escaped && word.arg.parameter === undefined && word.arg.values[0] === "--%") {
+    if (
+      word.bare &&
+      !word.escaped &&
+      word.arg.parameter === undefined &&
+      word.arg.values[0] === '--%'
+    ) {
       // The stop-parsing token hands the rest of the line over as written.
       let stop = i;
-      while (stop < command.length && command[stop] !== "\n" && command[stop] !== "\r") stop++;
+      while (stop < command.length && command[stop] !== '\n' && command[stop] !== '\r') stop++;
       for (const rest of command.slice(i, stop).split(/\s+/).filter(Boolean)) {
         words.push({ arg: { values: [rest] }, bare: true, computed: false });
       }
@@ -1466,7 +1485,8 @@ function readPowerShell(
     // `a ,b` and `a , b` continue the array that a began.
     const previous = words.length > 1 ? words[words.length - 1] : undefined;
     if (
-      command[wordStart] === "," && previous !== undefined &&
+      command[wordStart] === ',' &&
+      previous !== undefined &&
       (previous.arg.parameter === undefined || previous.arg.attached)
     ) {
       previous.arg.values.push(...word.arg.values.slice(1));
@@ -1482,14 +1502,14 @@ function readPowerShell(
 // share a name with a native program (cp, mv, rm, tee) keep the native
 // reading unless the arguments are PowerShell's (see powerShellCommandName).
 const POWERSHELL_ALIASES: Record<string, string> = {
-  ac: "add-content",
-  clc: "clear-content",
-  copy: "copy-item",
-  cpi: "copy-item",
-  ni: "new-item",
-  sc: "set-content",
-  si: "set-item",
-  tee: "tee-object",
+  ac: 'add-content',
+  clc: 'clear-content',
+  copy: 'copy-item',
+  cpi: 'copy-item',
+  ni: 'new-item',
+  sc: 'set-content',
+  si: 'set-item',
+  tee: 'tee-object',
 };
 
 // A cmdlet whose every written path cmdletWriteTargets binds (New-Item,
@@ -1497,18 +1517,21 @@ const POWERSHELL_ALIASES: Record<string, string> = {
 // native program: PowerShell 7 runs sc.exe for `sc`.
 export function powerShellPathBoundWriter(name: string): boolean {
   const command = name.toLowerCase();
-  if (command === "sc") return false;
-  return Object.hasOwn(CMDLET_WRITES, Object.hasOwn(POWERSHELL_ALIASES, command) ? POWERSHELL_ALIASES[command] : command);
+  if (command === 'sc') return false;
+  return Object.hasOwn(
+    CMDLET_WRITES,
+    Object.hasOwn(POWERSHELL_ALIASES, command) ? POWERSHELL_ALIASES[command] : command,
+  );
 }
 
 function powerShellCommandName(name: string, args: CmdletArg[]): string {
   if (Object.hasOwn(POWERSHELL_ALIASES, name)) return POWERSHELL_ALIASES[name];
   // Copy-Item's -Destination is not cp's -t.
   if (
-    name === "cp" &&
+    name === 'cp' &&
     args.some((arg) => arg.parameter !== undefined && arg.parameter.length > 1)
   ) {
-    return "copy-item";
+    return 'copy-item';
   }
   return name;
 }
@@ -1516,40 +1539,41 @@ function powerShellCommandName(name: string, args: CmdletArg[]): string {
 // The mutating cmdlets that take their path from the pipeline when none is
 // written (Get-ChildItem aidlc | Remove-Item).
 const POWERSHELL_PIPELINE_PATH_COMMANDS = new Set([
-  "remove-item",
-  "ri",
-  "del",
-  "erase",
-  "rd",
-  "rm",
-  "rmdir",
-  "clear-item",
-  "cli",
-  "move-item",
-  "mi",
-  "move",
-  "mv",
-  "rename-item",
-  "rni",
-  "ren",
-  "copy-item",
+  'remove-item',
+  'ri',
+  'del',
+  'erase',
+  'rd',
+  'rm',
+  'rmdir',
+  'clear-item',
+  'cli',
+  'move-item',
+  'mi',
+  'move',
+  'mv',
+  'rename-item',
+  'rni',
+  'ren',
+  'copy-item',
 ]);
 
 // Output sent to the null device is discarded, never written to a file.
 function isNullDevice(raw: string): boolean {
-  return raw === "/dev/null" || (process.platform === "win32" && /^nul$/i.test(raw));
+  return raw === '/dev/null' || (process.platform === 'win32' && /^nul$/i.test(raw));
 }
 
-export const SHELL_DIRECTORY_CHANGES = new Set(["cd", "pushd", "chdir", "set-location", "sl"]);
+export const SHELL_DIRECTORY_CHANGES = new Set(['cd', 'pushd', 'chdir', 'set-location', 'sl']);
 const MAX_SHELL_ROOTS = 64;
 
 // The directories a bare `cd` or a leading `~` or $HOME names: HOME, else the
 // OS home. PowerShell on Windows takes them from its user profile instead
 // (USERPROFILE, or HOMEDRIVE and HOMEPATH), never from HOME.
 export function shellHomes(powerShell: boolean): string[] {
-  if (!powerShell || process.platform !== "win32") return [resolve(process.env.HOME || homedir())];
+  if (!powerShell || process.platform !== 'win32') return [resolve(process.env.HOME || homedir())];
   const homes = [process.env.USERPROFILE || homedir()];
-  if (process.env.HOMEDRIVE && process.env.HOMEPATH) homes.push(process.env.HOMEDRIVE + process.env.HOMEPATH);
+  if (process.env.HOMEDRIVE && process.env.HOMEPATH)
+    homes.push(process.env.HOMEDRIVE + process.env.HOMEPATH);
   return [...new Set(homes.map((home) => resolve(home)))];
 }
 
@@ -1561,29 +1585,29 @@ export function shellHomes(powerShell: boolean): string[] {
 // variable names in any case. No other variable is read from the hook's
 // environment: an `$env:` word is a computed word, like `$X`.
 function homeReadings(word: string, powerShell = false): string[] {
-  const text = powerShell ? word.replaceAll("\\", "/") : word;
+  const text = powerShell ? word.replaceAll('\\', '/') : word;
   const lead = (powerShell ? /^(?:~|\$HOME|\$\{HOME\})/i : /^(?:~|\$HOME|\$\{HOME\})/).exec(text);
   if (lead === null) return [];
   const rest = text.slice(lead[0].length);
-  if (rest !== "" && !rest.startsWith("/")) return [];
+  if (rest !== '' && !rest.startsWith('/')) return [];
   return shellHomes(powerShell).map((home) => resolve(join(home, rest)));
 }
 
 // A segment with its redirections removed, so `cd 2>/dev/null` is read as a
 // bare `cd`. Quotes are respected: a `>` inside a quoted word is not one.
 function withoutRedirections(segment: string): string {
-  let out = "";
+  let out = '';
   let quote: "'" | '"' | null = null;
   for (let i = 0; i < segment.length; i++) {
     const ch = segment[i];
     if (quote !== null) {
       out += ch;
       if (ch === quote) quote = null;
-      else if (ch === "\\" && quote === '"') out += segment[++i] ?? "";
+      else if (ch === '\\' && quote === '"') out += segment[++i] ?? '';
       continue;
     }
-    if (ch === "\\") {
-      out += ch + (segment[++i] ?? "");
+    if (ch === '\\') {
+      out += ch + (segment[++i] ?? '');
       continue;
     }
     if (ch === "'" || ch === '"') {
@@ -1591,29 +1615,29 @@ function withoutRedirections(segment: string): string {
       out += ch;
       continue;
     }
-    if (ch !== ">" && ch !== "<") {
+    if (ch !== '>' && ch !== '<') {
       out += ch;
       continue;
     }
     // A descriptor number or `&` written against the operator belongs to it.
-    out = out.replace(/(?:^|(?<=\s))(?:\d+|&)$/, "");
-    while (">|&<".includes(segment[i + 1] ?? "x")) i++;
-    while (segment[i + 1] === " " || segment[i + 1] === "\t") i++;
+    out = out.replace(/(?:^|(?<=\s))(?:\d+|&)$/, '');
+    while ('>|&<'.includes(segment[i + 1] ?? 'x')) i++;
+    while (segment[i + 1] === ' ' || segment[i + 1] === '\t') i++;
     // The operator's word, quotes and all.
     let wordQuote: "'" | '"' | null = null;
     while (i + 1 < segment.length) {
       const next = segment[i + 1];
-      if (wordQuote === null && (/\s/.test(next) || ";|&<>".includes(next))) break;
+      if (wordQuote === null && (/\s/.test(next) || ';|&<>'.includes(next))) break;
       i++;
       if (wordQuote !== null) {
         if (next === wordQuote) wordQuote = null;
       } else if (next === "'" || next === '"') {
         wordQuote = next;
-      } else if (next === "\\") {
+      } else if (next === '\\') {
         i++;
       }
     }
-    out += " ";
+    out += ' ';
   }
   return out;
 }
@@ -1637,9 +1661,9 @@ function withoutRedirections(segment: string): string {
 export function shellDirectoryRoots(
   command: string,
   cwd = process.cwd(),
-  shell: CommandShell = "posix",
+  shell: CommandShell = 'posix',
 ): string[] {
-  const homes = shellHomes(shell === "powershell");
+  const homes = shellHomes(shell === 'powershell');
   const roots = [resolve(cwd)];
   const pinned = new Set(roots);
   const add = (dir: string, pin = false) => {
@@ -1660,10 +1684,10 @@ export function shellDirectoryRoots(
       const dir = normalizeShellTarget(operand, root);
       if (dir) next.add(dir);
     }
-    for (const reading of homeReadings(operand, shell === "powershell")) next.add(reading);
+    for (const reading of homeReadings(operand, shell === 'powershell')) next.add(reading);
     for (const dir of next) add(dir, homes.includes(dir));
   };
-  if (shell === "powershell") {
+  if (shell === 'powershell') {
     for (const operand of powerShellLocationChanges(command, 0)) {
       if (operand === null) for (const home of homes) add(home, true);
       else change(operand);
@@ -1671,8 +1695,8 @@ export function shellDirectoryRoots(
     return roots;
   }
   for (const move of shellDirectoryChanges(command)) {
-    if (typeof move === "object") change(move.operand);
-    else if (move === "home") for (const home of homes) add(home, true);
+    if (typeof move === 'object') change(move.operand);
+    else if (move === 'home') for (const home of homes) add(home, true);
   }
   return roots;
 }
@@ -1701,39 +1725,40 @@ export function shellDirectoryChanges(command: string): DirectoryChange[] {
 // is still $OLDPWD. Only pushd reads +N as a stack entry in bash, whose cd
 // takes it as a directory (zsh's cd reads its stack: the directory reading
 // then only adds a candidate).
-export type DirectoryChange = { operand: string } | "home" | "stay" | "unknown";
+export type DirectoryChange = { operand: string } | 'home' | 'stay' | 'unknown';
 
 function directoryChange(name: string, args: string[]): DirectoryChange {
   const command = name.toLowerCase();
-  const end = args.indexOf("--");
+  const end = args.indexOf('--');
   const options = end >= 0 ? args.slice(0, end) : args;
-  const pushd = command === "pushd";
-  if (pushd && options.includes("-n")) return "stay";
-  const operand = end >= 0
-    ? args[end + 1]
-    : args.find((arg) => !arg.startsWith("-") && !(pushd && /^\+\d*$/.test(arg)));
-  if (operand === "-") return "unknown";
+  const pushd = command === 'pushd';
+  if (pushd && options.includes('-n')) return 'stay';
+  const operand =
+    end >= 0
+      ? args[end + 1]
+      : args.find((arg) => !arg.startsWith('-') && !(pushd && /^\+\d*$/.test(arg)));
+  if (operand === '-') return 'unknown';
   if (operand !== undefined) return { operand };
   const previous = options.some((arg) => /^[+-]\d*$/.test(arg));
-  return !previous && (command === "cd" || command === "chdir") ? "home" : "unknown";
+  return !previous && (command === 'cd' || command === 'chdir') ? 'home' : 'unknown';
 }
 
 // How Set-Location and Push-Location bind the directory they move to.
 const LOCATION_CHANGE: CmdletWrite = {
-  positional: [["path", "literalpath"]],
-  paths: ["path", "literalpath"],
-  valued: ["stackname"],
-  switches: ["passthru"],
-  aliases: { pspath: "literalpath", lp: "literalpath" },
+  positional: [['path', 'literalpath']],
+  paths: ['path', 'literalpath'],
+  valued: ['stackname'],
+  switches: ['passthru'],
+  aliases: { pspath: 'literalpath', lp: 'literalpath' },
   pipelinePath: false,
 };
-const POWERSHELL_LOCATION_COMMANDS: Record<string, "set-location" | "push-location"> = {
-  "set-location": "set-location",
-  cd: "set-location",
-  chdir: "set-location",
-  sl: "set-location",
-  "push-location": "push-location",
-  pushd: "push-location",
+const POWERSHELL_LOCATION_COMMANDS: Record<string, 'set-location' | 'push-location'> = {
+  'set-location': 'set-location',
+  cd: 'set-location',
+  chdir: 'set-location',
+  sl: 'set-location',
+  'push-location': 'push-location',
+  pushd: 'push-location',
 };
 
 // The directory operands of a PowerShell command line's location changes, in
@@ -1744,15 +1769,16 @@ function powerShellLocationChanges(command: string, depth: number): Array<string
   const nested: string[] = [];
   const out: Array<string | null> = [];
   for (const { name, args } of readPowerShell(command, nested).commands) {
-    const location = name === null || !Object.hasOwn(POWERSHELL_LOCATION_COMMANDS, name)
-      ? null
-      : POWERSHELL_LOCATION_COMMANDS[name];
+    const location =
+      name === null || !Object.hasOwn(POWERSHELL_LOCATION_COMMANDS, name)
+        ? null
+        : POWERSHELL_LOCATION_COMMANDS[name];
     if (location === null) continue;
     // The binding lists a positional path twice (its slot, and every positional).
     const targets = new Set(cmdletWriteTargets(LOCATION_CHANGE, args, true).targets);
-    if (targets.size === 0 && location === "set-location") out.push(null);
+    if (targets.size === 0 && location === 'set-location') out.push(null);
     for (const target of targets) {
-      if (target !== "-" && target !== "+") out.push(target.replaceAll("\\", "/"));
+      if (target !== '-' && target !== '+') out.push(target.replaceAll('\\', '/'));
     }
   }
   for (const inner of nested) out.push(...powerShellLocationChanges(inner, depth + 1));
@@ -1762,11 +1788,13 @@ function powerShellLocationChanges(command: string, depth: number): Array<string
 // The table the traceability check's write mode writes, however the engine is
 // run (`engine sensor-traceability` or its script): its --output-path.
 function traceabilityTableWrite(args: readonly string[]): string | undefined {
-  const at = args.findIndex((arg) => arg === "sensor-traceability" || /(?:^|[\\/])aidlc-sensor-traceability\.ts$/.test(arg));
-  if (at === -1 || !args.includes("--write-upstream")) return undefined;
+  const at = args.findIndex(
+    (arg) => arg === 'sensor-traceability' || /(?:^|[\\/])aidlc-sensor-traceability\.ts$/.test(arg),
+  );
+  if (at === -1 || !args.includes('--write-upstream')) return undefined;
   for (let i = at + 1; i < args.length; i++) {
-    if (args[i] === "--output-path") return args[i + 1];
-    if (args[i].startsWith("--output-path=")) return args[i].slice("--output-path=".length);
+    if (args[i] === '--output-path') return args[i + 1];
+    if (args[i].startsWith('--output-path=')) return args[i].slice('--output-path='.length);
   }
   return undefined;
 }
@@ -1788,28 +1816,45 @@ function traceabilityTableWrite(args: readonly string[]): string | undefined {
 export function leadingDirectoryChange(
   command: string,
   cwd: string,
-  shell: CommandShell = "posix",
+  shell: CommandShell = 'posix',
 ): { dir: string; rest: string } | null {
-  if (/[^\S \t\n]/u.test(command) || command.includes("\\\n")) return null;
+  if (/[^\S \t\n]/u.test(command) || command.includes('\\\n')) return null;
   const [first] = shellCommandSegments(command);
   const joint = /^(?:&&|;|\n)/.exec(command.slice(first.length))?.[0];
   const rest = command.slice(first.length + (joint?.length ?? 0));
-  if (joint === undefined || rest.trim() === "" || /[()<>{}[\]*?$`]/.test(first)) return null;
-  const [name = "", ...args] = shellWords(first);
-  const move = name === "cd" && args.length === (args[0] === "--" ? 2 : 1) ? directoryChange(name, args) : "unknown";
-  const operands = shell === "powershell"
-    ? Object.hasOwn(POWERSHELL_LOCATION_COMMANDS, name.toLowerCase()) ? powerShellLocationChanges(first, 0) : []
-    : typeof move === "object" ? [move.operand] : [];
+  if (joint === undefined || rest.trim() === '' || /[()<>{}[\]*?$`]/.test(first)) return null;
+  const [name = '', ...args] = shellWords(first);
+  const move =
+    name === 'cd' && args.length === (args[0] === '--' ? 2 : 1)
+      ? directoryChange(name, args)
+      : 'unknown';
+  const operands =
+    shell === 'powershell'
+      ? Object.hasOwn(POWERSHELL_LOCATION_COMMANDS, name.toLowerCase())
+        ? powerShellLocationChanges(first, 0)
+        : []
+      : typeof move === 'object'
+        ? [move.operand]
+        : [];
   const written = operands.length === 1 ? operands[0] : null;
-  const operand = process.platform === "win32" && shell !== "powershell"
-    ? written?.replace(/^\/([A-Za-z])(?:\/|$)/, (_, drive: string) => `${drive.toUpperCase()}:/`) ?? null
-    : written;
+  const operand =
+    process.platform === 'win32' && shell !== 'powershell'
+      ? (written?.replace(
+          /^\/([A-Za-z])(?:\/|$)/,
+          (_, drive: string) => `${drive.toUpperCase()}:/`,
+        ) ?? null)
+      : written;
   if (
-    typeof operand !== "string" || !isAbsolute(operand) ||
-    operand.split(/[\\/]+/).some((part) => part === "." || part === "..") ||
-    (process.platform === "win32" &&
-      !(/^[A-Za-z]:[\\/]/.test(operand) && operand[0].toLowerCase() === resolve(cwd)[0].toLowerCase()))
-  ) return null;
+    typeof operand !== 'string' ||
+    !isAbsolute(operand) ||
+    operand.split(/[\\/]+/).some((part) => part === '.' || part === '..') ||
+    (process.platform === 'win32' &&
+      !(
+        /^[A-Za-z]:[\\/]/.test(operand) &&
+        operand[0].toLowerCase() === resolve(cwd)[0].toLowerCase()
+      ))
+  )
+    return null;
   const dir = resolve(operand);
   try {
     accessSync(dir, constants.X_OK);
@@ -1833,7 +1878,10 @@ export function leadingDirectoryChange(
 // line's newline, the body, and where the terminator line starts (the
 // command's end when no line ends the body). Null when no delimiter word or no
 // body line follows. Runtime integrity and heredocReading read the same spans.
-export function heredocAt(command: string, index: number): {
+export function heredocAt(
+  command: string,
+  index: number,
+): {
   operatorEnd: number;
   newline: number;
   body: string;
@@ -1841,49 +1889,71 @@ export function heredocAt(command: string, index: number): {
   quoted: boolean;
   tabs: boolean;
 } | null {
-  if (!command.startsWith("<<", index) || command[index + 2] === "<") return null;
+  if (!command.startsWith('<<', index) || command[index + 2] === '<') return null;
   const here = /^<<(-)?[ \t]*(?:'([^']+)'|"([^"]+)"|([A-Za-z_]\w*))/.exec(command.slice(index));
   if (!here) return null;
   const delimiter = here[2] ?? here[3] ?? here[4];
   const operatorEnd = index + here[0].length;
-  const newline = command.indexOf("\n", operatorEnd);
+  const newline = command.indexOf('\n', operatorEnd);
   if (newline < 0) return null;
   let end = newline + 1;
   while (end < command.length) {
-    const nextLine = command.indexOf("\n", end);
+    const nextLine = command.indexOf('\n', end);
     const lineEnd = nextLine < 0 ? command.length : nextLine;
-    const line = command.slice(end, lineEnd).replace(/\r$/, "");
-    if ((here[1] ? line.replace(/^\t+/, "") : line) === delimiter) break;
+    const line = command.slice(end, lineEnd).replace(/\r$/, '');
+    if ((here[1] ? line.replace(/^\t+/, '') : line) === delimiter) break;
     end = nextLine < 0 ? command.length : nextLine + 1;
   }
   return {
-    operatorEnd, newline, body: command.slice(newline + 1, end), bodyEnd: end, quoted: here[4] === undefined, tabs: here[1] === "-",
+    operatorEnd,
+    newline,
+    body: command.slice(newline + 1, end),
+    bodyEnd: end,
+    quoted: here[4] === undefined,
+    tabs: here[1] === '-',
   };
 }
 
 // Limit stdin consumers to this command and its downstream pipeline, excluding
 // earlier/later independent commands. Redirection filenames are not script argv.
-export function heredocPipeline(header: string, herePosition: number): { raw: string; execution: string } {
-  let quote = "";
+export function heredocPipeline(
+  header: string,
+  herePosition: number,
+): { raw: string; execution: string } {
+  let quote = '';
   let start = 0;
   let end = header.length;
   const redirects: Array<[number, number]> = [];
   for (let index = 0; index < header.length; index++) {
     const ch = header[index];
-    if (ch === "\\" && quote !== "'") { index++; continue; }
-    if (quote) { if (ch === quote) quote = ""; continue; }
-    if (ch === "'" || ch === '"') { quote = ch; continue; }
+    if (ch === '\\' && quote !== "'") {
+      index++;
+      continue;
+    }
+    if (quote) {
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      continue;
+    }
     const redirect = /^(?:\d*)?(?:>>?|<|&>)(?:&)?[ \t]*/.exec(header.slice(index));
-    if (redirect && (ch === "<" || ch === ">" || ch === "&" ||
-      index === 0 || /\s|[;|&]/.test(header[index - 1]))) {
+    if (
+      redirect &&
+      (ch === '<' || ch === '>' || ch === '&' || index === 0 || /\s|[;|&]/.test(header[index - 1]))
+    ) {
       const begin = index;
       index += redirect[0].length;
-      let targetQuote = "";
+      let targetQuote = '';
       while (index < header.length) {
         const current = header[index];
-        if (current === "\\" && targetQuote !== "'") { index += 2; continue; }
+        if (current === '\\' && targetQuote !== "'") {
+          index += 2;
+          continue;
+        }
         if (targetQuote) {
-          if (current === targetQuote) targetQuote = "";
+          if (current === targetQuote) targetQuote = '';
         } else if (current === "'" || current === '"') targetQuote = current;
         else if (/\s|[;|&<>]/.test(current)) break;
         index++;
@@ -1892,18 +1962,21 @@ export function heredocPipeline(header: string, herePosition: number): { raw: st
       index--;
       continue;
     }
-    if (!";|&\n".includes(ch)) continue;
+    if (!';|&\n'.includes(ch)) continue;
     const pair = header.slice(index, index + 2);
-    const width = ["&&", "||", "|&"].includes(pair) ? 2 : 1;
+    const width = ['&&', '||', '|&'].includes(pair) ? 2 : 1;
     if (index < herePosition) start = index + width;
-    else if (ch !== "|" || pair === "||") { end = index; break; }
+    else if (ch !== '|' || pair === '||') {
+      end = index;
+      break;
+    }
     index += width - 1;
   }
-  const execution = header.split("");
+  const execution = header.split('');
   for (const [begin, after] of redirects) {
-    for (let index = begin; index < after; index++) execution[index] = " ";
+    for (let index = begin; index < after; index++) execution[index] = ' ';
   }
-  return { raw: header.slice(start, end), execution: execution.slice(start, end).join("") };
+  return { raw: header.slice(start, end), execution: execution.slice(start, end).join('') };
 }
 
 // The command as the shell reads it, with each heredoc that is only data
@@ -1923,7 +1996,7 @@ export function heredocPipeline(header: string, herePosition: number): { raw: st
 // a quote open at its end, or a body no line ends.
 export function heredocReading(command: string): { text: string; patches: string[] } {
   const unchanged = { text: command, patches: [] };
-  if (!command.includes("<<") || command.includes("\r")) return unchanged;
+  if (!command.includes('<<') || command.includes('\r')) return unchanged;
   const spans: Array<[number, number]> = [];
   const patches: string[] = [];
   let pending: { at: number; operatorEnd: number; newline: number; bodyEnd: number } | null = null;
@@ -1936,14 +2009,14 @@ export function heredocReading(command: string): { text: string; patches: string
       if (ch === "'") quote = null;
       continue;
     }
-    if (ch === "\\") {
+    if (ch === '\\') {
       // A line continuation joins the next line to this one before the shell
       // reads a comment or a heredoc there.
-      if (command[i + 1] === "\n") return unchanged;
+      if (command[i + 1] === '\n') return unchanged;
       escaped = ++i;
       continue;
     }
-    if (ch === "`" || ch === "$") return unchanged;
+    if (ch === '`' || ch === '$') return unchanged;
     if (ch === '"') {
       quote = quote === '"' ? null : '"';
       continue;
@@ -1953,18 +2026,18 @@ export function heredocReading(command: string): { text: string; patches: string
       quote = "'";
       continue;
     }
-    if (ch === "#" && (i === 0 || (escaped !== i - 1 && /[ \t\n;&|]/.test(command[i - 1])))) {
-      const end = command.indexOf("\n", i);
+    if (ch === '#' && (i === 0 || (escaped !== i - 1 && /[ \t\n;&|]/.test(command[i - 1])))) {
+      const end = command.indexOf('\n', i);
       if (/['"]/.test(command.slice(i, end < 0 ? command.length : end))) return unchanged;
       if (end < 0) break;
       i = end - 1;
       continue;
     }
-    if ("(){}[]*?".includes(ch)) return unchanged;
-    if (ch === "\n") {
+    if ('(){}[]*?'.includes(ch)) return unchanged;
+    if (ch === '\n') {
       if (pending !== null) {
         if (i !== pending.newline) return unchanged;
-        const after = command.indexOf("\n", pending.bodyEnd);
+        const after = command.indexOf('\n', pending.bodyEnd);
         const end = after < 0 ? command.length : after;
         spans.push([pending.at, pending.operatorEnd], [pending.newline + 1, end]);
         pending = null;
@@ -1973,39 +2046,51 @@ export function heredocReading(command: string): { text: string; patches: string
       lineStart = i + 1;
       continue;
     }
-    if (ch !== "<" || command[i + 1] !== "<") continue;
-    if (command[i + 2] === "<") {
+    if (ch !== '<' || command[i + 1] !== '<') continue;
+    if (command[i + 2] === '<') {
       i += 2;
       continue;
     }
     const heredoc = heredocAt(command, i);
     if (
-      pending !== null || heredoc === null || heredoc.bodyEnd >= command.length ||
-      command.slice(i, heredoc.operatorEnd).includes("\\")
-    ) return unchanged;
+      pending !== null ||
+      heredoc === null ||
+      heredoc.bodyEnd >= command.length ||
+      command.slice(i, heredoc.operatorEnd).includes('\\')
+    )
+      return unchanged;
     const rest = command.slice(heredoc.operatorEnd, heredoc.newline);
-    if (!/^(?:$|[ \t;&|<>])/.test(rest) || rest.includes("<<") || /[|&\\][ \t]*$/.test(rest)) return unchanged;
+    if (!/^(?:$|[ \t;&|<>])/.test(rest) || rest.includes('<<') || /[|&\\][ \t]*$/.test(rest))
+      return unchanged;
     const pipeline = heredocPipeline(command.slice(lineStart, i) + rest, i - lineStart);
     if (/[(){}$`=]/.test(pipeline.raw)) return unchanged;
     const calls = shellCommandInvocationDetails(pipeline.execution);
     const literal = (call: ShellInvocationDetails, names: string[]): boolean =>
-      names.includes(call.name) && (call.executable ?? call.name) === call.name &&
-      !call.ambiguous && !call.launchers?.length && !call.dataDriven && !call.executableResolutionChanged;
+      names.includes(call.name) &&
+      (call.executable ?? call.name) === call.name &&
+      !call.ambiguous &&
+      !call.launchers?.length &&
+      !call.dataDriven &&
+      !call.executableResolutionChanged;
     // With its input redirected the binary reads that, never this heredoc.
-    const patch = calls.length === 1 && literal(calls[0], ["apply_patch", "applypatch"]) && calls[0].args.length === 0 &&
-      !pipeline.raw.includes("<");
+    const patch =
+      calls.length === 1 &&
+      literal(calls[0], ['apply_patch', 'applypatch']) &&
+      calls[0].args.length === 0 &&
+      !pipeline.raw.includes('<');
     if (
-      !(patch || (calls.length > 0 && calls.every((call) => literal(call, ["cat", "tee"])))) ||
+      !(patch || (calls.length > 0 && calls.every((call) => literal(call, ['cat', 'tee'])))) ||
       (!heredoc.quoted && /[$`\\]/.test(heredoc.body))
-    ) return unchanged;
-    if (patch) patches.push(heredoc.tabs ? heredoc.body.replace(/^\t+/gm, "") : heredoc.body);
+    )
+      return unchanged;
+    if (patch) patches.push(heredoc.tabs ? heredoc.body.replace(/^\t+/gm, '') : heredoc.body);
     pending = { at: i, ...heredoc };
     i = heredoc.operatorEnd - 1;
   }
   if (pending !== null || quote !== null) return unchanged;
   let text = command;
   for (const [start, end] of spans) {
-    text = text.slice(0, start) + text.slice(start, end).replace(/[^\n]/g, " ") + text.slice(end);
+    text = text.slice(0, start) + text.slice(start, end).replace(/[^\n]/g, ' ') + text.slice(end);
   }
   return { text, patches };
 }
@@ -2015,13 +2100,19 @@ export function heredocReading(command: string): { text: string; patches: string
 // `*** Move to:` line, the path trimmed (a CRLF patch reads the same) and kept
 // when empty, with the line's offset. The adapters read their own tool's patch
 // with it, and the shell reading below.
-export function patchTargets(patch: string): Array<{ kind: "Add" | "Update" | "Delete" | "Move"; path: string; at: number }> {
-  const out: Array<{ kind: "Add" | "Update" | "Delete" | "Move"; path: string; at: number }> = [];
+export function patchTargets(
+  patch: string,
+): Array<{ kind: 'Add' | 'Update' | 'Delete' | 'Move'; path: string; at: number }> {
+  const out: Array<{ kind: 'Add' | 'Update' | 'Delete' | 'Move'; path: string; at: number }> = [];
   for (const match of patch.matchAll(/^\*\*\* (Add|Update|Delete) File: (.+)$/gm)) {
-    out.push({ kind: match[1] as "Add" | "Update" | "Delete", path: match[2].trim(), at: match.index ?? 0 });
+    out.push({
+      kind: match[1] as 'Add' | 'Update' | 'Delete',
+      path: match[2].trim(),
+      at: match.index ?? 0,
+    });
   }
   for (const match of patch.matchAll(/^\*\*\* Move to: (.+)$/gm)) {
-    out.push({ kind: "Move", path: match[1].trim(), at: match.index ?? 0 });
+    out.push({ kind: 'Move', path: match[1].trim(), at: match.index ?? 0 });
   }
   return out;
 }
@@ -2029,9 +2120,9 @@ export function patchTargets(patch: string): Array<{ kind: "Add" | "Update" | "D
 // Codex's own binary in its patch mode, which is what its apply_patch command
 // runs (on Windows, apply_patch.bat): the flag is its first word and the patch
 // its operand, as apply_patch's operand is.
-const CODEX_PATCH_FLAG = "--codex-run-as-apply-patch";
+const CODEX_PATCH_FLAG = '--codex-run-as-apply-patch';
 export function codexPatchMode(invocation: { name: string; args: string[] }): boolean {
-  return invocation.name === "codex" && invocation.args[0] === CODEX_PATCH_FLAG;
+  return invocation.name === 'codex' && invocation.args[0] === CODEX_PATCH_FLAG;
 }
 // The patch mode given an operand the reader cannot see (a variable, a
 // substitution, a PowerShell expression), read on the text, since a quote
@@ -2044,7 +2135,7 @@ const CODEX_UNSEEN_PATCH = /codex(?:\.exe)?['"]?[ \t]+--codex-run-as-apply-patch
 // as shell words (`routes/$id.tsx`), and the binary takes its file lines
 // indented too.
 export function shellPatchPaths(patch: string, cwd: string): string[] {
-  return patchTargets(patch.replace(/^[ \t]+(?=\*\*\* )/gm, ""))
+  return patchTargets(patch.replace(/^[ \t]+(?=\*\*\* )/gm, ''))
     .filter(({ path }) => path.length > 0)
     .map(({ path }) => resolve(cwd, path));
 }
@@ -2055,16 +2146,17 @@ export function shellPatchPaths(patch: string, cwd: string): string[] {
 export function shellPatchTargets(command: string, cwd = process.cwd()): string[] {
   const { text, patches } = heredocReading(command);
   const operands = shellCommandInvocationDetails(text).flatMap((invocation) =>
-    invocation.name === "apply_patch" || invocation.name === "applypatch"
+    invocation.name === 'apply_patch' || invocation.name === 'applypatch'
       ? invocation.args
       : codexPatchMode(invocation)
-      ? invocation.args.slice(1)
-      : []
+        ? invocation.args.slice(1)
+        : [],
   );
   if (patches.length + operands.length === 0) return [];
   const out = new Set<string>();
   for (const root of shellDirectoryRoots(text, cwd)) {
-    for (const patch of [...patches, ...operands]) for (const path of shellPatchPaths(patch, root)) out.add(path);
+    for (const patch of [...patches, ...operands])
+      for (const path of shellPatchPaths(patch, root)) out.add(path);
   }
   return [...out];
 }
@@ -2075,30 +2167,41 @@ export function shellPatchTargets(command: string, cwd = process.cwd()): string[
 // heredocReading took from `text`, or Codex's patch mode given an operand the
 // reader cannot see), "held" when it is fed a heredoc heredocReading kept as
 // written.
-export function unseenPatch(text: string, read: number): "bare" | "held" | null {
+export function unseenPatch(text: string, read: number): 'bare' | 'held' | null {
   let bare = 0;
   let held = false;
   for (const segment of shellCommandSegments(text)) {
     const invocation = shellInvocation(shellWords(withoutRedirections(segment)));
-    if (!invocation || (invocation.name !== "apply_patch" && invocation.name !== "applypatch") || invocation.args.length > 0) continue;
-    if (!segment.includes("<<")) bare++;
+    if (
+      !invocation ||
+      (invocation.name !== 'apply_patch' && invocation.name !== 'applypatch') ||
+      invocation.args.length > 0
+    )
+      continue;
+    if (!segment.includes('<<')) bare++;
     // Only a call the walk could take: any other spelling names another program.
     else if ((invocation.executable ?? invocation.name) === invocation.name) held = true;
   }
-  return bare > read || CODEX_UNSEEN_PATCH.test(text) ? "bare" : held ? "held" : null;
+  return bare > read || CODEX_UNSEEN_PATCH.test(text) ? 'bare' : held ? 'held' : null;
 }
 
 export function shellWriteTargets(
   command: string,
   cwd = process.cwd(),
   rawWords?: string[],
-  shell: CommandShell = "posix",
+  shell: CommandShell = 'posix',
 ): string[] {
   const out = new Set<string>();
   shellDirectoryRoots(command, cwd, shell).forEach((root, index) => {
-    for (const target of shellWriteTargetsFrom(command, root, index === 0 ? rawWords : undefined, shell)) out.add(target);
+    for (const target of shellWriteTargetsFrom(
+      command,
+      root,
+      index === 0 ? rawWords : undefined,
+      shell,
+    ))
+      out.add(target);
   });
-  if (shell === "posix") for (const target of shellPatchTargets(command, cwd)) out.add(target);
+  if (shell === 'posix') for (const target of shellPatchTargets(command, cwd)) out.add(target);
   return [...out];
 }
 
@@ -2108,12 +2211,12 @@ function shellWriteTargetsFrom(
   rawWords: string[] | undefined,
   shell: CommandShell,
 ): string[] {
-  const powerShell = shell === "powershell";
+  const powerShell = shell === 'powershell';
   // PowerShell's file system provider takes \ as a separator on every host.
   // PowerShell's variable names ignore case: $pwd is $PWD.
   const resolveTarget = (raw: string): string =>
     normalizeShellTarget(
-      powerShell ? raw.replaceAll("\\", "/").replace(/^\$(?:\{pwd\}|pwd)(?=\/|$)/i, "$$PWD") : raw,
+      powerShell ? raw.replaceAll('\\', '/').replace(/^\$(?:\{pwd\}|pwd)(?=\/|$)/i, '$$PWD') : raw,
       cwd,
     );
   const out: string[] = [];
@@ -2157,59 +2260,35 @@ function shellWriteTargetsFrom(
   const invocationTargets = (commandName: string, args: string[]): void => {
     const table = traceabilityTableWrite(args);
     if (table !== undefined) add(table);
-    if (commandName === "dd") {
-      for (const arg of args) if (arg.startsWith("of=")) add(arg);
+    if (commandName === 'dd') {
+      for (const arg of args) if (arg.startsWith('of=')) add(arg);
       return;
     }
     if (Object.hasOwn(CMDLET_WRITES, commandName)) {
-      for (const target of cmdletWriteTargets(CMDLET_WRITES[commandName], cmdletArgs(args), false).targets) {
+      for (const target of cmdletWriteTargets(CMDLET_WRITES[commandName], cmdletArgs(args), false)
+        .targets) {
         add(target);
       }
       return;
     }
 
-  const basic = parseShellArgs(args);
-  const { operands } = basic;
-  const attachedPaths = attachedPathOptionValues(args);
-  if (
-    operands.length === 0 &&
-    attachedPaths.length === 0 &&
-    commandName !== "find"
-  ) {
-    return;
-  }
+    const basic = parseShellArgs(args);
+    const { operands } = basic;
+    const attachedPaths = attachedPathOptionValues(args);
+    if (operands.length === 0 && attachedPaths.length === 0 && commandName !== 'find') {
+      return;
+    }
 
-  if (commandName === "cp") {
-    const parsed = parseShellArgs(
-      args,
-      new Set(["-S", "-t"]),
-      new Set(["--suffix", "--target-directory"]),
-    );
-    const targetDirectory = [
-      ...(parsed.optionValues.get("-t") ?? []),
-      ...(parsed.optionValues.get("--target-directory") ?? []),
-    ].at(-1);
-    const destination = targetDirectory ?? parsed.operands.at(-1);
-    const hasTargetDirectory = targetDirectory !== undefined;
-    const sources = hasTargetDirectory ? parsed.operands : parsed.operands.slice(0, -1);
-    addDestination(
-      destination,
-      sources,
-      hasTargetDirectory || sources.length > 1 || isDirectory(destination),
-    );
-  } else if (commandName === "install") {
-    const parsed = parseShellArgs(
-      args,
-      new Set(["-g", "-m", "-o", "-S", "-t"]),
-      new Set(["--group", "--mode", "--owner", "--suffix", "--target-directory"]),
-    );
-    const targetDirectory = [
-      ...(parsed.optionValues.get("-t") ?? []),
-      ...(parsed.optionValues.get("--target-directory") ?? []),
-    ].at(-1);
-    if (parsed.options.has("-d") || parsed.options.has("--directory")) {
-      for (const operand of parsed.operands) add(operand);
-    } else {
+    if (commandName === 'cp') {
+      const parsed = parseShellArgs(
+        args,
+        new Set(['-S', '-t']),
+        new Set(['--suffix', '--target-directory']),
+      );
+      const targetDirectory = [
+        ...(parsed.optionValues.get('-t') ?? []),
+        ...(parsed.optionValues.get('--target-directory') ?? []),
+      ].at(-1);
       const destination = targetDirectory ?? parsed.operands.at(-1);
       const hasTargetDirectory = targetDirectory !== undefined;
       const sources = hasTargetDirectory ? parsed.operands : parsed.operands.slice(0, -1);
@@ -2218,93 +2297,104 @@ function shellWriteTargetsFrom(
         sources,
         hasTargetDirectory || sources.length > 1 || isDirectory(destination),
       );
-    }
-  } else if (commandName === "mv") {
-    const parsed = parseShellArgs(
-      args,
-      new Set(["-S", "-t"]),
-      new Set(["--suffix", "--target-directory"]),
-    );
-    const targetDirectory = [
-      ...(parsed.optionValues.get("-t") ?? []),
-      ...(parsed.optionValues.get("--target-directory") ?? []),
-    ].at(-1);
-    const destination = targetDirectory ?? parsed.operands.at(-1);
-    const hasTargetDirectory = targetDirectory !== undefined;
-    const sources = hasTargetDirectory ? parsed.operands : parsed.operands.slice(0, -1);
-    for (const source of sources) add(source);
-    addDestination(
-      destination,
-      sources,
-      hasTargetDirectory || sources.length > 1 || isDirectory(destination),
-    );
-  } else if (["rm", "tee", "touch", "truncate", "unlink"].includes(commandName)) {
-    const parsed =
-      commandName === "touch"
-        ? parseShellArgs(
-            args,
-            new Set(["-d", "-r", "-t"]),
-            new Set(["--date", "--reference", "--time"]),
-          )
-        : commandName === "truncate"
+    } else if (commandName === 'install') {
+      const parsed = parseShellArgs(
+        args,
+        new Set(['-g', '-m', '-o', '-S', '-t']),
+        new Set(['--group', '--mode', '--owner', '--suffix', '--target-directory']),
+      );
+      const targetDirectory = [
+        ...(parsed.optionValues.get('-t') ?? []),
+        ...(parsed.optionValues.get('--target-directory') ?? []),
+      ].at(-1);
+      if (parsed.options.has('-d') || parsed.options.has('--directory')) {
+        for (const operand of parsed.operands) add(operand);
+      } else {
+        const destination = targetDirectory ?? parsed.operands.at(-1);
+        const hasTargetDirectory = targetDirectory !== undefined;
+        const sources = hasTargetDirectory ? parsed.operands : parsed.operands.slice(0, -1);
+        addDestination(
+          destination,
+          sources,
+          hasTargetDirectory || sources.length > 1 || isDirectory(destination),
+        );
+      }
+    } else if (commandName === 'mv') {
+      const parsed = parseShellArgs(
+        args,
+        new Set(['-S', '-t']),
+        new Set(['--suffix', '--target-directory']),
+      );
+      const targetDirectory = [
+        ...(parsed.optionValues.get('-t') ?? []),
+        ...(parsed.optionValues.get('--target-directory') ?? []),
+      ].at(-1);
+      const destination = targetDirectory ?? parsed.operands.at(-1);
+      const hasTargetDirectory = targetDirectory !== undefined;
+      const sources = hasTargetDirectory ? parsed.operands : parsed.operands.slice(0, -1);
+      for (const source of sources) add(source);
+      addDestination(
+        destination,
+        sources,
+        hasTargetDirectory || sources.length > 1 || isDirectory(destination),
+      );
+    } else if (['rm', 'tee', 'touch', 'truncate', 'unlink'].includes(commandName)) {
+      const parsed =
+        commandName === 'touch'
           ? parseShellArgs(
               args,
-              new Set(["-r", "-s"]),
-              new Set(["--reference", "--size"]),
+              new Set(['-d', '-r', '-t']),
+              new Set(['--date', '--reference', '--time']),
             )
-          : basic;
-    for (const operand of parsed.operands) add(operand);
-  } else if (commandName === "sed") {
-    const parsed = parseShellArgs(
-      args,
-      new Set(["-e", "-f", "-l"]),
-      new Set(["--expression", "--file", "--line-length"]),
-    );
-    if (!parsed.options.has("-i") && !parsed.options.has("--in-place")) return;
-    const programFromOption =
-      parsed.optionValues.has("-e") ||
-      parsed.optionValues.has("-f") ||
-      parsed.optionValues.has("--expression") ||
-      parsed.optionValues.has("--file");
-    for (const operand of parsed.operands.slice(programFromOption ? 0 : 1)) add(operand);
-  } else if (commandName === "perl") {
-    const parsed = parseShellArgs(
-      args,
-      new Set(["-E", "-F", "-I", "-M", "-e", "-m"]),
-    );
-    if (!parsed.options.has("-i") && !parsed.options.has("--in-place")) return;
-    const programFromOption = parsed.optionValues.has("-e") || parsed.optionValues.has("-E");
-    for (const operand of parsed.operands.slice(programFromOption ? 0 : 1)) add(operand);
-  } else if (commandName === "find") {
-    if (args.includes("-delete")) {
-      for (const root of findTraversalRoots(args)) add(root);
-    }
-    for (let index = 0; index < args.length; index++) {
-      if (["-fprint", "-fprint0", "-fls"].includes(args[index])) {
-        add(args[++index]);
-      } else if (args[index] === "-fprintf") {
-        add(args[++index]);
-        index++;
+          : commandName === 'truncate'
+            ? parseShellArgs(args, new Set(['-r', '-s']), new Set(['--reference', '--size']))
+            : basic;
+      for (const operand of parsed.operands) add(operand);
+    } else if (commandName === 'sed') {
+      const parsed = parseShellArgs(
+        args,
+        new Set(['-e', '-f', '-l']),
+        new Set(['--expression', '--file', '--line-length']),
+      );
+      if (!parsed.options.has('-i') && !parsed.options.has('--in-place')) return;
+      const programFromOption =
+        parsed.optionValues.has('-e') ||
+        parsed.optionValues.has('-f') ||
+        parsed.optionValues.has('--expression') ||
+        parsed.optionValues.has('--file');
+      for (const operand of parsed.operands.slice(programFromOption ? 0 : 1)) add(operand);
+    } else if (commandName === 'perl') {
+      const parsed = parseShellArgs(args, new Set(['-E', '-F', '-I', '-M', '-e', '-m']));
+      if (!parsed.options.has('-i') && !parsed.options.has('--in-place')) return;
+      const programFromOption = parsed.optionValues.has('-e') || parsed.optionValues.has('-E');
+      for (const operand of parsed.operands.slice(programFromOption ? 0 : 1)) add(operand);
+    } else if (commandName === 'find') {
+      if (args.includes('-delete')) {
+        for (const root of findTraversalRoots(args)) add(root);
+      }
+      for (let index = 0; index < args.length; index++) {
+        if (['-fprint', '-fprint0', '-fls'].includes(args[index])) {
+          add(args[++index]);
+        } else if (args[index] === '-fprintf') {
+          add(args[++index]);
+          index++;
+        }
+      }
+    } else if (STATIC_REMOVE_COMMANDS.has(commandName) || STATIC_MOVE_COMMANDS.has(commandName)) {
+      for (const operand of operands) add(operand);
+      for (const value of attachedPaths) add(value);
+    } else if (commandName === 'copy-item') {
+      add(operands.at(-1));
+      for (const value of attachedPathOptionValues(args, new Set(['destination']))) {
+        add(value);
+      }
+    } else if (commandName === 'rsync') {
+      const destination = operands.at(-1);
+      add(destination);
+      if (basic.options.has('--remove-source-files')) {
+        for (const source of operands.slice(0, -1)) add(source);
       }
     }
-  } else if (
-    STATIC_REMOVE_COMMANDS.has(commandName) ||
-    STATIC_MOVE_COMMANDS.has(commandName)
-  ) {
-    for (const operand of operands) add(operand);
-    for (const value of attachedPaths) add(value);
-  } else if (commandName === "copy-item") {
-    add(operands.at(-1));
-    for (const value of attachedPathOptionValues(args, new Set(["destination"]))) {
-      add(value);
-    }
-  } else if (commandName === "rsync") {
-    const destination = operands.at(-1);
-    add(destination);
-    if (basic.options.has("--remove-source-files")) {
-      for (const source of operands.slice(0, -1)) add(source);
-    }
-  }
   };
 
   if (powerShell) {
@@ -2316,7 +2406,9 @@ function shellWriteTargetsFrom(
       for (const { name, args, piped } of commands) {
         if (name === null) continue;
         const commandName = powerShellCommandName(name, args);
-        const cmdlet = Object.hasOwn(CMDLET_WRITES, commandName) ? CMDLET_WRITES[commandName] : null;
+        const cmdlet = Object.hasOwn(CMDLET_WRITES, commandName)
+          ? CMDLET_WRITES[commandName]
+          : null;
         if (cmdlet) {
           const { targets, pathBound } = cmdletWriteTargets(cmdlet, args, true);
           for (const target of targets) add(target);
@@ -2329,7 +2421,7 @@ function shellWriteTargetsFrom(
             ? arg.values
             : arg.attached
               ? arg.values.map((value) => `-${arg.parameter}:${value}`)
-              : [`-${arg.parameter}`]
+              : [`-${arg.parameter}`],
         );
         const before = out.length;
         invocationTargets(commandName, words);
@@ -2339,9 +2431,13 @@ function shellWriteTargetsFrom(
           // Piped items are what Copy-Item reads: a destination it found is
           // the write. Elsewhere only a path named in full replaces the
           // pipeline's.
-          (commandName === "copy-item"
+          (commandName === 'copy-item'
             ? out.length === before
-            : !args.some((arg) => arg.parameter !== undefined && /^(?:path|literalpath|pspath|lp)$/i.test(arg.parameter)))
+            : !args.some(
+                (arg) =>
+                  arg.parameter !== undefined &&
+                  /^(?:path|literalpath|pspath|lp)$/i.test(arg.parameter),
+              ))
         ) {
           add(cwd);
         }
@@ -2362,7 +2458,7 @@ function shellWriteTargetsFrom(
       escaped = false;
       continue;
     }
-    if (ch === "\\" && quote !== "'") {
+    if (ch === '\\' && quote !== "'") {
       escaped = true;
       continue;
     }
@@ -2374,13 +2470,13 @@ function shellWriteTargetsFrom(
       quote = ch;
       continue;
     }
-    if (ch !== ">") continue;
+    if (ch !== '>') continue;
 
     let targetStart = i + 1;
-    if (command[targetStart] === ">" || command[targetStart] === "|") targetStart++;
-    while (/\s/.test(command[targetStart] ?? "")) targetStart++;
+    if (command[targetStart] === '>' || command[targetStart] === '|') targetStart++;
+    while (/\s/.test(command[targetStart] ?? '')) targetStart++;
     // `2>&1` and `2>&-` duplicate/close descriptors; `>&file` writes a file.
-    if (command[targetStart] === "&") {
+    if (command[targetStart] === '&') {
       const fd = shellWordAt(command, targetStart + 1);
       if (!fd || /^\d+$|^-$/.test(fd.word)) continue;
       add(fd.word);
@@ -2395,12 +2491,9 @@ function shellWriteTargetsFrom(
 
   // Parse each command segment independently so a mutator never claims a
   // later read-only command's operands.
-  for (const {
-    name: commandName,
-    args,
-    ambiguous,
-    dataDriven,
-  } of shellCommandInvocationDetails(command)) {
+  for (const { name: commandName, args, ambiguous, dataDriven } of shellCommandInvocationDetails(
+    command,
+  )) {
     if (ambiguous) {
       add(cwd);
       continue;
@@ -2416,17 +2509,17 @@ export function writeTargets(
   toolName: string,
   toolInput: Record<string, unknown> | undefined,
   cwd = process.cwd(),
-  shell: CommandShell = "posix",
+  shell: CommandShell = 'posix',
 ): string[] {
-  if (toolName === "Bash") {
+  if (toolName === 'Bash') {
     const command = toolInput?.command;
-    return typeof command === "string" ? shellWriteTargets(command, cwd, undefined, shell) : [];
+    return typeof command === 'string' ? shellWriteTargets(command, cwd, undefined, shell) : [];
   }
   if (!WRITE_TOOLS.has(toolName)) return [];
   const ti = toolInput ?? {};
   const out: string[] = [];
   const push = (v: unknown) => {
-    if (typeof v === "string" && v.length > 0) out.push(v);
+    if (typeof v === 'string' && v.length > 0) out.push(v);
   };
   push(ti.file_path);
   push(ti.notebook_path);

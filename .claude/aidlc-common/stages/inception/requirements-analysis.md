@@ -121,6 +121,7 @@ outputs: requirements.md, requirements-analysis-questions.md, traceability.json 
 ### Step 2: Analyze User Request
 
 Assess the user's request for:
+
 - **Clarity**: How well-defined is the request?
 - **Type**: New feature, enhancement, refactoring, bug fix, migration
 - **Scope**: Single component, multi-component, system-wide
@@ -131,6 +132,7 @@ Assess the user's request for:
 ### Step 4: Assess Current Requirements
 
 Extract and organize what is already known from the user's input:
+
 - Explicit functional requirements
 - Implied non-functional requirements
 - Constraints and assumptions
@@ -139,6 +141,7 @@ Extract and organize what is already known from the user's input:
 ### Step 5: Completeness Analysis
 
 Evaluate coverage across six dimensions:
+
 1. **Functional requirements** — Core behaviors, features, use cases
 2. **Non-functional requirements** - Performance, security, scalability, reliability, observability
 3. **User scenarios** — User workflows, edge cases, error scenarios
@@ -167,6 +170,7 @@ Then follow the unified question flow from stage-protocol.md section 3.
 ### Step 7: Collect and Analyze Answers
 
 After all answers are collected:
+
 1. Read `<record>/inception/requirements-analysis/requirements-analysis-questions.md`
 2. Confirm ALL `[Answer]:` tags are filled in. If any are blank, present the unanswered questions as structured questions and write answers back. Do NOT proceed with partial answers.
 3. Then proceed with ambiguity detection and contradiction analysis on the full answer set.
@@ -178,6 +182,7 @@ After all answers are collected:
 ### Step 8: Follow-Up Questions
 
 If ANY ambiguity, vagueness, or contradictions found in Step 7:
+
 - Create follow-up questions targeting the specific ambiguities
 - Resolve all ambiguities before proceeding
 - Incomplete answers lead to poor designs.
@@ -189,6 +194,7 @@ This step applies only when `directive.ceremony.summary_confirmation === "on"`. 
 ### Step 10: Generate Requirements
 
 Create `<record>/inception/requirements-analysis/requirements.md` containing:
+
 - **Intent analysis** — What the user is trying to achieve (goals, not just features)
 - **Functional requirements** — Organized by feature area or domain. Give every requirement a stable `FR{n}` ID (for example `FR1`) and every sub-requirement an `FR{n}.{m}` ID (for example `FR1.2`).
 - **Non-functional requirements** — Performance, security, scalability, reliability, and observability targets. Give every requirement a stable `NFR{n}` ID (for example `NFR3`).
@@ -233,9 +239,11 @@ That `report` call owns every lifecycle transition and advancement; never perfor
 ### Step 12: Present Completion & Request Approval
 
 Use stage-protocol.md completion template with completion emoji: :mag:
+
 - Summary of requirements produced
 - Review path: `<record>/inception/requirements-analysis/`
-IF User Stories is set to SKIP in the execution state:
+  IF User Stories is set to SKIP in the execution state:
+
 ```question
 prompt: "Requirements Analysis complete. How would you like to proceed?"
 header: Approval
@@ -248,6 +256,7 @@ options:
   - label: Approve, and add User Stories next
     description: Include the User Stories stage (currently skipped) and start it now
 ```
+
 Render `[next stage]` verbatim from the `next_stage` field of the reply that
 opened the gate, else the run-stage directive's (per the stage-protocol.md
 approval-gate binding), or `Complete workflow` when it is null. Never guess the

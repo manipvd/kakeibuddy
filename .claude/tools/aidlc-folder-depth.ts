@@ -3,8 +3,8 @@
 // of the number, the two machine settings that lift it, and the words
 // `aidlc config`, `aidlc doctor` and the Units Generation gate say.
 
-import { spawnSync } from "node:child_process";
-import { join, win32 } from "node:path";
+import { spawnSync } from 'node:child_process';
+import { join, win32 } from 'node:path';
 
 // Without Windows long paths (LongPathsEnabled, off by default) PowerShell and
 // cmd refuse a longer path; Git for Windows refuses one unless its
@@ -17,12 +17,15 @@ const WINDOWS_PATH_LIMIT = 260;
 // off, and no narrow setting lets it through. Under them only a shorter folder
 // helps.
 const OWN_PATH_CHECK = new Map([
-  ["copilot", `Copilot CLI asks before every read of a path over ${WINDOWS_PATH_LIMIT} characters (copilot -p refuses it),`],
+  [
+    'copilot',
+    `Copilot CLI asks before every read of a path over ${WINDOWS_PATH_LIMIT} characters (copilot -p refuses it),`,
+  ],
 ]);
 
-const LONG_PATHS_KEY = "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem";
+const LONG_PATHS_KEY = 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem';
 const WINDOWS_WAY = `set LongPathsEnabled to 1 in ${LONG_PATHS_KEY} as an administrator`;
-const GIT_WAY = "run git config --global core.longpaths true";
+const GIT_WAY = 'run git config --global core.longpaths true';
 
 // The deepest path AI-DLC writes under the project folder with every part it
 // names at its longest: the review brief kept beside a stage's review record,
@@ -63,17 +66,24 @@ export interface LongPaths {
  * fails counts as off, which keeps the line.
  */
 export function readLongPaths(folder: string): LongPaths {
-  const options = { encoding: "utf-8", windowsHide: true, timeout: 10_000 } as const;
+  const options = { encoding: 'utf-8', windowsHide: true, timeout: 10_000 } as const;
   const registry = spawnSync(
-    join(process.env.SystemRoot || "C:\\Windows", "System32", "reg.exe"),
-    ["query", LONG_PATHS_KEY, "/v", "LongPathsEnabled"],
+    join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe'),
+    ['query', LONG_PATHS_KEY, '/v', 'LongPathsEnabled'],
     options,
   );
-  const git = spawnSync("git", ["-C", folder, "config", "--type=bool", "--get", "core.longpaths"], options);
+  const git = spawnSync(
+    'git',
+    ['-C', folder, 'config', '--type=bool', '--get', 'core.longpaths'],
+    options,
+  );
   return {
-    windows: registry.status === 0 && /\bLongPathsEnabled\s+REG_DWORD\s+0x0*[1-9a-f]/i.test(registry.stdout),
-    git: (git.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT" ||
-      (git.status === 0 && git.stdout.trim() === "true"),
+    windows:
+      registry.status === 0 &&
+      /\bLongPathsEnabled\s+REG_DWORD\s+0x0*[1-9a-f]/i.test(registry.stdout),
+    git:
+      (git.error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT' ||
+      (git.status === 0 && git.stdout.trim() === 'true'),
   };
 }
 
@@ -103,18 +113,23 @@ export function deepFolder(
   projectDir: string,
   platform: NodeJS.Platform = process.platform,
   units?: { names: readonly string[]; recordFolder?: string | null },
-  machine: { harnesses?: readonly (string | null)[]; longPaths?: (folder: string) => LongPaths } = {},
+  machine: {
+    harnesses?: readonly (string | null)[];
+    longPaths?: (folder: string) => LongPaths;
+  } = {},
 ): DeepFolder | null {
-  if (platform !== "win32") return null;
+  if (platform !== 'win32') return null;
   const folder = win32.resolve(projectDir);
   const depth = folder.length;
   const longest = Math.max(0, ...(units?.names ?? []).map((name) => name.length));
-  const adds = units && units.names.length > 0
-    ? (units.recordFolder ? units.recordFolder.length + UNIT_RECORD_SUFFIX : UNIT_RECORD_DEPTH) + longest
-    : RECORD_DEPTH;
+  const adds =
+    units && units.names.length > 0
+      ? (units.recordFolder ? units.recordFolder.length + UNIT_RECORD_SUFFIX : UNIT_RECORD_DEPTH) +
+        longest
+      : RECORD_DEPTH;
   if (depth + 1 + adds <= WINDOWS_PATH_LIMIT) return null;
   const shorter = `move the project to a shorter folder (for example C:\\src\\${win32.basename(folder)})`;
-  const own = machine.harnesses?.map((name) => OWN_PATH_CHECK.get(name ?? "")).find(Boolean);
+  const own = machine.harnesses?.map((name) => OWN_PATH_CHECK.get(name ?? '')).find(Boolean);
   let limit: string;
   let fix: string;
   if (own) {
@@ -123,13 +138,13 @@ export function deepFolder(
   } else {
     const on = (machine.longPaths ?? readLongPaths)(folder);
     if (on.windows && on.git) return null;
-    limit = `${on.windows ? "Git refuses" : "Windows tools refuse"} paths over ${WINDOWS_PATH_LIMIT} characters`;
+    limit = `${on.windows ? 'Git refuses' : 'Windows tools refuse'} paths over ${WINDOWS_PATH_LIMIT} characters`;
     fix = `${shorter}, or ${
       on.windows
         ? `turn Git's long paths on: ${GIT_WAY}`
         : on.git
-        ? `turn Windows long paths on: ${WINDOWS_WAY}`
-        : `turn long paths on: ${WINDOWS_WAY}, then ${GIT_WAY}`
+          ? `turn Windows long paths on: ${WINDOWS_WAY}`
+          : `turn long paths on: ${WINDOWS_WAY}, then ${GIT_WAY}`
     }`;
   }
   const facts = `${depth} characters deep; ${limit} and AI-DLC's records add about ${adds}`;

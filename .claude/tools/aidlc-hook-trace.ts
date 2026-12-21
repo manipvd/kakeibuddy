@@ -13,10 +13,10 @@
 //
 // Callers load this module only when the variable is set (a tolerant require),
 // so a runtime tree or test fixture without this file behaves exactly as before.
-import { appendFileSync, lstatSync, mkdirSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { appendFileSync, lstatSync, mkdirSync } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
 
-export const HOOK_TRACE_DIR_ENV = "AIDLC_HOOK_TRACE_DIR";
+export const HOOK_TRACE_DIR_ENV = 'AIDLC_HOOK_TRACE_DIR';
 
 let preparedDirectory: string | null = null;
 

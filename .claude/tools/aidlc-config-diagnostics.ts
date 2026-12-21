@@ -1,4 +1,4 @@
-import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from "./aidlc-runtime-budget.ts";
+import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from './aidlc-runtime-budget.ts';
 import {
   KIRO_CLI_WORKFLOWS_ISSUE_ID,
   KIRO_WORKFLOWS_ISSUE_ID,
@@ -14,7 +14,7 @@ import {
   readKiroIdeWorkflows,
   readKiroWorkflowsAnswer,
   type KiroWorkflowsAnswer,
-} from "./aidlc-kiro-ide-workflows.ts";
+} from './aidlc-kiro-ide-workflows.ts';
 import {
   KIRO_TERMINAL_ISSUE_ID,
   kiroTerminalApplies,
@@ -25,8 +25,8 @@ import {
   readKiroIdeTerminal,
   readKiroTerminalAnswer,
   type KiroTerminalAnswer,
-} from "./aidlc-kiro-ide-terminal.ts";
-import { spawnSync } from "node:child_process";
+} from './aidlc-kiro-ide-terminal.ts';
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   lstatSync,
@@ -36,9 +36,9 @@ import {
   statSync,
   unlinkSync,
   writeFileSync,
-} from "node:fs";
-import { homedir, platform as hostPlatform } from "node:os";
-import { delimiter, dirname, isAbsolute, join, relative, resolve } from "node:path";
+} from 'node:fs';
+import { homedir, platform as hostPlatform } from 'node:os';
+import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import {
   assertProjectionPathHasNoSymlinks,
   holdsRecordedWrite,
@@ -65,9 +65,15 @@ import {
   unbaselinedGenerated,
   withoutBom,
   withSpace,
-} from "./aidlc-distribution.ts";
+} from './aidlc-distribution.ts';
 // Read by the install record's readers below aidlc-lib.ts too, so they live there.
-export { aidlcSkillRel, aidlcSkillsDirs, refreshedTablesRel, SHARED_SURFACE_DIRS, unbaselinedGenerated } from "./aidlc-distribution.ts";
+export {
+  aidlcSkillRel,
+  aidlcSkillsDirs,
+  refreshedTablesRel,
+  SHARED_SURFACE_DIRS,
+  unbaselinedGenerated,
+} from './aidlc-distribution.ts';
 import {
   aidlcInvocation,
   bunLaunchFor,
@@ -76,27 +82,32 @@ import {
   inHostShell,
   kiroTreeLayout,
   typedHarnessName,
-} from "./aidlc-runtime-paths.ts";
-import { AIDLC_VERSION } from "./aidlc-version.ts";
-import { compareVersions, VERSION_ID } from "./aidlc-channel.ts";
+} from './aidlc-runtime-paths.ts';
+import { AIDLC_VERSION } from './aidlc-version.ts';
+import { compareVersions, VERSION_ID } from './aidlc-channel.ts';
 import {
   claudeUserSettingsPath,
   managedSettingsFiles,
   readSettingsObject,
   resolveManagedSettingsCandidates,
   writeSettingsObject,
-} from "./aidlc-statusline-choice.ts";
-import { installedExecutablePath } from "./aidlc-install-paths.ts";
-import { cmdScriptLaunch, isCmdScript, pathEntries, resolveExecutableOnPath } from "./aidlc-executable-path.ts";
-import { personaTwinRels } from "./aidlc-plugin.ts";
-import { readBoundedRegularFile } from "./aidlc-inline-context.ts";
-import { sameDirectory } from "./aidlc-lib.ts";
+} from './aidlc-statusline-choice.ts';
+import { installedExecutablePath } from './aidlc-install-paths.ts';
+import {
+  cmdScriptLaunch,
+  isCmdScript,
+  pathEntries,
+  resolveExecutableOnPath,
+} from './aidlc-executable-path.ts';
+import { personaTwinRels } from './aidlc-plugin.ts';
+import { readBoundedRegularFile } from './aidlc-inline-context.ts';
+import { sameDirectory } from './aidlc-lib.ts';
 import {
   HARNESS_PRODUCT_NAMES,
   isModelHarness,
   sessionSetsAgentModels,
   type ModelHarness,
-} from "./aidlc-model-policy.ts";
+} from './aidlc-model-policy.ts';
 import {
   LOCAL_SETTINGS_FILE,
   localSettingsPath,
@@ -107,7 +118,7 @@ import {
   resolveAidlcSettings,
   type ProjectFlagsRecord,
   type ResolvedAidlcSettings,
-} from "./aidlc-settings.ts";
+} from './aidlc-settings.ts';
 
 export type RuntimeRecord = {
   schemaVersion: 1;
@@ -119,15 +130,15 @@ export type RuntimeRecord = {
 
 // `builtin` remains readable for records written by earlier builds. New provider
 // answers use `current`, `amazon-bedrock`, or `other`.
-export type ProviderKind = "current" | "amazon-bedrock" | "builtin" | "other";
+export type ProviderKind = 'current' | 'amazon-bedrock' | 'builtin' | 'other';
 
 // Kiro CLI and Kiro IDE provide their own model access. AI-DLC has no provider
 // decision to ask, write, or check for them, even when a legacy answer exists.
-export type BedrockOrientedHarness = Exclude<ModelHarness, "kiro" | "kiro-ide">;
+export type BedrockOrientedHarness = Exclude<ModelHarness, 'kiro' | 'kiro-ide'>;
 
 const HARNESS_OWNED_MODEL_ACCESS: ReadonlySet<ModelHarness> = new Set<ModelHarness>([
-  "kiro",
-  "kiro-ide",
+  'kiro',
+  'kiro-ide',
 ]);
 
 export function harnessOwnsModelAccess(
@@ -153,23 +164,21 @@ export function ownedModelAccessFact(product: string): string {
 
 export type ProviderMenuCopy = { bedrock: string };
 
-export function providerMenuCopy(
-  harness: BedrockOrientedHarness,
-): ProviderMenuCopy {
+export function providerMenuCopy(harness: BedrockOrientedHarness): ProviderMenuCopy {
   switch (harness) {
-    case "claude":
-      return { bedrock: "write the AWS region and profile to settings.local.json, just for you" };
-    case "codex":
-      return { bedrock: "record the AWS region and profile and guide user-level Codex setup" };
-    case "opencode":
-      return { bedrock: "record the AWS region and profile and offer to write opencode.json" };
-    case "copilot":
-      return { bedrock: "record the manual Copilot BYOK provider setup" };
-    case "cursor":
-      return { bedrock: "record the manual Cursor provider setup" };
+    case 'claude':
+      return { bedrock: 'write the AWS region and profile to settings.local.json, just for you' };
+    case 'codex':
+      return { bedrock: 'record the AWS region and profile and guide user-level Codex setup' };
+    case 'opencode':
+      return { bedrock: 'record the AWS region and profile and offer to write opencode.json' };
+    case 'copilot':
+      return { bedrock: 'record the manual Copilot BYOK provider setup' };
+    case 'cursor':
+      return { bedrock: 'record the manual Cursor provider setup' };
   }
 }
-export type ProviderPendingStatus = "pending" | "done";
+export type ProviderPendingStatus = 'pending' | 'done';
 export type ProviderPendingAction = {
   id: string;
   status: ProviderPendingStatus;
@@ -199,11 +208,11 @@ export type ModelsAnswerRecord = {
   kept: true;
 };
 
-export type CompletionShell = "bash" | "zsh" | "fish" | "powershell" | "none";
+export type CompletionShell = 'bash' | 'zsh' | 'fish' | 'powershell' | 'none';
 
 export type ProjectChoicesRecord = {
   schemaVersion: 1;
-  mcp?: "defaults" | "none";
+  mcp?: 'defaults' | 'none';
   completions?: CompletionShell;
 };
 
@@ -225,8 +234,8 @@ export type ConfigDiagnosticOverrides = {
 };
 
 function invocationForHarness(harnessDir: string): string {
-  return aidlcInvocation() === "aidlc"
-    ? "aidlc"
+  return aidlcInvocation() === 'aidlc'
+    ? 'aidlc'
     : `${bunLaunchFor(harnessDir)} ${harnessDir}/tools/aidlc.ts`;
 }
 
@@ -234,9 +243,9 @@ function invocationForHarness(harnessDir: string): string {
 // `aidlc config`", "move the file", git commands), so a run from another folder
 // names that folder once, above them. It states the fact only: a fix's own
 // words say where it runs (one runs git outside the project).
-export function otherFolderLine(projectDir: string, command: "doctor" | "config"): string | null {
+export function otherFolderLine(projectDir: string, command: 'doctor' | 'config'): string | null {
   if (sameDirectory(projectDir, process.cwd())) return null;
-  const folder = resolve(projectDir).replace(/\p{Cc}/gu, "?");
+  const folder = resolve(projectDir).replace(/\p{Cc}/gu, '?');
   return `Project folder for this report: ${folder} (not the folder you ran ${command} from).`;
 }
 
@@ -250,18 +259,15 @@ export function otherFolderLine(projectDir: string, command: "doctor" | "config"
 // also carries `--download`, which fetches and verifies the copy runtime for the
 // project's release; the native runtime is the wrong source there, since
 // refreshing from it would swap the hooks and tools to the `aidlc` command.
-export function workspaceShellRefreshCommand(
-  harnessDir: string,
-  distribution: string,
-): string {
+export function workspaceShellRefreshCommand(harnessDir: string, distribution: string): string {
   const invoke = invocationForHarness(harnessDir);
-  return `${invoke} config --harness ${typedHarnessName(distribution)}${invoke === "aidlc" ? "" : " --download"}`;
+  return `${invoke} config --harness ${typedHarnessName(distribution)}${invoke === 'aidlc' ? '' : ' --download'}`;
 }
 
 export type RuntimeBinaryProbe = {
-  name: "bun" | "aidlc";
+  name: 'bun' | 'aidlc';
   required: boolean;
-  status: "found" | "interactive-only" | "missing" | "not-required";
+  status: 'found' | 'interactive-only' | 'missing' | 'not-required';
   baselinePath?: string;
   interactivePath?: string;
   remediation?: string;
@@ -271,7 +277,7 @@ export type HarnessCliProbe = {
   harness: ModelHarness;
   command?: string;
   required: boolean;
-  status: "found" | "missing" | "too-old" | "not-applicable";
+  status: 'found' | 'missing' | 'too-old' | 'not-applicable';
   path?: string;
   version?: string;
   minimumVersion?: string;
@@ -297,7 +303,7 @@ export type DiagnosticIssue = {
   id: string;
   message: string;
   remediation: string;
-  severity?: "warn";
+  severity?: 'warn';
 };
 
 export type DiagnosticFileSetting = {
@@ -309,16 +315,26 @@ export type TrustStatus = {
   files: string[];
   issues: DiagnosticIssue[];
   /** Kiro IDE only: its Workflows switch and the person's answer on this machine. */
-  kiroWorkflows?: { enabled: boolean; readable: boolean; settingsPath: string; answer: KiroWorkflowsAnswer | null };
+  kiroWorkflows?: {
+    enabled: boolean;
+    readable: boolean;
+    settingsPath: string;
+    answer: KiroWorkflowsAnswer | null;
+  };
   /** The Kiro row's Kiro CLI, when it answered here: its own Workflows switch and the person's answer about it. */
   kiroCliWorkflows?: { enabled: boolean; settingsPath: string; answer: KiroWorkflowsAnswer | null };
   /** Kiro IDE on Windows only: whether its terminal is Command Prompt, and the person's answer on this machine. */
-  kiroTerminal?: { commandPrompt: boolean; profile: string | null; settingsPath: string; answer: KiroTerminalAnswer | null };
+  kiroTerminal?: {
+    commandPrompt: boolean;
+    profile: string | null;
+    settingsPath: string;
+    answer: KiroTerminalAnswer | null;
+  };
 };
 
 export type DiagnosticDoctorCheck = {
   pass: boolean;
-  severity?: "warn";
+  severity?: 'warn';
   label: string;
   fix?: string;
 };
@@ -333,10 +349,7 @@ export type RuntimeProbeOptions = {
   systemRoot?: string;
   platform?: NodeJS.Platform;
   which?: (command: string, pathValue: string) => string | null;
-  run?: (
-    command: string,
-    args: readonly string[],
-  ) => { status: number; stdout: string };
+  run?: (command: string, args: readonly string[]) => { status: number; stdout: string };
 };
 
 export type CredentialProbeOptions = {
@@ -344,33 +357,27 @@ export type CredentialProbeOptions = {
   home?: string;
 };
 
-const RUNTIME_KEYS = new Set([
-  "schemaVersion",
-  "baselinePath",
-  "bunPath",
-  "aidlcPath",
-  "cliPath",
-]);
+const RUNTIME_KEYS = new Set(['schemaVersion', 'baselinePath', 'bunPath', 'aidlcPath', 'cliPath']);
 const PROVIDER_KEYS = new Set([
-  "schemaVersion",
-  "provider",
-  "region",
-  "profile",
-  "opencodeDefault",
-  "acknowledged",
-  "pendingActions",
+  'schemaVersion',
+  'provider',
+  'region',
+  'profile',
+  'opencodeDefault',
+  'acknowledged',
+  'pendingActions',
 ]);
-const TRUST_KEYS = new Set(["schemaVersion", "reviewed"]);
-const PROJECT_KEYS = new Set(["schemaVersion", "mcp", "completions"]);
+const TRUST_KEYS = new Set(['schemaVersion', 'reviewed']);
+const PROJECT_KEYS = new Set(['schemaVersion', 'mcp', 'completions']);
 const SAFE_VALUE = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]*$/;
 const PENDING_ACTION_IDS = [
-  "bedrock-model-access",
-  "codex-provider-configuration",
+  'bedrock-model-access',
+  'codex-provider-configuration',
   // Retired IDs remain readable so legacy records can be reset.
-  "kiro-ide-chat-model",
-  "copilot-byok-configuration",
-  "cursor-provider-configuration",
-  "non-bedrock-provider-configuration",
+  'kiro-ide-chat-model',
+  'copilot-byok-configuration',
+  'cursor-provider-configuration',
+  'non-bedrock-provider-configuration',
 ] as const;
 export type ProviderPendingActionId = (typeof PENDING_ACTION_IDS)[number];
 
@@ -378,49 +385,45 @@ export const PROVIDER_PENDING_ACTIONS: Record<
   ProviderPendingActionId,
   { label: string; remediation: string }
 > = {
-  "bedrock-model-access": {
+  'bedrock-model-access': {
     label:
-      "Verify Amazon Bedrock model access in the recorded region and confirm the AWS principal has bedrock:InvokeModel permission.",
+      'Verify Amazon Bedrock model access in the recorded region and confirm the AWS principal has bedrock:InvokeModel permission.',
     remediation:
-      "Open the Amazon Bedrock console for the recorded region, verify the required Anthropic models are available, and confirm IAM allows bedrock:InvokeModel.",
+      'Open the Amazon Bedrock console for the recorded region, verify the required Anthropic models are available, and confirm IAM allows bedrock:InvokeModel.',
   },
-  "codex-provider-configuration": {
-    label:
-      "Configure the selected provider in the user-level Codex configuration.",
+  'codex-provider-configuration': {
+    label: 'Configure the selected provider in the user-level Codex configuration.',
     remediation:
-      "Configure the provider, credentials, and model in $CODEX_HOME/config.toml (normally ~/.codex/config.toml). " +
-      "For Bedrock, add model_provider = \"amazon-bedrock\", select model = \"<Bedrock model ID>\", and add " +
-      "[model_providers.amazon-bedrock.aws] with profile = \"<AWS profile>\" and region = \"<AWS region>\". " +
-      "Then acknowledge the manual setup.",
+      'Configure the provider, credentials, and model in $CODEX_HOME/config.toml (normally ~/.codex/config.toml). ' +
+      'For Bedrock, add model_provider = "amazon-bedrock", select model = "<Bedrock model ID>", and add ' +
+      '[model_providers.amazon-bedrock.aws] with profile = "<AWS profile>" and region = "<AWS region>". ' +
+      'Then acknowledge the manual setup.',
   },
-  "kiro-ide-chat-model": {
+  'kiro-ide-chat-model': {
     label:
-      "Select the intended Amazon Bedrock chat model in the Kiro IDE model picker or with /model in Kiro CLI.",
+      'Select the intended Amazon Bedrock chat model in the Kiro IDE model picker or with /model in Kiro CLI.',
     remediation:
-      "Choose the intended Bedrock model in the Kiro IDE chat model picker, or with /model in Kiro CLI, then rerun this check.",
+      'Choose the intended Bedrock model in the Kiro IDE chat model picker, or with /model in Kiro CLI, then rerun this check.',
   },
-  "copilot-byok-configuration": {
-    label:
-      "Configure GitHub Copilot BYOK provider environment variables for this install.",
+  'copilot-byok-configuration': {
+    label: 'Configure GitHub Copilot BYOK provider environment variables for this install.',
     remediation:
-      "Set COPILOT_PROVIDER_BASE_URL and COPILOT_PROVIDER_TYPE=anthropic for the Bedrock-compatible endpoint, then verify the Copilot session uses it.",
+      'Set COPILOT_PROVIDER_BASE_URL and COPILOT_PROVIDER_TYPE=anthropic for the Bedrock-compatible endpoint, then verify the Copilot session uses it.',
   },
-  "cursor-provider-configuration": {
-    label:
-      "Configure the provider in Cursor and select it for the active chat session.",
+  'cursor-provider-configuration': {
+    label: 'Configure the provider in Cursor and select it for the active chat session.',
     remediation:
-      "Configure the provider in Cursor settings and select the intended model in the session model picker.",
+      'Configure the provider in Cursor settings and select the intended model in the session model picker.',
   },
-  "non-bedrock-provider-configuration": {
-    label:
-      "Configure the selected non-Bedrock provider in the harness.",
+  'non-bedrock-provider-configuration': {
+    label: 'Configure the selected non-Bedrock provider in the harness.',
     remediation:
-      "Follow the selected harness provider documentation, configure credentials and model selection, then acknowledge the manual setup.",
+      'Follow the selected harness provider documentation, configure credentials and model selection, then acknowledge the manual setup.',
   },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 function unknownKeys(value: Record<string, unknown>, allowed: ReadonlySet<string>): string[] {
@@ -434,7 +437,7 @@ function optionalString(
 ): string | undefined {
   const raw = value[key];
   if (raw === undefined) return undefined;
-  if (typeof raw !== "string" || raw.trim().length === 0) {
+  if (typeof raw !== 'string' || raw.trim().length === 0) {
     throw new Error(`${where}.${key} must be a non-empty string`);
   }
   return raw.trim();
@@ -443,15 +446,15 @@ function optionalString(
 export function normalizeRuntimeRecord(value: unknown): RuntimeRecord | null {
   if (value === undefined || value === null) return null;
   if (!isRecord(value) || value.schemaVersion !== 1) {
-    throw new Error("runtime record must be an object with schemaVersion 1");
+    throw new Error('runtime record must be an object with schemaVersion 1');
   }
   const unknown = unknownKeys(value, RUNTIME_KEYS);
   if (unknown.length > 0) {
-    throw new Error(`runtime record has unknown key(s): ${unknown.join(", ")}`);
+    throw new Error(`runtime record has unknown key(s): ${unknown.join(', ')}`);
   }
   const out: RuntimeRecord = { schemaVersion: 1 };
-  for (const key of ["baselinePath", "bunPath", "aidlcPath", "cliPath"] as const) {
-    const parsed = optionalString(value, key, "runtime");
+  for (const key of ['baselinePath', 'bunPath', 'aidlcPath', 'cliPath'] as const) {
+    const parsed = optionalString(value, key, 'runtime');
     if (parsed !== undefined) out[key] = parsed;
   }
   return out;
@@ -459,18 +462,20 @@ export function normalizeRuntimeRecord(value: unknown): RuntimeRecord | null {
 
 function normalizePendingActions(value: unknown): ProviderPendingAction[] | undefined {
   if (value === undefined) return undefined;
-  if (!Array.isArray(value)) throw new Error("providers.pendingActions must be an array");
+  if (!Array.isArray(value)) throw new Error('providers.pendingActions must be an array');
   const seen = new Set<string>();
   const out: ProviderPendingAction[] = [];
   for (const raw of value) {
     if (
       !isRecord(raw) ||
-      Object.keys(raw).some((key) => key !== "id" && key !== "status") ||
-      typeof raw.id !== "string" ||
+      Object.keys(raw).some((key) => key !== 'id' && key !== 'status') ||
+      typeof raw.id !== 'string' ||
       !(PENDING_ACTION_IDS as readonly string[]).includes(raw.id) ||
-      (raw.status !== "pending" && raw.status !== "done")
+      (raw.status !== 'pending' && raw.status !== 'done')
     ) {
-      throw new Error("providers.pendingActions entries require a known id and pending|done status");
+      throw new Error(
+        'providers.pendingActions entries require a known id and pending|done status',
+      );
     }
     if (seen.has(raw.id)) throw new Error(`duplicate provider pending action ${raw.id}`);
     seen.add(raw.id);
@@ -485,26 +490,26 @@ function normalizePendingActions(value: unknown): ProviderPendingAction[] | unde
 export function normalizeProvidersRecord(value: unknown): ProvidersRecord | null {
   if (value === undefined || value === null) return null;
   if (!isRecord(value) || value.schemaVersion !== 1) {
-    throw new Error("providers record must be an object with schemaVersion 1");
+    throw new Error('providers record must be an object with schemaVersion 1');
   }
   const unknown = unknownKeys(value, PROVIDER_KEYS);
   if (unknown.length > 0) {
-    throw new Error(`providers record has unknown key(s): ${unknown.join(", ")}`);
+    throw new Error(`providers record has unknown key(s): ${unknown.join(', ')}`);
   }
   const out: ProvidersRecord = { schemaVersion: 1 };
   if (value.provider !== undefined) {
     if (
-      value.provider !== "current" &&
-      value.provider !== "amazon-bedrock" &&
-      value.provider !== "builtin" &&
-      value.provider !== "other"
+      value.provider !== 'current' &&
+      value.provider !== 'amazon-bedrock' &&
+      value.provider !== 'builtin' &&
+      value.provider !== 'other'
     ) {
-      throw new Error("providers.provider must be current, amazon-bedrock, builtin, or other");
+      throw new Error('providers.provider must be current, amazon-bedrock, builtin, or other');
     }
     out.provider = value.provider;
   }
-  for (const key of ["region", "profile"] as const) {
-    const parsed = optionalString(value, key, "providers");
+  for (const key of ['region', 'profile'] as const) {
+    const parsed = optionalString(value, key, 'providers');
     if (parsed !== undefined) {
       if (!SAFE_VALUE.test(parsed)) {
         throw new Error(`providers.${key} contains unsupported characters`);
@@ -512,11 +517,11 @@ export function normalizeProvidersRecord(value: unknown): ProvidersRecord | null
       out[key] = parsed;
     }
   }
-  for (const key of ["opencodeDefault", "acknowledged"] as const) {
-    if (value[key] !== undefined && typeof value[key] !== "boolean") {
+  for (const key of ['opencodeDefault', 'acknowledged'] as const) {
+    if (value[key] !== undefined && typeof value[key] !== 'boolean') {
       throw new Error(`providers.${key} must be true or false`);
     }
-    if (typeof value[key] === "boolean") out[key] = value[key];
+    if (typeof value[key] === 'boolean') out[key] = value[key];
   }
   const pendingActions = normalizePendingActions(value.pendingActions);
   if (pendingActions && pendingActions.length > 0) out.pendingActions = pendingActions;
@@ -526,56 +531,57 @@ export function normalizeProvidersRecord(value: unknown): ProvidersRecord | null
 export function normalizeTrustRecord(value: unknown): TrustRecord | null {
   if (value === undefined || value === null) return null;
   if (!isRecord(value) || value.schemaVersion !== 1) {
-    throw new Error("trust record must be an object with schemaVersion 1");
+    throw new Error('trust record must be an object with schemaVersion 1');
   }
   const unknown = unknownKeys(value, TRUST_KEYS);
   if (unknown.length > 0) {
-    throw new Error(`trust record has unknown key(s): ${unknown.join(", ")}`);
+    throw new Error(`trust record has unknown key(s): ${unknown.join(', ')}`);
   }
-  if (value.reviewed !== undefined && typeof value.reviewed !== "boolean") {
-    throw new Error("trust.reviewed must be true or false");
+  if (value.reviewed !== undefined && typeof value.reviewed !== 'boolean') {
+    throw new Error('trust.reviewed must be true or false');
   }
   return {
     schemaVersion: 1,
-    ...(typeof value.reviewed === "boolean" ? { reviewed: value.reviewed } : {}),
+    ...(typeof value.reviewed === 'boolean' ? { reviewed: value.reviewed } : {}),
   };
 }
 
 // harness.json refuses a `models` key as a legacy policy, hence the name.
 export function normalizeModelsAnswerRecord(value: unknown): ModelsAnswerRecord | null {
   if (value === undefined || value === null) return null;
-  if (!isRecord(value) || value.schemaVersion !== 1 || value.kept !== true || Object.keys(value).length !== 2) {
-    throw new Error("modelsAnswer record must be {\"schemaVersion\": 1, \"kept\": true}");
+  if (
+    !isRecord(value) ||
+    value.schemaVersion !== 1 ||
+    value.kept !== true ||
+    Object.keys(value).length !== 2
+  ) {
+    throw new Error('modelsAnswer record must be {"schemaVersion": 1, "kept": true}');
   }
   return { schemaVersion: 1, kept: true };
 }
 
-export function normalizeProjectChoicesRecord(
-  value: unknown,
-): ProjectChoicesRecord | null {
+export function normalizeProjectChoicesRecord(value: unknown): ProjectChoicesRecord | null {
   if (value === undefined || value === null) return null;
   if (!isRecord(value) || value.schemaVersion !== 1) {
-    throw new Error("project record must be an object with schemaVersion 1");
+    throw new Error('project record must be an object with schemaVersion 1');
   }
   const unknown = unknownKeys(value, PROJECT_KEYS);
   if (unknown.length > 0) {
-    throw new Error(`project record has unknown key(s): ${unknown.join(", ")}`);
+    throw new Error(`project record has unknown key(s): ${unknown.join(', ')}`);
   }
   const out: ProjectChoicesRecord = { schemaVersion: 1 };
   if (value.mcp !== undefined) {
-    if (value.mcp !== "defaults" && value.mcp !== "none") {
-      throw new Error("project.mcp must be defaults or none");
+    if (value.mcp !== 'defaults' && value.mcp !== 'none') {
+      throw new Error('project.mcp must be defaults or none');
     }
     out.mcp = value.mcp;
   }
   if (value.completions !== undefined) {
     if (
-      typeof value.completions !== "string" ||
-      !["bash", "zsh", "fish", "powershell", "none"].includes(value.completions)
+      typeof value.completions !== 'string' ||
+      !['bash', 'zsh', 'fish', 'powershell', 'none'].includes(value.completions)
     ) {
-      throw new Error(
-        "project.completions must be bash, zsh, fish, powershell, or none",
-      );
+      throw new Error('project.completions must be bash, zsh, fish, powershell, or none');
     }
     out.completions = value.completions as CompletionShell;
   }
@@ -583,25 +589,25 @@ export function normalizeProjectChoicesRecord(
 }
 
 export function readConfigDiagnosticRecords(harnessRoot: string): ConfigDiagnosticRecords {
-  const path = join(harnessRoot, "tools", "data", "harness.json");
+  const path = join(harnessRoot, 'tools', 'data', 'harness.json');
   const value = readJsonFile(path) as Record<string, unknown>;
-  const policyKeys = ["models", "flags"].filter((key) => Object.hasOwn(value, key));
+  const policyKeys = ['models', 'flags'].filter((key) => Object.hasOwn(value, key));
   if (policyKeys.length > 0) {
     throw new Error(
-      `${path}: harness.json contains legacy policy key(s) ${policyKeys.join(", ")}. ` +
-        `Remove ${policyKeys.join(", ")} from ${path}, then run ` +
+      `${path}: harness.json contains legacy policy key(s) ${policyKeys.join(', ')}. ` +
+        `Remove ${policyKeys.join(', ')} from ${path}, then run ` +
         `'${aidlcInvocation()} config' to record policy in aidlc.settings.json.`,
     );
   }
   const distribution = value.distribution;
   if (
-    distribution !== "claude" &&
-    distribution !== "codex" &&
-    distribution !== "copilot" &&
-    distribution !== "cursor" &&
-    distribution !== "kiro" &&
-    distribution !== "kiro-ide" &&
-    distribution !== "opencode"
+    distribution !== 'claude' &&
+    distribution !== 'codex' &&
+    distribution !== 'copilot' &&
+    distribution !== 'cursor' &&
+    distribution !== 'kiro' &&
+    distribution !== 'kiro-ide' &&
+    distribution !== 'opencode'
   ) {
     throw new Error(`${path}: distribution must name a supported harness`);
   }
@@ -619,77 +625,78 @@ export function readConfigDiagnosticRecords(harnessRoot: string): ConfigDiagnost
   };
 }
 
-function defaultRun(
-  command: string,
-  args: readonly string[],
-): { status: number; stdout: string } {
+function defaultRun(command: string, args: readonly string[]): { status: number; stdout: string } {
   // npm's copilot.cmd on Windows runs only through cmd.exe.
-  if (process.platform === "win32" && isCmdScript(command)) {
+  if (process.platform === 'win32' && isCmdScript(command)) {
     const launch = cmdScriptLaunch(command, args, process.env.ComSpec);
-    if (launch === null) return { status: -1, stdout: "" };
+    if (launch === null) return { status: -1, stdout: '' };
     const result = spawnSync(launch.file, launch.args, {
-      encoding: "utf-8",
+      encoding: 'utf-8',
       env: { ...process.env, ...launch.env },
       timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS,
       windowsVerbatimArguments: true,
     });
-    return { status: result.status ?? -1, stdout: result.stdout ?? "" };
+    return { status: result.status ?? -1, stdout: result.stdout ?? '' };
   }
   const result = spawnSync(command, [...args], {
-    encoding: "utf-8",
+    encoding: 'utf-8',
     timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS,
   });
   return {
     status: result.status ?? -1,
-    stdout: result.stdout ?? "",
+    stdout: result.stdout ?? '',
   };
 }
 
 // Its callers (aidlc-kiro-session.ts) import it from here; the rule is aidlc-executable-path.ts's.
 export { resolveExecutableOnPath };
 
-export function deriveNonInteractivePath(
-  options: RuntimeProbeOptions = {},
-): string {
+export function deriveNonInteractivePath(options: RuntimeProbeOptions = {}): string {
   if (options.baselinePath !== undefined) return options.baselinePath;
   const env = options.env ?? process.env;
   const platform = options.platform ?? hostPlatform();
   const run = options.run ?? defaultRun;
-  if (platform === "win32") {
-    const result = run("powershell", [
-      "-NoProfile",
-      "-NonInteractive",
-      "-Command",
+  if (platform === 'win32') {
+    const result = run('powershell', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
       "[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')",
     ]);
     if (result.status === 0 && result.stdout.trim()) return result.stdout.trim();
     return env.SystemRoot
-      ? `${join(env.SystemRoot, "System32")};${env.SystemRoot}`
-      : env.PATH ?? "";
+      ? `${join(env.SystemRoot, 'System32')};${env.SystemRoot}`
+      : (env.PATH ?? '');
   }
-  const result = run("getconf", ["PATH"]);
+  const result = run('getconf', ['PATH']);
   const entries = pathEntries(
     result.status === 0 && result.stdout.trim()
       ? result.stdout.trim()
-      : "/usr/local/bin:/usr/bin:/bin",
+      : '/usr/local/bin:/usr/bin:/bin',
     platform,
   );
-  const systemRoot = options.systemRoot ?? "/";
-  if (platform === "darwin") {
-    for (const path of [join(systemRoot, "etc", "paths")]) {
+  const systemRoot = options.systemRoot ?? '/';
+  if (platform === 'darwin') {
+    for (const path of [join(systemRoot, 'etc', 'paths')]) {
       if (!existsSync(path)) continue;
       entries.push(
-        ...readFileSync(path, "utf-8").split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
+        ...readFileSync(path, 'utf-8')
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean),
       );
     }
-    const pathsDir = join(systemRoot, "etc", "paths.d");
+    const pathsDir = join(systemRoot, 'etc', 'paths.d');
     if (existsSync(pathsDir)) {
       for (const file of readdirSync(pathsDir).sort()) {
         const path = join(pathsDir, file);
         try {
           if (!statSync(path).isFile()) continue;
           entries.push(
-            ...readFileSync(path, "utf-8").split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
+            ...readFileSync(path, 'utf-8')
+              .split(/\r?\n/)
+              .map((line) => line.trim())
+              .filter(Boolean),
           );
         } catch {
           // Ignore unreadable system path fragments.
@@ -702,12 +709,12 @@ export function deriveNonInteractivePath(
     // receives. Those come from pam_env's /etc/environment, login.defs
     // ENV_PATH, and environment.d - the surfaces the remediation names.
     const home = options.home ?? env.HOME ?? homedir();
-    const configHome = env.XDG_CONFIG_HOME || join(home, ".config");
+    const configHome = env.XDG_CONFIG_HOME || join(home, '.config');
     entries.push(
-      ...pathAssignments(join(systemRoot, "etc", "environment"), "pam-env", home),
-      ...pathAssignments(join(systemRoot, "etc", "login.defs"), "login-defs", home),
-      ...environmentDirectoryPaths(join(systemRoot, "etc", "environment.d"), home),
-      ...environmentDirectoryPaths(join(configHome, "environment.d"), home),
+      ...pathAssignments(join(systemRoot, 'etc', 'environment'), 'pam-env', home),
+      ...pathAssignments(join(systemRoot, 'etc', 'login.defs'), 'login-defs', home),
+      ...environmentDirectoryPaths(join(systemRoot, 'etc', 'environment.d'), home),
+      ...environmentDirectoryPaths(join(configHome, 'environment.d'), home),
     );
   }
   return [...new Set(entries)].join(delimiter);
@@ -718,43 +725,44 @@ export function deriveNonInteractivePath(
 // are discarded: blanking them would manufacture directories.
 function pathAssignments(
   path: string,
-  kind: "pam-env" | "login-defs" | "environment-d",
+  kind: 'pam-env' | 'login-defs' | 'environment-d',
   home: string,
 ): string[] {
   let content: string;
   try {
     if (!existsSync(path) || !statSync(path).isFile()) return [];
-    content = readFileSync(path, "utf-8");
+    content = readFileSync(path, 'utf-8');
   } catch {
     return [];
   }
-  const prefix = kind === "login-defs"
-    ? /^ENV_PATH\s+(?:PATH=)?(\S+)/
-    : kind === "pam-env"
-    ? /^(?:export\s+)?PATH=(.*)$/
-    : /^PATH\s*=\s*(.*)$/;
+  const prefix =
+    kind === 'login-defs'
+      ? /^ENV_PATH\s+(?:PATH=)?(\S+)/
+      : kind === 'pam-env'
+        ? /^(?:export\s+)?PATH=(.*)$/
+        : /^PATH\s*=\s*(.*)$/;
   const entries: string[] = [];
   for (const raw of content.split(/\r?\n/)) {
     const line = raw.trim();
     const match = prefix.exec(line);
     if (!match) continue;
     let value = match[1];
-    if (kind === "pam-env") {
-      const comment = value.indexOf("#");
+    if (kind === 'pam-env') {
+      const comment = value.indexOf('#');
       if (comment !== -1) value = value.slice(0, comment);
     }
-    if (kind !== "login-defs") {
-      value = value.trim().replace(/^(["'])(.*)\1$/, "$2");
+    if (kind !== 'login-defs') {
+      value = value.trim().replace(/^(["'])(.*)\1$/, '$2');
     }
-    if (kind === "environment-d") {
+    if (kind === 'environment-d') {
       value = value
         .replace(/\$\{HOME\}|\$HOME(?![A-Za-z0-9_])/g, () => home)
-        .replace(/\$\{PATH:\+:[^}]*\}/g, "")
-        .replace(/\$\{PATH:\+[^}]*:\}/g, "");
+        .replace(/\$\{PATH:\+:[^}]*\}/g, '')
+        .replace(/\$\{PATH:\+[^}]*:\}/g, '');
     }
-    for (const entry of value.split(":")) {
+    for (const entry of value.split(':')) {
       const trimmed = entry.trim();
-      if (trimmed && !trimmed.includes("$")) entries.push(trimmed);
+      if (trimmed && !trimmed.includes('$')) entries.push(trimmed);
     }
   }
   return entries;
@@ -764,11 +772,13 @@ function environmentDirectoryPaths(directory: string, home: string): string[] {
   let files: string[];
   try {
     if (!existsSync(directory)) return [];
-    files = readdirSync(directory).filter((file) => file.endsWith(".conf")).sort();
+    files = readdirSync(directory)
+      .filter((file) => file.endsWith('.conf'))
+      .sort();
   } catch {
     return [];
   }
-  return files.flatMap((file) => pathAssignments(join(directory, file), "environment-d", home));
+  return files.flatMap((file) => pathAssignments(join(directory, file), 'environment-d', home));
 }
 
 function walkTextFiles(root: string): string[] {
@@ -791,21 +801,18 @@ function walkTextFiles(root: string): string[] {
   return files.sort();
 }
 
-export function runtimeCommandFiles(
-  projectDir: string,
-  harnessDir: string,
-): string[] {
+export function runtimeCommandFiles(projectDir: string, harnessDir: string): string[] {
   const roots = [
-    join(projectDir, harnessDir, "hooks"),
-    join(projectDir, harnessDir, "agents"),
-    join(projectDir, harnessDir, "skills"),
-    join(projectDir, ".github", "hooks"),
-    join(projectDir, ".opencode", "command"),
+    join(projectDir, harnessDir, 'hooks'),
+    join(projectDir, harnessDir, 'agents'),
+    join(projectDir, harnessDir, 'skills'),
+    join(projectDir, '.github', 'hooks'),
+    join(projectDir, '.opencode', 'command'),
   ];
   const direct = [
-    join(projectDir, harnessDir, "settings.json"),
-    join(projectDir, harnessDir, "hooks.json"),
-    join(projectDir, harnessDir, "cli.json"),
+    join(projectDir, harnessDir, 'settings.json'),
+    join(projectDir, harnessDir, 'hooks.json'),
+    join(projectDir, harnessDir, 'cli.json'),
   ].filter(existsSync);
   return [...new Set([...direct, ...roots.flatMap(walkTextFiles)])].sort();
 }
@@ -820,10 +827,10 @@ export function runtimeRequirements(files: readonly string[]): {
   let bun = false;
   let aidlc = false;
   for (const file of files) {
-    if (file.replaceAll("\\", "/").includes("/skills/")) continue;
-    let text = "";
+    if (file.replaceAll('\\', '/').includes('/skills/')) continue;
+    let text = '';
     try {
-      text = readFileSync(file, "utf-8");
+      text = readFileSync(file, 'utf-8');
     } catch {
       continue;
     }
@@ -834,61 +841,65 @@ export function runtimeRequirements(files: readonly string[]): {
 }
 
 function runtimePathSurfaces(platform: NodeJS.Platform): string {
-  return platform === "darwin"
-    ? "a file in /etc/paths.d"
-    : "the PATH line in /etc/environment, ENV_PATH in /etc/login.defs, or a PATH= line in ~/.config/environment.d/*.conf";
+  return platform === 'darwin'
+    ? 'a file in /etc/paths.d'
+    : 'the PATH line in /etc/environment, ENV_PATH in /etc/login.defs, or a PATH= line in ~/.config/environment.d/*.conf';
 }
 
 function runtimeRemediation(
-  name: "bun" | "aidlc",
+  name: 'bun' | 'aidlc',
   platform: NodeJS.Platform,
   harness: ModelHarness,
-  status: "interactive-only" | "missing" = "missing",
+  status: 'interactive-only' | 'missing' = 'missing',
   foundAt?: string,
 ): string {
   const tool = HARNESS_PRODUCT_NAMES[harness];
-  if (status === "interactive-only" && platform !== "win32") {
+  if (status === 'interactive-only' && platform !== 'win32') {
     // Found on this shell's PATH: a tool started from a terminal hands that
     // PATH to its hooks, so only a desktop or service launch can miss it. The
     // baseline reads no shell rc file, so editing one never clears this row.
-    const dir = foundAt ? dirname(foundAt) : name === "bun" ? "~/.bun/bin" : "~/.local/bin";
-    return `Nothing needs changing when you start ${tool} from a terminal: it hands that terminal's PATH to AI-DLC's hooks. ` +
+    const dir = foundAt ? dirname(foundAt) : name === 'bun' ? '~/.bun/bin' : '~/.local/bin';
+    return (
+      `Nothing needs changing when you start ${tool} from a terminal: it hands that terminal's PATH to AI-DLC's hooks. ` +
       `If you start it from a desktop icon, the dock, or a service and AI-DLC's hooks do not run, add ${dir} to ${runtimePathSurfaces(platform)}, then restart ${tool}. ` +
-      "Editing .bashrc or .zshrc does not change this check.";
+      'Editing .bashrc or .zshrc does not change this check.'
+    );
   }
-  if (name === "bun") {
+  if (name === 'bun') {
     // Only a copied AI-DLC runs its hooks through bun; an installed one routes
     // them through `aidlc`. Say so, because a user who never chose to copy it
     // cannot otherwise tell why Bun is being asked for.
-    const why = "AI-DLC in this project runs on Bun (the installed aidlc command does not need it). ";
-    return platform === "win32"
+    const why =
+      'AI-DLC in this project runs on Bun (the installed aidlc command does not need it). ';
+    return platform === 'win32'
       ? `${why}Install Bun, then add its install directory to the Windows User or Machine PATH, not only a shell profile.`
       : `${why}Install Bun, then add ~/.bun/bin to the PATH ${tool} starts with (${runtimePathSurfaces(platform)}), not only .zshrc or .bash_profile.`;
   }
-  return platform === "win32"
-    ? "Add the aidlc command directory to the Windows User or Machine PATH."
+  return platform === 'win32'
+    ? 'Add the aidlc command directory to the Windows User or Machine PATH.'
     : `Add ~/.local/bin to the PATH ${tool} starts with (${runtimePathSurfaces(platform)}), not only an interactive shell rc file.`;
 }
 
 function binaryProbe(
-  name: "bun" | "aidlc",
+  name: 'bun' | 'aidlc',
   harness: ModelHarness,
   required: boolean,
   baselinePath: string,
   interactivePath: string,
   options: RuntimeProbeOptions,
 ): RuntimeBinaryProbe {
-  if (!required) return { name, required, status: "not-required" };
+  if (!required) return { name, required, status: 'not-required' };
   const platform = options.platform ?? hostPlatform();
-  const which = options.which ?? ((command: string, pathValue: string) =>
-    resolveExecutableOnPath(command, pathValue, platform));
+  const which =
+    options.which ??
+    ((command: string, pathValue: string) => resolveExecutableOnPath(command, pathValue, platform));
   const baseline = which(name, baselinePath);
   const interactive = which(name, interactivePath);
   if (baseline) {
     return {
       name,
       required,
-      status: "found",
+      status: 'found',
       baselinePath: baseline,
       ...(interactive ? { interactivePath: interactive } : {}),
     };
@@ -897,15 +908,15 @@ function binaryProbe(
     return {
       name,
       required,
-      status: "interactive-only",
+      status: 'interactive-only',
       interactivePath: interactive,
-      remediation: runtimeRemediation(name, platform, harness, "interactive-only", interactive),
+      remediation: runtimeRemediation(name, platform, harness, 'interactive-only', interactive),
     };
   }
   return {
     name,
     required,
-    status: "missing",
+    status: 'missing',
     remediation: runtimeRemediation(name, platform, harness),
   };
 }
@@ -922,54 +933,57 @@ const HARNESS_CLI: Record<
   }
 > = {
   claude: {
-    command: "claude",
+    command: 'claude',
     required: true,
-    install: "Install Claude Code and ensure `claude --version` works.",
+    install: 'Install Claude Code and ensure `claude --version` works.',
   },
   codex: {
-    command: "codex",
+    command: 'codex',
     required: true,
-    minimumVersion: "0.145.0",
-    install: "Install or upgrade Codex CLI to 0.145.0 or later.",
+    minimumVersion: '0.145.0',
+    install: 'Install or upgrade Codex CLI to 0.145.0 or later.',
   },
   copilot: {
-    command: "copilot",
+    command: 'copilot',
     required: false,
-    minimumVersion: "1.0.74",
-    install: "Install @github/copilot 1.0.74 or later for CLI use; VS Code-only installs may omit it.",
+    minimumVersion: '1.0.74',
+    install:
+      'Install @github/copilot 1.0.74 or later for CLI use; VS Code-only installs may omit it.',
     standIn: isVsCodeCopilotStandInFolder,
   },
   cursor: {
-    command: "cursor",
+    command: 'cursor',
     required: false,
-    install: "Install the Cursor CLI and ensure `cursor --version` works; IDE-only installs may omit it.",
+    install:
+      'Install the Cursor CLI and ensure `cursor --version` works; IDE-only installs may omit it.',
   },
   // The 2.x line is where the hooks, skills and workspace default agent this
   // distribution relies on shipped; the guide asks for 2.6 or later.
   kiro: {
-    command: "kiro-cli",
+    command: 'kiro-cli',
     required: true,
-    minimumVersion: "2.6.0",
-    install: "Install or upgrade Kiro CLI to 2.6.0 or later.",
+    minimumVersion: '2.6.0',
+    install: 'Install or upgrade Kiro CLI to 2.6.0 or later.',
   },
   // Probed so a machine with only a supported Kiro CLI detects this row next to
   // the kiro row: first-run setup then asks instead of silently choosing the
   // legacy one. 2.24.1 is the oldest Kiro CLI this row has been checked on (its
   // v3 engine runs the hooks, and `/aidlc --doctor` reports no problem); an
   // older one counts only for the kiro row, and doctor warns about it here.
-  "kiro-ide": {
-    command: "kiro-cli",
+  'kiro-ide': {
+    command: 'kiro-cli',
     required: false,
-    minimumVersion: "2.24.1",
-    install: "Kiro CLI is optional here: to run AI-DLC from a terminal, install or upgrade Kiro CLI to 2.24.1 or later; Kiro IDE-only installs may omit it.",
+    minimumVersion: '2.24.1',
+    install:
+      'Kiro CLI is optional here: to run AI-DLC from a terminal, install or upgrade Kiro CLI to 2.24.1 or later; Kiro IDE-only installs may omit it.',
   },
   // The adapter's object entry points ({ id, setup, server }) load from 1.18.29;
   // OpenCode 2 reports 2.x.
   opencode: {
-    command: "opencode",
+    command: 'opencode',
     required: true,
-    minimumVersion: "1.18.29",
-    install: "Install or upgrade opencode to 1.18.29 or later; OpenCode 2 works too.",
+    minimumVersion: '1.18.29',
+    install: 'Install or upgrade opencode to 1.18.29 or later; OpenCode 2 works too.',
   },
 };
 
@@ -981,8 +995,10 @@ const HARNESS_CLI: Record<
 // itself, it looks past that folder for the real CLI.
 function isVsCodeCopilotStandInFolder(directory: string): boolean {
   const parts = directory.split(/[\\/]+/).filter(Boolean);
-  return parts.at(-1)?.toLowerCase() === "copilotcli" &&
-    parts.at(-2)?.toLowerCase() === "github.copilot-chat";
+  return (
+    parts.at(-1)?.toLowerCase() === 'copilotcli' &&
+    parts.at(-2)?.toLowerCase() === 'github.copilot-chat'
+  );
 }
 
 // A CLI's --version reply often says more than its version ("codex-cli
@@ -995,9 +1011,7 @@ export function cliVersionShown(reply: string): string {
 
 function versionTuple(value: string): [number, number, number] | null {
   const match = value.match(/(\d+)\.(\d+)\.(\d+)/);
-  return match
-    ? [Number(match[1]), Number(match[2]), Number(match[3])]
-    : null;
+  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
 }
 
 function versionAtLeast(value: string, minimum: string): boolean {
@@ -1020,37 +1034,36 @@ export function probeHarnessCli(
     return {
       harness,
       required: spec.required,
-      status: "not-applicable",
+      status: 'not-applicable',
       remediation: spec.install,
     };
   }
   const env = options.env ?? process.env;
   const platform = options.platform ?? hostPlatform();
-  const interactivePath = options.interactivePath ?? env.PATH ?? "";
-  const which = options.which ?? ((command: string, pathValue: string) =>
-    resolveExecutableOnPath(command, pathValue, platform));
+  const interactivePath = options.interactivePath ?? env.PATH ?? '';
+  const which =
+    options.which ??
+    ((command: string, pathValue: string) => resolveExecutableOnPath(command, pathValue, platform));
   const standIn = spec.standIn;
   const searchPath = standIn
     ? pathEntries(interactivePath, platform)
-      .filter((directory) => !standIn(directory))
-      .join(platform === "win32" ? ";" : delimiter)
+        .filter((directory) => !standIn(directory))
+        .join(platform === 'win32' ? ';' : delimiter)
     : interactivePath;
   const resolved = which(spec.command, searchPath);
-  const path = resolved && standIn?.(resolved.replace(/[\\/][^\\/]*$/, ""))
-    ? null
-    : resolved;
+  const path = resolved && standIn?.(resolved.replace(/[\\/][^\\/]*$/, '')) ? null : resolved;
   if (!path) {
     return {
       harness,
       command: spec.command,
       required: spec.required,
-      status: "missing",
+      status: 'missing',
       ...(spec.minimumVersion ? { minimumVersion: spec.minimumVersion } : {}),
       remediation: spec.install,
     };
   }
   const run = options.run ?? defaultRun;
-  const result = run(path, ["--version"]);
+  const result = run(path, ['--version']);
   const version = result.stdout.trim();
   // A floor needs a version: a reply with none is a stand-in, not the CLI.
   // VS Code's `copilot` prints "Cannot find GitHub Copilot CLI" and exits 0 (#1411).
@@ -1059,7 +1072,7 @@ export function probeHarnessCli(
       harness,
       command: spec.command,
       required: spec.required,
-      status: "missing",
+      status: 'missing',
       path,
       ...(spec.minimumVersion ? { minimumVersion: spec.minimumVersion } : {}),
       remediation: spec.install,
@@ -1070,7 +1083,7 @@ export function probeHarnessCli(
       harness,
       command: spec.command,
       required: spec.required,
-      status: "too-old",
+      status: 'too-old',
       path,
       version,
       minimumVersion: spec.minimumVersion,
@@ -1081,7 +1094,7 @@ export function probeHarnessCli(
     harness,
     command: spec.command,
     required: spec.required,
-    status: "found",
+    status: 'found',
     path,
     ...(version ? { version } : {}),
     ...(spec.minimumVersion ? { minimumVersion: spec.minimumVersion } : {}),
@@ -1098,8 +1111,8 @@ export function launchedFromEditorTerminal(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const name = app.toLowerCase();
-  if ((env.TERM_PROGRAM ?? "").toLowerCase() === name) return true;
-  const helper = (env.VSCODE_GIT_ASKPASS_NODE ?? "").split(/[\\/]/).pop()?.toLowerCase() ?? "";
+  if ((env.TERM_PROGRAM ?? '').toLowerCase() === name) return true;
+  const helper = (env.VSCODE_GIT_ASKPASS_NODE ?? '').split(/[\\/]/).pop()?.toLowerCase() ?? '';
   return helper === name || helper === `${name}.exe`;
 }
 
@@ -1108,12 +1121,16 @@ export function launchedFromEditorTerminal(
 function supportedHarnessCliOnPath(harness: string, env: NodeJS.ProcessEnv): boolean {
   if (!isModelHarness(harness)) return false;
   const platform = hostPlatform();
-  const absolute = pathEntries(env.PATH ?? "", platform).filter((directory) => isAbsolute(directory));
-  return probeHarnessCli(harness, {
-    env,
-    platform,
-    interactivePath: absolute.join(platform === "win32" ? ";" : delimiter),
-  }).status === "found";
+  const absolute = pathEntries(env.PATH ?? '', platform).filter((directory) =>
+    isAbsolute(directory),
+  );
+  return (
+    probeHarnessCli(harness, {
+      env,
+      platform,
+      interactivePath: absolute.join(platform === 'win32' ? ';' : delimiter),
+    }).status === 'found'
+  );
 }
 
 // A tree an editor and a CLI both run (Kiro IDE and Kiro CLI) words its
@@ -1130,8 +1147,11 @@ export function harnessCliLeads(
   hostEnv: readonly string[],
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  const editors = hostEnv.flatMap((entry) => entry.startsWith("TERM_PROGRAM=") ? [entry.slice("TERM_PROGRAM=".length)] : []);
-  if (inHostShell(hostEnv, env) || editors.some((app) => launchedFromEditorTerminal(app, env))) return false;
+  const editors = hostEnv.flatMap((entry) =>
+    entry.startsWith('TERM_PROGRAM=') ? [entry.slice('TERM_PROGRAM='.length)] : [],
+  );
+  if (inHostShell(hostEnv, env) || editors.some((app) => launchedFromEditorTerminal(app, env)))
+    return false;
   return supportedHarnessCliOnPath(harness, env);
 }
 
@@ -1143,58 +1163,53 @@ export function probeRuntime(
 ): RuntimeDiagnostics {
   const env = options.env ?? process.env;
   const baselinePath = deriveNonInteractivePath(options);
-  const interactivePath = options.interactivePath ?? env.PATH ?? "";
+  const interactivePath = options.interactivePath ?? env.PATH ?? '';
   const commandFiles = runtimeCommandFiles(projectDir, harnessDir);
   const requirements = runtimeRequirements(commandFiles);
   return {
     baselinePath,
     commandFiles,
     binaries: [
-      binaryProbe("bun", harness, requirements.bun, baselinePath, interactivePath, options),
-      binaryProbe("aidlc", harness, requirements.aidlc, baselinePath, interactivePath, options),
+      binaryProbe('bun', harness, requirements.bun, baselinePath, interactivePath, options),
+      binaryProbe('aidlc', harness, requirements.aidlc, baselinePath, interactivePath, options),
     ],
-    cli: options.includeHarnessCli === false
-      ? {
-          harness,
-          required: false,
-          status: "not-applicable",
-        }
-      : probeHarnessCli(harness, options),
+    cli:
+      options.includeHarnessCli === false
+        ? {
+            harness,
+            required: false,
+            status: 'not-applicable',
+          }
+        : probeHarnessCli(harness, options),
   };
 }
 
 export function runtimeIssues(diagnostics: RuntimeDiagnostics): DiagnosticIssue[] {
   const issues: DiagnosticIssue[] = [];
   for (const binary of diagnostics.binaries) {
-    if (binary.status === "found" || binary.status === "not-required") continue;
+    if (binary.status === 'found' || binary.status === 'not-required') continue;
     issues.push({
       id: `runtime-${binary.name}-${binary.status}`,
-      message: binary.status === "interactive-only"
-        ? `${binary.name} resolves only through the interactive PATH at ${binary.interactivePath}`
-        : `${binary.name} is absent from the non-interactive hook PATH`,
+      message:
+        binary.status === 'interactive-only'
+          ? `${binary.name} resolves only through the interactive PATH at ${binary.interactivePath}`
+          : `${binary.name} is absent from the non-interactive hook PATH`,
       remediation: binary.remediation ?? `Install ${binary.name}.`,
     });
   }
-  if (
-    diagnostics.cli.status === "missing" &&
-    diagnostics.cli.required
-  ) {
+  if (diagnostics.cli.status === 'missing' && diagnostics.cli.required) {
     issues.push({
-      id: "runtime-harness-cli-missing",
+      id: 'runtime-harness-cli-missing',
       message: `${diagnostics.cli.command} is required for ${typedHarnessName(diagnostics.cli.harness)} but is not on PATH`,
-      remediation: diagnostics.cli.remediation ?? "Install the selected harness CLI.",
+      remediation: diagnostics.cli.remediation ?? 'Install the selected harness CLI.',
     });
-  } else if (
-    diagnostics.cli.status === "too-old" &&
-    diagnostics.cli.required
-  ) {
+  } else if (diagnostics.cli.status === 'too-old' && diagnostics.cli.required) {
     issues.push({
-      id: "runtime-harness-cli-old",
-      message:
-        `${diagnostics.cli.command} ${
-          diagnostics.cli.version ? cliVersionShown(diagnostics.cli.version) : "unknown"
-        } is below ${diagnostics.cli.minimumVersion}`,
-      remediation: diagnostics.cli.remediation ?? "Upgrade the selected harness CLI.",
+      id: 'runtime-harness-cli-old',
+      message: `${diagnostics.cli.command} ${
+        diagnostics.cli.version ? cliVersionShown(diagnostics.cli.version) : 'unknown'
+      } is below ${diagnostics.cli.minimumVersion}`,
+      remediation: diagnostics.cli.remediation ?? 'Upgrade the selected harness CLI.',
     });
   }
   return issues;
@@ -1202,14 +1217,14 @@ export function runtimeIssues(diagnostics: RuntimeDiagnostics): DiagnosticIssue[
 
 function parseIni(text: string): Record<string, Record<string, string>> {
   const sections: Record<string, Record<string, string>> = {};
-  let current = "default";
+  let current = 'default';
   sections[current] = {};
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
-    if (!line || line.startsWith("#") || line.startsWith(";")) continue;
+    if (!line || line.startsWith('#') || line.startsWith(';')) continue;
     const section = /^\[([^\]]+)\]$/.exec(line);
     if (section) {
-      current = section[1].trim().replace(/^profile\s+/, "");
+      current = section[1].trim().replace(/^profile\s+/, '');
       sections[current] ??= {};
       continue;
     }
@@ -1231,8 +1246,8 @@ export function detectAwsCredentials(
   const regions = new Set<string>();
   const files: string[] = [];
   const accessKey = Boolean(env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY);
-  if (accessKey) sources.push("environment access keys");
-  if (env.AWS_BEARER_TOKEN_BEDROCK) sources.push("AWS_BEARER_TOKEN_BEDROCK");
+  if (accessKey) sources.push('environment access keys');
+  if (env.AWS_BEARER_TOKEN_BEDROCK) sources.push('AWS_BEARER_TOKEN_BEDROCK');
   const envProfile = env.AWS_PROFILE || env.AWS_DEFAULT_PROFILE;
   if (envProfile) {
     profiles.add(envProfile);
@@ -1246,15 +1261,15 @@ export function detectAwsCredentials(
     env.AWS_CONTAINER_CREDENTIALS_FULL_URI ||
     (env.AWS_ROLE_ARN && env.AWS_ROLE_SESSION_NAME)
   ) {
-    sources.push("AWS role or container credential environment");
+    sources.push('AWS role or container credential environment');
   }
-  for (const name of ["config", "credentials"] as const) {
-    const path = join(home, ".aws", name);
+  for (const name of ['config', 'credentials'] as const) {
+    const path = join(home, '.aws', name);
     if (!existsSync(path)) continue;
     files.push(path);
     let sections: Record<string, Record<string, string>>;
     try {
-      sections = parseIni(readFileSync(path, "utf-8"));
+      sections = parseIni(readFileSync(path, 'utf-8'));
     } catch {
       continue;
     }
@@ -1272,11 +1287,11 @@ export function detectAwsCredentials(
       }
     }
   }
-  const cache = join(home, ".aws", "sso", "cache");
+  const cache = join(home, '.aws', 'sso', 'cache');
   if (existsSync(cache)) {
     try {
-      if (readdirSync(cache).some((name) => name.endsWith(".json"))) {
-        sources.push("AWS SSO cache");
+      if (readdirSync(cache).some((name) => name.endsWith('.json'))) {
+        sources.push('AWS SSO cache');
         files.push(cache);
       }
     } catch {
@@ -1297,14 +1312,14 @@ export function requiredProviderActions(
   harness: ModelHarness,
 ): ProviderPendingActionId[] {
   if (harnessOwnsModelAccess(harness)) return [];
-  if (record.provider === "other") return ["non-bedrock-provider-configuration"];
+  if (record.provider === 'other') return ['non-bedrock-provider-configuration'];
   // The harness provides its own model access: nothing to write, nothing to do.
-  if (record.provider === "builtin") return [];
-  if (record.provider !== "amazon-bedrock") return [];
-  const actions: ProviderPendingActionId[] = ["bedrock-model-access"];
-  if (harness === "codex") actions.push("codex-provider-configuration");
-  if (harness === "copilot") actions.push("copilot-byok-configuration");
-  if (harness === "cursor") actions.push("cursor-provider-configuration");
+  if (record.provider === 'builtin') return [];
+  if (record.provider !== 'amazon-bedrock') return [];
+  const actions: ProviderPendingActionId[] = ['bedrock-model-access'];
+  if (harness === 'codex') actions.push('codex-provider-configuration');
+  if (harness === 'copilot') actions.push('copilot-byok-configuration');
+  if (harness === 'cursor') actions.push('cursor-provider-configuration');
   return actions;
 }
 
@@ -1319,17 +1334,18 @@ export function reconcileProviderActions(
   const required = requiredProviderActions(record, harness);
   const pendingActions = required.map((id) => {
     const acknowledgeGated =
-      id === "codex-provider-configuration" ||
-      id === "copilot-byok-configuration" ||
-      id === "cursor-provider-configuration" ||
-      id === "non-bedrock-provider-configuration";
+      id === 'codex-provider-configuration' ||
+      id === 'copilot-byok-configuration' ||
+      id === 'cursor-provider-configuration' ||
+      id === 'non-bedrock-provider-configuration';
     // Only an explicit acknowledgement of this mutation can complete a newly
     // required action; a stored generic acknowledgement is not sufficient.
     return {
       id,
-      status: acknowledging && record.acknowledged && acknowledgeGated
-        ? "done"
-        : current.get(id) ?? "pending",
+      status:
+        acknowledging && record.acknowledged && acknowledgeGated
+          ? 'done'
+          : (current.get(id) ?? 'pending'),
     } as ProviderPendingAction;
   });
   return normalizeProvidersRecord({
@@ -1344,7 +1360,7 @@ export function pendingProviderIssues(
 ): DiagnosticIssue[] {
   if (harnessOwnsModelAccess(harness) || !record) return [];
   return (record.pendingActions ?? [])
-    .filter((action) => action.status === "pending")
+    .filter((action) => action.status === 'pending')
     .map((action) => {
       const detail = PROVIDER_PENDING_ACTIONS[action.id as ProviderPendingActionId];
       return {
@@ -1357,17 +1373,14 @@ export function pendingProviderIssues(
 
 // The file keeps the byte order mark it had.
 function writeJson(path: string, value: unknown): void {
-  writeFileSync(path, jsonFileText(value, existsSync(path) ? readFileSync(path, "utf-8") : ""));
+  writeFileSync(path, jsonFileText(value, existsSync(path) ? readFileSync(path, 'utf-8') : ''));
 }
 
 // The Bedrock answer's env is the person's own and never goes into the shared
 // settings.json (applyClaudeLocalProvider writes it); the project's aws-mcp
 // server follows the recorded region.
-function writeClaudeMcpRegion(
-  projectionRoot: string,
-  record: ProvidersRecord,
-): void {
-  const mcpPath = join(projectionRoot, ".mcp.json");
+function writeClaudeMcpRegion(projectionRoot: string, record: ProvidersRecord): void {
+  const mcpPath = join(projectionRoot, '.mcp.json');
   if (!existsSync(mcpPath)) return;
   const mcp = readJsonFile(mcpPath) as Record<string, unknown>;
   if (applyMcpRegion(mcp, record.region as string)) writeJson(mcpPath, mcp);
@@ -1377,10 +1390,10 @@ function writeClaudeMcpRegion(
 // the list has no such server.
 function applyMcpRegion(mcp: Record<string, unknown>, region: string): boolean {
   const servers = isRecord(mcp.mcpServers) ? mcp.mcpServers : {};
-  const aws = isRecord(servers["aws-mcp"]) ? servers["aws-mcp"] : null;
+  const aws = isRecord(servers['aws-mcp']) ? servers['aws-mcp'] : null;
   if (!aws || !Array.isArray(aws.args)) return false;
   aws.args = aws.args.map((arg) => {
-    if (typeof arg !== "string") return arg;
+    if (typeof arg !== 'string') return arg;
     if (/^https:\/\/aws-mcp\.[^.]+\.api\.aws\/mcp$/.test(arg)) {
       return `https://aws-mcp.${region}.api.aws/mcp`;
     }
@@ -1392,33 +1405,35 @@ function applyMcpRegion(mcp: Record<string, unknown>, region: string): boolean {
 
 // The shipped server list a copy keeps in its harness folder carries no
 // provider choice; the one recorded now is applied when its servers are added.
-export function withRecordedMcpRegion(mcp: Record<string, unknown>, record: ProvidersRecord | null): void {
-  if (!record?.region || record.provider === "current" || record.provider === "other") return;
+export function withRecordedMcpRegion(
+  mcp: Record<string, unknown>,
+  record: ProvidersRecord | null,
+): void {
+  if (!record?.region || record.provider === 'current' || record.provider === 'other') return;
   applyMcpRegion(mcp, record.region);
 }
 
 const CLAUDE_BEDROCK_MODEL_KEYS = [
-  "CLAUDE_CODE_USE_BEDROCK",
-  "ANTHROPIC_DEFAULT_FABLE_MODEL",
-  "ANTHROPIC_DEFAULT_OPUS_MODEL",
-  "ANTHROPIC_DEFAULT_SONNET_MODEL",
-  "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+  'CLAUDE_CODE_USE_BEDROCK',
+  'ANTHROPIC_DEFAULT_FABLE_MODEL',
+  'ANTHROPIC_DEFAULT_OPUS_MODEL',
+  'ANTHROPIC_DEFAULT_SONNET_MODEL',
+  'ANTHROPIC_DEFAULT_HAIKU_MODEL',
 ] as const;
 
 const LEGACY_CLAUDE_BEDROCK_ENV: Readonly<Record<string, string>> = {
-  CLAUDE_CODE_USE_BEDROCK: "1",
-  AWS_REGION: "us-east-1",
-  ANTHROPIC_DEFAULT_FABLE_MODEL: "global.anthropic.claude-fable-5[1m]",
-  ANTHROPIC_DEFAULT_OPUS_MODEL: "global.anthropic.claude-opus-4-8[1m]",
-  ANTHROPIC_DEFAULT_SONNET_MODEL: "global.anthropic.claude-sonnet-4-6[1m]",
-  ANTHROPIC_DEFAULT_HAIKU_MODEL:
-    "global.anthropic.claude-haiku-4-5-20251001-v1:0",
+  CLAUDE_CODE_USE_BEDROCK: '1',
+  AWS_REGION: 'us-east-1',
+  ANTHROPIC_DEFAULT_FABLE_MODEL: 'global.anthropic.claude-fable-5[1m]',
+  ANTHROPIC_DEFAULT_OPUS_MODEL: 'global.anthropic.claude-opus-4-8[1m]',
+  ANTHROPIC_DEFAULT_SONNET_MODEL: 'global.anthropic.claude-sonnet-4-6[1m]',
+  ANTHROPIC_DEFAULT_HAIKU_MODEL: 'global.anthropic.claude-haiku-4-5-20251001-v1:0',
 };
 
 export function stripLegacyClaudeModelAliases(env: Record<string, unknown>): string[] {
   const removed: string[] = [];
   for (const key of CLAUDE_BEDROCK_MODEL_KEYS) {
-    if (key !== "CLAUDE_CODE_USE_BEDROCK" && env[key] === LEGACY_CLAUDE_BEDROCK_ENV[key]) {
+    if (key !== 'CLAUDE_CODE_USE_BEDROCK' && env[key] === LEGACY_CLAUDE_BEDROCK_ENV[key]) {
       delete env[key];
       removed.push(key);
     }
@@ -1426,22 +1441,18 @@ export function stripLegacyClaudeModelAliases(env: Record<string, unknown>): str
   return removed;
 }
 
-export function hasLegacyClaudeProviderConfig(
-  env: Record<string, unknown>,
-): boolean {
-  return Object.entries(LEGACY_CLAUDE_BEDROCK_ENV).every(
-    ([key, value]) => env[key] === value,
-  );
+export function hasLegacyClaudeProviderConfig(env: Record<string, unknown>): boolean {
+  return Object.entries(LEGACY_CLAUDE_BEDROCK_ENV).every(([key, value]) => env[key] === value);
 }
 
 // A Bedrock answer on Claude Code is the person's own (#2712): its env lives
 // in their .claude/settings.local.json, which git ignores and Claude Code reads
 // over the shared settings.json, and the record in harness.json keeps no
 // profile. The profile is read back from that file wherever it is shown.
-export const CLAUDE_PROVIDER_NOT_SET_UP_ID = "provider-claude-not-set-up";
+export const CLAUDE_PROVIDER_NOT_SET_UP_ID = 'provider-claude-not-set-up';
 
 function claudeLocalSettingsFile(projectDir: string, harnessDir: string): string {
-  return join(projectDir, harnessDir, "settings.local.json");
+  return join(projectDir, harnessDir, 'settings.local.json');
 }
 
 /** The record as it is shared: a Claude answer's profile stays out of harness.json. */
@@ -1457,11 +1468,11 @@ export function withLocalClaudeProfile(
   harnessDir: string,
   record: ProvidersRecord | null,
 ): ProvidersRecord | null {
-  if (record?.provider !== "amazon-bedrock") return record;
+  if (record?.provider !== 'amazon-bedrock') return record;
   try {
     const value = readJsonFile(claudeLocalSettingsFile(projectDir, harnessDir));
     const profile = isRecord(value) && isRecord(value.env) ? value.env.AWS_PROFILE : undefined;
-    return typeof profile === "string" && profile !== "" ? { ...record, profile } : record;
+    return typeof profile === 'string' && profile !== '' ? { ...record, profile } : record;
   } catch {
     // No local file, or one AI-DLC cannot read: the record says what it has.
     return record;
@@ -1488,25 +1499,27 @@ export function applyClaudeLocalProvider(
     const { text, value } = readSettingsObject(path);
     const before = isRecord(value.env) ? value.env : {};
     const env = { ...before };
-    if (next?.provider === "amazon-bedrock" && next.region) {
-      env.CLAUDE_CODE_USE_BEDROCK = "1";
+    if (next?.provider === 'amazon-bedrock' && next.region) {
+      env.CLAUDE_CODE_USE_BEDROCK = '1';
       env.AWS_REGION = next.region;
       if (next.profile) env.AWS_PROFILE = next.profile;
       else if (env.AWS_PROFILE !== undefined) {
         lines.push(
           `AWS_PROFILE in ${shown} stays, so Claude Code uses that profile with Amazon Bedrock; ` +
-            "delete it there to use the default credential chain.",
+            'delete it there to use the default credential chain.',
         );
       }
     } else if (
-      previous?.provider === "amazon-bedrock" &&
-      env.CLAUDE_CODE_USE_BEDROCK === "1" &&
+      previous?.provider === 'amazon-bedrock' &&
+      env.CLAUDE_CODE_USE_BEDROCK === '1' &&
       env.AWS_REGION === previous.region
     ) {
       delete env.CLAUDE_CODE_USE_BEDROCK;
       delete env.AWS_REGION;
       if (env.AWS_PROFILE !== undefined) {
-        lines.push(`AWS_PROFILE stays in ${shown}; delete it there if it was only for Amazon Bedrock.`);
+        lines.push(
+          `AWS_PROFILE stays in ${shown}; delete it there if it was only for Amazon Bedrock.`,
+        );
       }
     }
     if (JSON.stringify(env) === JSON.stringify(before)) return lines;
@@ -1519,7 +1532,7 @@ export function applyClaudeLocalProvider(
     const code = (error as NodeJS.ErrnoException)?.code;
     return [
       `Could not write your Amazon Bedrock settings to ${shown} (${
-        code ?? "it is not a JSON object AI-DLC can edit"
+        code ?? 'it is not a JSON object AI-DLC can edit'
       }); fix that file, then run ${invocationForHarness(harnessDir)} config providers again.`,
     ];
   }
@@ -1527,7 +1540,11 @@ export function applyClaudeLocalProvider(
 
 // Where this project's Bedrock answer is: an earlier release left it in the
 // shared settings.json, and only the next providers answer moves it.
-function claudeBedrockAnswerFile(projectDir: string, harnessDir: string, record: ProvidersRecord): string {
+function claudeBedrockAnswerFile(
+  projectDir: string,
+  harnessDir: string,
+  record: ProvidersRecord,
+): string {
   const envIn = (file: string): Record<string, unknown> => {
     try {
       const value = readJsonFile(join(projectDir, harnessDir, file));
@@ -1536,11 +1553,12 @@ function claudeBedrockAnswerFile(projectDir: string, harnessDir: string, record:
       return {};
     }
   };
-  const shared = envIn("settings.json");
-  return envIn("settings.local.json").CLAUDE_CODE_USE_BEDROCK === undefined &&
-      shared.CLAUDE_CODE_USE_BEDROCK === "1" && shared.AWS_REGION === record.region
-    ? "settings.json"
-    : "settings.local.json";
+  const shared = envIn('settings.json');
+  return envIn('settings.local.json').CLAUDE_CODE_USE_BEDROCK === undefined &&
+    shared.CLAUDE_CODE_USE_BEDROCK === '1' &&
+    shared.AWS_REGION === record.region
+    ? 'settings.json'
+    : 'settings.local.json';
 }
 
 type ClaudeEnvLayer = {
@@ -1581,17 +1599,22 @@ function claudeEnvLayers(
   if (managed) layers.push(managed);
   for (const file of [
     claudeLocalSettingsFile(projectDir, harnessDir),
-    join(projectDir, harnessDir, "settings.json"),
+    join(projectDir, harnessDir, 'settings.json'),
   ]) {
     if (!existsSync(file)) continue;
     const value = readJsonFile(file);
-    layers.push({ file, managed: false, env: isRecord(value) && isRecord(value.env) ? value.env : {} });
+    layers.push({
+      file,
+      managed: false,
+      env: isRecord(value) && isRecord(value.env) ? value.env : {},
+    });
   }
   const user = claudeUserSettingsPath(env);
   if (user && existsSync(user)) {
     try {
       const value = readJsonFile(user);
-      if (isRecord(value) && isRecord(value.env)) layers.push({ file: user, managed: false, env: value.env });
+      if (isRecord(value) && isRecord(value.env))
+        layers.push({ file: user, managed: false, env: value.env });
     } catch {
       // Claude Code reports its own unreadable user file.
     }
@@ -1613,64 +1636,70 @@ function claudeBedrockIssues(
   const value = (key: string) => holder(key)?.env[key];
   const invoke = invocationForHarness(harnessDir);
   const local = `${harnessDir}/settings.local.json`;
-  if (value("CLAUDE_CODE_USE_BEDROCK") === undefined) {
-    return [{
-      id: CLAUDE_PROVIDER_NOT_SET_UP_ID,
-      severity: "warn",
-      message:
-        `Amazon Bedrock (${record.region}) is recorded for this project but not turned on in your Claude Code settings; ` +
-        `to use it, run ${invoke} config providers`,
-      remediation: `Run ${invoke} config providers; it writes the region and your AWS profile to ${local}, just for you.`,
-    }];
+  if (value('CLAUDE_CODE_USE_BEDROCK') === undefined) {
+    return [
+      {
+        id: CLAUDE_PROVIDER_NOT_SET_UP_ID,
+        severity: 'warn',
+        message:
+          `Amazon Bedrock (${record.region}) is recorded for this project but not turned on in your Claude Code settings; ` +
+          `to use it, run ${invoke} config providers`,
+        remediation: `Run ${invoke} config providers; it writes the region and your AWS profile to ${local}, just for you.`,
+      },
+    ];
   }
   const keys = [
-    ...(value("CLAUDE_CODE_USE_BEDROCK") !== "1" ? ["CLAUDE_CODE_USE_BEDROCK"] : []),
-    ...(value("AWS_REGION") !== record.region ? ["AWS_REGION"] : []),
-    ...(record.profile && value("AWS_PROFILE") !== record.profile ? ["AWS_PROFILE"] : []),
+    ...(value('CLAUDE_CODE_USE_BEDROCK') !== '1' ? ['CLAUDE_CODE_USE_BEDROCK'] : []),
+    ...(value('AWS_REGION') !== record.region ? ['AWS_REGION'] : []),
+    ...(record.profile && value('AWS_PROFILE') !== record.profile ? ['AWS_PROFILE'] : []),
   ];
   if (keys.length === 0) return [];
   const managed = keys.map(holder).find((layer) => layer?.managed);
   if (managed?.file) {
-    const held = keys.filter((key) => holder(key) === managed).join(", ");
-    return [{
-      id: "provider-claude-managed-override",
-      message:
-        `Your organization's managed Claude Code settings (${managed.file}) set ${held} differently from the recorded ` +
-        "Amazon Bedrock answer, and they outrank this project's settings; change that file, or ask whoever manages it",
-      remediation: `Change ${held} in ${managed.file}, or ask whoever manages that file.`,
-    }];
+    const held = keys.filter((key) => holder(key) === managed).join(', ');
+    return [
+      {
+        id: 'provider-claude-managed-override',
+        message:
+          `Your organization's managed Claude Code settings (${managed.file}) set ${held} differently from the recorded ` +
+          "Amazon Bedrock answer, and they outrank this project's settings; change that file, or ask whoever manages it",
+        remediation: `Change ${held} in ${managed.file}, or ask whoever manages that file.`,
+      },
+    ];
   }
-  const holders = [...new Set(keys.map(holder).filter((layer): layer is ClaudeEnvLayer => layer !== undefined))];
+  const holders = [
+    ...new Set(keys.map(holder).filter((layer): layer is ClaudeEnvLayer => layer !== undefined)),
+  ];
   const places = holders.map((layer) =>
     layer.file === null
-      ? "the environment Claude Code starts in"
+      ? 'the environment Claude Code starts in'
       : layer.file.startsWith(projectDir)
-      ? relative(projectDir, layer.file).replaceAll("\\", "/")
-      : layer.file
+        ? relative(projectDir, layer.file).replaceAll('\\', '/')
+        : layer.file,
   );
   const step = `run ${invoke} config providers to write it to ${local}`;
-  return [{
-    id: holders.some((layer) => layer.file === claudeLocalSettingsFile(projectDir, harnessDir))
-      ? "provider-claude-local-override"
-      : "provider-claude-settings",
-    message: places.length > 0
-      ? `${keys.join(", ")} in ${places.join(" and ")} ${keys.length === 1 ? "does" : "do"} not match the ` +
-        `recorded Amazon Bedrock answer; ${step}`
-      : `Claude Code turns Amazon Bedrock on without the recorded ${keys.join(", ")}; ${step}`,
-    remediation: `Run ${invoke} config providers to write the recorded answer to ${local}.`,
-  }];
+  return [
+    {
+      id: holders.some((layer) => layer.file === claudeLocalSettingsFile(projectDir, harnessDir))
+        ? 'provider-claude-local-override'
+        : 'provider-claude-settings',
+      message:
+        places.length > 0
+          ? `${keys.join(', ')} in ${places.join(' and ')} ${keys.length === 1 ? 'does' : 'do'} not match the ` +
+            `recorded Amazon Bedrock answer; ${step}`
+          : `Claude Code turns Amazon Bedrock on without the recorded ${keys.join(', ')}; ${step}`,
+      remediation: `Run ${invoke} config providers to write the recorded answer to ${local}.`,
+    },
+  ];
 }
 
-function clearClaudeProvider(
-  projectionRoot: string,
-  harnessDir: string,
-): void {
-  const settingsPath = join(projectionRoot, harnessDir, "settings.json");
+function clearClaudeProvider(projectionRoot: string, harnessDir: string): void {
+  const settingsPath = join(projectionRoot, harnessDir, 'settings.json');
   const settings = readJsonFile(settingsPath) as Record<string, unknown>;
   const env = isRecord(settings.env) ? { ...settings.env } : {};
   const legacy = hasLegacyClaudeProviderConfig(env);
   let changed = false;
-  if (legacy || env.CLAUDE_CODE_USE_BEDROCK === "1") {
+  if (legacy || env.CLAUDE_CODE_USE_BEDROCK === '1') {
     changed = stripLegacyClaudeModelAliases(env).length > 0;
   }
   if (legacy) {
@@ -1689,59 +1718,54 @@ const LEGACY_CODEX_BEDROCK_COMMENT =
 const LEGACY_CODEX_MODEL_PROVIDER = /^(#[ \t]?)?model_provider\s*=\s*"amazon-bedrock"\s*$/m;
 
 function legacyCodexAwsTablePattern(profile: string, region: string, commented = false): RegExp {
-  const escapedProfile = profile.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const escapedRegion = region.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const prefix = commented ? "#[ \\t]?" : "";
+  const escapedProfile = profile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escapedRegion = region.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const prefix = commented ? '#[ \\t]?' : '';
   return new RegExp(
     `^${prefix}\\[model_providers\\.amazon-bedrock\\.aws\\]\\r?\\n` +
       `(?:${prefix}# Set to your AWS profile/region with Bedrock model access\\.\\r?\\n)?` +
       `${prefix}profile = "${escapedProfile}"\\r?\\n${prefix}region = "${escapedRegion}"` +
       `(?:\\r?\\n(?:\\r?\\n)?|(?![\\s\\S]))`,
-    "m",
+    'm',
   );
 }
 
-const LEGACY_CODEX_AWS_TABLE = legacyCodexAwsTablePattern("default", "us-east-1");
-const LEGACY_CODEX_COMMENTED_AWS_TABLE = legacyCodexAwsTablePattern("default", "us-east-1", true);
+const LEGACY_CODEX_AWS_TABLE = legacyCodexAwsTablePattern('default', 'us-east-1');
+const LEGACY_CODEX_COMMENTED_AWS_TABLE = legacyCodexAwsTablePattern('default', 'us-east-1', true);
 
 function clearCodexProvider(
   projectionRoot: string,
   harnessDir: string,
   previousProvider: ProvidersRecord | null,
 ): void {
-  const path = join(projectionRoot, harnessDir, "config.toml");
-  const original = readFileSync(path, "utf-8");
+  const path = join(projectionRoot, harnessDir, 'config.toml');
+  const original = readFileSync(path, 'utf-8');
   if (!hasLegacyCodexProviderConfig(original, previousProvider)) return;
   let content = original;
-  content = content.replace(LEGACY_CODEX_BEDROCK_COMMENT, "");
-  content = content.replace(
-    /^model\s*=\s*"openai\.gpt-5\.5"\s*(?:\r?\n|$)/m,
-    "",
-  );
+  content = content.replace(LEGACY_CODEX_BEDROCK_COMMENT, '');
+  content = content.replace(/^model\s*=\s*"openai\.gpt-5\.5"\s*(?:\r?\n|$)/m, '');
   content = content.replace(
     /^(?:#[ \t]?)?model_provider\s*=\s*"amazon-bedrock"\s*(?:\r?\n|$)/m,
-    "",
+    '',
   );
-  content = content.replace(
-    /^model_context_window\s*=\s*1000000\s*(?:\r?\n|$)/m,
-    "",
-  );
-  content = content.replace(
-    /^model_reasoning_effort\s*=\s*"high"\s*(?:\r?\n|$)/m,
-    "",
-  );
+  content = content.replace(/^model_context_window\s*=\s*1000000\s*(?:\r?\n|$)/m, '');
+  content = content.replace(/^model_reasoning_effort\s*=\s*"high"\s*(?:\r?\n|$)/m, '');
   // Remove only the exact shipped or previously written table and its separator.
   const commented = !!LEGACY_CODEX_MODEL_PROVIDER.exec(original)?.[1];
   const shippedTable = commented ? LEGACY_CODEX_COMMENTED_AWS_TABLE : LEGACY_CODEX_AWS_TABLE;
   if (shippedTable.test(original)) {
-    content = content.replace(shippedTable, "");
-  } else if (previousProvider?.provider === "amazon-bedrock" && previousProvider.region) {
+    content = content.replace(shippedTable, '');
+  } else if (previousProvider?.provider === 'amazon-bedrock' && previousProvider.region) {
     content = content.replace(
-      legacyCodexAwsTablePattern(previousProvider.profile ?? "default", previousProvider.region, commented),
-      "",
+      legacyCodexAwsTablePattern(
+        previousProvider.profile ?? 'default',
+        previousProvider.region,
+        commented,
+      ),
+      '',
     );
   }
-  writeFileSync(path, content.replace(/\n{3,}/g, "\n\n"));
+  writeFileSync(path, content.replace(/\n{3,}/g, '\n\n'));
 }
 
 export function hasLegacyCodexProviderConfig(
@@ -1755,20 +1779,25 @@ export function hasLegacyCodexProviderConfig(
     !provider ||
     !/^model_context_window\s*=\s*1000000\s*$/m.test(content) ||
     !/^model_reasoning_effort\s*=\s*"high"\s*$/m.test(content)
-  ) return false;
+  )
+    return false;
   // The provider line and every table line must all be active or all commented.
   const commented = !!provider[1];
   const shippedTable = commented ? LEGACY_CODEX_COMMENTED_AWS_TABLE : LEGACY_CODEX_AWS_TABLE;
-  const table = shippedTable.exec(content) ?? (
-    previousProvider?.provider === "amazon-bedrock" && previousProvider.region
-      ? legacyCodexAwsTablePattern(previousProvider.profile ?? "default", previousProvider.region, commented).exec(content)
-      : null
-  );
+  const table =
+    shippedTable.exec(content) ??
+    (previousProvider?.provider === 'amazon-bedrock' && previousProvider.region
+      ? legacyCodexAwsTablePattern(
+          previousProvider.profile ?? 'default',
+          previousProvider.region,
+          commented,
+        ).exec(content)
+      : null);
   if (!table) return false;
   // A TOML table continues across blank lines and comments until the next header.
   let inCommentedBody = commented;
   for (const line of content.slice(table.index + table[0].length).split(/\r?\n/)) {
-    if (line.startsWith("[")) return true;
+    if (line.startsWith('[')) return true;
     if (inCommentedBody) {
       if (/^#[ \t]?(?:profile|region)\s*=/.test(line)) return false;
       // An ordinary comment ends the commented body; later active keys are
@@ -1793,7 +1822,7 @@ export function preserveKiroMcpRegion(
   stagedRoot: string,
   harnessDir: string,
 ): void {
-  const relative = join(harnessDir, "settings", "mcp.json");
+  const relative = join(harnessDir, 'settings', 'mcp.json');
   const currentPath = join(projectDir, relative);
   const stagedPath = join(stagedRoot, relative);
   if (!existsSync(currentPath) || !existsSync(stagedPath)) return;
@@ -1805,23 +1834,24 @@ export function preserveKiroMcpRegion(
       return null;
     }
     const servers = isRecord(value.mcpServers) ? value.mcpServers : {};
-    const aws = isRecord(servers["aws-mcp"]) ? servers["aws-mcp"] : null;
+    const aws = isRecord(servers['aws-mcp']) ? servers['aws-mcp'] : null;
     return aws && Array.isArray(aws.args) ? { value, args: aws.args } : null;
   };
   const current = awsArgs(currentPath);
   const staged = awsArgs(stagedPath);
   if (!current || !staged) return;
-  const endpoint = current.args.find((arg): arg is string =>
-    typeof arg === "string" && /^https:\/\/aws-mcp\.[^.]+\.api\.aws\/mcp$/.test(arg)
+  const endpoint = current.args.find(
+    (arg): arg is string =>
+      typeof arg === 'string' && /^https:\/\/aws-mcp\.[^.]+\.api\.aws\/mcp$/.test(arg),
   );
-  const metadata = current.args.find((arg): arg is string =>
-    typeof arg === "string" && /^AWS_REGION=/.test(arg)
+  const metadata = current.args.find(
+    (arg): arg is string => typeof arg === 'string' && /^AWS_REGION=/.test(arg),
   );
   if (!endpoint && !metadata) return;
   const servers = staged.value.mcpServers as Record<string, unknown>;
-  const aws = servers["aws-mcp"] as Record<string, unknown>;
+  const aws = servers['aws-mcp'] as Record<string, unknown>;
   aws.args = staged.args.map((arg) => {
-    if (typeof arg !== "string") return arg;
+    if (typeof arg !== 'string') return arg;
     if (endpoint && /^https:\/\/aws-mcp\.[^.]+\.api\.aws\/mcp$/.test(arg)) return endpoint;
     if (metadata && /^AWS_REGION=/.test(arg)) return metadata;
     return arg;
@@ -1830,14 +1860,13 @@ export function preserveKiroMcpRegion(
   // the refresh sees an identical file and preserves it, whatever its
   // formatting. Otherwise the release changed the file elsewhere and the staged
   // copy carries the preserved region in canonical form.
-  const currentText = readFileSync(currentPath, "utf-8");
+  const currentText = readFileSync(currentPath, 'utf-8');
   if (JSON.stringify(current.value) === JSON.stringify(staged.value)) {
     writeFileSync(stagedPath, currentText);
     return;
   }
   writeJson(stagedPath, staged.value);
 }
-
 
 // A staged opencode.json as plain JSON, or null when it cannot be read as an
 // object, including the team's own file with comments (a copy's own tree).
@@ -1855,20 +1884,22 @@ function openCodeJsonOrNull(path: string): Record<string, unknown> | null {
  * provider.amazon-bedrock.options.region, and .profile when one is recorded.
  */
 export function openCodeProviderEntryIds(record: ProvidersRecord): string[] {
-  const options = ["provider", "amazon-bedrock", "options"];
+  const options = ['provider', 'amazon-bedrock', 'options'];
   return [
-    jsonEntryId([...options, "region"]),
-    ...(record.profile ? [jsonEntryId([...options, "profile"])] : []),
+    jsonEntryId([...options, 'region']),
+    ...(record.profile ? [jsonEntryId([...options, 'profile'])] : []),
   ];
 }
 
 // The same entries with the values the record wrote, for removing them while
 // they still hold those values.
 function openCodeProviderEntryHashes(record: ProvidersRecord): Record<string, string> {
-  const options = ["provider", "amazon-bedrock", "options"];
+  const options = ['provider', 'amazon-bedrock', 'options'];
   return {
-    [jsonEntryId([...options, "region"])]: jsonEntryHash(record.region),
-    ...(record.profile ? { [jsonEntryId([...options, "profile"])]: jsonEntryHash(record.profile) } : {}),
+    [jsonEntryId([...options, 'region'])]: jsonEntryHash(record.region),
+    ...(record.profile
+      ? { [jsonEntryId([...options, 'profile'])]: jsonEntryHash(record.profile) }
+      : {}),
   };
 }
 
@@ -1879,48 +1910,49 @@ function openCodeProviderEntryHashes(record: ProvidersRecord): Record<string, st
 export function openCodeFileProvider(projectDir: string): { region?: string; profile?: string } {
   try {
     const value = Bun.JSONC.parse(
-      readFileSync(join(projectDir, rootIntegrationTarget(projectDir, "opencode.json")), "utf-8").replace(/^\uFEFF/, ""),
+      readFileSync(
+        join(projectDir, rootIntegrationTarget(projectDir, 'opencode.json')),
+        'utf-8',
+      ).replace(/^\uFEFF/, ''),
     );
     const providers = isRecord(value) && isRecord(value.provider) ? value.provider : {};
-    const bedrock = isRecord(providers["amazon-bedrock"]) ? providers["amazon-bedrock"] : {};
+    const bedrock = isRecord(providers['amazon-bedrock']) ? providers['amazon-bedrock'] : {};
     const options = isRecord(bedrock.options) ? bedrock.options : {};
     return {
-      ...(typeof options.region === "string" ? { region: options.region } : {}),
-      ...(typeof options.profile === "string" ? { profile: options.profile } : {}),
+      ...(typeof options.region === 'string' ? { region: options.region } : {}),
+      ...(typeof options.profile === 'string' ? { profile: options.profile } : {}),
     };
   } catch {
     return {};
   }
 }
 
-function writeOpenCodeProvider(
-  projectionRoot: string,
-  record: ProvidersRecord,
-): void {
+function writeOpenCodeProvider(projectionRoot: string, record: ProvidersRecord): void {
   if (!record.opencodeDefault) return;
-  const path = join(projectionRoot, "opencode.json");
+  const path = join(projectionRoot, 'opencode.json');
   if (!existsSync(path)) return;
   const value = openCodeJsonOrNull(path);
   if (value === null) {
     // The team's own file with comments (a copy's own tree): set the two
     // leaves in place and keep everything else, comments included.
-    const current = readFileSync(path, "utf-8");
-    const options = { region: record.region, ...(record.profile ? { profile: record.profile } : {}) };
+    const current = readFileSync(path, 'utf-8');
+    const options = {
+      region: record.region,
+      ...(record.profile ? { profile: record.profile } : {}),
+    };
     const merged = mergeJsonEntries(
       current,
-      JSON.stringify({ provider: { "amazon-bedrock": { options } } }),
-      { kind: "none" },
+      JSON.stringify({ provider: { 'amazon-bedrock': { options } } }),
+      { kind: 'none' },
       false,
       openCodeProviderEntryIds(record),
     );
-    if (!("conflict" in merged) && merged.text !== current) writeFileSync(path, merged.text);
+    if (!('conflict' in merged) && merged.text !== current) writeFileSync(path, merged.text);
     return;
   }
   const providers = isRecord(value.provider) ? { ...value.provider } : {};
-  const existing = isRecord(providers["amazon-bedrock"])
-    ? providers["amazon-bedrock"]
-    : {};
-  providers["amazon-bedrock"] = {
+  const existing = isRecord(providers['amazon-bedrock']) ? providers['amazon-bedrock'] : {};
+  providers['amazon-bedrock'] = {
     ...existing,
     options: {
       ...(isRecord(existing.options) ? existing.options : {}),
@@ -1932,12 +1964,9 @@ function writeOpenCodeProvider(
   writeJson(path, value);
 }
 
-function openCodeProviderMatchesRecord(
-  value: unknown,
-  record: ProvidersRecord | null,
-): boolean {
+function openCodeProviderMatchesRecord(value: unknown, record: ProvidersRecord | null): boolean {
   if (
-    record?.provider !== "amazon-bedrock" ||
+    record?.provider !== 'amazon-bedrock' ||
     record.opencodeDefault !== true ||
     !isRecord(value)
   ) {
@@ -1946,11 +1975,7 @@ function openCodeProviderMatchesRecord(
   const options = isRecord(value.options) ? value.options : {};
   return (
     options.region === record.region &&
-    (
-      record.profile
-        ? options.profile === record.profile
-        : !Object.hasOwn(options, "profile")
-    )
+    (record.profile ? options.profile === record.profile : !Object.hasOwn(options, 'profile'))
   );
 }
 
@@ -1958,34 +1983,36 @@ function clearOpenCodeProvider(
   projectionRoot: string,
   previousProvider: ProvidersRecord | null,
 ): void {
-  const path = join(projectionRoot, "opencode.json");
+  const path = join(projectionRoot, 'opencode.json');
   if (!existsSync(path)) return;
   const value = openCodeJsonOrNull(path);
   if (value === null) {
     // The team's own file with comments (a copy's own tree): remove the two
     // leaves the previous choice wrote, while they still hold its values, the
     // same comment-keeping way they were set.
-    if (previousProvider?.provider !== "amazon-bedrock" || previousProvider.opencodeDefault !== true || !previousProvider.region) return;
-    const current = readFileSync(path, "utf-8");
+    if (
+      previousProvider?.provider !== 'amazon-bedrock' ||
+      previousProvider.opencodeDefault !== true ||
+      !previousProvider.region
+    )
+      return;
+    const current = readFileSync(path, 'utf-8');
     const next = removeJsonEntries(current, openCodeProviderEntryHashes(previousProvider));
     if (next !== null && next !== current) writeFileSync(path, next);
     return;
   }
   if (!isRecord(value.provider)) return;
   const providers = { ...value.provider };
-  if (!openCodeProviderMatchesRecord(
-    providers["amazon-bedrock"],
-    previousProvider,
-  )) {
+  if (!openCodeProviderMatchesRecord(providers['amazon-bedrock'], previousProvider)) {
     return;
   }
-  const provider = providers["amazon-bedrock"] as Record<string, unknown>;
+  const provider = providers['amazon-bedrock'] as Record<string, unknown>;
   const options = isRecord(provider.options) ? provider.options : {};
   delete options.region;
   if (previousProvider?.profile) delete options.profile;
   if (Object.keys(options).length > 0) provider.options = options;
   else delete provider.options;
-  if (Object.keys(provider).length === 0) delete providers["amazon-bedrock"];
+  if (Object.keys(provider).length === 0) delete providers['amazon-bedrock'];
   if (Object.keys(providers).length > 0) value.provider = providers;
   else delete value.provider;
   writeJson(path, value);
@@ -1997,7 +2024,7 @@ function writeClaudeFlags(
   record: ProjectFlagsRecord,
 ): void {
   if (!record.defaultScope) return;
-  const path = join(projectionRoot, harnessDir, "settings.json");
+  const path = join(projectionRoot, harnessDir, 'settings.json');
   const value = readJsonFile(path) as Record<string, unknown>;
   const env = isRecord(value.env) ? { ...value.env } : {};
   env.AWS_AIDLC_DEFAULT_SCOPE = record.defaultScope;
@@ -2011,7 +2038,7 @@ export function applyProjectFlagsToProjection(
   harness: ModelHarness,
   record: ProjectFlagsRecord | null,
 ): void {
-  if (record && harness === "claude") {
+  if (record && harness === 'claude') {
     writeClaudeFlags(projectionRoot, harnessDir, record);
   }
 }
@@ -2029,32 +2056,33 @@ export function applyConfigDiagnosticRecords(
   if (harnessOwnsModelAccess(harness)) return;
   const provider = records.providers;
   if (!provider?.provider) {
-    if (harness === "claude") clearClaudeProvider(projectionRoot, harnessDir);
-    else if (harness === "codex") clearCodexProvider(projectionRoot, harnessDir, previousProvider);
-    else if (harness === "opencode") {
+    if (harness === 'claude') clearClaudeProvider(projectionRoot, harnessDir);
+    else if (harness === 'codex') clearCodexProvider(projectionRoot, harnessDir, previousProvider);
+    else if (harness === 'opencode') {
       clearOpenCodeProvider(projectionRoot, previousProvider);
     }
     return;
   }
-  if (provider.provider === "current" || provider.provider === "other") {
-    if (harness === "claude") clearClaudeProvider(projectionRoot, harnessDir);
-    else if (harness === "codex") clearCodexProvider(projectionRoot, harnessDir, previousProvider);
-    else if (harness === "opencode") {
+  if (provider.provider === 'current' || provider.provider === 'other') {
+    if (harness === 'claude') clearClaudeProvider(projectionRoot, harnessDir);
+    else if (harness === 'codex') clearCodexProvider(projectionRoot, harnessDir, previousProvider);
+    else if (harness === 'opencode') {
       clearOpenCodeProvider(projectionRoot, previousProvider);
     }
     return;
   }
   if (
-    harness === "opencode" && provider.provider === "amazon-bedrock" &&
+    harness === 'opencode' &&
+    provider.provider === 'amazon-bedrock' &&
     provider.opencodeDefault === false
   ) {
     clearOpenCodeProvider(projectionRoot, previousProvider);
     return;
   }
   if (!provider.region) return;
-  if (harness === "claude") {
+  if (harness === 'claude') {
     writeClaudeMcpRegion(projectionRoot, provider);
-  } else if (harness === "opencode") {
+  } else if (harness === 'opencode') {
     writeOpenCodeProvider(projectionRoot, provider);
   }
 }
@@ -2065,30 +2093,33 @@ export function providerFiles(
   harness: ModelHarness,
   record: ProvidersRecord | null,
 ): DiagnosticFileSetting[] {
-  const harnessData = join(harnessDir, "tools", "data", "harness.json");
-  const files: DiagnosticFileSetting[] = [{
-    setting: "provider answers and pending actions",
-    file: harnessData,
-  }];
-  if (harnessOwnsModelAccess(harness)) return files.map((entry) => ({
-    ...entry,
-    file: resolve(projectDir, entry.file),
-  }));
-  if (record?.provider === "current" || record?.provider === "other") {
-    if (harness === "claude") {
+  const harnessData = join(harnessDir, 'tools', 'data', 'harness.json');
+  const files: DiagnosticFileSetting[] = [
+    {
+      setting: 'provider answers and pending actions',
+      file: harnessData,
+    },
+  ];
+  if (harnessOwnsModelAccess(harness))
+    return files.map((entry) => ({
+      ...entry,
+      file: resolve(projectDir, entry.file),
+    }));
+  if (record?.provider === 'current' || record?.provider === 'other') {
+    if (harness === 'claude') {
       files.push({
-        setting: "Claude project environment",
-        file: join(harnessDir, "settings.json"),
+        setting: 'Claude project environment',
+        file: join(harnessDir, 'settings.json'),
       });
-    } else if (harness === "codex") {
+    } else if (harness === 'codex') {
       files.push({
-        setting: "Codex project configuration",
-        file: join(harnessDir, "config.toml"),
+        setting: 'Codex project configuration',
+        file: join(harnessDir, 'config.toml'),
       });
-    } else if (harness === "opencode") {
+    } else if (harness === 'opencode') {
       files.push({
-        setting: "opencode project configuration",
-        file: rootIntegrationTarget(projectDir, "opencode.json"),
+        setting: 'opencode project configuration',
+        file: rootIntegrationTarget(projectDir, 'opencode.json'),
       });
     }
     return files.map((entry) => ({
@@ -2096,22 +2127,22 @@ export function providerFiles(
       file: resolve(projectDir, entry.file),
     }));
   }
-  if (record?.provider !== "amazon-bedrock") return files;
-  if (harness === "claude") {
+  if (record?.provider !== 'amazon-bedrock') return files;
+  if (harness === 'claude') {
     files.push({
-      setting: "AWS region and profile",
+      setting: 'AWS region and profile',
       file: join(harnessDir, claudeBedrockAnswerFile(projectDir, harnessDir, record)),
     });
-    if (existsSync(join(projectDir, ".mcp.json"))) {
+    if (existsSync(join(projectDir, '.mcp.json'))) {
       files.push({
-        setting: "AWS MCP region endpoint and metadata",
-        file: ".mcp.json",
+        setting: 'AWS MCP region endpoint and metadata',
+        file: '.mcp.json',
       });
     }
-  } else if (harness === "opencode" && record.opencodeDefault) {
+  } else if (harness === 'opencode' && record.opencodeDefault) {
     files.push({
-      setting: "amazon-bedrock provider options",
-      file: rootIntegrationTarget(projectDir, "opencode.json"),
+      setting: 'amazon-bedrock provider options',
+      file: rootIntegrationTarget(projectDir, 'opencode.json'),
     });
   }
   return files.map((entry) => ({
@@ -2121,14 +2152,16 @@ export function providerFiles(
 }
 
 export function availableScopeNames(harnessRoot: string): string[] {
-  const root = join(harnessRoot, "scopes");
+  const root = join(harnessRoot, 'scopes');
   if (!existsSync(root)) return [];
   const names = new Set<string>();
-  for (const file of readdirSync(root).filter((name) => name.endsWith(".md")).sort()) {
+  for (const file of readdirSync(root)
+    .filter((name) => name.endsWith('.md'))
+    .sort()) {
     const path = join(root, file);
-    let content = "";
+    let content = '';
     try {
-      content = readFileSync(path, "utf-8");
+      content = readFileSync(path, 'utf-8');
     } catch {
       continue;
     }
@@ -2143,49 +2176,37 @@ const FLAG_ENV_FIELDS: Array<{
   env: string;
   field: keyof ProjectFlagsRecord;
 }> = [
-  { env: "AWS_AIDLC_DEFAULT_SCOPE", field: "defaultScope" },
-  { env: "AIDLC_USE_SWARM", field: "swarm" },
-  { env: "AIDLC_HOOK_DEBUG", field: "hookDebug" },
-  { env: "AIDLC_SENSOR_TIMEOUT_MS", field: "sensorTimeoutMs" },
-  { env: "AIDLC_QUESTION_RETENTION_DAYS", field: "questionRetentionDays" },
+  { env: 'AWS_AIDLC_DEFAULT_SCOPE', field: 'defaultScope' },
+  { env: 'AIDLC_USE_SWARM', field: 'swarm' },
+  { env: 'AIDLC_HOOK_DEBUG', field: 'hookDebug' },
+  { env: 'AIDLC_SENSOR_TIMEOUT_MS', field: 'sensorTimeoutMs' },
+  { env: 'AIDLC_QUESTION_RETENTION_DAYS', field: 'questionRetentionDays' },
 ];
 
-export function recordedFlagValue(
-  record: ProjectFlagsRecord,
-  envName: string,
-): string | undefined {
-  if (
-    (RECORDABLE_PROJECT_BYPASSES as readonly string[]).includes(envName)
-  ) {
-    return record.bypasses?.includes(
-      envName as (typeof RECORDABLE_PROJECT_BYPASSES)[number],
-    )
-      ? "1"
+export function recordedFlagValue(record: ProjectFlagsRecord, envName: string): string | undefined {
+  if ((RECORDABLE_PROJECT_BYPASSES as readonly string[]).includes(envName)) {
+    return record.bypasses?.includes(envName as (typeof RECORDABLE_PROJECT_BYPASSES)[number])
+      ? '1'
       : undefined;
   }
   const field = FLAG_ENV_FIELDS.find((item) => item.env === envName)?.field;
   const value = field ? record[field] : undefined;
-  if (typeof value === "boolean") return value ? "1" : "";
-  if (typeof value === "number") return String(value);
-  return typeof value === "string" ? value : undefined;
+  if (typeof value === 'boolean') return value ? '1' : '';
+  if (typeof value === 'number') return String(value);
+  return typeof value === 'string' ? value : undefined;
 }
 
 export function effectiveProjectFlagValues(
   record: ProjectFlagsRecord | null,
   env: NodeJS.ProcessEnv = process.env,
 ): Record<string, string | undefined> {
-  const names = [
-    ...FLAG_ENV_FIELDS.map((item) => item.env),
-    ...RECORDABLE_PROJECT_BYPASSES,
-  ];
-  return Object.fromEntries(names.map((name) => [
-    name,
-    Object.hasOwn(env, name)
-      ? env[name]
-      : record
-      ? recordedFlagValue(record, name)
-      : undefined,
-  ]));
+  const names = [...FLAG_ENV_FIELDS.map((item) => item.env), ...RECORDABLE_PROJECT_BYPASSES];
+  return Object.fromEntries(
+    names.map((name) => [
+      name,
+      Object.hasOwn(env, name) ? env[name] : record ? recordedFlagValue(record, name) : undefined,
+    ]),
+  );
 }
 
 export function flagFiles(
@@ -2198,21 +2219,22 @@ export function flagFiles(
   const files: DiagnosticFileSetting[] = [];
   for (const [layer, info] of Object.entries(resolved.files)) {
     if (!info.present) continue;
-    const target = layer === "machine" ? "global" : layer;
-    if (!readSettingsTarget(projectDir, target as "global" | "project" | "local")?.flags) {
+    const target = layer === 'machine' ? 'global' : layer;
+    if (!readSettingsTarget(projectDir, target as 'global' | 'project' | 'local')?.flags) {
       continue;
     }
     files.push({
       setting: `${layer} flag policy`,
-      file: layer === "machine"
-        ? info.path
-        : relative(projectDir, info.path).replaceAll("\\", "/") || info.path,
+      file:
+        layer === 'machine'
+          ? info.path
+          : relative(projectDir, info.path).replaceAll('\\', '/') || info.path,
     });
   }
-  if (record?.defaultScope && harness === "claude") {
+  if (record?.defaultScope && harness === 'claude') {
     files.push({
-      setting: "AWS_AIDLC_DEFAULT_SCOPE session environment",
-      file: join(projectDir, harnessDir, "settings.json"),
+      setting: 'AWS_AIDLC_DEFAULT_SCOPE session environment',
+      file: join(projectDir, harnessDir, 'settings.json'),
     });
   }
   return files;
@@ -2232,43 +2254,35 @@ export function flagIssues(
     ...RECORDABLE_PROJECT_BYPASSES,
   ]) {
     const recorded = recordedFlagValue(record, envName);
-    if (
-      recorded !== undefined &&
-      Object.hasOwn(env, envName) &&
-      env[envName] !== recorded
-    ) {
+    if (recorded !== undefined && Object.hasOwn(env, envName) && env[envName] !== recorded) {
       issues.push({
-        id: `flag-env-override-${envName.toLowerCase().replaceAll("_", "-")}`,
-        message:
-          `${envName}=${JSON.stringify(env[envName])} overrides the recorded answer ${
-            envName === "AIDLC_USE_SWARM" || envName === "AIDLC_HOOK_DEBUG"
-              ? record[
-                  envName === "AIDLC_USE_SWARM" ? "swarm" : "hookDebug"
-                ] === true
-                ? "on"
-                : "off"
-              : JSON.stringify(recorded)
-          }`,
-        remediation:
-          `Unset ${envName} to use the recorded project answer, or update the record to match the intended environment override.`,
+        id: `flag-env-override-${envName.toLowerCase().replaceAll('_', '-')}`,
+        message: `${envName}=${JSON.stringify(env[envName])} overrides the recorded answer ${
+          envName === 'AIDLC_USE_SWARM' || envName === 'AIDLC_HOOK_DEBUG'
+            ? record[envName === 'AIDLC_USE_SWARM' ? 'swarm' : 'hookDebug'] === true
+              ? 'on'
+              : 'off'
+            : JSON.stringify(recorded)
+        }`,
+        remediation: `Unset ${envName} to use the recorded project answer, or update the record to match the intended environment override.`,
       });
     }
   }
-  if (record.defaultScope && harness === "claude") {
-    const path = join(projectDir, harnessDir, "settings.json");
+  if (record.defaultScope && harness === 'claude') {
+    const path = join(projectDir, harnessDir, 'settings.json');
     try {
       const value = readJsonFile(path) as Record<string, unknown>;
       const settingsEnv = isRecord(value.env) ? value.env : {};
       if (settingsEnv.AWS_AIDLC_DEFAULT_SCOPE !== record.defaultScope) {
         issues.push({
-          id: "flag-claude-default-scope-drift",
+          id: 'flag-claude-default-scope-drift',
           message: `${path} does not carry the recorded default scope ${record.defaultScope}`,
           remediation: `Run ${invocationForHarness(harnessDir)} config flags again to reapply the recorded default scope.`,
         });
       }
     } catch (error) {
       issues.push({
-        id: "flag-claude-settings-unreadable",
+        id: 'flag-claude-settings-unreadable',
         message: error instanceof Error ? error.message : String(error),
         remediation: `Restore .claude/settings.json, then rerun ${invocationForHarness(harnessDir)} config flags.`,
       });
@@ -2283,7 +2297,7 @@ function collectPluginNames(value: unknown, names: Set<string>): void {
     return;
   }
   if (!isRecord(value)) return;
-  if (typeof value.plugin === "string" && /^[a-z][a-z0-9-]*$/.test(value.plugin)) {
+  if (typeof value.plugin === 'string' && /^[a-z][a-z0-9-]*$/.test(value.plugin)) {
     names.add(value.plugin);
   }
   for (const child of Object.values(value)) collectPluginNames(child, names);
@@ -2293,22 +2307,20 @@ export function composedPluginNames(dataDir: string): string[] {
   if (!existsSync(dataDir)) return [];
   const names: string[] = [];
   for (const file of readdirSync(dataDir).sort()) {
-    const match = /^(?:plugin-contrib|plugin-owned|plugin-compose)-([a-z][a-z0-9-]*)\.json$/
-      .exec(file);
+    const match = /^(?:plugin-contrib|plugin-owned|plugin-compose)-([a-z][a-z0-9-]*)\.json$/.exec(
+      file,
+    );
     if (match) names.push(match[1]);
   }
   return names;
 }
 
-export function discoverInstalledPluginNames(
-  projectDir: string,
-  harnessDir: string,
-): string[] {
-  const names = new Set<string>(["aidlc"]);
-  const dataDir = join(projectDir, harnessDir, "tools", "data");
+export function discoverInstalledPluginNames(projectDir: string, harnessDir: string): string[] {
+  const names = new Set<string>(['aidlc']);
+  const dataDir = join(projectDir, harnessDir, 'tools', 'data');
   for (const name of composedPluginNames(dataDir)) names.add(name);
   if (existsSync(dataDir)) {
-    const graphPath = join(dataDir, "stage-graph.json");
+    const graphPath = join(dataDir, 'stage-graph.json');
     if (existsSync(graphPath)) {
       try {
         collectPluginNames(readJsonFile(graphPath), names);
@@ -2317,11 +2329,11 @@ export function discoverInstalledPluginNames(
       }
     }
   }
-  const scopesDir = join(projectDir, harnessDir, "scopes");
+  const scopesDir = join(projectDir, harnessDir, 'scopes');
   if (existsSync(scopesDir)) {
-    for (const file of readdirSync(scopesDir).filter((name) => name.endsWith(".md"))) {
-      const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/
-        .exec(readFileSync(join(scopesDir, file), "utf-8"))?.[1] ?? "";
+    for (const file of readdirSync(scopesDir).filter((name) => name.endsWith('.md'))) {
+      const frontmatter =
+        /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(join(scopesDir, file), 'utf-8'))?.[1] ?? '';
       const plugin = /^plugin:\s*([a-z][a-z0-9-]*)\s*$/m.exec(frontmatter)?.[1];
       if (plugin) names.add(plugin);
     }
@@ -2330,12 +2342,12 @@ export function discoverInstalledPluginNames(
 }
 
 export function readPluginSelection(harnessRoot: string): string[] | null {
-  const path = join(harnessRoot, "tools", "data", "harness.json");
+  const path = join(harnessRoot, 'tools', 'data', 'harness.json');
   const value = readJsonFile(path) as Record<string, unknown>;
-  if (!Object.hasOwn(value, "plugins")) return null;
+  if (!Object.hasOwn(value, 'plugins')) return null;
   if (
     !Array.isArray(value.plugins) ||
-    value.plugins.some((item) => typeof item !== "string" || item.length === 0)
+    value.plugins.some((item) => typeof item !== 'string' || item.length === 0)
   ) {
     throw new Error(`${path}: plugins must be an array of non-empty strings`);
   }
@@ -2345,36 +2357,38 @@ export function readPluginSelection(harnessRoot: string): string[] | null {
 export function completionInstruction(
   projectDir: string,
   harnessDir: string,
-  shell: Exclude<CompletionShell, "none">,
+  shell: Exclude<CompletionShell, 'none'>,
 ): string {
   // The tree's files name its launch, with a copy launch's two Bun options or (an older tree) without.
   const launches = runtimeCommandFiles(projectDir, harnessDir).flatMap((file) => {
-    if (file.replaceAll("\\", "/").includes("/skills/")) return [];
+    if (file.replaceAll('\\', '/').includes('/skills/')) return [];
     try {
-      const text = readFileSync(file, "utf-8");
+      const text = readFileSync(file, 'utf-8');
       const flagged = `${copyLaunchPrefix(harnessDir)} ${harnessDir}/tools/aidlc.ts`;
       if (text.includes(flagged)) return [flagged];
-      return text.includes(`bun ${harnessDir}/tools/aidlc.ts`) ? [`bun ${harnessDir}/tools/aidlc.ts`] : [];
+      return text.includes(`bun ${harnessDir}/tools/aidlc.ts`)
+        ? [`bun ${harnessDir}/tools/aidlc.ts`]
+        : [];
     } catch {
       return [];
     }
   });
-  const invoke = launches[0] ?? "aidlc";
-  if (shell === "fish") {
+  const invoke = launches[0] ?? 'aidlc';
+  if (shell === 'fish') {
     return `${invoke} system completions fish | source`;
   }
-  if (shell === "powershell") {
+  if (shell === 'powershell') {
     return `${invoke} system completions powershell | Out-String | Invoke-Expression`;
   }
   return `eval "$(${invoke} system completions ${shell})"`;
 }
 
 const SHIPPED_MCP_SERVERS = [
-  "aws-iac",
-  "aws-mcp",
-  "aws-pricing",
-  "aws-serverless",
-  "context7",
+  'aws-iac',
+  'aws-mcp',
+  'aws-pricing',
+  'aws-serverless',
+  'context7',
 ] as const;
 
 export function projectChoiceFiles(
@@ -2382,16 +2396,19 @@ export function projectChoiceFiles(
   harnessDir: string,
   harness: ModelHarness,
 ): DiagnosticFileSetting[] {
-  const files: DiagnosticFileSetting[] = [{
-    setting: "plugin selection, MCP consent, and completion answer",
-    file: join(projectDir, harnessDir, "tools", "data", "harness.json"),
-  }];
+  const files: DiagnosticFileSetting[] = [
+    {
+      setting: 'plugin selection, MCP consent, and completion answer',
+      file: join(projectDir, harnessDir, 'tools', 'data', 'harness.json'),
+    },
+  ];
   const surface = projectMcpSurface(projectDir, harnessDir, harness);
   if (surface.path && existsSync(surface.path)) {
     files.push({
-      setting: surface.kind === "claude"
-        ? "consent-managed MCP server entries"
-        : "always-shipped MCP server configuration",
+      setting:
+        surface.kind === 'claude'
+          ? 'consent-managed MCP server entries'
+          : 'always-shipped MCP server configuration',
       file: surface.path,
     });
   }
@@ -2399,7 +2416,7 @@ export function projectChoiceFiles(
 }
 
 type ProjectMcpSurface = {
-  kind: "claude" | "always" | "none";
+  kind: 'claude' | 'always' | 'none';
   path?: string;
 };
 
@@ -2408,20 +2425,20 @@ function projectMcpSurface(
   harnessDir: string,
   harness: ModelHarness,
 ): ProjectMcpSurface {
-  if (harness === "claude") {
-    return { kind: "claude", path: join(projectDir, ".mcp.json") };
+  if (harness === 'claude') {
+    return { kind: 'claude', path: join(projectDir, '.mcp.json') };
   }
-  if (harness === "kiro") {
+  if (harness === 'kiro') {
     return {
-      kind: "always",
-      path: join(projectDir, harnessDir, "settings", "mcp.json"),
+      kind: 'always',
+      path: join(projectDir, harnessDir, 'settings', 'mcp.json'),
     };
   }
-  if (harness === "cursor") {
-    const path = join(projectDir, harnessDir, "mcp.json");
-    return existsSync(path) ? { kind: "always", path } : { kind: "none" };
+  if (harness === 'cursor') {
+    const path = join(projectDir, harnessDir, 'mcp.json');
+    return existsSync(path) ? { kind: 'always', path } : { kind: 'none' };
   }
-  return { kind: "none" };
+  return { kind: 'none' };
 }
 
 export function projectMcpNote(
@@ -2432,10 +2449,10 @@ export function projectMcpNote(
 ): string | null {
   if (!record?.mcp) return null;
   const surface = projectMcpSurface(projectDir, harnessDir, harness);
-  if (surface.kind === "always" && record.mcp === "none") {
+  if (surface.kind === 'always' && record.mcp === 'none') {
     return `${typedHarnessName(harness)} ships ${surface.path} as a framework file; MCP none is an instruct-only preference and does not remove that file.`;
   }
-  if (surface.kind === "none") {
+  if (surface.kind === 'none') {
     return `${typedHarnessName(harness)} has no shipped MCP surface; the recorded ${record.mcp} answer is informational.`;
   }
   return null;
@@ -2453,7 +2470,7 @@ export function projectChoiceIssues(
   for (const plugin of plugins ?? []) {
     if (!known.has(plugin)) {
       issues.push({
-        id: "project-plugin-unknown",
+        id: 'project-plugin-unknown',
         message: `Recorded plugin ${plugin} is not installed`,
         remediation: `Install the plugin or rerun ${invocationForHarness(harnessDir)} config project with the installed plugin set.`,
       });
@@ -2461,43 +2478,38 @@ export function projectChoiceIssues(
   }
   if (!record?.mcp) return issues;
   const surface = projectMcpSurface(projectDir, harnessDir, harness);
-  if (surface.kind === "none") return issues;
-  if (surface.kind === "always" && record.mcp === "none") return issues;
+  if (surface.kind === 'none') return issues;
+  if (surface.kind === 'always' && record.mcp === 'none') return issues;
   const path = surface.path as string;
   let servers = new Set<string>();
   if (existsSync(path)) {
     try {
       const value = readJsonFile(path) as Record<string, unknown>;
-      servers = new Set(
-        isRecord(value.mcpServers) ? Object.keys(value.mcpServers) : [],
-      );
+      servers = new Set(isRecord(value.mcpServers) ? Object.keys(value.mcpServers) : []);
     } catch {
       issues.push({
-        id: "project-mcp-unreadable",
+        id: 'project-mcp-unreadable',
         message: `${path} is malformed`,
         remediation: `Repair .mcp.json, then rerun ${invocationForHarness(harnessDir)} config project.`,
       });
       return issues;
     }
   }
-  if (
-    record.mcp === "defaults" &&
-    SHIPPED_MCP_SERVERS.some((name) => !servers.has(name))
-  ) {
+  if (record.mcp === 'defaults' && SHIPPED_MCP_SERVERS.some((name) => !servers.has(name))) {
     issues.push({
-      id: "project-mcp-defaults-drift",
-      message: "Recorded MCP consent is defaults, but one or more shipped MCP entries are absent",
+      id: 'project-mcp-defaults-drift',
+      message: 'Recorded MCP consent is defaults, but one or more shipped MCP entries are absent',
       remediation: `Run ${invocationForHarness(harnessDir)} config project --mcp defaults to reapply consented entries.`,
     });
   }
   if (
-    surface.kind === "claude" &&
-    record.mcp === "none" &&
+    surface.kind === 'claude' &&
+    record.mcp === 'none' &&
     SHIPPED_MCP_SERVERS.some((name) => servers.has(name))
   ) {
     issues.push({
-      id: "project-mcp-none-drift",
-      message: "Recorded MCP consent is none, but shipped MCP entries remain",
+      id: 'project-mcp-none-drift',
+      message: 'Recorded MCP consent is none, but shipped MCP entries remain',
       remediation: `Run ${invocationForHarness(harnessDir)} config project --mcp none to remove framework-owned MCP entries.`,
     });
   }
@@ -2519,134 +2531,145 @@ export function providerSurfaceIssues(
     });
   };
   const warning = (id: string, message: string, remediation: string): void => {
-    issues.push({ id, message, remediation, severity: "warn" });
+    issues.push({ id, message, remediation, severity: 'warn' });
   };
   try {
-    if (record.provider === "current" || record.provider === "other") {
-      if (harness === "claude") {
-        const path = join(projectDir, harnessDir, "settings.json");
+    if (record.provider === 'current' || record.provider === 'other') {
+      if (harness === 'claude') {
+        const path = join(projectDir, harnessDir, 'settings.json');
         const value = readJsonFile(path) as Record<string, unknown>;
         const env = isRecord(value.env) ? value.env : {};
         if (hasLegacyClaudeProviderConfig(env)) {
           mismatch(
-            "provider-claude-project-override",
+            'provider-claude-project-override',
             path,
-            "Claude settings still carry the legacy AI-DLC Bedrock defaults",
+            'Claude settings still carry the legacy AI-DLC Bedrock defaults',
           );
-        } else if (env.CLAUDE_CODE_USE_BEDROCK === "1") {
-          const projectOverrides = ["CLAUDE_CODE_USE_BEDROCK"];
-          for (const key of ["AWS_REGION", "AWS_PROFILE"]) {
+        } else if (env.CLAUDE_CODE_USE_BEDROCK === '1') {
+          const projectOverrides = ['CLAUDE_CODE_USE_BEDROCK'];
+          for (const key of ['AWS_REGION', 'AWS_PROFILE']) {
             if (Object.hasOwn(env, key)) projectOverrides.push(key);
           }
           warning(
-            "provider-claude-project-override",
-            `Claude project settings enable Bedrock despite the recorded ${record.provider} choice with: ${projectOverrides.join(", ")}`,
+            'provider-claude-project-override',
+            `Claude project settings enable Bedrock despite the recorded ${record.provider} choice with: ${projectOverrides.join(', ')}`,
             `Review ${path}. Leave the entries in place if the project override is intentional.`,
           );
         }
-        const localPath = join(projectDir, harnessDir, "settings.local.json");
+        const localPath = join(projectDir, harnessDir, 'settings.local.json');
         if (existsSync(localPath)) {
           const local = readJsonFile(localPath) as Record<string, unknown>;
           const localEnv = isRecord(local.env) ? local.env : {};
-          const localOverrides: string[] = CLAUDE_BEDROCK_MODEL_KEYS.filter(
-            (key) => Object.hasOwn(localEnv, key),
+          const localOverrides: string[] = CLAUDE_BEDROCK_MODEL_KEYS.filter((key) =>
+            Object.hasOwn(localEnv, key),
           );
           if (localOverrides.length > 0) {
-            for (const key of ["AWS_REGION", "AWS_PROFILE"]) {
+            for (const key of ['AWS_REGION', 'AWS_PROFILE']) {
               if (Object.hasOwn(localEnv, key)) localOverrides.push(key);
             }
             warning(
-              "provider-claude-local-override",
-              `Claude local settings override the recorded project choice with: ${localOverrides.join(", ")}`,
+              'provider-claude-local-override',
+              `Claude local settings override the recorded project choice with: ${localOverrides.join(', ')}`,
               `Review ${localPath}. Leave the entries in place if the personal override is intentional.`,
             );
           }
         }
-      } else if (harness === "codex") {
-        const path = join(projectDir, harnessDir, "config.toml");
-        const text = readFileSync(path, "utf-8");
+      } else if (harness === 'codex') {
+        const path = join(projectDir, harnessDir, 'config.toml');
+        const text = readFileSync(path, 'utf-8');
         if (hasLegacyCodexProviderConfig(text)) {
           mismatch(
-            "provider-codex-project-override",
+            'provider-codex-project-override',
             path,
-            "Codex project configuration still contains the legacy AI-DLC Bedrock defaults",
+            'Codex project configuration still contains the legacy AI-DLC Bedrock defaults',
           );
         } else {
           const entries: string[] = [];
           if (/^model_provider\s*=\s*"amazon-bedrock"\s*$/m.test(text)) {
-            entries.push("model_provider");
+            entries.push('model_provider');
           }
           // Report a fixed identifier, never the project-authored header text:
           // diagnostics are read by agents and must not relay file content.
           if (/^\[model_providers\.amazon-bedrock[^\]]*\]\s*$/m.test(text)) {
-            entries.push("[model_providers.amazon-bedrock] table");
+            entries.push('[model_providers.amazon-bedrock] table');
           }
           if (/^model\s*=\s*"openai\.gpt-5\.5"\s*$/m.test(text)) {
-            entries.push("legacy shipped model pin");
+            entries.push('legacy shipped model pin');
           }
           if (/^model_context_window\s*=\s*1000000\s*$/m.test(text)) {
-            entries.push("legacy shipped context-window pin");
+            entries.push('legacy shipped context-window pin');
           }
           if (/^#[ \t]*model_provider\s*=\s*"amazon-bedrock"\s*$/m.test(text)) {
-            entries.push("commented model_provider");
+            entries.push('commented model_provider');
           }
           if (/^#[ \t]*\[model_providers\.amazon-bedrock[^\]]*\]\s*$/m.test(text)) {
-            entries.push("commented [model_providers.amazon-bedrock] table");
+            entries.push('commented [model_providers.amazon-bedrock] table');
           }
           if (entries.length > 0) {
             warning(
-              "provider-codex-project-override",
-              `Codex project configuration still names the amazon-bedrock provider despite the recorded ${record.provider} choice with: ${entries.join(", ")}`,
+              'provider-codex-project-override',
+              `Codex project configuration still names the amazon-bedrock provider despite the recorded ${record.provider} choice with: ${entries.join(', ')}`,
               `AI-DLC removes only the exact shipped Bedrock block. Review ${path} and remove the entries, or leave them in place if the project override is intentional.`,
             );
           }
         }
-      } else if (harness === "opencode" && record.provider === "other") {
-        const path = join(projectDir, rootIntegrationTarget(projectDir, "opencode.json"));
+      } else if (harness === 'opencode' && record.provider === 'other') {
+        const path = join(projectDir, rootIntegrationTarget(projectDir, 'opencode.json'));
         const value = readTeamJsonFile(path) as Record<string, unknown>;
         const providers = isRecord(value.provider) ? value.provider : {};
-        if (Object.hasOwn(providers, "amazon-bedrock")) {
+        if (Object.hasOwn(providers, 'amazon-bedrock')) {
           warning(
-            "provider-opencode-project-override",
-            "opencode project configuration still defines an amazon-bedrock provider despite the recorded other choice",
+            'provider-opencode-project-override',
+            'opencode project configuration still defines an amazon-bedrock provider despite the recorded other choice',
             `Review ${path}. Leave the provider in place if the multi-provider configuration is intentional.`,
           );
         }
       }
       return issues;
     }
-    if (record.provider !== "amazon-bedrock" || !record.region) return issues;
-    if (harness === "codex") {
+    if (record.provider !== 'amazon-bedrock' || !record.region) return issues;
+    if (harness === 'codex') {
       warning(
-        "provider-codex-self-attested",
-        "Codex provider setup is self-attested because AI-DLC cannot resolve the effective user configuration or alternate credential channels",
-        PROVIDER_PENDING_ACTIONS["codex-provider-configuration"].remediation,
+        'provider-codex-self-attested',
+        'Codex provider setup is self-attested because AI-DLC cannot resolve the effective user configuration or alternate credential channels',
+        PROVIDER_PENDING_ACTIONS['codex-provider-configuration'].remediation,
       );
-    } else if (harness === "claude") {
+    } else if (harness === 'claude') {
       issues.push(...claudeBedrockIssues(projectDir, harnessDir, record));
-      const mcpPath = join(projectDir, ".mcp.json");
+      const mcpPath = join(projectDir, '.mcp.json');
       if (existsSync(mcpPath)) {
-        const text = readFileSync(mcpPath, "utf-8");
+        const text = readFileSync(mcpPath, 'utf-8');
         if (
           !text.includes(`https://aws-mcp.${record.region}.api.aws/mcp`) ||
           !text.includes(`AWS_REGION=${record.region}`)
         ) {
-          mismatch("provider-claude-mcp", mcpPath, "Claude AWS MCP settings do not reflect the recorded region");
+          mismatch(
+            'provider-claude-mcp',
+            mcpPath,
+            'Claude AWS MCP settings do not reflect the recorded region',
+          );
         }
       }
-    } else if (harness === "opencode" && record.opencodeDefault) {
-      const path = join(projectDir, rootIntegrationTarget(projectDir, "opencode.json"));
+    } else if (harness === 'opencode' && record.opencodeDefault) {
+      const path = join(projectDir, rootIntegrationTarget(projectDir, 'opencode.json'));
       const value = readTeamJsonFile(path) as Record<string, unknown>;
       const providers = isRecord(value.provider) ? value.provider : {};
-      const bedrock = isRecord(providers["amazon-bedrock"]) ? providers["amazon-bedrock"] : {};
+      const bedrock = isRecord(providers['amazon-bedrock']) ? providers['amazon-bedrock'] : {};
       const options = isRecord(bedrock.options) ? bedrock.options : {};
-      if (options.region !== record.region || (record.profile && options.profile !== record.profile)) {
-        mismatch("provider-opencode", path, "OpenCode Bedrock provider options do not reflect the recorded region/profile");
+      if (
+        options.region !== record.region ||
+        (record.profile && options.profile !== record.profile)
+      ) {
+        mismatch(
+          'provider-opencode',
+          path,
+          'OpenCode Bedrock provider options do not reflect the recorded region/profile',
+        );
       }
     }
   } catch (error) {
     issues.push({
-      id: "provider-surface-unreadable",
+      id: 'provider-surface-unreadable',
       message: error instanceof Error ? error.message : String(error),
       remediation: `Restore the selected harness configuration files, then rerun ${invocationForHarness(harnessDir)} config providers.`,
     });
@@ -2666,12 +2689,13 @@ export function providerIssues(
     ...pendingProviderIssues(record, harness),
     ...providerSurfaceIssues(projectDir, harnessDir, harness, record),
   ];
-  if (record.provider === "amazon-bedrock" && !credentials.hasCredentials) {
+  if (record.provider === 'amazon-bedrock' && !credentials.hasCredentials) {
     issues.push({
-      id: "provider-credentials-missing",
-      message: "No AWS credential source was found in the offline environment, profile files, or SSO cache",
+      id: 'provider-credentials-missing',
+      message:
+        'No AWS credential source was found in the offline environment, profile files, or SSO cache',
       remediation:
-        "Configure AWS access keys, AWS_PROFILE, an AWS role credential source, or AWS SSO locally. This check never calls AWS.",
+        'Configure AWS access keys, AWS_PROFILE, an AWS role credential source, or AWS SSO locally. This check never calls AWS.',
     });
   }
   return issues;
@@ -2685,8 +2709,8 @@ export function copilotConfigPath(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = hostPlatform(),
 ): string {
-  const home = (platform === "win32" ? env.USERPROFILE : env.HOME) || homedir();
-  return join(env.COPILOT_HOME || join(home, ".copilot"), "config.json");
+  const home = (platform === 'win32' ? env.USERPROFILE : env.HOME) || homedir();
+  return join(env.COPILOT_HOME || join(home, '.copilot'), 'config.json');
 }
 
 // The global opencode config files that merge before a project opencode.json,
@@ -2699,12 +2723,12 @@ export function openCodeGlobalConfigFiles(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = hostPlatform(),
 ): string[] {
-  const home = (platform === "win32" ? env.USERPROFILE : env.HOME) || homedir();
-  const dir = join(env.XDG_CONFIG_HOME || join(home, ".config"), "opencode");
+  const home = (platform === 'win32' ? env.USERPROFILE : env.HOME) || homedir();
+  const dir = join(env.XDG_CONFIG_HOME || join(home, '.config'), 'opencode');
   return [
-    join(dir, "config.json"),
-    join(dir, "opencode.json"),
-    join(dir, "opencode.jsonc"),
+    join(dir, 'config.json'),
+    join(dir, 'opencode.json'),
+    join(dir, 'opencode.jsonc'),
     ...(env.OPENCODE_CONFIG ? [env.OPENCODE_CONFIG] : []),
   ];
 }
@@ -2714,7 +2738,8 @@ export function openCodeGlobalConfigFiles(
 function mergeLikeOpenCode(base: unknown, next: unknown): unknown {
   if (!isRecord(base) || !isRecord(next)) return next;
   const merged: Record<string, unknown> = { ...base };
-  for (const [key, value] of Object.entries(next)) merged[key] = mergeLikeOpenCode(merged[key], value);
+  for (const [key, value] of Object.entries(next))
+    merged[key] = mergeLikeOpenCode(merged[key], value);
   return merged;
 }
 
@@ -2727,39 +2752,44 @@ export function openCodeGlobalShortFormNote(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = hostPlatform(),
 ): string | null {
-  const home = (platform === "win32" ? env.USERPROFILE : env.HOME) || homedir();
+  const home = (platform === 'win32' ? env.USERPROFILE : env.HOME) || homedir();
   let permission: unknown;
-  const setBy: Partial<Record<"bash" | "edit", string>> = {};
+  const setBy: Partial<Record<'bash' | 'edit', string>> = {};
   for (const file of openCodeGlobalConfigFiles(env, platform)) {
     let value: unknown;
     try {
-      value = Bun.JSONC.parse(readFileSync(file, "utf-8").replace(/^\uFEFF/, ""));
+      value = Bun.JSONC.parse(readFileSync(file, 'utf-8').replace(/^\uFEFF/, ''));
     } catch {
       continue;
     }
     if (!isRecord(value) || !isRecord(value.permission)) continue;
-    for (const key of ["bash", "edit"] as const) {
+    for (const key of ['bash', 'edit'] as const) {
       if (value.permission[key] !== undefined) setBy[key] = file;
     }
     permission = mergeLikeOpenCode(permission, value.permission);
   }
   if (!isRecord(permission)) return null;
-  const found: Array<{ key: "bash" | "edit"; value: "ask" | "deny"; what: string }> = [];
-  for (const [key, what] of [["bash", "shell command"], ["edit", "file edit"]] as const) {
+  const found: Array<{ key: 'bash' | 'edit'; value: 'ask' | 'deny'; what: string }> = [];
+  for (const [key, what] of [
+    ['bash', 'shell command'],
+    ['edit', 'file edit'],
+  ] as const) {
     const value = permission[key];
-    if (value === "ask" || value === "deny") found.push({ key, value, what });
+    if (value === 'ask' || value === 'deny') found.push({ key, value, what });
   }
   if (found.length === 0) return null;
   const shown = (file: string) =>
-    platform !== "win32" && file.startsWith(`${home}/`) ? `~${file.slice(home.length)}` : file;
-  const where = [...new Set(found.map((entry) => shown(setBy[entry.key] ?? "")))].join(" and ");
+    platform !== 'win32' && file.startsWith(`${home}/`) ? `~${file.slice(home.length)}` : file;
+  const where = [...new Set(found.map((entry) => shown(setBy[entry.key] ?? '')))].join(' and ');
   const rewrites = found.map((entry) => `"${entry.key}": {"*": "${entry.value}"}`);
   if (found.length === 1) {
     const [{ value, what }] = found;
-    return `Your opencode setting ${value === "ask" ? "asks before" : "refuses"} every ${what}; in this project AI-DLC's permission rules replace that short form. To keep ${value === "ask" ? "asking" : "refusing"}, write it as ${rewrites[0]} in ${where}.`;
+    return `Your opencode setting ${value === 'ask' ? 'asks before' : 'refuses'} every ${what}; in this project AI-DLC's permission rules replace that short form. To keep ${value === 'ask' ? 'asking' : 'refusing'}, write it as ${rewrites[0]} in ${where}.`;
   }
-  const parts = found.map((entry) => `${entry.value === "ask" ? "ask before" : "refuse"} every ${entry.what}`);
-  return `Your opencode settings ${parts.join(" and ")}; in this project AI-DLC's permission rules replace those short forms. To keep them, write them as ${rewrites.join(" and ")} in ${where}.`;
+  const parts = found.map(
+    (entry) => `${entry.value === 'ask' ? 'ask before' : 'refuse'} every ${entry.what}`,
+  );
+  return `Your opencode settings ${parts.join(' and ')}; in this project AI-DLC's permission rules replace those short forms. To keep them, write them as ${rewrites.join(' and ')} in ${where}.`;
 }
 
 // True when a trustedFolders entry covers the project the way the CLI judges
@@ -2771,8 +2801,8 @@ export function copilotFolderTrusted(
   trustedFolders: readonly unknown[],
   platform: NodeJS.Platform = hostPlatform(),
 ): boolean {
-  const windows = platform === "win32";
-  const separator = windows ? "\\" : "/";
+  const windows = platform === 'win32';
+  const separator = windows ? '\\' : '/';
   const norm = (path: string): string => {
     let out = path;
     try {
@@ -2780,12 +2810,12 @@ export function copilotFolderTrusted(
     } catch {
       // keep the recorded form; a recorded-but-deleted path never matches
     }
-    if (windows) out = out.replaceAll("/", "\\").toLowerCase();
-    return out.replace(/[/\\]+$/, "");
+    if (windows) out = out.replaceAll('/', '\\').toLowerCase();
+    return out.replace(/[/\\]+$/, '');
   };
   const project = norm(projectDir);
   return trustedFolders.some((entry) => {
-    if (typeof entry !== "string" || entry === "") return false;
+    if (typeof entry !== 'string' || entry === '') return false;
     const folder = norm(entry);
     return project === folder || project.startsWith(`${folder}${separator}`);
   });
@@ -2795,17 +2825,17 @@ export function copilotFolderTrusted(
 // still honours. With both present the later one in the file wins.
 export function copilotTrustedFolderKey(
   config: Record<string, unknown>,
-): "trustedFolders" | "trusted_folders" {
-  const last = Object.keys(config).findLast((key) =>
-    key === "trustedFolders" || key === "trusted_folders"
+): 'trustedFolders' | 'trusted_folders' {
+  const last = Object.keys(config).findLast(
+    (key) => key === 'trustedFolders' || key === 'trusted_folders',
   );
-  return last === "trusted_folders" ? "trusted_folders" : "trustedFolders";
+  return last === 'trusted_folders' ? 'trusted_folders' : 'trustedFolders';
 }
 
 export type CopilotCliTrust =
-  | { state: "absent" | "unreadable"; configPath: string }
+  | { state: 'absent' | 'unreadable'; configPath: string }
   | {
-      state: "trusted" | "untrusted";
+      state: 'trusted' | 'untrusted';
       configPath: string;
       raw: string;
       config: Record<string, unknown>;
@@ -2821,25 +2851,25 @@ export function copilotCliTrust(
   platform: NodeJS.Platform = hostPlatform(),
 ): CopilotCliTrust {
   const configPath = copilotConfigPath(env, platform);
-  if (!existsSync(configPath)) return { state: "absent", configPath };
+  if (!existsSync(configPath)) return { state: 'absent', configPath };
   let raw: string;
   let config: unknown;
   try {
-    raw = readFileSync(configPath, "utf-8");
+    raw = readFileSync(configPath, 'utf-8');
     config = Bun.JSONC.parse(raw);
   } catch {
-    return { state: "unreadable", configPath };
+    return { state: 'unreadable', configPath };
   }
-  if (!config || typeof config !== "object" || Array.isArray(config)) {
-    return { state: "unreadable", configPath };
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    return { state: 'unreadable', configPath };
   }
   const record = config as Record<string, unknown>;
   const list = record[copilotTrustedFolderKey(record)];
-  if (list !== undefined && !Array.isArray(list)) return { state: "unreadable", configPath };
+  if (list !== undefined && !Array.isArray(list)) return { state: 'unreadable', configPath };
   return {
     state: copilotFolderTrusted(projectDir, Array.isArray(list) ? list : [], platform)
-      ? "trusted"
-      : "untrusted",
+      ? 'trusted'
+      : 'untrusted',
     configPath,
     raw,
     config: record,
@@ -2854,37 +2884,43 @@ export function copilotTrustIssues(
   env: NodeJS.ProcessEnv = process.env,
 ): DiagnosticIssue[] {
   const trust = copilotCliTrust(projectDir, env);
-  if (trust.state === "unreadable") {
-    return [{
-      id: "copilot-cli-config-unreadable",
-      message: `${trust.configPath} is not a Copilot CLI config AI-DLC can read, so the CLI's folder trust is unknown`,
-      remediation: `Repair ${trust.configPath}: valid JSON (comments are allowed) with trustedFolders as a list, then rerun the setup check.`,
-    }];
+  if (trust.state === 'unreadable') {
+    return [
+      {
+        id: 'copilot-cli-config-unreadable',
+        message: `${trust.configPath} is not a Copilot CLI config AI-DLC can read, so the CLI's folder trust is unknown`,
+        remediation: `Repair ${trust.configPath}: valid JSON (comments are allowed) with trustedFolders as a list, then rerun the setup check.`,
+      },
+    ];
   }
-  if (trust.state !== "untrusted") return [];
-  return [{
-    id: "copilot-folder-untrusted",
-    message: "Copilot CLI has not trusted this folder",
-    remediation:
-      `Run copilot in this folder once and choose "Yes, and remember this folder for future sessions", or add ${JSON.stringify(resolve(projectDir))} to trustedFolders in ${trust.configPath} yourself.`,
-    severity: "warn",
-  }];
+  if (trust.state !== 'untrusted') return [];
+  return [
+    {
+      id: 'copilot-folder-untrusted',
+      message: 'Copilot CLI has not trusted this folder',
+      remediation: `Run copilot in this folder once and choose "Yes, and remember this folder for future sessions", or add ${JSON.stringify(resolve(projectDir))} to trustedFolders in ${trust.configPath} yourself.`,
+      severity: 'warn',
+    },
+  ];
 }
 
-function codexTrustEntries(seedText: string, projectDir: string): Array<{
+function codexTrustEntries(
+  seedText: string,
+  projectDir: string,
+): Array<{
   table: string;
   hash: string;
 }> {
-  const rendered = seedText.replaceAll("<PROJECT_DIR>", projectDir);
-  return [...rendered.matchAll(
-    /^\[hooks\.state\."([^"]+)"\]\r?\ntrusted_hash\s*=\s*"([^"]+)"$/gm,
-  )].map((match) => ({
+  const rendered = seedText.replaceAll('<PROJECT_DIR>', projectDir);
+  return [
+    ...rendered.matchAll(/^\[hooks\.state\."([^"]+)"\]\r?\ntrusted_hash\s*=\s*"([^"]+)"$/gm),
+  ].map((match) => ({
     table: match[1],
     hash: match[2],
   }));
 }
 
-const CODEX_CONFIG_UNREADABLE_ISSUE_ID = "codex-config-unreadable";
+const CODEX_CONFIG_UNREADABLE_ISSUE_ID = 'codex-config-unreadable';
 
 // The hash Codex trusts for each hook, by the hook's key. Codex writes a key
 // in whichever TOML quoting fits it (one holding a backslash, so every key on
@@ -2895,7 +2931,7 @@ function codexTrustedHashes(config: unknown, platform: NodeJS.Platform): Map<str
   const state = isRecord(hooks) ? hooks.state : undefined;
   const trusted = new Map<string, string>();
   for (const [key, entry] of Object.entries(isRecord(state) ? state : {})) {
-    if (isRecord(entry) && typeof entry.trusted_hash === "string") {
+    if (isRecord(entry) && typeof entry.trusted_hash === 'string') {
       trusted.set(codexHookKey(key, platform), entry.trusted_hash);
     }
   }
@@ -2903,7 +2939,7 @@ function codexTrustedHashes(config: unknown, platform: NodeJS.Platform): Map<str
 }
 
 function codexHookKey(key: string, platform: NodeJS.Platform): string {
-  return platform === "win32" ? key.trim().replaceAll("\\", "/").toLowerCase() : key.trim();
+  return platform === 'win32' ? key.trim().replaceAll('\\', '/').toLowerCase() : key.trim();
 }
 
 export function codexTrustIssues(
@@ -2912,52 +2948,64 @@ export function codexTrustIssues(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = hostPlatform(),
 ): DiagnosticIssue[] {
-  const seedPath = join(projectDir, harnessDir, "trust-seed.toml");
-  const configPath = join(
-    env.CODEX_HOME || join(env.HOME || homedir(), ".codex"),
-    "config.toml",
-  );
+  const seedPath = join(projectDir, harnessDir, 'trust-seed.toml');
+  const configPath = join(env.CODEX_HOME || join(env.HOME || homedir(), '.codex'), 'config.toml');
   if (!existsSync(seedPath)) {
-    return [{
-      id: "codex-trust-seed-missing",
-      message: `${seedPath} is missing`,
-      remediation: "Restore the complete .codex/trust-seed.toml from the selected projection.",
-    }];
+    return [
+      {
+        id: 'codex-trust-seed-missing',
+        message: `${seedPath} is missing`,
+        remediation: 'Restore the complete .codex/trust-seed.toml from the selected projection.',
+      },
+    ];
   }
-  const entries = codexTrustEntries(readFileSync(seedPath, "utf-8"), projectDir);
+  const entries = codexTrustEntries(readFileSync(seedPath, 'utf-8'), projectDir);
   if (entries.length === 0) {
-    return [{
-      id: "codex-trust-seed-empty",
-      message: "The Codex trust seed contains no hook identities",
-      remediation: "Restore the complete .codex/trust-seed.toml from the selected projection.",
-    }];
+    return [
+      {
+        id: 'codex-trust-seed-empty',
+        message: 'The Codex trust seed contains no hook identities',
+        remediation: 'Restore the complete .codex/trust-seed.toml from the selected projection.',
+      },
+    ];
   }
   if (!existsSync(configPath)) {
-    return [{
-      id: "codex-hook-trust-missing",
-      message: `Codex hook trust is absent because ${configPath} does not exist`,
-      remediation:
-        "Run one Codex TUI session and choose Trust all and continue, or replace <PROJECT_DIR> in the complete trust seed and merge the complete set into $CODEX_HOME/config.toml. Until then zero Codex hooks fire. --dangerously-bypass-hook-trust does not fire them. Do not append a duplicate set.",
-    }];
+    return [
+      {
+        id: 'codex-hook-trust-missing',
+        message: `Codex hook trust is absent because ${configPath} does not exist`,
+        remediation:
+          'Run one Codex TUI session and choose Trust all and continue, or replace <PROJECT_DIR> in the complete trust seed and merge the complete set into $CODEX_HOME/config.toml. Until then zero Codex hooks fire. --dangerously-bypass-hook-trust does not fire them. Do not append a duplicate set.',
+      },
+    ];
   }
   let trusted: Map<string, string>;
   try {
-    trusted = codexTrustedHashes(Bun.TOML.parse(withoutBom(readFileSync(configPath, "utf-8"))), platform);
+    trusted = codexTrustedHashes(
+      Bun.TOML.parse(withoutBom(readFileSync(configPath, 'utf-8'))),
+      platform,
+    );
   } catch {
-    return [{
-      id: CODEX_CONFIG_UNREADABLE_ISSUE_ID,
-      message: `${configPath} is not a Codex config AI-DLC can read, so Codex's hook trust is unknown`,
-      remediation: `Repair ${configPath}: valid TOML, then rerun the setup check.`,
-    }];
+    return [
+      {
+        id: CODEX_CONFIG_UNREADABLE_ISSUE_ID,
+        message: `${configPath} is not a Codex config AI-DLC can read, so Codex's hook trust is unknown`,
+        remediation: `Repair ${configPath}: valid TOML, then rerun the setup check.`,
+      },
+    ];
   }
-  const missing = entries.filter(({ table, hash }) => trusted.get(codexHookKey(table, platform)) !== hash);
+  const missing = entries.filter(
+    ({ table, hash }) => trusted.get(codexHookKey(table, platform)) !== hash,
+  );
   if (missing.length === 0) return [];
-  return [{
-    id: "codex-hook-trust-incomplete",
-    message: `${missing.length} of ${entries.length} Codex hook trust entries are missing`,
-    remediation:
-      "Run one Codex TUI session and choose Trust all and continue, or replace <PROJECT_DIR> in the complete trust seed and merge the complete set into $CODEX_HOME/config.toml. Until then zero Codex hooks fire. --dangerously-bypass-hook-trust does not fire them. Replace the old set; appending a duplicate set produces invalid TOML.",
-  }];
+  return [
+    {
+      id: 'codex-hook-trust-incomplete',
+      message: `${missing.length} of ${entries.length} Codex hook trust entries are missing`,
+      remediation:
+        'Run one Codex TUI session and choose Trust all and continue, or replace <PROJECT_DIR> in the complete trust seed and merge the complete set into $CODEX_HOME/config.toml. Until then zero Codex hooks fire. --dangerously-bypass-hook-trust does not fire them. Replace the old set; appending a duplicate set produces invalid TOML.',
+    },
+  ];
 }
 
 // A missing sibling is repaired by the same `--harness` refresh as a missing
@@ -2970,34 +3018,38 @@ export function workspaceSiblingIssues(
   harness: ModelHarness,
   harnessDir?: string,
 ): DiagnosticIssue[] {
-  const required: Array<{ id: string; path: string; reason: string }> = [{
-    id: "workspace-root-missing",
-    path: join(projectDir, "aidlc"),
-    reason: "the harness-neutral workspace root",
-  }];
-  if (harness === "codex") {
+  const required: Array<{ id: string; path: string; reason: string }> = [
+    {
+      id: 'workspace-root-missing',
+      path: join(projectDir, 'aidlc'),
+      reason: 'the harness-neutral workspace root',
+    },
+  ];
+  if (harness === 'codex') {
     required.push({
-      id: "codex-agents-sibling-missing",
-      path: join(projectDir, ".agents"),
-      reason: "the Codex skills sibling",
+      id: 'codex-agents-sibling-missing',
+      path: join(projectDir, '.agents'),
+      reason: 'the Codex skills sibling',
     });
   }
-  if (harness === "opencode" || harness === "copilot") {
+  if (harness === 'opencode' || harness === 'copilot') {
     required.push({
       id: `${harness}-engine-sibling-missing`,
-      path: join(projectDir, ".aidlc"),
-      reason: "the shared engine sibling",
+      path: join(projectDir, '.aidlc'),
+      reason: 'the shared engine sibling',
     });
   }
-  return required.filter((item) => !existsSync(item.path)).map((item) => ({
-    id: item.id,
-    message: `${item.reason} is missing at ${item.path}`,
-    remediation: `Run ${
-      harnessDir
-        ? workspaceShellRefreshCommand(harnessDir, harness)
-        : `aidlc config --harness ${typedHarnessName(harness)}`
-    } to restore the complete ${typedHarnessName(harness)} projection, including sibling directories.`,
-  }));
+  return required
+    .filter((item) => !existsSync(item.path))
+    .map((item) => ({
+      id: item.id,
+      message: `${item.reason} is missing at ${item.path}`,
+      remediation: `Run ${
+        harnessDir
+          ? workspaceShellRefreshCommand(harnessDir, harness)
+          : `aidlc config --harness ${typedHarnessName(harness)}`
+      } to restore the complete ${typedHarnessName(harness)} projection, including sibling directories.`,
+    }));
 }
 
 export function trustFilesForHarness(
@@ -3005,31 +3057,30 @@ export function trustFilesForHarness(
   harnessDir: string,
   harness: ModelHarness,
 ): string[] {
-  const files = [
-    join(projectDir, harnessDir, "tools", "data", "harness.json"),
-  ];
-  if (harness === "claude") files.push(join(projectDir, harnessDir, "settings.json"));
-  if (harness === "codex") {
+  const files = [join(projectDir, harnessDir, 'tools', 'data', 'harness.json')];
+  if (harness === 'claude') files.push(join(projectDir, harnessDir, 'settings.json'));
+  if (harness === 'codex') {
     files.push(
-      join(projectDir, harnessDir, "hooks.json"),
-      join(projectDir, harnessDir, "rules", "default.rules"),
-      join(projectDir, harnessDir, "trust-seed.toml"),
-      join(process.env.CODEX_HOME || join(process.env.HOME || homedir(), ".codex"), "config.toml"),
+      join(projectDir, harnessDir, 'hooks.json'),
+      join(projectDir, harnessDir, 'rules', 'default.rules'),
+      join(projectDir, harnessDir, 'trust-seed.toml'),
+      join(process.env.CODEX_HOME || join(process.env.HOME || homedir(), '.codex'), 'config.toml'),
     );
   }
-  const kiroLayout = harness === "kiro-ide"
-    ? "kas"
-    : harness === "kiro"
-      ? kiroTreeLayout(join(projectDir, harnessDir)) ?? "agent-v1"
-      : null;
+  const kiroLayout =
+    harness === 'kiro-ide'
+      ? 'kas'
+      : harness === 'kiro'
+        ? (kiroTreeLayout(join(projectDir, harnessDir)) ?? 'agent-v1')
+        : null;
   if (kiroLayout) {
     // The agent-v1 layout grants trust in JSON agents and registers legacy hooks;
     // the KAS layout grants it in the Markdown agents' permissions and registers
     // v1 hook JSON, and pins the Kiro CLI engine in settings/cli.json. A `kiro`
     // project can carry either, so its installed tree decides.
-    const agentSuffix = kiroLayout === "agent-v1" ? ".json" : ".md";
-    const hookSuffix = kiroLayout === "agent-v1" ? ".kiro.hook" : ".json";
-    const agentsDir = join(projectDir, harnessDir, "agents");
+    const agentSuffix = kiroLayout === 'agent-v1' ? '.json' : '.md';
+    const hookSuffix = kiroLayout === 'agent-v1' ? '.kiro.hook' : '.json';
+    const agentsDir = join(projectDir, harnessDir, 'agents');
     if (existsSync(agentsDir)) {
       files.push(
         ...readdirSync(agentsDir)
@@ -3038,7 +3089,7 @@ export function trustFilesForHarness(
           .map((name) => join(agentsDir, name)),
       );
     }
-    const hooksDir = join(projectDir, harnessDir, "hooks");
+    const hooksDir = join(projectDir, harnessDir, 'hooks');
     if (existsSync(hooksDir)) {
       files.push(
         ...readdirSync(hooksDir)
@@ -3048,19 +3099,20 @@ export function trustFilesForHarness(
       );
     }
   }
-  if (kiroLayout === "kas") {
-    files.push(join(projectDir, harnessDir, "settings", "cli.json"));
+  if (kiroLayout === 'kas') {
+    files.push(join(projectDir, harnessDir, 'settings', 'cli.json'));
   }
-  if (harness === "cursor") {
+  if (harness === 'cursor') {
     files.push(
-      join(projectDir, harnessDir, "hooks.json"),
-      join(projectDir, harnessDir, "cli.json"),
+      join(projectDir, harnessDir, 'hooks.json'),
+      join(projectDir, harnessDir, 'cli.json'),
     );
   }
-  if (harness === "copilot") {
-    files.push(join(projectDir, ".github", "hooks", "aidlc.json"), copilotConfigPath());
+  if (harness === 'copilot') {
+    files.push(join(projectDir, '.github', 'hooks', 'aidlc.json'), copilotConfigPath());
   }
-  if (harness === "opencode") files.push(join(projectDir, rootIntegrationTarget(projectDir, "opencode.json")));
+  if (harness === 'opencode')
+    files.push(join(projectDir, rootIntegrationTarget(projectDir, 'opencode.json')));
   return [...new Set(files)];
 }
 
@@ -3077,16 +3129,16 @@ const GIT_POINTER_MAX_BYTES = 64 * 1024;
 // a folder outside any git repository (#976).
 export function insideGitRepository(dir: string): boolean {
   const checkout = (candidate: string): boolean => {
-    const dotGit = join(candidate, ".git");
+    const dotGit = join(candidate, '.git');
     try {
       if (lstatSync(dotGit).isDirectory()) {
-        lstatSync(join(dotGit, "HEAD"));
+        lstatSync(join(dotGit, 'HEAD'));
         return true;
       }
     } catch {
       return false;
     }
-    return /^gitdir: \S/.test(readBoundedRegularFile(dotGit, GIT_POINTER_MAX_BYTES) ?? "");
+    return /^gitdir: \S/.test(readBoundedRegularFile(dotGit, GIT_POINTER_MAX_BYTES) ?? '');
   };
   let current: string;
   try {
@@ -3109,17 +3161,17 @@ export function trustStatus(
   env: NodeJS.ProcessEnv = process.env,
 ): TrustStatus {
   const issues = workspaceSiblingIssues(projectDir, harness, harnessDir);
-  if (harness === "codex") {
+  if (harness === 'codex') {
     issues.push(...codexTrustIssues(projectDir, harnessDir, env));
   }
-  if (harness === "copilot") {
+  if (harness === 'copilot') {
     issues.push(...copilotTrustIssues(projectDir, env));
   }
   // Kiro IDE's Workflows feature keeps AI-DLC's reviews and helpers from
   // running. It is the person's machine-wide Kiro setting, so it is named only
   // until they answered once on this machine.
-  let kiroWorkflows: TrustStatus["kiroWorkflows"];
-  if (harness === "kiro-ide") {
+  let kiroWorkflows: TrustStatus['kiroWorkflows'];
+  if (harness === 'kiro-ide') {
     const state = readKiroIdeWorkflows(env);
     kiroWorkflows = {
       enabled: state.enabled,
@@ -3134,7 +3186,7 @@ export function trustStatus(
         id: KIRO_WORKFLOWS_UNREADABLE_ISSUE_ID,
         message: kiroWorkflowsUnreadableMessage(),
         remediation: kiroWorkflowsUnreadableFix(state.settingsPath),
-        severity: "warn",
+        severity: 'warn',
       });
     }
     if (state.enabled && kiroWorkflows.answer === null) {
@@ -3142,14 +3194,14 @@ export function trustStatus(
         id: KIRO_WORKFLOWS_ISSUE_ID,
         message: kiroWorkflowsIssueMessage(),
         remediation: kiroWorkflowsFix(invocationForHarness(harnessDir)),
-        severity: "warn",
+        severity: 'warn',
       });
     }
   }
   // Kiro CLI, the row's other host, has a Workflows switch of its own that
   // takes the same tools away; it is read through Kiro and has its own answer.
-  let kiroCliWorkflows: TrustStatus["kiroCliWorkflows"];
-  const cliState = harness === "kiro-ide" ? readKiroCliWorkflows(env) : null;
+  let kiroCliWorkflows: TrustStatus['kiroCliWorkflows'];
+  const cliState = harness === 'kiro-ide' ? readKiroCliWorkflows(env) : null;
   if (cliState) {
     kiroCliWorkflows = { ...cliState, answer: readKiroCliWorkflowsAnswer() };
     if (cliState.enabled && kiroCliWorkflows.answer === null) {
@@ -3157,15 +3209,15 @@ export function trustStatus(
         id: KIRO_CLI_WORKFLOWS_ISSUE_ID,
         message: kiroCliWorkflowsIssueMessage(),
         remediation: kiroCliWorkflowsFix(invocationForHarness(harnessDir)),
-        severity: "warn",
+        severity: 'warn',
       });
     }
   }
   // Kiro IDE runs its agent's commands in the person's default terminal. In
   // Command Prompt AI-DLC's commands split the person's words and every command
   // reports exit code -1, so it is named until they answered once on this machine.
-  let kiroTerminal: TrustStatus["kiroTerminal"];
-  if (harness === "kiro-ide") {
+  let kiroTerminal: TrustStatus['kiroTerminal'];
+  if (harness === 'kiro-ide') {
     const state = readKiroIdeTerminal(env);
     kiroTerminal = {
       commandPrompt: state.commandPrompt,
@@ -3178,7 +3230,7 @@ export function trustStatus(
         id: KIRO_TERMINAL_ISSUE_ID,
         message: kiroTerminalIssueMessage(),
         remediation: kiroTerminalFix(invocationForHarness(harnessDir)),
-        severity: "warn",
+        severity: 'warn',
       });
     }
   }
@@ -3194,7 +3246,7 @@ export function trustStatus(
 export type ConfigOutstandingAction = {
   // "workspace" is reported, never walked: there is no wizard that can answer
   // it, only a refresh that recreates the missing shell.
-  section: "runtime" | "trust" | "providers" | "models" | "workspace";
+  section: 'runtime' | 'trust' | 'providers' | 'models' | 'workspace';
   id: string;
   message: string;
   command: string;
@@ -3210,8 +3262,8 @@ export type ConfigOutstandingAction = {
 // AI-DLC's own trust review is a different thing, so this step never points at it.
 export const CODEX_HOOK_TRUST_UNMET = "Codex has not trusted this project's hooks yet";
 export const CODEX_HOOK_TRUST_STEP =
-  "start Codex in the project folder and choose Trust all and continue when it asks about hooks";
-const CODEX_HOOK_TRUST_IDS = new Set(["codex-hook-trust-missing", "codex-hook-trust-incomplete"]);
+  'start Codex in the project folder and choose Trust all and continue when it asks about hooks';
+const CODEX_HOOK_TRUST_IDS = new Set(['codex-hook-trust-missing', 'codex-hook-trust-incomplete']);
 
 /** Codex's own hook-trust step for an issue it alone can fix, else null. */
 export function codexHookTrustStep(issueId: string): string | null {
@@ -3227,8 +3279,8 @@ export function shellOnlyRuntimes(
   harness: ModelHarness,
   options: RuntimeProbeOptions = {},
 ): string[] {
-  return probeRuntime(projectDir, harnessDir, harness, { ...options, includeHarnessCli: false }).binaries
-    .filter((binary) => binary.status === "interactive-only")
+  return probeRuntime(projectDir, harnessDir, harness, { ...options, includeHarnessCli: false })
+    .binaries.filter((binary) => binary.status === 'interactive-only')
     .map((binary) => binary.name);
 }
 
@@ -3238,7 +3290,7 @@ export function shellOnlyRuntimes(
 export function runtimeFixesNeeded(diagnostics: RuntimeDiagnostics): DiagnosticIssue[] {
   return runtimeIssues({
     ...diagnostics,
-    binaries: diagnostics.binaries.filter((binary) => binary.status !== "interactive-only"),
+    binaries: diagnostics.binaries.filter((binary) => binary.status !== 'interactive-only'),
   });
 }
 
@@ -3247,7 +3299,7 @@ export function postApplyOutstandingActions(
   harnessDir: string,
   harness: ModelHarness,
   options: {
-    skipSections?: readonly ConfigOutstandingAction["section"][];
+    skipSections?: readonly ConfigOutstandingAction['section'][];
     runtime?: RuntimeProbeOptions;
     env?: NodeJS.ProcessEnv;
   } = {},
@@ -3255,92 +3307,94 @@ export function postApplyOutstandingActions(
   const invoke = invocationForHarness(harnessDir);
   const skipped = new Set(options.skipSections ?? []);
   const actions: ConfigOutstandingAction[] = [];
-  if (!skipped.has("runtime")) {
+  if (!skipped.has('runtime')) {
     const diagnostics = probeRuntime(projectDir, harnessDir, harness, {
       ...options.runtime,
       includeHarnessCli: false,
     });
-    actions.push(...runtimeFixesNeeded(diagnostics).map((issue) => ({
-      section: "runtime" as const,
-      id: issue.id,
-      message: issue.message,
-      command: `${invoke} config runtime`,
-    })));
-  }
-  if (!skipped.has("trust")) {
-    actions.push(...trustStatus(
-      projectDir,
-      harnessDir,
-      harness,
-      options.env,
-    ).issues.map((issue) => {
-      const step = codexHookTrustStep(issue.id);
-      if (issue.id === KIRO_WORKFLOWS_ISSUE_ID) {
-        return {
-          section: "trust" as const,
-          id: issue.id,
-          message: issue.message,
-          command: `${invoke} config trust --kiro-workflows off`,
-        };
-      }
-      if (issue.id === KIRO_CLI_WORKFLOWS_ISSUE_ID) {
-        return {
-          section: "trust" as const,
-          id: issue.id,
-          message: issue.message,
-          command: `${invoke} config trust --kiro-cli-workflows off`,
-        };
-      }
-      // No AI-DLC command repairs the file: the step is the person's, and the
-      // command only checks the result.
-      if (issue.id === KIRO_WORKFLOWS_UNREADABLE_ISSUE_ID || issue.id === CODEX_CONFIG_UNREADABLE_ISSUE_ID) {
-        return {
-          section: "trust" as const,
-          id: issue.id,
-          message: issue.message,
-          command: `${invoke} config trust --check`,
-          step: issue.remediation,
-        };
-      }
-      if (issue.id === KIRO_TERMINAL_ISSUE_ID) {
-        return {
-          section: "trust" as const,
-          id: issue.id,
-          message: issue.message,
-          command: `${invoke} config trust --kiro-terminal powershell`,
-        };
-      }
-      return step
-        ? {
-            section: "trust" as const,
-            id: issue.id,
-            message: CODEX_HOOK_TRUST_UNMET,
-            command: `${invoke} config trust --check`,
-            step,
-          }
-        : {
-            section: "trust" as const,
-            id: issue.id,
-            message: issue.message,
-            command: `${invoke} config trust`,
-          };
-    }));
-  }
-  if (!skipped.has("providers")) {
-    try {
-      const record = readConfigDiagnosticRecords(
-        join(projectDir, harnessDir),
-      ).providers;
-      actions.push(...pendingProviderIssues(record, harness).map((issue) => ({
-        section: "providers" as const,
+    actions.push(
+      ...runtimeFixesNeeded(diagnostics).map((issue) => ({
+        section: 'runtime' as const,
         id: issue.id,
         message: issue.message,
-        command: `${invoke} config providers --check`,
-      })));
+        command: `${invoke} config runtime`,
+      })),
+    );
+  }
+  if (!skipped.has('trust')) {
+    actions.push(
+      ...trustStatus(projectDir, harnessDir, harness, options.env).issues.map((issue) => {
+        const step = codexHookTrustStep(issue.id);
+        if (issue.id === KIRO_WORKFLOWS_ISSUE_ID) {
+          return {
+            section: 'trust' as const,
+            id: issue.id,
+            message: issue.message,
+            command: `${invoke} config trust --kiro-workflows off`,
+          };
+        }
+        if (issue.id === KIRO_CLI_WORKFLOWS_ISSUE_ID) {
+          return {
+            section: 'trust' as const,
+            id: issue.id,
+            message: issue.message,
+            command: `${invoke} config trust --kiro-cli-workflows off`,
+          };
+        }
+        // No AI-DLC command repairs the file: the step is the person's, and the
+        // command only checks the result.
+        if (
+          issue.id === KIRO_WORKFLOWS_UNREADABLE_ISSUE_ID ||
+          issue.id === CODEX_CONFIG_UNREADABLE_ISSUE_ID
+        ) {
+          return {
+            section: 'trust' as const,
+            id: issue.id,
+            message: issue.message,
+            command: `${invoke} config trust --check`,
+            step: issue.remediation,
+          };
+        }
+        if (issue.id === KIRO_TERMINAL_ISSUE_ID) {
+          return {
+            section: 'trust' as const,
+            id: issue.id,
+            message: issue.message,
+            command: `${invoke} config trust --kiro-terminal powershell`,
+          };
+        }
+        return step
+          ? {
+              section: 'trust' as const,
+              id: issue.id,
+              message: CODEX_HOOK_TRUST_UNMET,
+              command: `${invoke} config trust --check`,
+              step,
+            }
+          : {
+              section: 'trust' as const,
+              id: issue.id,
+              message: issue.message,
+              command: `${invoke} config trust`,
+            };
+      }),
+    );
+  }
+  if (!skipped.has('providers')) {
+    try {
+      const record = readConfigDiagnosticRecords(join(projectDir, harnessDir)).providers;
+      actions.push(
+        ...pendingProviderIssues(record, harness).map((issue) => ({
+          section: 'providers' as const,
+          id: issue.id,
+          message: issue.message,
+          command: `${invoke} config providers --check`,
+        })),
+      );
     } catch (error) {
       actions.push({
-        section: "providers",
-        id: "provider-record-unreadable",
+        section: 'providers',
+        id: 'provider-record-unreadable',
         message: error instanceof Error ? error.message : String(error),
         command: `${invoke} config providers --check`,
       });
@@ -3354,13 +3408,13 @@ export { managedBlockMarkers };
 // The team's own opencode.json may hold comments and trailing commas, as
 // opencode allows.
 function readTeamJsonFile(path: string): unknown {
-  return Bun.JSONC.parse(readFileSync(path, "utf-8").replace(/^\uFEFF/, ""));
+  return Bun.JSONC.parse(readFileSync(path, 'utf-8').replace(/^\uFEFF/, ''));
 }
 
 type RecordedInstructionContribution =
-  | { policy: "managed-block"; hash: string; marker?: string }
-  | { policy: "whole-file"; hash: string }
-  | { policy: "json-entries"; entries: Record<string, string> };
+  | { policy: 'managed-block'; hash: string; marker?: string }
+  | { policy: 'whole-file'; hash: string }
+  | { policy: 'json-entries'; entries: Record<string, string> };
 
 type RecordedInstructionBaseline = {
   files?: Record<string, string>;
@@ -3369,8 +3423,8 @@ type RecordedInstructionBaseline = {
 
 type InstructionState = {
   path: string;
-  kind: "managed-block" | "whole-file" | "json-entries";
-  state: "intact" | "missing" | "conflict";
+  kind: 'managed-block' | 'whole-file' | 'json-entries';
+  state: 'intact' | 'missing' | 'conflict';
   // Codex's override holds a well-formed AI-DLC block that is not the current
   // one: older after an update, or edited; doctor cannot tell which.
   notCurrent?: true;
@@ -3387,35 +3441,39 @@ function copiedAgentsState(
   let shipped: string;
   let current: string;
   try {
-    assertProjectionPathHasNoSymlinks(projectDir, `${harnessDir}/tools/data/root-blocks/${integration.marker}`);
-    shipped = readFileSync(rootBlockPath(join(projectDir, harnessDir), integration), "utf-8");
-    current = readFileSync(join(projectDir, path), "utf-8");
+    assertProjectionPathHasNoSymlinks(
+      projectDir,
+      `${harnessDir}/tools/data/root-blocks/${integration.marker}`,
+    );
+    shipped = readFileSync(rootBlockPath(join(projectDir, harnessDir), integration), 'utf-8');
+    current = readFileSync(join(projectDir, path), 'utf-8');
   } catch {
-    return { path, kind: "whole-file", state: "intact" };
+    return { path, kind: 'whole-file', state: 'intact' };
   }
   // The Cursor installer keeps AGENTS.md's part under its own markers.
-  if (path === "AGENTS.md" && /^<!-- BEGIN AIDLC [A-Z]+ -->/m.test(current)) {
-    return { path, kind: "managed-block", state: "intact" };
+  if (path === 'AGENTS.md' && /^<!-- BEGIN AIDLC [A-Z]+ -->/m.test(current)) {
+    return { path, kind: 'managed-block', state: 'intact' };
   }
   const merged = mergeBlock(
     path,
     current,
     shipped,
-    integration.marker ?? "agents",
-    path === "AGENTS.md" ? integration.legacySignatures?.wholeFileHashes ?? [] : [],
+    integration.marker ?? 'agents',
+    path === 'AGENTS.md' ? (integration.legacySignatures?.wholeFileHashes ?? []) : [],
   );
-  if (merged.error) return { path, kind: "managed-block", state: "conflict" };
+  if (merged.error) return { path, kind: 'managed-block', state: 'conflict' };
   // Config and session start do not refresh Codex's override.
   if (
-    path === "AGENTS.override.md" && merged.currentHash !== undefined &&
+    path === 'AGENTS.override.md' &&
+    merged.currentHash !== undefined &&
     merged.currentHash !== merged.nextHash
   ) {
-    return { path, kind: "managed-block", state: "conflict", notCurrent: true };
+    return { path, kind: 'managed-block', state: 'conflict', notCurrent: true };
   }
   return {
     path,
-    kind: "managed-block",
-    state: merged.currentHash !== undefined || merged.adoptedLegacy ? "intact" : "missing",
+    kind: 'managed-block',
+    state: merged.currentHash !== undefined || merged.adoptedLegacy ? 'intact' : 'missing',
   };
 }
 
@@ -3424,31 +3482,29 @@ function instructionStates(
   harnessDir: string,
   harness: ModelHarness,
 ): InstructionState[] {
-  const override = "AGENTS.override.md";
+  const override = 'AGENTS.override.md';
   const instructionFileStat = (path: string) =>
     (path === override ? statSync : lstatSync)(join(projectDir, path), { throwIfNoEntry: false });
-  const agentsPath = harness === "codex" && instructionFileStat(override)?.isFile()
-    ? override
-    : "AGENTS.md";
+  const agentsPath =
+    harness === 'codex' && instructionFileStat(override)?.isFile() ? override : 'AGENTS.md';
   // Config still owns AGENTS.md; only its conflicts matter when Codex reads the override.
   const relevantState = (item: InstructionState): boolean =>
-    agentsPath === "AGENTS.md" || item.path !== "AGENTS.md" || item.state === "conflict";
-  let onboardingPath = harness === "claude" ? `${harnessDir}/CLAUDE.md` : undefined;
+    agentsPath === 'AGENTS.md' || item.path !== 'AGENTS.md' || item.state === 'conflict';
+  let onboardingPath = harness === 'claude' ? `${harnessDir}/CLAUDE.md` : undefined;
   let agentsBlock: RootIntegration | undefined;
   try {
-    const descriptor: unknown = JSON.parse(readFileSync(
-      join(projectDir, harnessDir, "tools", "data", "aidlc-projection.json"),
-      "utf-8",
-    ));
-    if (
-      isRecord(descriptor) &&
-      isSafeOnboardingPath(descriptor.onboarding, harnessDir)
-    ) {
+    const descriptor: unknown = JSON.parse(
+      readFileSync(join(projectDir, harnessDir, 'tools', 'data', 'aidlc-projection.json'), 'utf-8'),
+    );
+    if (isRecord(descriptor) && isSafeOnboardingPath(descriptor.onboarding, harnessDir)) {
       onboardingPath = descriptor.onboarding;
     }
     if (isRecord(descriptor) && Array.isArray(descriptor.rootIntegrations)) {
-      agentsBlock = (descriptor.rootIntegrations as RootIntegration[]).find((integration) =>
-        isRecord(integration) && integration.path === "AGENTS.md" && managedBlockIsSafe(integration)
+      agentsBlock = (descriptor.rootIntegrations as RootIntegration[]).find(
+        (integration) =>
+          isRecord(integration) &&
+          integration.path === 'AGENTS.md' &&
+          managedBlockIsSafe(integration),
       );
     }
   } catch {
@@ -3462,57 +3518,51 @@ function instructionStates(
       onboardingConflict = true;
     }
   }
-  const baselinePath = join(
-    projectDir,
-    harnessDir,
-    "tools",
-    "data",
-    "aidlc-manifest.json",
-  );
+  const baselinePath = join(projectDir, harnessDir, 'tools', 'data', 'aidlc-manifest.json');
   if (!existsSync(baselinePath)) {
-    const instructionPaths = harness === "claude" ? [] : ["AGENTS.md"];
-    if (agentsPath !== "AGENTS.md") instructionPaths.push(agentsPath);
+    const instructionPaths = harness === 'claude' ? [] : ['AGENTS.md'];
+    if (agentsPath !== 'AGENTS.md') instructionPaths.push(agentsPath);
     if (onboardingPath && !instructionPaths.includes(onboardingPath)) {
       instructionPaths.push(onboardingPath);
     }
-    return instructionPaths.map<InstructionState>((path) => {
-      if (path === onboardingPath && onboardingConflict) {
-        return { path, kind: "whole-file", state: "conflict" };
-      }
-      const file = instructionFileStat(path);
-      if (!file?.isFile()) {
-        return {
-          path,
-          kind: "whole-file",
-          state: path === "AGENTS.md" && agentsPath !== path && file ? "conflict" : "missing",
-        };
-      }
-      return (path === "AGENTS.md" || path === override) && agentsBlock
-        ? copiedAgentsState(projectDir, harnessDir, agentsBlock, path)
-        : { path, kind: "whole-file", state: "intact" };
-    }).filter(relevantState);
+    return instructionPaths
+      .map<InstructionState>((path) => {
+        if (path === onboardingPath && onboardingConflict) {
+          return { path, kind: 'whole-file', state: 'conflict' };
+        }
+        const file = instructionFileStat(path);
+        if (!file?.isFile()) {
+          return {
+            path,
+            kind: 'whole-file',
+            state: path === 'AGENTS.md' && agentsPath !== path && file ? 'conflict' : 'missing',
+          };
+        }
+        return (path === 'AGENTS.md' || path === override) && agentsBlock
+          ? copiedAgentsState(projectDir, harnessDir, agentsBlock, path)
+          : { path, kind: 'whole-file', state: 'intact' };
+      })
+      .filter(relevantState);
   }
-  const baseline = JSON.parse(
-    readFileSync(baselinePath, "utf-8"),
-  ) as RecordedInstructionBaseline;
+  const baseline = JSON.parse(readFileSync(baselinePath, 'utf-8')) as RecordedInstructionBaseline;
   const tracked: Array<{
     path: string;
     contribution: RecordedInstructionContribution;
   }> = [];
-  for (const [path, contribution] of Object.entries(
-    baseline.rootContributions ?? {},
-  )) {
+  for (const [path, contribution] of Object.entries(baseline.rootContributions ?? {})) {
     if (
-      path === "AGENTS.md" ||
-      (path === "opencode.json" && (contribution.policy === "whole-file" || contribution.policy === "json-entries"))
+      path === 'AGENTS.md' ||
+      (path === 'opencode.json' &&
+        (contribution.policy === 'whole-file' || contribution.policy === 'json-entries'))
     ) {
       tracked.push({ path, contribution });
-      if (path === "AGENTS.md" && agentsPath !== path) {
+      if (path === 'AGENTS.md' && agentsPath !== path) {
         tracked.push({
           path: agentsPath,
-          contribution: contribution.policy === "managed-block"
-            ? { ...contribution, marker: contribution.marker || path }
-            : contribution,
+          contribution:
+            contribution.policy === 'managed-block'
+              ? { ...contribution, marker: contribution.marker || path }
+              : contribution,
         });
       }
     }
@@ -3521,22 +3571,24 @@ function instructionStates(
   if (onboardingPath && onboardingHash) {
     tracked.push({
       path: onboardingPath,
-      contribution: { policy: "whole-file", hash: onboardingHash },
+      contribution: { policy: 'whole-file', hash: onboardingHash },
     });
   }
   if (tracked.length === 0 && !onboardingPath) {
-    return [{
-      path: baselinePath,
-      kind: "whole-file",
-      state: "missing",
-    }];
+    return [
+      {
+        path: baselinePath,
+        kind: 'whole-file',
+        state: 'missing',
+      },
+    ];
   }
   const states: InstructionState[] = tracked.map(({ path: key, contribution }) => {
     // The team's file the record's entries live in (the opencode.jsonc a team
     // keeps, for opencode.json); AI-DLC's shipped part stays under the key.
     const path = rootIntegrationTarget(projectDir, key);
     if (path === onboardingPath && onboardingConflict) {
-      return { path, kind: "whole-file", state: "conflict" };
+      return { path, kind: 'whole-file', state: 'conflict' };
     }
     const target = join(projectDir, path);
     const file = instructionFileStat(path);
@@ -3544,7 +3596,9 @@ function instructionStates(
       return {
         path,
         kind: contribution.policy,
-        state: (harness === "codex" ? file !== undefined : existsSync(target)) ? "conflict" : "missing",
+        state: (harness === 'codex' ? file !== undefined : existsSync(target))
+          ? 'conflict'
+          : 'missing',
       };
     }
     const content = readFileSync(target);
@@ -3553,66 +3607,75 @@ function instructionStates(
     const ownTitleOnly = (text: string, hash: string): boolean =>
       ownTitleLine(text, (restored) =>
         // A space switch may also have pointed its include lines elsewhere.
-        [restored, withSpace(restored, "default")].some((form) => sha256Matching(form, [hash]) === hash)
+        [restored, withSpace(restored, 'default')].some(
+          (form) => sha256Matching(form, [hash]) === hash,
+        ),
       ) !== null;
-    if (contribution.policy === "whole-file") {
+    if (contribution.policy === 'whole-file') {
       return {
         path,
         kind: contribution.policy,
-        state: sha256Matching(content, [contribution.hash]) === contribution.hash ||
-            (path === onboardingPath && ownTitleOnly(content.toString("utf-8"), contribution.hash))
-          ? "intact"
-          : "conflict",
+        state:
+          sha256Matching(content, [contribution.hash]) === contribution.hash ||
+          (path === onboardingPath && ownTitleOnly(content.toString('utf-8'), contribution.hash))
+            ? 'intact'
+            : 'conflict',
       };
     }
-    if (contribution.policy === "json-entries") {
+    if (contribution.policy === 'json-entries') {
       // The team's own file: AI-DLC's instructions and skills entries must be
       // there; everything else in it is theirs.
       let shipped: string;
       try {
-        assertProjectionPathHasNoSymlinks(projectDir, `${harnessDir}/tools/data/root-blocks/${key}`);
-        shipped = readFileSync(join(projectDir, harnessDir, "tools", "data", "root-blocks", key), "utf-8");
+        assertProjectionPathHasNoSymlinks(
+          projectDir,
+          `${harnessDir}/tools/data/root-blocks/${key}`,
+        );
+        shipped = readFileSync(
+          join(projectDir, harnessDir, 'tools', 'data', 'root-blocks', key),
+          'utf-8',
+        );
       } catch {
-        return { path, kind: contribution.policy, state: "intact" };
+        return { path, kind: contribution.policy, state: 'intact' };
       }
-      const missing = missingJsonEntries(content.toString("utf-8"), shipped, ["instructions", "skills"]);
+      const missing = missingJsonEntries(content.toString('utf-8'), shipped, [
+        'instructions',
+        'skills',
+      ]);
       return {
         path,
         kind: contribution.policy,
-        state: missing === null ? "conflict" : missing.length > 0 ? "missing" : "intact",
+        state: missing === null ? 'conflict' : missing.length > 0 ? 'missing' : 'intact',
       };
     }
-    const text = content.toString("utf-8");
-    const markers = managedBlockMarkers(
-      path,
-      contribution.marker || path.split("/").pop() || path,
-    );
+    const text = content.toString('utf-8');
+    const markers = managedBlockMarkers(path, contribution.marker || path.split('/').pop() || path);
     const begins = text.split(markers.begin).length - 1;
     const ends = text.split(markers.end).length - 1;
     if (begins === 0 && ends === 0) {
-      return { path, kind: contribution.policy, state: "missing" };
+      return { path, kind: contribution.policy, state: 'missing' };
     }
     const beginAt = text.indexOf(markers.begin);
     const endAt = text.indexOf(markers.end);
     if (begins !== 1 || ends !== 1 || endAt < beginAt) {
-      return { path, kind: contribution.policy, state: "conflict" };
+      return { path, kind: contribution.policy, state: 'conflict' };
     }
     const block = text.slice(beginAt, endAt + markers.end.length);
     if (holdsRecordedWrite(block, contribution.hash) || ownTitleOnly(block, contribution.hash)) {
-      return { path, kind: contribution.policy, state: "intact" };
+      return { path, kind: contribution.policy, state: 'intact' };
     }
     return {
       path,
       kind: contribution.policy,
-      state: "conflict",
-      ...(path === "AGENTS.override.md" ? { notCurrent: true as const } : {}),
+      state: 'conflict',
+      ...(path === 'AGENTS.override.md' ? { notCurrent: true as const } : {}),
     };
   });
   if (onboardingPath && !onboardingHash) {
     states.push({
       path: onboardingPath,
-      kind: "whole-file",
-      state: onboardingConflict ? "conflict" : "missing",
+      kind: 'whole-file',
+      state: onboardingConflict ? 'conflict' : 'missing',
     });
   }
   return states.filter(relevantState);
@@ -3626,99 +3689,112 @@ export function instructionFileDoctorCheck(
   if (!selected) {
     return {
       pass: true,
-      label: "Instruction file: no installed project harness",
+      label: 'Instruction file: no installed project harness',
     };
   }
   const invoke = invocationForHarness(selected.harnessDir);
   let states: InstructionState[];
   try {
-    states = instructionStates(
-      projectDir,
-      selected.harnessDir,
-      selected.harness,
-    );
+    states = instructionStates(projectDir, selected.harnessDir, selected.harness);
   } catch (error) {
     return {
       pass: false,
-      severity: "warn",
-      label: "Instruction file: ownership baseline unreadable - conflict",
+      severity: 'warn',
+      label: 'Instruction file: ownership baseline unreadable - conflict',
       fix: error instanceof Error ? error.message : String(error),
     };
   }
-  const override = "AGENTS.override.md";
+  const override = 'AGENTS.override.md';
   const overrideItem = states.find((item) => item.path === override);
   // The override is the person's file, which AI-DLC never writes: doctor says
   // what Codex reads there and offers AI-DLC's block.
   const overrideWords = !overrideItem
     ? undefined
-    : overrideItem.state === "intact"
-    ? `Codex reads ${override} instead of AGENTS.md`
-    : `Codex reads ${override}, ${
-      overrideItem.state === "missing"
-        ? "which has no AI-DLC block"
-        : overrideItem.notCurrent
-        ? "whose AI-DLC block is not the current one"
-        : "whose AI-DLC:agents markers are unmatched or duplicated"
-    }; AI-DLC keeps its block in AGENTS.md`;
+    : overrideItem.state === 'intact'
+      ? `Codex reads ${override} instead of AGENTS.md`
+      : `Codex reads ${override}, ${
+          overrideItem.state === 'missing'
+            ? 'which has no AI-DLC block'
+            : overrideItem.notCurrent
+              ? 'whose AI-DLC block is not the current one'
+              : 'whose AI-DLC:agents markers are unmatched or duplicated'
+        }; AI-DLC keeps its block in AGENTS.md`;
   // A clone of a team that keeps AGENTS.md personal has none to copy from
   // until config writes it.
-  const writeFirst = existsSync(join(projectDir, "AGENTS.md"))
-    ? ""
+  const writeFirst = existsSync(join(projectDir, 'AGENTS.md'))
+    ? ''
     : `run \`${invoke} config\` to write AI-DLC's block to AGENTS.md, then `;
-  const overrideFix = !overrideItem || overrideItem.state === "intact"
-    ? undefined
-    : overrideItem.state === "missing"
-    ? `if you want Codex to read it too, ${writeFirst}copy ${
-      writeFirst ? "it" : "the AI-DLC:agents block from AGENTS.md"
-    } into ${override}, keeping your own text`
-    : `if you want Codex to read the current one, ${writeFirst}replace the AI-DLC block and any unmatched or ` +
-      `duplicate AI-DLC:agents markers in ${override} with ${
-        writeFirst ? "it" : "the block from AGENTS.md"
-      }, keeping your own text`;
+  const overrideFix =
+    !overrideItem || overrideItem.state === 'intact'
+      ? undefined
+      : overrideItem.state === 'missing'
+        ? `if you want Codex to read it too, ${writeFirst}copy ${
+            writeFirst ? 'it' : 'the AI-DLC:agents block from AGENTS.md'
+          } into ${override}, keeping your own text`
+        : `if you want Codex to read the current one, ${writeFirst}replace the AI-DLC block and any unmatched or ` +
+          `duplicate AI-DLC:agents markers in ${override} with ${
+            writeFirst ? 'it' : 'the block from AGENTS.md'
+          }, keeping your own text`;
   const fixFor = (items: InstructionState[]): string => {
     const fixes: string[] = [];
-    const rootConflict = overrideItem && items.some((item) => item.path === "AGENTS.md" && item.state === "conflict");
+    const rootConflict =
+      overrideItem && items.some((item) => item.path === 'AGENTS.md' && item.state === 'conflict');
     if (rootConflict) {
-      fixes.push(`to keep your version, move AGENTS.md somewhere else, then run \`${invoke} config\` to recreate it`);
+      fixes.push(
+        `to keep your version, move AGENTS.md somewhere else, then run \`${invoke} config\` to recreate it`,
+      );
     }
-    const conflicts = items.filter((item) => item.state === "conflict" && (!rootConflict || item.path !== "AGENTS.md"));
+    const conflicts = items.filter(
+      (item) => item.state === 'conflict' && (!rootConflict || item.path !== 'AGENTS.md'),
+    );
     if (conflicts.length > 0) {
-      fixes.push(keepOrTakeShipped(conflicts.map((item) => item.path), invoke));
+      fixes.push(
+        keepOrTakeShipped(
+          conflicts.map((item) => item.path),
+          invoke,
+        ),
+      );
     } else if (!rootConflict) {
       fixes.push(`run \`${invoke} config\``);
     }
-    return fixes.join("; ");
+    return fixes.join('; ');
   };
   const others = states.filter((item) => item !== overrideItem);
-  const conflicts = others.filter((item) => item.state === "conflict");
-  const missing = others.filter((item) => item.state === "missing");
-  const missingWords = `block or file missing (${missing.map((item) => item.path).join(", ")})`;
-  const issues = conflicts.length > 0
-    ? {
-      label: `hand-modified - conflict (${conflicts.map((item) => item.path).join(", ")})` +
-        (overrideItem && missing.length > 0 ? `; ${missingWords}` : ""),
-      fix: fixFor(overrideItem ? [...conflicts, ...missing] : conflicts),
-    }
-    : missing.length > 0
-    ? { label: missingWords, fix: fixFor(missing) }
-    : undefined;
+  const conflicts = others.filter((item) => item.state === 'conflict');
+  const missing = others.filter((item) => item.state === 'missing');
+  const missingWords = `block or file missing (${missing.map((item) => item.path).join(', ')})`;
+  const issues =
+    conflicts.length > 0
+      ? {
+          label:
+            `hand-modified - conflict (${conflicts.map((item) => item.path).join(', ')})` +
+            (overrideItem && missing.length > 0 ? `; ${missingWords}` : ''),
+          fix: fixFor(overrideItem ? [...conflicts, ...missing] : conflicts),
+        }
+      : missing.length > 0
+        ? { label: missingWords, fix: fixFor(missing) }
+        : undefined;
   if (issues || overrideFix) {
     return {
       pass: false,
-      severity: "warn",
-      label: `Instruction file: ${[issues?.label, overrideWords].filter(Boolean).join("; ")}`,
-      fix: [issues?.fix, overrideFix].filter(Boolean).join("; "),
+      severity: 'warn',
+      label: `Instruction file: ${[issues?.label, overrideWords].filter(Boolean).join('; ')}`,
+      fix: [issues?.fix, overrideFix].filter(Boolean).join('; '),
     };
   }
-  const managed = states.some((item) => item.kind === "managed-block" || item.kind === "json-entries");
-  const whole = states.some((item) => item.kind === "whole-file");
+  const managed = states.some(
+    (item) => item.kind === 'managed-block' || item.kind === 'json-entries',
+  );
+  const whole = states.some((item) => item.kind === 'whole-file');
   return {
     pass: true,
-    label: (managed && whole
-      ? "Instruction file: block present, user content preserved; framework-owned file intact"
-      : managed
-      ? "Instruction file: block present, user content preserved"
-      : "Instruction file: framework-owned file intact") + (overrideWords ? `; ${overrideWords}` : ""),
+    label:
+      (managed && whole
+        ? 'Instruction file: block present, user content preserved; framework-owned file intact'
+        : managed
+          ? 'Instruction file: block present, user content preserved'
+          : 'Instruction file: framework-owned file intact') +
+      (overrideWords ? `; ${overrideWords}` : ''),
   };
 }
 
@@ -3733,8 +3809,7 @@ function selectedHarness(
 } | null {
   const harnesses = discoverProjectHarnesses(projectDir);
   const selected = harnessDirHint
-    ? harnesses.find((candidate) => candidate.harnessDir === harnessDirHint) ??
-      harnesses[0]
+    ? (harnesses.find((candidate) => candidate.harnessDir === harnessDirHint) ?? harnesses[0])
     : harnesses[0];
   if (!selected) return null;
   return {
@@ -3756,10 +3831,12 @@ export function runtimeDoctorChecks(
 ): DiagnosticDoctorCheck[] {
   const selected = selectedHarness(projectDir, harnessDirHint);
   if (!selected) {
-    return [{
-      pass: true,
-      label: "Runtime hook environment: no installed project harness",
-    }];
+    return [
+      {
+        pass: true,
+        label: 'Runtime hook environment: no installed project harness',
+      },
+    ];
   }
   const diagnostics = probeRuntime(
     projectDir,
@@ -3771,24 +3848,25 @@ export function runtimeDoctorChecks(
     // A projection's hooks run through one runtime, so hooks that are firing
     // found it on the PATH the harness really gives them: that settles what the
     // system-wide PATH can only predict.
-    if (binary.status === "interactive-only" && evidence.hooksLastFired) {
+    if (binary.status === 'interactive-only' && evidence.hooksLastFired) {
       return {
         pass: true,
         label: `Runtime hook PATH: ${binary.name} -> ${binary.interactivePath} (this project's hooks found it; last fired ${evidence.hooksLastFired})`,
       };
     }
     return {
-      pass: binary.status === "found" || binary.status === "not-required",
-      ...(binary.status === "found" || binary.status === "not-required"
+      pass: binary.status === 'found' || binary.status === 'not-required',
+      ...(binary.status === 'found' || binary.status === 'not-required'
         ? {}
-        : { severity: "warn" as const }),
-      label: binary.status === "found"
-        ? `Runtime hook PATH: ${binary.name} -> ${binary.baselinePath} (non-interactive baseline)`
-        : binary.status === "not-required"
-        ? `Runtime hook PATH: ${binary.name} is not required by the selected projection`
-        : binary.status === "interactive-only"
-        ? `Runtime hook PATH: ${binary.name} is on this shell's PATH (${binary.interactivePath}) but not on the system-wide PATH`
-        : `Runtime hook PATH: ${binary.name} is missing`,
+        : { severity: 'warn' as const }),
+      label:
+        binary.status === 'found'
+          ? `Runtime hook PATH: ${binary.name} -> ${binary.baselinePath} (non-interactive baseline)`
+          : binary.status === 'not-required'
+            ? `Runtime hook PATH: ${binary.name} is not required by the selected projection`
+            : binary.status === 'interactive-only'
+              ? `Runtime hook PATH: ${binary.name} is on this shell's PATH (${binary.interactivePath}) but not on the system-wide PATH`
+              : `Runtime hook PATH: ${binary.name} is missing`,
       fix: binary.remediation,
     };
   });
@@ -3796,22 +3874,25 @@ export function runtimeDoctorChecks(
   // Never a fail: a missing or old required CLI warns, and an optional one
   // passes when absent and warns only when present but too old.
   checks.push({
-    pass: cli.status === "found" || cli.status === "not-applicable" ||
-      (!cli.required && cli.status === "missing"),
-    ...(cli.status === "too-old" || (cli.required && cli.status === "missing")
-      ? { severity: "warn" as const }
+    pass:
+      cli.status === 'found' ||
+      cli.status === 'not-applicable' ||
+      (!cli.required && cli.status === 'missing'),
+    ...(cli.status === 'too-old' || (cli.required && cli.status === 'missing')
+      ? { severity: 'warn' as const }
       : {}),
-    label: cli.status === "found"
-      ? `Harness CLI: ${cli.command} ${cli.version ? cliVersionShown(cli.version) : ""} at ${cli.path}`.trim()
-      : cli.status === "not-applicable"
-      ? `Harness CLI: none required for ${typedHarnessName(cli.harness)}`
-      : cli.status === "too-old"
-      ? `Harness CLI: ${cli.required ? "" : "optional "}${cli.command} ${
-        cli.version ? cliVersionShown(cli.version) : "unknown"
-      } is below ${cli.minimumVersion}`
-      : cli.required
-      ? `Harness CLI: ${cli.command} is missing`
-      : `Harness CLI: optional ${cli.command} is not installed`,
+    label:
+      cli.status === 'found'
+        ? `Harness CLI: ${cli.command} ${cli.version ? cliVersionShown(cli.version) : ''} at ${cli.path}`.trim()
+        : cli.status === 'not-applicable'
+          ? `Harness CLI: none required for ${typedHarnessName(cli.harness)}`
+          : cli.status === 'too-old'
+            ? `Harness CLI: ${cli.required ? '' : 'optional '}${cli.command} ${
+                cli.version ? cliVersionShown(cli.version) : 'unknown'
+              } is below ${cli.minimumVersion}`
+            : cli.required
+              ? `Harness CLI: ${cli.command} is missing`
+              : `Harness CLI: optional ${cli.command} is not installed`,
     fix: cli.remediation,
   });
   return checks;
@@ -3821,7 +3902,7 @@ export function runtimeDoctorChecks(
 // turn to ask "Continue to iterate?", and the chat waits silently until
 // someone answers. Its default (50) stops a Construction stage part way, so a
 // Copilot project should allow 100 or more; config adds 200 when unset (#1411).
-const VSCODE_REQUEST_CAP_KEY = "chat.agent.maxRequests";
+const VSCODE_REQUEST_CAP_KEY = 'chat.agent.maxRequests';
 const VSCODE_REQUEST_CAP_FLOOR = 100;
 
 // Doctor reads Kiro IDE's Workflows switch like the trust section does, and
@@ -3832,21 +3913,22 @@ export function kiroIdeWorkflowsDoctorCheck(
   env: NodeJS.ProcessEnv = process.env,
 ): DiagnosticDoctorCheck | null {
   const selected = selectedHarness(projectDir, harnessDirHint);
-  if (selected?.harness !== "kiro-ide") return null;
+  if (selected?.harness !== 'kiro-ide') return null;
   const state = readKiroIdeWorkflows(env);
   if (!state.readable) {
     return {
       pass: false,
-      severity: "warn",
+      severity: 'warn',
       label: kiroWorkflowsUnreadableMessage(),
       fix: kiroWorkflowsUnreadableFix(state.settingsPath),
     };
   }
-  if (!state.enabled) return { pass: true, label: "Kiro Workflows is off" };
+  if (!state.enabled) return { pass: true, label: 'Kiro Workflows is off' };
   return {
     pass: false,
-    severity: "warn",
-    label: "Kiro Workflows is on, so AI-DLC's reviews and helpers do not run in your Kiro IDE chats",
+    severity: 'warn',
+    label:
+      "Kiro Workflows is on, so AI-DLC's reviews and helpers do not run in your Kiro IDE chats",
     fix: kiroWorkflowsFix(invocationForHarness(selected.harnessDir)),
   };
 }
@@ -3859,14 +3941,15 @@ export function kiroCliWorkflowsDoctorCheck(
   env: NodeJS.ProcessEnv = process.env,
 ): DiagnosticDoctorCheck | null {
   const selected = selectedHarness(projectDir, harnessDirHint);
-  if (selected?.harness !== "kiro-ide") return null;
+  if (selected?.harness !== 'kiro-ide') return null;
   const state = readKiroCliWorkflows(env);
   if (!state) return null;
-  if (!state.enabled) return { pass: true, label: "Kiro CLI Workflows is off" };
+  if (!state.enabled) return { pass: true, label: 'Kiro CLI Workflows is off' };
   return {
     pass: false,
-    severity: "warn",
-    label: "Kiro CLI Workflows is on, so AI-DLC's reviews and helpers do not run in your Kiro CLI chats",
+    severity: 'warn',
+    label:
+      "Kiro CLI Workflows is on, so AI-DLC's reviews and helpers do not run in your Kiro CLI chats",
     fix: kiroCliWorkflowsFix(invocationForHarness(selected.harnessDir)),
   };
 }
@@ -3881,7 +3964,7 @@ export function kiroIdeTerminalDoctorCheck(
   platform: NodeJS.Platform = process.platform,
 ): DiagnosticDoctorCheck | null {
   const selected = selectedHarness(projectDir, harnessDirHint);
-  if (selected?.harness !== "kiro-ide") return null;
+  if (selected?.harness !== 'kiro-ide') return null;
   if (!kiroTerminalApplies(env, platform)) return null;
   // Seen only when doctor runs in Kiro's terminal; doctor typed in a chat runs
   // in Kiro's own environment and gets the profile rows below.
@@ -3889,10 +3972,10 @@ export function kiroIdeTerminalDoctorCheck(
   if (gap !== null) {
     return {
       pass: false,
-      severity: "warn",
+      severity: 'warn',
       label:
         "Kiro terminal: this terminal runs without Kiro's shell integration, so every command shows exit code -1 and " +
-        "output after its first second is cut off (AI-DLC keeps its own replies in a file)",
+        'output after its first second is cut off (AI-DLC keeps its own replies in a file)',
       fix: kiroTerminalIntegrationFix(gap),
     };
   }
@@ -3900,15 +3983,19 @@ export function kiroIdeTerminalDoctorCheck(
   if (!state.readable) {
     return {
       pass: false,
-      severity: "warn",
+      severity: 'warn',
       label: `Kiro terminal: ${state.settingsPath} could not be read as JSONC`,
-      fix: "correct the file, or in Kiro run Terminal: Select Default Profile from the Command Palette and choose PowerShell",
+      fix: 'correct the file, or in Kiro run Terminal: Select Default Profile from the Command Palette and choose PowerShell',
     };
   }
-  if (!state.commandPrompt) return { pass: true, label: `Kiro terminal: ${state.profile ?? "PowerShell (Kiro's default)"}` };
+  if (!state.commandPrompt)
+    return {
+      pass: true,
+      label: `Kiro terminal: ${state.profile ?? "PowerShell (Kiro's default)"}`,
+    };
   return {
     pass: false,
-    severity: "warn",
+    severity: 'warn',
     label: `Kiro terminal: ${kiroTerminalIssueMessage()}`,
     fix: kiroTerminalFix(invocationForHarness(selected.harnessDir)),
   };
@@ -3919,19 +4006,19 @@ export function vscodeRequestCapDoctorCheck(
   harnessDirHint?: string,
 ): DiagnosticDoctorCheck | null {
   const selected = selectedHarness(projectDir, harnessDirHint);
-  if (selected?.harness !== "copilot") return null;
-  const label = "VS Code agent request cap:";
-  const where = ".vscode/settings.json";
+  if (selected?.harness !== 'copilot') return null;
+  const label = 'VS Code agent request cap:';
+  const where = '.vscode/settings.json';
   let text: string | null = null;
   try {
-    text = readFileSync(join(projectDir, ".vscode", "settings.json"), "utf-8");
+    text = readFileSync(join(projectDir, '.vscode', 'settings.json'), 'utf-8');
   } catch {
     // Absent: VS Code's default applies.
   }
   if (text?.trim() && !jsoncRootMembers(text)) {
     return {
       pass: false,
-      severity: "warn",
+      severity: 'warn',
       label: `${label} ${where} could not be read as JSONC`,
       fix: `correct ${where}, then set "${VSCODE_REQUEST_CAP_KEY}" to 100 or more (AI-DLC suggests 200); ${REQUEST_CAP_PAUSES}`,
     };
@@ -3940,7 +4027,10 @@ export function vscodeRequestCapDoctorCheck(
   // A key AI-DLC added once and the team then took out of a file it kept is
   // the team's choice: config does not add it back, and doctor does not ask.
   if (value === undefined && text !== null && requestCapAddedBefore(selected.root)) {
-    return { pass: true, label: `${label} the team removed ${VSCODE_REQUEST_CAP_KEY} from ${where}, so AI-DLC leaves it out` };
+    return {
+      pass: true,
+      label: `${label} the team removed ${VSCODE_REQUEST_CAP_KEY} from ${where}, so AI-DLC leaves it out`,
+    };
   }
   return requestCapRow(label, where, value);
 }
@@ -3954,36 +4044,36 @@ export function vscodeWorkspaceRequestCapDoctorCheck(
   harnessDirHint?: string,
 ): DiagnosticDoctorCheck | null {
   const selected = selectedHarness(projectDir, harnessDirHint);
-  if (selected?.harness !== "copilot") return null;
-  const label = "VS Code agent request cap (multi-root workspace):";
-  const where = "aidlc.code-workspace";
+  if (selected?.harness !== 'copilot') return null;
+  const label = 'VS Code agent request cap (multi-root workspace):';
+  const where = 'aidlc.code-workspace';
   let text: string;
   try {
-    text = readFileSync(join(projectDir, where), "utf-8");
+    text = readFileSync(join(projectDir, where), 'utf-8');
   } catch {
     return null;
   }
   if (!jsoncRootMembers(text)) {
     return {
       pass: false,
-      severity: "warn",
+      severity: 'warn',
       label: `${label} ${where} could not be read as JSONC`,
       fix: `correct ${where}, then set "${VSCODE_REQUEST_CAP_KEY}" to 100 or more in its "settings" (AI-DLC suggests 200); ${REQUEST_CAP_PAUSES}`,
     };
   }
-  const settings = jsoncSettingValue(text, "settings");
+  const settings = jsoncSettingValue(text, 'settings');
   if (settings === undefined) {
     return {
       pass: false,
-      severity: "warn",
+      severity: 'warn',
       label: `${label} ${where} has no settings, so a window opened from it uses your user setting or VS Code's default of 50`,
       fix: `run ${invocationForHarness(selected.harnessDir)} system workspace-sync, which adds "settings": { "${VSCODE_REQUEST_CAP_KEY}": 200 } to ${where}, or add it yourself; ${REQUEST_CAP_PAUSES}`,
     };
   }
-  if (settings === null || typeof settings !== "object" || Array.isArray(settings)) {
+  if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) {
     return {
       pass: false,
-      severity: "warn",
+      severity: 'warn',
       label: `${label} "settings" in ${where} is not an object, so VS Code reads no settings from it`,
       fix: `make "settings" an object, for example "settings": { "${VSCODE_REQUEST_CAP_KEY}": 200 }; ${REQUEST_CAP_PAUSES}`,
     };
@@ -3992,21 +4082,31 @@ export function vscodeWorkspaceRequestCapDoctorCheck(
   // workspace-sync adds the key only to a file with no settings yet, so a
   // settings object without it is the team's choice.
   if (value === undefined) {
-    return { pass: true, label: `${label} the team's settings in ${where} leave out ${VSCODE_REQUEST_CAP_KEY}, so AI-DLC leaves it out` };
+    return {
+      pass: true,
+      label: `${label} the team's settings in ${where} leave out ${VSCODE_REQUEST_CAP_KEY}, so AI-DLC leaves it out`,
+    };
   }
   return requestCapRow(label, where, value);
 }
 
-const REQUEST_CAP_PAUSES = 'below 100, VS Code stops a long stage to ask "Continue to iterate?" and the chat waits until someone answers';
+const REQUEST_CAP_PAUSES =
+  'below 100, VS Code stops a long stage to ask "Continue to iterate?" and the chat waits until someone answers';
 
 function requestCapAddedBefore(harnessRoot: string): boolean {
   try {
-    const baseline = readJsonFile(join(harnessRoot, "tools", "data", "aidlc-manifest.json")) as {
-      rootContributions?: Record<string, { policy?: string; entries?: Record<string, string>; added?: string[] }>;
+    const baseline = readJsonFile(join(harnessRoot, 'tools', 'data', 'aidlc-manifest.json')) as {
+      rootContributions?: Record<
+        string,
+        { policy?: string; entries?: Record<string, string>; added?: string[] }
+      >;
     };
-    const record = baseline.rootContributions?.[".vscode/settings.json"];
-    return record?.policy === "jsonc-settings" &&
-      (record.added?.includes(VSCODE_REQUEST_CAP_KEY) === true || Object.hasOwn(record.entries ?? {}, VSCODE_REQUEST_CAP_KEY));
+    const record = baseline.rootContributions?.['.vscode/settings.json'];
+    return (
+      record?.policy === 'jsonc-settings' &&
+      (record.added?.includes(VSCODE_REQUEST_CAP_KEY) === true ||
+        Object.hasOwn(record.entries ?? {}, VSCODE_REQUEST_CAP_KEY))
+    );
   } catch {
     return false;
   }
@@ -4017,11 +4117,11 @@ function requestCapRow(label: string, where: string, value: unknown): Diagnostic
   const suggested = `"${VSCODE_REQUEST_CAP_KEY}": 200`;
   const warn = (detail: string, fix: string): DiagnosticDoctorCheck => ({
     pass: false,
-    severity: "warn",
+    severity: 'warn',
     label: `${label} ${detail}`,
     fix,
   });
-  if (typeof value === "number" && value >= VSCODE_REQUEST_CAP_FLOOR) {
+  if (typeof value === 'number' && value >= VSCODE_REQUEST_CAP_FLOOR) {
     return { pass: true, label: `${label} ${VSCODE_REQUEST_CAP_KEY} is ${value} in ${where}` };
   }
   // Every fix is an edit to the file itself, which works on every channel: a
@@ -4032,13 +4132,13 @@ function requestCapRow(label: string, where: string, value: unknown): Diagnostic
       `add ${suggested} to ${where} (any number of 100 or more works); ${pauses}`,
     );
   }
-  if (typeof value === "number") {
+  if (typeof value === 'number') {
     return warn(
       `${VSCODE_REQUEST_CAP_KEY} is ${value} in ${where}`,
       `raise "${VSCODE_REQUEST_CAP_KEY}" in ${where} to 100 or more (AI-DLC suggests 200); ${pauses}`,
     );
   }
-  if (typeof value === "string" && /^\s*\d+(?:\.\d+)?\s*$/.test(value)) {
+  if (typeof value === 'string' && /^\s*\d+(?:\.\d+)?\s*$/.test(value)) {
     const number = Number(value.trim());
     return warn(
       `${VSCODE_REQUEST_CAP_KEY} is ${JSON.stringify(value)} in ${where}, text rather than a number`,
@@ -4059,7 +4159,7 @@ export function providerDoctorCheck(
 ): DiagnosticDoctorCheck {
   const selected = selectedHarness(projectDir, harnessDirHint);
   if (!selected) {
-    return { pass: true, label: "Providers: no installed project harness" };
+    return { pass: true, label: 'Providers: no installed project harness' };
   }
   try {
     const record = readConfigDiagnosticRecords(selected.root).providers;
@@ -4068,42 +4168,37 @@ export function providerDoctorCheck(
     if (harnessOwnsModelAccess(selected.harness)) {
       return {
         pass: true,
-        label: "Providers: harness-managed model access; no answer needed",
+        label: 'Providers: harness-managed model access; no answer needed',
       };
     }
-    const issues = providerIssues(
-      projectDir,
-      selected.harnessDir,
-      selected.harness,
-      record,
-    );
-    const blockers = issues.filter((issue) => issue.severity !== "warn");
+    const issues = providerIssues(projectDir, selected.harnessDir, selected.harness, record);
+    const blockers = issues.filter((issue) => issue.severity !== 'warn');
     if (issues.length === 0) {
       return {
         pass: true,
         // Same rule as the map row and `--check`: an unrecorded section is a
         // gap only where AI-DLC configures the provider.
         label: record
-          ? "Providers: recorded answers have no unmet actions"
+          ? 'Providers: recorded answers have no unmet actions'
           : providerAnswerIsTheSession(selected.harness)
-          ? `Providers: ${sessionModelAccessFact(selected.harness)}; no answer needed`
-          : "Providers: using shipped fallback; no recorded answers",
+            ? `Providers: ${sessionModelAccessFact(selected.harness)}; no answer needed`
+            : 'Providers: using shipped fallback; no recorded answers',
       };
     }
     return blockers.length === 0
       ? {
           pass: true,
-          severity: "warn",
+          severity: 'warn',
           label: `Providers: ${issues.length} warning(s)`,
-          fix: issues.map((issue) => issue.message).join("; "),
+          fix: issues.map((issue) => issue.message).join('; '),
         }
       : {
           pass: false,
           label: `Providers: ${blockers.length} unmet item(s)`,
-          fix: blockers.map((issue) => issue.message).join("; "),
+          fix: blockers.map((issue) => issue.message).join('; '),
         };
   } catch (error) {
-    const path = join(selected.root, "tools", "data", "harness.json");
+    const path = join(selected.root, 'tools', 'data', 'harness.json');
     const detail = error instanceof Error ? error.message : String(error);
     // A newer release may record answers this one does not know (a pinned
     // project is configured by its pin, while doctor runs on the machine-active
@@ -4111,28 +4206,31 @@ export function providerDoctorCheck(
     // valid answers: send the user to the release that wrote it.
     const writer = selected.frameworkVersion;
     if (
-      writer && VERSION_ID.test(writer) && VERSION_ID.test(AIDLC_VERSION) &&
+      writer &&
+      VERSION_ID.test(writer) &&
+      VERSION_ID.test(AIDLC_VERSION) &&
       compareVersions(writer, AIDLC_VERSION) > 0
     ) {
       const executable = installedExecutablePath(writer);
       return {
         pass: false,
-        severity: "warn",
+        severity: 'warn',
         label: `Providers: recorded answers are from aidlc ${writer}, newer than this aidlc ${AIDLC_VERSION}`,
         // Not the doctor command line itself: VS Code drops output up to a line that repeats it (#1411).
-        fix: (existsSync(executable)
-          ? `run doctor with aidlc ${writer} to check them; it is at \`${executable}\``
-          : `install aidlc ${writer} with \`${aidlcInvocation()} update --version ${writer}\`, then rerun doctor`) +
+        fix:
+          (existsSync(executable)
+            ? `run doctor with aidlc ${writer} to check them; it is at \`${executable}\``
+            : `install aidlc ${writer} with \`${aidlcInvocation()} update --version ${writer}\`, then rerun doctor`) +
           ` (${detail})`,
       };
     }
     return {
       pass: false,
-      label: "Providers: could not read recorded answers",
+      label: 'Providers: could not read recorded answers',
       fix:
         `restore ${path} from git or re-copy dist/${selected.harness}/${selected.harnessDir}/tools/data/harness.json ` +
         // Not the doctor command itself: VS Code drops output up to a line that repeats it (#1411).
-        "from the aidlc-workflows checkout, then run doctor again " +
+        'from the aidlc-workflows checkout, then run doctor again ' +
         `(${detail})`,
     };
   }
@@ -4147,57 +4245,50 @@ export function flagsDoctorCheck(
 ): DiagnosticDoctorCheck {
   const selected = selectedHarness(projectDir, harnessDirHint);
   if (!selected) {
-    return { pass: true, label: "Flags: no installed project harness" };
+    return { pass: true, label: 'Flags: no installed project harness' };
   }
   try {
     const record = resolveAidlcSettings(projectDir).flags;
-    const issues = flagIssues(
-      projectDir,
-      selected.harnessDir,
-      selected.harness,
-      record,
-    );
+    const issues = flagIssues(projectDir, selected.harnessDir, selected.harness, record);
     // A check switched off stays visible: a warning, never a failure.
     const off = switchesOff;
     if (off.length > 0) {
       return {
         pass: false,
-        severity: "warn",
-        label: `Flags: ${off.length} check${off.length === 1 ? "" : "s"} switched off`,
-        fix: [...off, ...issues.map((issue) => issue.message)].join(" "),
+        severity: 'warn',
+        label: `Flags: ${off.length} check${off.length === 1 ? '' : 's'} switched off`,
+        fix: [...off, ...issues.map((issue) => issue.message)].join(' '),
       };
     }
     return issues.length === 0
       ? {
           pass: true,
           label: record
-            ? "Flags: recorded answers are active without environment drift"
-            : "Flags: no recorded project answers",
+            ? 'Flags: recorded answers are active without environment drift'
+            : 'Flags: no recorded project answers',
         }
       : {
           pass: false,
-          severity: "warn",
+          severity: 'warn',
           label: `Flags: ${issues.length} environment or surface override(s)`,
-          fix: issues.map((issue) => issue.message).join("; "),
+          fix: issues.map((issue) => issue.message).join('; '),
         };
   } catch (error) {
     return {
       pass: false,
-      severity: "warn",
-      label: "Flags: could not read recorded answers",
+      severity: 'warn',
+      label: 'Flags: could not read recorded answers',
       fix: error instanceof Error ? error.message : String(error),
     };
   }
 }
 
-export function settingsDoctorChecks(
-  projectDir: string,
-): DiagnosticDoctorCheck[] {
+export function settingsDoctorChecks(projectDir: string): DiagnosticDoctorCheck[] {
   const checks: DiagnosticDoctorCheck[] = [];
   for (const [target, path] of [
-    ["global", machineSettingsPath()],
-    ["project", projectSettingsPath(projectDir)],
-    ["local", localSettingsPath(projectDir)],
+    ['global', machineSettingsPath()],
+    ['project', projectSettingsPath(projectDir)],
+    ['local', localSettingsPath(projectDir)],
   ] as const) {
     if (!existsSync(path)) continue;
     try {
@@ -4215,19 +4306,16 @@ export function settingsDoctorChecks(
     }
   }
   const local = localSettingsPath(projectDir);
-  if (existsSync(local) && existsSync(join(projectDir, ".git"))) {
-    const tracked = spawnSync(
-      "git",
-      ["ls-files", "--error-unmatch", "--", LOCAL_SETTINGS_FILE],
-      {
+  if (existsSync(local) && existsSync(join(projectDir, '.git'))) {
+    const tracked =
+      spawnSync('git', ['ls-files', '--error-unmatch', '--', LOCAL_SETTINGS_FILE], {
         cwd: projectDir,
-        encoding: "utf-8",
+        encoding: 'utf-8',
         timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS,
-      },
-    ).status === 0;
+      }).status === 0;
     checks.push({
       pass: !tracked,
-      severity: tracked ? "warn" : undefined,
+      severity: tracked ? 'warn' : undefined,
       label: tracked
         ? `Settings local: ${LOCAL_SETTINGS_FILE} is git-tracked`
         : `Settings local: ${LOCAL_SETTINGS_FILE} is not git-tracked`,
@@ -4245,16 +4333,16 @@ export function workspaceSiblingDoctorCheck(
 ): DiagnosticDoctorCheck {
   const selected = selectedHarness(projectDir, harnessDirHint);
   if (!selected) {
-    return { pass: true, label: "Workspace siblings: no installed project harness" };
+    return { pass: true, label: 'Workspace siblings: no installed project harness' };
   }
   const issues = workspaceSiblingIssues(projectDir, selected.harness, selected.harnessDir);
   return issues.length === 0
-    ? { pass: true, label: "Workspace siblings: complete projection is present" }
+    ? { pass: true, label: 'Workspace siblings: complete projection is present' }
     : {
         pass: false,
-        severity: "warn",
+        severity: 'warn',
         label: `Workspace siblings: ${issues.length} required path(s) missing`,
-        fix: issues.map((issue) => issue.message).join("; "),
+        fix: issues.map((issue) => issue.message).join('; '),
       };
 }
 
@@ -4268,21 +4356,24 @@ function changedFrameworkFiles(
   harness: ModelHarness,
   baseline: { files?: Record<string, string>; entries?: Record<string, unknown> },
 ): string[] {
-  const data = join(projectDir, harnessDir, "tools", "data");
-  let onboarding = harness === "claude" ? `${harnessDir}/CLAUDE.md` : undefined;
+  const data = join(projectDir, harnessDir, 'tools', 'data');
+  let onboarding = harness === 'claude' ? `${harnessDir}/CLAUDE.md` : undefined;
   let distribution: string = harness;
   try {
-    const descriptor: unknown = JSON.parse(readFileSync(join(data, "aidlc-projection.json"), "utf-8"));
+    const descriptor: unknown = JSON.parse(
+      readFileSync(join(data, 'aidlc-projection.json'), 'utf-8'),
+    );
     if (isRecord(descriptor) && isSafeOnboardingPath(descriptor.onboarding, harnessDir)) {
       onboarding = descriptor.onboarding;
     }
-    if (isRecord(descriptor) && typeof descriptor.distribution === "string") distribution = descriptor.distribution;
+    if (isRecord(descriptor) && typeof descriptor.distribution === 'string')
+      distribution = descriptor.distribution;
   } catch {
     // The instruction row reports an unreadable descriptor.
   }
   const generated = unbaselinedGenerated(harnessDir);
   // Config renders the tables again over a file, and stops on anything else.
-  const tables = refreshedTablesRel(harnessDir, (rel) => typeof baseline.files?.[rel] === "string");
+  const tables = refreshedTablesRel(harnessDir, (rel) => typeof baseline.files?.[rel] === 'string');
   // Config takes a plugin's additions to stage files and personas, and the
   // personas' per-harness copies, out before it compares. A persona carries
   // only fragments, so one a plugin composed holds that plugin's marker.
@@ -4292,7 +4383,7 @@ function changedFrameworkFiles(
   const pluginStages = composedBy.length > 0;
   const carriesFragment = (rel: string): boolean => {
     try {
-      const text = readFileSync(join(projectDir, rel), "utf-8");
+      const text = readFileSync(join(projectDir, rel), 'utf-8');
       return composedBy.some((name) => text.includes(`<!-- plugin:${name}:`));
     } catch {
       return false;
@@ -4301,8 +4392,9 @@ function changedFrameworkFiles(
   const personas = new Set<string>();
   const personaDir = `${harnessDir}/agents/`;
   for (const rel of pluginStages ? Object.keys(baseline.files ?? {}) : []) {
-    const slug = rel.startsWith(personaDir) && rel.endsWith(".md") ? rel.slice(personaDir.length, -3) : "";
-    if (slug === "" || slug.includes("/")) continue;
+    const slug =
+      rel.startsWith(personaDir) && rel.endsWith('.md') ? rel.slice(personaDir.length, -3) : '';
+    if (slug === '' || slug.includes('/')) continue;
     for (const file of [rel, ...personaTwinRels(distribution, harnessDir, slug)]) {
       if (carriesFragment(file)) personas.add(file);
     }
@@ -4310,15 +4402,16 @@ function changedFrameworkFiles(
   const changed: string[] = [];
   for (const [rel, hash] of Object.entries(baseline.files ?? {})) {
     if (
-      typeof hash !== "string" ||
+      typeof hash !== 'string' ||
       rel === onboarding ||
       baseline.entries?.[rel] !== undefined ||
       generated.includes(rel) ||
       (pluginStages && rel.startsWith(`${harnessDir}/aidlc-common/stages/`)) ||
       personas.has(rel) ||
-      rel.startsWith("/") ||
-      rel.split("/").includes("..")
-    ) continue;
+      rel.startsWith('/') ||
+      rel.split('/').includes('..')
+    )
+      continue;
     const path = join(projectDir, rel);
     let regular: boolean;
     try {
@@ -4329,10 +4422,8 @@ function changedFrameworkFiles(
     if (regular && rel === tables) continue;
     if (regular) {
       const content = readFileSync(path);
-      if (
-        holdsRecordedWrite(content, hash) ||
-        content.includes("generated-by: aidlc-runner-gen")
-      ) continue;
+      if (holdsRecordedWrite(content, hash) || content.includes('generated-by: aidlc-runner-gen'))
+        continue;
     }
     changed.push(rel);
   }
@@ -4341,7 +4432,7 @@ function changedFrameworkFiles(
 
 // The first release that marks a record written from its own files as
 // shipped-only, by the version a release build writes into the record.
-const FIRST_MARKED_RECORD = "2.10.1-preview.20261003.2";
+const FIRST_MARKED_RECORD = '2.10.1-preview.20261003.2';
 
 // A record such a release wrote without the mark was written from the
 // project's own files, by a config line that only records an answer on a
@@ -4349,9 +4440,17 @@ const FIRST_MARKED_RECORD = "2.10.1-preview.20261003.2";
 // read as its release's. config's refresh and doctor share it; config's
 // baseline write in aidlc-init.ts sets the mark.
 export function recordReadProjectFiles(record: unknown): boolean {
-  if (typeof record !== "object" || record === null) return false;
-  const { shippedOnly, frameworkVersion } = record as { shippedOnly?: unknown; frameworkVersion?: unknown };
-  if (shippedOnly === true || typeof frameworkVersion !== "string" || !VERSION_ID.test(frameworkVersion)) return false;
+  if (typeof record !== 'object' || record === null) return false;
+  const { shippedOnly, frameworkVersion } = record as {
+    shippedOnly?: unknown;
+    frameworkVersion?: unknown;
+  };
+  if (
+    shippedOnly === true ||
+    typeof frameworkVersion !== 'string' ||
+    !VERSION_ID.test(frameworkVersion)
+  )
+    return false;
   try {
     return compareVersions(frameworkVersion, FIRST_MARKED_RECORD) >= 0;
   } catch {
@@ -4359,20 +4458,22 @@ export function recordReadProjectFiles(record: unknown): boolean {
   }
 }
 
-const NO_RECORD_ROW = "AI-DLC files: not checked, no record of what AI-DLC wrote";
+const NO_RECORD_ROW = 'AI-DLC files: not checked, no record of what AI-DLC wrote';
 
 export function frameworkFilesDoctorCheck(
   projectDir: string,
   harnessDirHint?: string,
 ): DiagnosticDoctorCheck {
   const selected = selectedHarness(projectDir, harnessDirHint);
-  if (!selected) return { pass: true, label: "AI-DLC files: no installed project harness" };
+  if (!selected) return { pass: true, label: 'AI-DLC files: no installed project harness' };
   let baseline: { files?: Record<string, string>; entries?: Record<string, unknown> };
   try {
-    baseline = JSON.parse(readFileSync(
-      join(projectDir, selected.harnessDir, "tools", "data", "aidlc-manifest.json"),
-      "utf-8",
-    ));
+    baseline = JSON.parse(
+      readFileSync(
+        join(projectDir, selected.harnessDir, 'tools', 'data', 'aidlc-manifest.json'),
+        'utf-8',
+      ),
+    );
   } catch {
     // The instruction row reports a missing or unreadable record.
     return { pass: true, label: NO_RECORD_ROW };
@@ -4385,24 +4486,26 @@ export function frameworkFilesDoctorCheck(
   const upgraded = differ.filter((rel) => kiroUpgradedAgentFile(projectDir, rel));
   const changed = differ.filter((rel) => !upgraded.includes(rel));
   if (changed.length === 0) {
-    const kept = upgraded.length === 0
-      ? ""
-      : `, apart from ${upgraded.length} agent ${
-        upgraded.length === 1 ? "file" : "files"
-      } Kiro upgraded for its 3.0 engine`;
+    const kept =
+      upgraded.length === 0
+        ? ''
+        : `, apart from ${upgraded.length} agent ${
+            upgraded.length === 1 ? 'file' : 'files'
+          } Kiro upgraded for its 3.0 engine`;
     return { pass: true, label: `AI-DLC files: unchanged since AI-DLC wrote them${kept}` };
   }
   const invoke = invocationForHarness(selected.harnessDir);
   const one = changed.length === 1;
-  const shown = changed.slice(0, 10).join(", ");
-  const more = changed.length > 10
-    ? `, and ${changed.length - 10} more; \`${invoke} config --dry-run\` names them all`
-    : "";
+  const shown = changed.slice(0, 10).join(', ');
+  const more =
+    changed.length > 10
+      ? `, and ${changed.length - 10} more; \`${invoke} config --dry-run\` names them all`
+      : '';
   return {
     pass: false,
-    severity: "warn",
+    severity: 'warn',
     label: `AI-DLC files: ${changed.length} changed in this project, so \`${invoke} config\` keeps ${
-      one ? "it" : "them"
+      one ? 'it' : 'them'
     } and stops (${shown}${more})`,
     fix: keepOrTakeShipped(changed, invoke),
   };
@@ -4413,7 +4516,7 @@ export function frameworkFilesDoctorCheck(
 function keepOrTakeShipped(paths: readonly string[], invoke: string): string {
   return paths.length === 1
     ? `to keep your version, move ${paths[0]} somewhere else, then run \`${invoke} config\`; ` +
-      `to take the shipped version over it, run \`${invoke} config --force\``
+        `to take the shipped version over it, run \`${invoke} config --force\``
     : `to keep your versions, move those files somewhere else, then run \`${invoke} config\`; ` +
-      `to take the shipped versions over them, run \`${invoke} config --force\``;
+        `to take the shipped versions over them, run \`${invoke} config --force\``;
 }

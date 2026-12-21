@@ -27,10 +27,12 @@ file listed under "Produced". The file's shape:
 **Collaborator:** [agent-slug]
 
 ## Contribution
+
 [The substantive content: findings, additions, corrections — written so the
 lead can integrate it into the artifacts directly]
 
 ## Positions
+
 - AGREE: [aspect of the draft endorsed] — [one-line rationale]
 - OBJECT: [aspect disputed or missing] — [one-line rationale]
 ```

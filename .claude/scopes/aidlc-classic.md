@@ -2,7 +2,7 @@
 name: classic
 depth: Standard
 keywords: []
-description: "V1-style ceremony through Inception and Construction - the implicit default"
+description: 'V1-style ceremony through Inception and Construction - the implicit default'
 skeleton: off
 review_cap: advisory
 guard_policy: off

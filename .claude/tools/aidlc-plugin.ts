@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { createHash } from "node:crypto";
+import { createHash } from 'node:crypto';
 import {
   cpSync,
   existsSync,
@@ -10,16 +10,16 @@ import {
   readdirSync,
   rmSync,
   writeFileSync,
-} from "node:fs";
-import { constants as osConstants, homedir, tmpdir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { pathToFileURL } from "node:url";
-import { spawnSync } from "node:child_process";
-import { artifactFilename, TEMPLATE_FILE_NAME } from "./aidlc-artifact-vocabulary.ts";
-import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from "./aidlc-runtime-budget.ts";
-import { AIDLC_VERSION } from "./aidlc-version.ts";
-import { projectInvocationTokens } from "./aidlc-command.ts";
-import { personsCheckout, repositoryWorktrees } from "./aidlc-git.ts";
+} from 'node:fs';
+import { constants as osConstants, homedir, tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { artifactFilename, TEMPLATE_FILE_NAME } from './aidlc-artifact-vocabulary.ts';
+import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from './aidlc-runtime-budget.ts';
+import { AIDLC_VERSION } from './aidlc-version.ts';
+import { projectInvocationTokens } from './aidlc-command.ts';
+import { personsCheckout, repositoryWorktrees } from './aidlc-git.ts';
 import {
   acquireAuditLock,
   addPendingPersonLines,
@@ -36,11 +36,11 @@ import {
   releaseAuditLock,
   resolveProjectDir,
   validScopes,
-} from "./aidlc-lib.ts";
-import { removeOrphanProducesKinds } from "./aidlc-plugin-produces-kinds.ts";
-import { policyPathWithin } from "./aidlc-install-paths.ts";
-import { type PluginCommandSkip, projectPluginCommands } from "./aidlc-plugin-commands.ts";
-import { markdownBlocks } from "./aidlc-markdown.ts";
+} from './aidlc-lib.ts';
+import { removeOrphanProducesKinds } from './aidlc-plugin-produces-kinds.ts';
+import { policyPathWithin } from './aidlc-install-paths.ts';
+import { type PluginCommandSkip, projectPluginCommands } from './aidlc-plugin-commands.ts';
+import { markdownBlocks } from './aidlc-markdown.ts';
 import {
   type OwnershipFile,
   type OwnershipRecord,
@@ -48,10 +48,10 @@ import {
   PLUGIN_OWNERSHIP_FILE,
   PLUGIN_RULES_OPENING,
   SAFE_PLUGIN_KEY,
-} from "./aidlc-plugin-rules.ts";
-import { recordedDigestMatches } from "./aidlc-review-manifest.ts";
-import { refreshActiveMemory } from "./aidlc-includes.ts";
-import { resolveInvokingSessionId } from "./aidlc-record-core.ts";
+} from './aidlc-plugin-rules.ts';
+import { recordedDigestMatches } from './aidlc-review-manifest.ts';
+import { refreshActiveMemory } from './aidlc-includes.ts';
+import { resolveInvokingSessionId } from './aidlc-record-core.ts';
 import {
   bunLaunchFlags,
   aidlcInvocation,
@@ -68,8 +68,8 @@ import {
   runtimeHarnessDir,
   runtimeHarnessName,
   runtimeProjectDir,
-} from "./aidlc-runtime-paths.ts";
-import { HARNESS_PRODUCT_NAMES, isModelHarness } from "./aidlc-model-policy.ts";
+} from './aidlc-runtime-paths.ts';
+import { HARNESS_PRODUCT_NAMES, isModelHarness } from './aidlc-model-policy.ts';
 import {
   executePlan,
   TransactionBusyError,
@@ -79,7 +79,7 @@ import {
   writeOperation,
   type TransactionOperation,
   type TransactionPlan,
-} from "./aidlc-transaction.ts";
+} from './aidlc-transaction.ts';
 import {
   hostIdSegment,
   pluginStageSlugs,
@@ -89,21 +89,22 @@ import {
   type PluginBaseProblem,
   type PluginCommandEntry,
   type PluginDependency,
-} from "./aidlc-plugin-validate.ts";
+} from './aidlc-plugin-validate.ts';
 
-const STRICT_SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
+const STRICT_SEMVER =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
 const COMPOSE_DIRS = [
-  "agents",
-  "contributions",
-  "knowledge",
-  "memory",
-  "scopes",
-  "sensors",
-  "stages",
-  "tools",
+  'agents',
+  'contributions',
+  'knowledge',
+  'memory',
+  'scopes',
+  'sensors',
+  'stages',
+  'tools',
 ] as const;
 
-export type InventoryCapability = "full-inventory" | "current-root-only";
+export type InventoryCapability = 'full-inventory' | 'current-root-only';
 
 export type InstalledPlugin = {
   key: string;
@@ -116,7 +117,7 @@ export type InstalledPlugin = {
   // The one base plugin this one builds on, from its own manifest, or why that
   // manifest cannot say.
   base: PluginDependency | null;
-  baseProblem: PluginBaseProblem | { kind: "unreadable"; reason: string } | null;
+  baseProblem: PluginBaseProblem | { kind: 'unreadable'; reason: string } | null;
   // The manifest's version ranges on "core": the engine releases this plugin
   // is made for. Empty when it declares none.
   coreRanges: string[];
@@ -134,7 +135,7 @@ export type InvalidInstalledPlugin = {
 
 export type PluginInventory = {
   capability: InventoryCapability;
-  harness: "claude" | "codex" | "kiro" | "cursor" | "copilot" | "opencode";
+  harness: 'claude' | 'codex' | 'kiro' | 'cursor' | 'copilot' | 'opencode';
   source?: string;
   installed: InstalledPlugin[];
   invalid: InvalidInstalledPlugin[];
@@ -158,25 +159,25 @@ export type CompositionStamp = {
 };
 
 export type PluginStatusName =
-  | "current"
-  | "version-differs"
-  | "source-changed"
-  | "not-composed"
-  | "legacy-unstamped"
-  | "installed-disabled"
-  | "installed-missing"
-  | "invalid-installed"
-  | "inventory-unavailable"
-  | "dependency-unmet"
-  | "paused"
-  | "installed-twice";
+  | 'current'
+  | 'version-differs'
+  | 'source-changed'
+  | 'not-composed'
+  | 'legacy-unstamped'
+  | 'installed-disabled'
+  | 'installed-missing'
+  | 'invalid-installed'
+  | 'inventory-unavailable'
+  | 'dependency-unmet'
+  | 'paused'
+  | 'installed-twice';
 
 export type PluginStatus = {
   key: string | null;
   installedVersion: string | null;
   composedVersion: string | null;
   state: PluginStatusName;
-  action: "current" | "sync" | "attention";
+  action: 'current' | 'sync' | 'attention';
   message: string;
   paths?: string[];
 };
@@ -209,7 +210,7 @@ function absolute(path: string): string {
 }
 
 function readJson(path: string): unknown {
-  return JSON.parse(readFileSync(path, "utf-8")) as unknown;
+  return JSON.parse(readFileSync(path, 'utf-8')) as unknown;
 }
 
 function regularFiles(root: string): string[] {
@@ -251,9 +252,9 @@ function surfaceFiles(root: string): string[] {
 
 function normalizedSourceBytes(path: string): Buffer {
   const bytes = readFileSync(path);
-  const text = bytes.toString("utf-8");
-  if (Buffer.from(text, "utf-8").equals(bytes)) {
-    return Buffer.from(text.replace(/\r\n?/g, "\n"), "utf-8");
+  const text = bytes.toString('utf-8');
+  if (Buffer.from(text, 'utf-8').equals(bytes)) {
+    return Buffer.from(text.replace(/\r\n?/g, '\n'), 'utf-8');
   }
   return bytes;
 }
@@ -262,25 +263,25 @@ export function pluginSourceHash(root: string): string {
   const files = COMPOSE_DIRS.flatMap((directory) =>
     regularFiles(join(root, directory)).map((path) => ({
       path,
-      relative: relative(root, path).split(sep).join("/"),
-    }))
+      relative: relative(root, path).split(sep).join('/'),
+    })),
   ).sort((left, right) => left.relative.localeCompare(right.relative));
-  const hash = createHash("sha256");
+  const hash = createHash('sha256');
   for (const file of files) {
     hash.update(file.relative);
-    hash.update("\0");
+    hash.update('\0');
     hash.update(normalizedSourceBytes(file.path));
   }
-  return `sha256:${hash.digest("hex")}`;
+  return `sha256:${hash.digest('hex')}`;
 }
 
-function hostManifestDirectory(harness: PluginInventory["harness"]): string {
-  if (harness === "claude") return ".claude-plugin";
-  if (harness === "codex") return ".codex-plugin";
-  if (harness === "kiro") return ".kiro-plugin";
-  if (harness === "cursor") return ".cursor-plugin";
-  if (harness === "copilot") return ".plugin";
-  return ".opencode-plugin";
+function hostManifestDirectory(harness: PluginInventory['harness']): string {
+  if (harness === 'claude') return '.claude-plugin';
+  if (harness === 'codex') return '.codex-plugin';
+  if (harness === 'kiro') return '.kiro-plugin';
+  if (harness === 'cursor') return '.cursor-plugin';
+  if (harness === 'copilot') return '.plugin';
+  return '.opencode-plugin';
 }
 
 // AI-DLC's own name for an installed plugin. A plugin someone else builds shows
@@ -288,7 +289,7 @@ function hostManifestDirectory(harness: PluginInventory["harness"]): string {
 // build carries beside the host one, says which plugin it is. A build from
 // before that manifest travelled with it named its host package aidlc-<name>.
 function installedPluginKey(root: string, hostName: string, manifestPath: string): string {
-  const own = join(root, ".aidlc-plugin", "plugin.json");
+  const own = join(root, '.aidlc-plugin', 'plugin.json');
   if (existsSync(own)) {
     let name: unknown;
     try {
@@ -296,15 +297,16 @@ function installedPluginKey(root: string, hostName: string, manifestPath: string
     } catch {
       name = undefined;
     }
-    if (typeof name === "string" && name.trim()) return name.trim();
-    if (!hostName.startsWith("aidlc-")) throw new Error(`${own}: the plugin's own manifest does not name it`);
+    if (typeof name === 'string' && name.trim()) return name.trim();
+    if (!hostName.startsWith('aidlc-'))
+      throw new Error(`${own}: the plugin's own manifest does not name it`);
   }
-  if (!hostName.startsWith("aidlc-")) {
+  if (!hostName.startsWith('aidlc-')) {
     throw new Error(
       `${manifestPath}: not an AI-DLC plugin: it has no .aidlc-plugin/plugin.json and its name does not start with "aidlc-"`,
     );
   }
-  return hostName.slice("aidlc-".length);
+  return hostName.slice('aidlc-'.length);
 }
 
 // The key an invalid host entry is reported under, when its root still says.
@@ -312,7 +314,7 @@ function installedKeyHint(root: string, hostName: string): string | undefined {
   try {
     return installedPluginKey(root, hostName, root);
   } catch {
-    return hostName.startsWith("aidlc-") ? hostName.slice("aidlc-".length) : undefined;
+    return hostName.startsWith('aidlc-') ? hostName.slice('aidlc-'.length) : undefined;
   }
 }
 
@@ -320,8 +322,11 @@ function installedKeyHint(root: string, hostName: string): string | undefined {
 // installed root that carries the plugin's own manifest; every other entry,
 // broken or not, is none of AI-DLC's business.
 function carriesOwnManifest(root: unknown): boolean {
-  return typeof root === "string" && root !== "" &&
-    existsSync(join(root, ".aidlc-plugin", "plugin.json"));
+  return (
+    typeof root === 'string' &&
+    root !== '' &&
+    existsSync(join(root, '.aidlc-plugin', 'plugin.json'))
+  );
 }
 
 // An old copy of a plugin someone else built is the one its host lists under
@@ -334,12 +339,12 @@ function hostListsUnderAidlcName(plugin: InstalledPlugin): boolean {
 
 export function normalizeInstalledPlugin(
   root: string,
-  harness: PluginInventory["harness"],
+  harness: PluginInventory['harness'],
   enabled = true,
   expectedVersion?: string,
 ): InstalledPlugin {
   const canonicalRoot = absolute(root);
-  const manifestPath = join(canonicalRoot, hostManifestDirectory(harness), "plugin.json");
+  const manifestPath = join(canonicalRoot, hostManifestDirectory(harness), 'plugin.json');
   if (!existsSync(manifestPath)) {
     throw new Error(`${manifestPath}: installed plugin manifest is missing`);
   }
@@ -349,12 +354,12 @@ export function normalizeInstalledPlugin(
   } catch (error) {
     throw new Error(`${manifestPath}: invalid JSON: ${errorMessage(error)}`);
   }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error(`${manifestPath}: manifest must be a JSON object`);
   }
   const manifest = parsed as Record<string, unknown>;
-  const hostName = typeof manifest.name === "string" ? manifest.name.trim() : "";
-  const version = typeof manifest.version === "string" ? manifest.version.trim() : "";
+  const hostName = typeof manifest.name === 'string' ? manifest.name.trim() : '';
+  const version = typeof manifest.version === 'string' ? manifest.version.trim() : '';
   const key = installedPluginKey(canonicalRoot, hostName, manifestPath);
   if (!SAFE_PLUGIN_KEY.test(key)) {
     throw new Error(`${manifestPath}: plugin key "${key}" is not safe`);
@@ -384,7 +389,9 @@ export function normalizeInstalledPlugin(
 // no commands; nor does a manifest that cannot be read.
 function installedCommands(root: string): Record<string, PluginCommandEntry> {
   try {
-    const manifest = readJson(join(root, ".aidlc-plugin", "plugin.json")) as { aidlc?: unknown } | null;
+    const manifest = readJson(join(root, '.aidlc-plugin', 'plugin.json')) as {
+      aidlc?: unknown;
+    } | null;
     return readPluginCommands(manifest?.aidlc).commands;
   } catch {
     return {};
@@ -398,9 +405,11 @@ function ownedCommands(
   ownedPaths: ReadonlySet<string>,
   harnessDir: string,
 ): Record<string, PluginCommandEntry> {
-  const leaf = harnessDir.split(sep).join("/");
+  const leaf = harnessDir.split(sep).join('/');
   return Object.fromEntries(
-    Object.entries(plugin.commands ?? {}).filter(([, entry]) => ownedPaths.has(`${leaf}/${entry.script}`)),
+    Object.entries(plugin.commands ?? {}).filter(([, entry]) =>
+      ownedPaths.has(`${leaf}/${entry.script}`),
+    ),
   );
 }
 
@@ -408,68 +417,85 @@ function sameCommands(
   left: Record<string, PluginCommandEntry> | undefined,
   right: Record<string, PluginCommandEntry>,
 ): boolean {
-  return JSON.stringify(Object.entries(left ?? {}).sort()) === JSON.stringify(Object.entries(right).sort());
+  return (
+    JSON.stringify(Object.entries(left ?? {}).sort()) ===
+    JSON.stringify(Object.entries(right).sort())
+  );
 }
 
 // The one line a sync says, once, for a plugin command it does not add.
 export function skippedCommandLine(skip: PluginCommandSkip): string {
-  const holder = skip.by.kind === "core"
-    ? `AI-DLC's own ${skip.name} command has that name`
-    : skip.by.kind === "plan"
-      ? `the ${skip.by.name} plan has that name`
-      : `the ${skip.by.plugin} plugin's command has that name`;
+  const holder =
+    skip.by.kind === 'core'
+      ? `AI-DLC's own ${skip.name} command has that name`
+      : skip.by.kind === 'plan'
+        ? `the ${skip.by.name} plan has that name`
+        : `the ${skip.by.plugin} plugin's command has that name`;
   return `${skip.plugin}'s command '${skip.name}' is not added: ${holder}.`;
 }
 
 // A projection built before the plugin's own manifest travelled with it
 // builds on core alone, as every plugin did then.
-function installedBase(root: string, key: string): Pick<InstalledPlugin, "base" | "baseProblem" | "coreRanges"> {
-  const manifestPath = join(root, ".aidlc-plugin", "plugin.json");
+function installedBase(
+  root: string,
+  key: string,
+): Pick<InstalledPlugin, 'base' | 'baseProblem' | 'coreRanges'> {
+  const manifestPath = join(root, '.aidlc-plugin', 'plugin.json');
   if (!existsSync(manifestPath)) return { base: null, baseProblem: null, coreRanges: [] };
   let manifest: unknown;
   try {
     manifest = readJson(manifestPath);
   } catch {
-    return { base: null, baseProblem: { kind: "unreadable", reason: "not valid JSON" }, coreRanges: [] };
+    return {
+      base: null,
+      baseProblem: { kind: 'unreadable', reason: 'not valid JSON' },
+      coreRanges: [],
+    };
   }
   const read = readPluginBase((manifest as { dependencies?: unknown } | null)?.dependencies, key);
-  return "problem" in read
+  return 'problem' in read
     ? { base: null, baseProblem: read.problem, coreRanges: [] }
     : { base: read.base, baseProblem: null, coreRanges: read.coreRanges };
 }
 
 function currentRoots(): string[] {
-  return [...new Set([
-    process.env.CLAUDE_PLUGIN_ROOT,
-    process.env.PLUGIN_ROOT,
-    process.env.AIDLC_PLUGIN_ROOT,
-  ].map((value) => value?.trim() ?? "").filter(Boolean).map(absolute))];
+  return [
+    ...new Set(
+      [process.env.CLAUDE_PLUGIN_ROOT, process.env.PLUGIN_ROOT, process.env.AIDLC_PLUGIN_ROOT]
+        .map((value) => value?.trim() ?? '')
+        .filter(Boolean)
+        .map(absolute),
+    ),
+  ];
 }
 
-function harnessKind(harnessDir = runtimeHarnessDir(), projectDir = resolveProjectDir()): PluginInventory["harness"] {
+function harnessKind(
+  harnessDir = runtimeHarnessDir(),
+  projectDir = resolveProjectDir(),
+): PluginInventory['harness'] {
   // The install's harness.json names it where the folder does not: opencode
   // and Copilot share .aidlc.
   const declared = runtimeHarnessName(projectDir, harnessDir);
   if (
-    declared === "claude" ||
-    declared === "codex" ||
-    declared === "kiro" ||
-    declared === "kiro-ide" ||
-    declared === "cursor" ||
-    declared === "copilot" ||
-    declared === "opencode"
+    declared === 'claude' ||
+    declared === 'codex' ||
+    declared === 'kiro' ||
+    declared === 'kiro-ide' ||
+    declared === 'cursor' ||
+    declared === 'copilot' ||
+    declared === 'opencode'
   ) {
-    return declared === "kiro-ide" ? "kiro" : declared;
+    return declared === 'kiro-ide' ? 'kiro' : declared;
   }
-  if (harnessDir === ".codex") return "codex";
-  if (harnessDir === ".kiro") return "kiro";
-  if (harnessDir === ".cursor") return "cursor";
-  return "claude";
+  if (harnessDir === '.codex') return 'codex';
+  if (harnessDir === '.kiro') return 'kiro';
+  if (harnessDir === '.cursor') return 'cursor';
+  return 'claude';
 }
 
 function invalidFromRoot(
   root: string,
-  harness: PluginInventory["harness"],
+  harness: PluginInventory['harness'],
   enabled: boolean,
   expectedVersion?: string,
 ): InstalledPlugin | InvalidInstalledPlugin {
@@ -483,7 +509,11 @@ function invalidFromRoot(
 function deduplicateInventory(
   entries: InstalledPlugin[],
   invalid: InvalidInstalledPlugin[],
-): { installed: InstalledPlugin[]; invalid: InvalidInstalledPlugin[]; superseded: InstalledPlugin[] } {
+): {
+  installed: InstalledPlugin[];
+  invalid: InvalidInstalledPlugin[];
+  superseded: InstalledPlugin[];
+} {
   const byKey = new Map<string, InstalledPlugin[]>();
   for (const entry of entries) {
     const values = byKey.get(entry.key) ?? [];
@@ -538,27 +568,29 @@ function deduplicateInventory(
 
 // What to tell the person about an old copy of a plugin installed beside its
 // rebuilt one: the host's own command removes it.
-function supersededWords(harness: PluginInventory["harness"], old: InstalledPlugin): string {
+function supersededWords(harness: PluginInventory['harness'], old: InstalledPlugin): string {
   const id = old.hostId ?? old.hostName;
-  const remove = harness === "codex" ? `codex plugin remove ${id}` : `/plugin uninstall ${id}`;
+  const remove = harness === 'codex' ? `codex plugin remove ${id}` : `/plugin uninstall ${id}`;
   return `installed twice; AI-DLC uses the rebuilt one. Remove the old copy: ${remove}`;
 }
 
 export function supersededLines(inventory: PluginInventory): string[] {
-  return (inventory.superseded ?? []).map((old) => `${old.key} is ${supersededWords(inventory.harness, old)}`);
+  return (inventory.superseded ?? []).map(
+    (old) => `${old.key} is ${supersededWords(inventory.harness, old)}`,
+  );
 }
 
-function currentRootInventory(harness: PluginInventory["harness"]): PluginInventory {
+function currentRootInventory(harness: PluginInventory['harness']): PluginInventory {
   const installed: InstalledPlugin[] = [];
   const invalid: InvalidInstalledPlugin[] = [];
   for (const root of currentRoots()) {
     const entry = invalidFromRoot(root, harness, true);
-    if ("root" in entry) installed.push(entry);
+    if ('root' in entry) installed.push(entry);
     else invalid.push(entry);
   }
   const normalized = deduplicateInventory(installed, invalid);
   return {
-    capability: "current-root-only",
+    capability: 'current-root-only',
     harness,
     installed: normalized.installed,
     invalid: normalized.invalid,
@@ -569,12 +601,16 @@ function currentRootInventory(harness: PluginInventory["harness"]): PluginInvent
 function claudeInventory(projectDir: string): PluginInventory {
   const registryPath = absolute(
     process.env.AIDLC_CLAUDE_PLUGIN_REGISTRY ??
-      join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), "plugins", "installed_plugins.json"),
+      join(
+        process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude'),
+        'plugins',
+        'installed_plugins.json',
+      ),
   );
-  if (!existsSync(registryPath)) return currentRootInventory("claude");
+  if (!existsSync(registryPath)) return currentRootInventory('claude');
   const settingsPath = absolute(
     process.env.AIDLC_CLAUDE_SETTINGS ??
-      join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), "settings.json"),
+      join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude'), 'settings.json'),
   );
   const invalid: InvalidInstalledPlugin[] = [];
   const installed: InstalledPlugin[] = [];
@@ -583,18 +619,26 @@ function claudeInventory(projectDir: string): PluginInventory {
     registry = readJson(registryPath);
   } catch (error) {
     return {
-      capability: "full-inventory",
-      harness: "claude",
+      capability: 'full-inventory',
+      harness: 'claude',
       source: registryPath,
       installed,
-      invalid: [{ paths: [registryPath], message: `invalid Claude plugin registry: ${errorMessage(error)}` }],
+      invalid: [
+        {
+          paths: [registryPath],
+          message: `invalid Claude plugin registry: ${errorMessage(error)}`,
+        },
+      ],
     };
   }
   // Unreadable enablement cannot prove which plugins are on, so it falls back
   // to the current root, but it stays a named problem the person can fix.
   const unreadableSettings = (reason: string): PluginInventory => {
-    const inventory = currentRootInventory("claude");
-    inventory.invalid.push({ paths: [settingsPath], message: `invalid Claude settings: ${reason}` });
+    const inventory = currentRootInventory('claude');
+    inventory.invalid.push({
+      paths: [settingsPath],
+      message: `invalid Claude settings: ${reason}`,
+    });
     return inventory;
   };
   let enabledPlugins: Record<string, unknown> = {};
@@ -605,17 +649,15 @@ function claudeInventory(projectDir: string): PluginInventory {
     } catch (error) {
       // Fixed wording only: a parser message can quote the file's content,
       // and this settings file can hold credentials.
-      return unreadableSettings(
-        error instanceof SyntaxError ? "not valid JSON" : "cannot be read",
-      );
+      return unreadableSettings(error instanceof SyntaxError ? 'not valid JSON' : 'cannot be read');
     }
-    if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
-      return unreadableSettings("expected a JSON object");
+    if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+      return unreadableSettings('expected a JSON object');
     }
     const rawEnabled = (settings as Record<string, unknown>).enabledPlugins;
     if (rawEnabled !== undefined) {
-      if (!rawEnabled || typeof rawEnabled !== "object" || Array.isArray(rawEnabled)) {
-        return unreadableSettings("enabledPlugins must be an object");
+      if (!rawEnabled || typeof rawEnabled !== 'object' || Array.isArray(rawEnabled)) {
+        return unreadableSettings('enabledPlugins must be an object');
       }
       enabledPlugins = rawEnabled as Record<string, unknown>;
     }
@@ -625,68 +667,88 @@ function claudeInventory(projectDir: string): PluginInventory {
   // own uses the project-scope records.
   let projectEnabled: Record<string, unknown> = {};
   try {
-    const raw = (readJson(join(projectDir, ".claude", "settings.json")) as Record<string, unknown> | null)
-      ?.enabledPlugins;
-    if (raw && typeof raw === "object" && !Array.isArray(raw)) projectEnabled = raw as Record<string, unknown>;
+    const raw = (
+      readJson(join(projectDir, '.claude', 'settings.json')) as Record<string, unknown> | null
+    )?.enabledPlugins;
+    if (raw && typeof raw === 'object' && !Array.isArray(raw))
+      projectEnabled = raw as Record<string, unknown>;
   } catch {
     // A missing or unreadable project settings file enables nothing here.
   }
   const elsewhere = (raw: unknown): boolean => {
     const entry = raw as Record<string, unknown>;
-    return !!raw && typeof raw === "object" && !Array.isArray(raw) &&
-      (entry.scope === "local" || entry.scope === "project") &&
-      typeof entry.projectPath === "string" && isAbsolute(entry.projectPath) &&
-      !policyPathWithin(entry.projectPath, projectDir);
+    return (
+      !!raw &&
+      typeof raw === 'object' &&
+      !Array.isArray(raw) &&
+      (entry.scope === 'local' || entry.scope === 'project') &&
+      typeof entry.projectPath === 'string' &&
+      isAbsolute(entry.projectPath) &&
+      !policyPathWithin(entry.projectPath, projectDir)
+    );
   };
-  const plugins = registry && typeof registry === "object" &&
-      !Array.isArray(registry) &&
-      (registry as Record<string, unknown>).version === 2 &&
-      typeof (registry as Record<string, unknown>).plugins === "object" &&
-      (registry as Record<string, unknown>).plugins !== null
-    ? (registry as { plugins: Record<string, unknown> }).plugins
-    : null;
+  const plugins =
+    registry &&
+    typeof registry === 'object' &&
+    !Array.isArray(registry) &&
+    (registry as Record<string, unknown>).version === 2 &&
+    typeof (registry as Record<string, unknown>).plugins === 'object' &&
+    (registry as Record<string, unknown>).plugins !== null
+      ? (registry as { plugins: Record<string, unknown> }).plugins
+      : null;
   if (plugins === null) {
     invalid.push({
       paths: [registryPath],
-      message: "Claude plugin registry must use schema version 2 with a plugins object",
+      message: 'Claude plugin registry must use schema version 2 with a plugins object',
     });
   } else {
     for (const [id, rawEntries] of Object.entries(plugins).sort(([a], [b]) => a.localeCompare(b))) {
-      const registryName = id.split("@", 1)[0];
-      const aidlcName = registryName.startsWith("aidlc-");
+      const registryName = id.split('@', 1)[0];
+      const aidlcName = registryName.startsWith('aidlc-');
       const ownRecord = (raw: unknown): boolean =>
         aidlcName || carriesOwnManifest((raw as Record<string, unknown> | null)?.installPath);
       if (!aidlcName && !(Array.isArray(rawEntries) && rawEntries.some(ownRecord))) continue;
       if (!Array.isArray(rawEntries) || rawEntries.length === 0) {
-        invalid.push({ paths: [registryPath], message: `Claude plugin "${id}" has no installed records` });
+        invalid.push({
+          paths: [registryPath],
+          message: `Claude plugin "${id}" has no installed records`,
+        });
         continue;
       }
       const own = rawEntries.filter((raw) => !elsewhere(raw));
-      const records = (own.length > 0 || projectEnabled[id] !== true
-        ? own
-        : rawEntries.filter((raw) => (raw as Record<string, unknown>).scope === "project")).filter(ownRecord);
+      const records = (
+        own.length > 0 || projectEnabled[id] !== true
+          ? own
+          : rawEntries.filter((raw) => (raw as Record<string, unknown>).scope === 'project')
+      ).filter(ownRecord);
       for (const rawEntry of records) {
-        if (!rawEntry || typeof rawEntry !== "object" || Array.isArray(rawEntry)) {
-          invalid.push({ paths: [registryPath], message: `Claude plugin "${id}" has an invalid installed record` });
+        if (!rawEntry || typeof rawEntry !== 'object' || Array.isArray(rawEntry)) {
+          invalid.push({
+            paths: [registryPath],
+            message: `Claude plugin "${id}" has an invalid installed record`,
+          });
           continue;
         }
         const entry = rawEntry as Record<string, unknown>;
-        const root = typeof entry.installPath === "string" ? entry.installPath : "";
-        const version = typeof entry.version === "string" ? entry.version : undefined;
+        const root = typeof entry.installPath === 'string' ? entry.installPath : '';
+        const version = typeof entry.version === 'string' ? entry.version : undefined;
         if (!root) {
-          invalid.push({ paths: [registryPath], message: `Claude plugin "${id}" has no installPath` });
+          invalid.push({
+            paths: [registryPath],
+            message: `Claude plugin "${id}" has no installPath`,
+          });
           continue;
         }
-        const normalized = invalidFromRoot(root, "claude", enabledPlugins[id] !== false, version);
-        if ("root" in normalized) installed.push({ ...normalized, hostId: id });
+        const normalized = invalidFromRoot(root, 'claude', enabledPlugins[id] !== false, version);
+        if ('root' in normalized) installed.push({ ...normalized, hostId: id });
         else invalid.push({ ...normalized, key: installedKeyHint(root, registryName) });
       }
     }
   }
   const normalized = deduplicateInventory(installed, invalid);
   return {
-    capability: "full-inventory",
-    harness: "claude",
+    capability: 'full-inventory',
+    harness: 'claude',
     source: registryPath,
     installed: normalized.installed,
     invalid: normalized.invalid,
@@ -695,44 +757,51 @@ function claudeInventory(projectDir: string): PluginInventory {
 }
 
 function codexInventory(): PluginInventory {
-  const codexHome = absolute(process.env.AIDLC_CODEX_HOME ?? process.env.CODEX_HOME ?? join(homedir(), ".codex"));
-  const configPath = absolute(process.env.AIDLC_CODEX_CONFIG ?? join(codexHome, "config.toml"));
-  if (!existsSync(configPath)) return currentRootInventory("codex");
+  const codexHome = absolute(
+    process.env.AIDLC_CODEX_HOME ?? process.env.CODEX_HOME ?? join(homedir(), '.codex'),
+  );
+  const configPath = absolute(process.env.AIDLC_CODEX_CONFIG ?? join(codexHome, 'config.toml'));
+  if (!existsSync(configPath)) return currentRootInventory('codex');
   let parsed: unknown;
   try {
-    parsed = Bun.TOML.parse(readFileSync(configPath, "utf-8"));
+    parsed = Bun.TOML.parse(readFileSync(configPath, 'utf-8'));
   } catch (error) {
     return {
-      capability: "full-inventory",
-      harness: "codex",
+      capability: 'full-inventory',
+      harness: 'codex',
       source: configPath,
       installed: [],
       invalid: [{ paths: [configPath], message: `invalid Codex config: ${errorMessage(error)}` }],
     };
   }
-  const plugins = parsed && typeof parsed === "object" && !Array.isArray(parsed)
-    ? (parsed as Record<string, unknown>).plugins
-    : undefined;
-  const declared = plugins && typeof plugins === "object" && !Array.isArray(plugins)
-    ? plugins as Record<string, unknown>
-    : {};
+  const plugins =
+    parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>).plugins
+      : undefined;
+  const declared =
+    plugins && typeof plugins === 'object' && !Array.isArray(plugins)
+      ? (plugins as Record<string, unknown>)
+      : {};
   const installed: InstalledPlugin[] = [];
   const invalid: InvalidInstalledPlugin[] = [];
   for (const [id, rawConfig] of Object.entries(declared).sort(([a], [b]) => a.localeCompare(b))) {
-    const at = id.lastIndexOf("@");
-    const pluginName = at > 0 ? id.slice(0, at) : "";
-    const marketplace = at > 0 ? id.slice(at + 1) : "";
-    if (!pluginName || !marketplace || !hostIdSegment(pluginName) ||
-      !hostIdSegment(marketplace)) {
-      invalid.push({ paths: [configPath], message: `Codex plugin id "${id}" is not name@marketplace` });
+    const at = id.lastIndexOf('@');
+    const pluginName = at > 0 ? id.slice(0, at) : '';
+    const marketplace = at > 0 ? id.slice(at + 1) : '';
+    if (!pluginName || !marketplace || !hostIdSegment(pluginName) || !hostIdSegment(marketplace)) {
+      invalid.push({
+        paths: [configPath],
+        message: `Codex plugin id "${id}" is not name@marketplace`,
+      });
       continue;
     }
-    const aidlcName = pluginName.startsWith("aidlc-");
-    const pluginConfig = rawConfig && typeof rawConfig === "object" && !Array.isArray(rawConfig)
-      ? rawConfig as Record<string, unknown>
-      : {};
+    const aidlcName = pluginName.startsWith('aidlc-');
+    const pluginConfig =
+      rawConfig && typeof rawConfig === 'object' && !Array.isArray(rawConfig)
+        ? (rawConfig as Record<string, unknown>)
+        : {};
     const enabled = pluginConfig.enabled !== false;
-    const cacheRoot = join(codexHome, "plugins", "cache", marketplace, pluginName);
+    const cacheRoot = join(codexHome, 'plugins', 'cache', marketplace, pluginName);
     if (!existsSync(cacheRoot)) {
       if (!aidlcName) continue;
       invalid.push({
@@ -741,43 +810,49 @@ function codexInventory(): PluginInventory {
       });
       continue;
     }
-    const versions = readdirSync(cacheRoot).filter((entry) => {
-      const path = join(cacheRoot, entry);
-      return (entry === "local" || STRICT_SEMVER.test(entry)) &&
-        !lstatSync(path).isSymbolicLink() &&
-        lstatSync(path).isDirectory();
-    }).sort();
+    const versions = readdirSync(cacheRoot)
+      .filter((entry) => {
+        const path = join(cacheRoot, entry);
+        return (
+          (entry === 'local' || STRICT_SEMVER.test(entry)) &&
+          !lstatSync(path).isSymbolicLink() &&
+          lstatSync(path).isDirectory()
+        );
+      })
+      .sort();
     if (versions.length === 0) {
       if (!aidlcName) continue;
       invalid.push({ paths: [cacheRoot], message: `Codex plugin "${id}" has no installed tree` });
       continue;
     }
-    const selectedVersion = versions.includes("local")
-      ? "local"
-      : versions.sort((left, right) => {
-        const a = left.match(STRICT_SEMVER) as RegExpMatchArray;
-        const b = right.match(STRICT_SEMVER) as RegExpMatchArray;
-        for (let index = 1; index <= 3; index++) {
-          const difference = Number(a[index]) - Number(b[index]);
-          if (difference !== 0) return difference;
-        }
-        return left < right ? -1 : left > right ? 1 : 0;
-      }).at(-1) as string;
+    const selectedVersion = versions.includes('local')
+      ? 'local'
+      : (versions
+          .sort((left, right) => {
+            const a = left.match(STRICT_SEMVER) as RegExpMatchArray;
+            const b = right.match(STRICT_SEMVER) as RegExpMatchArray;
+            for (let index = 1; index <= 3; index++) {
+              const difference = Number(a[index]) - Number(b[index]);
+              if (difference !== 0) return difference;
+            }
+            return left < right ? -1 : left > right ? 1 : 0;
+          })
+          .at(-1) as string);
     const root = join(cacheRoot, selectedVersion);
     if (!aidlcName && !carriesOwnManifest(root)) continue;
     const normalized = invalidFromRoot(
       root,
-      "codex",
+      'codex',
       enabled,
-      selectedVersion === "local" ? undefined : selectedVersion,
+      selectedVersion === 'local' ? undefined : selectedVersion,
     );
-    if ("root" in normalized) installed.push({ ...normalized, hostId: id });
+    if ('root' in normalized) installed.push({ ...normalized, hostId: id });
     else invalid.push({ ...normalized, key: installedKeyHint(root, pluginName) });
   }
   const normalized = deduplicateInventory(installed, invalid);
   return {
-    capability: "full-inventory",
-    harness: "codex",
+    capability: 'full-inventory',
+    harness: 'codex',
     source: configPath,
     installed: normalized.installed,
     invalid: normalized.invalid,
@@ -790,13 +865,13 @@ export function discoverPluginInventory(
   projectDir = resolveProjectDir(),
 ): PluginInventory {
   const harness = harnessKind(harnessDir, projectDir);
-  if (harness === "claude") return claudeInventory(projectDir);
-  if (harness === "codex") return codexInventory();
+  if (harness === 'claude') return claudeInventory(projectDir);
+  if (harness === 'codex') return codexInventory();
   return currentRootInventory(harness);
 }
 
 function harnessDataDir(projectDir: string, harnessDir: string): string {
-  return join(projectDir, harnessDir, "tools", "data");
+  return join(projectDir, harnessDir, 'tools', 'data');
 }
 
 function parseStamp(path: string): CompositionStamp | null {
@@ -804,13 +879,14 @@ function parseStamp(path: string): CompositionStamp | null {
     const value = readJson(path) as Partial<CompositionStamp>;
     if (
       value.schemaVersion === 1 &&
-      typeof value.name === "string" &&
+      typeof value.name === 'string' &&
       SAFE_PLUGIN_KEY.test(value.name) &&
-      typeof value.version === "string" &&
+      typeof value.version === 'string' &&
       STRICT_SEMVER.test(value.version) &&
-      typeof value.sourceHash === "string" &&
+      typeof value.sourceHash === 'string' &&
       /^sha256:[0-9a-f]{64}$/.test(value.sourceHash) &&
-      (value.base === undefined || (typeof value.base === "string" && SAFE_PLUGIN_KEY.test(value.base)))
+      (value.base === undefined ||
+        (typeof value.base === 'string' && SAFE_PLUGIN_KEY.test(value.base)))
     ) {
       return value as CompositionStamp;
     }
@@ -854,12 +930,12 @@ function projectEvidence(projectDir: string, harnessDir: string): ProjectEvidenc
     if (match) legacy.add(match[1]);
   }
   try {
-    const graph = readJson(join(dataDir, "stage-graph.json"));
+    const graph = readJson(join(dataDir, 'stage-graph.json'));
     if (Array.isArray(graph)) {
       for (const node of graph) {
-        if (!node || typeof node !== "object" || Array.isArray(node)) continue;
+        if (!node || typeof node !== 'object' || Array.isArray(node)) continue;
         const plugin = (node as Record<string, unknown>).plugin;
-        if (typeof plugin === "string" && SAFE_PLUGIN_KEY.test(plugin)) legacy.add(plugin);
+        if (typeof plugin === 'string' && SAFE_PLUGIN_KEY.test(plugin)) legacy.add(plugin);
       }
     }
   } catch {
@@ -874,13 +950,14 @@ function parseHeld(path: string): HeldRecord | null {
     const value = readJson(path) as Partial<HeldRecord>;
     if (
       value.schemaVersion === 1 &&
-      typeof value.name === "string" &&
+      typeof value.name === 'string' &&
       SAFE_PLUGIN_KEY.test(value.name) &&
-      typeof value.version === "string" &&
+      typeof value.version === 'string' &&
       STRICT_SEMVER.test(value.version) &&
-      typeof value.reason === "string" &&
+      typeof value.reason === 'string' &&
       (value.engineRanges === undefined ||
-        (Array.isArray(value.engineRanges) && value.engineRanges.every((range) => typeof range === "string")))
+        (Array.isArray(value.engineRanges) &&
+          value.engineRanges.every((range) => typeof range === 'string')))
     ) {
       return value as HeldRecord;
     }
@@ -892,24 +969,24 @@ function parseHeld(path: string): HeldRecord | null {
 
 function selectedPlugins(projectDir: string, harnessDir: string): Set<string> | null {
   try {
-    const parsed = readJson(join(harnessDataDir(projectDir, harnessDir), "harness.json")) as {
+    const parsed = readJson(join(harnessDataDir(projectDir, harnessDir), 'harness.json')) as {
       plugins?: unknown;
     };
-    if (!Object.hasOwn(parsed, "plugins") || !Array.isArray(parsed.plugins)) return null;
-    return new Set(parsed.plugins.filter((value): value is string => typeof value === "string"));
+    if (!Object.hasOwn(parsed, 'plugins') || !Array.isArray(parsed.plugins)) return null;
+    return new Set(parsed.plugins.filter((value): value is string => typeof value === 'string'));
   } catch {
     return null;
   }
 }
 
-function semverDirection(installed: string, composed: string): "upgrade" | "downgrade" | null {
+function semverDirection(installed: string, composed: string): 'upgrade' | 'downgrade' | null {
   const left = installed.match(STRICT_SEMVER);
   const right = composed.match(STRICT_SEMVER);
   if (!left || !right) return null;
   for (let index = 1; index <= 3; index++) {
     const comparison = Number(left[index]) - Number(right[index]);
-    if (comparison > 0) return "upgrade";
-    if (comparison < 0) return "downgrade";
+    if (comparison > 0) return 'upgrade';
+    if (comparison < 0) return 'downgrade';
   }
   return null;
 }
@@ -927,18 +1004,18 @@ export function comparePluginState(
     key,
     installedVersion,
     composedVersion: evidence.stamps.get(key)?.version ?? null,
-    state: "paused",
-    action: "current",
+    state: 'paused',
+    action: 'current',
     message: `paused: needs ${paused.get(key)}, which is off`,
   });
   for (const invalid of inventory.invalid) {
     rows.push({
       key: invalid.key ?? null,
       installedVersion: null,
-      composedVersion: invalid.key ? evidence.stamps.get(invalid.key)?.version ?? null : null,
-      state: "invalid-installed",
-      action: "attention",
-      message: `${invalid.message}: ${invalid.paths.join(", ")}`,
+      composedVersion: invalid.key ? (evidence.stamps.get(invalid.key)?.version ?? null) : null,
+      state: 'invalid-installed',
+      action: 'attention',
+      message: `${invalid.message}: ${invalid.paths.join(', ')}`,
       paths: invalid.paths,
     });
   }
@@ -952,8 +1029,8 @@ export function comparePluginState(
         key: plugin.key,
         installedVersion: plugin.version,
         composedVersion: evidence.stamps.get(plugin.key)?.version ?? null,
-        state: "installed-twice",
-        action: "attention",
+        state: 'installed-twice',
+        action: 'attention',
         message: supersededWords(inventory.harness, oldCopy),
       });
       continue;
@@ -970,9 +1047,9 @@ export function comparePluginState(
         key: plugin.key,
         installedVersion: plugin.version,
         composedVersion: stamp?.version ?? null,
-        state: "installed-disabled",
-        action: "current",
-        message: "installed, disabled",
+        state: 'installed-disabled',
+        action: 'current',
+        message: 'installed, disabled',
       });
     } else if (!stamp) {
       const legacy = evidence.legacy.has(plugin.key);
@@ -980,9 +1057,9 @@ export function comparePluginState(
         key: plugin.key,
         installedVersion: plugin.version,
         composedVersion: null,
-        state: legacy ? "legacy-unstamped" : "not-composed",
-        action: "sync",
-        message: legacy ? "composed, unstamped" : "not composed",
+        state: legacy ? 'legacy-unstamped' : 'not-composed',
+        action: 'sync',
+        message: legacy ? 'composed, unstamped' : 'not composed',
       });
     } else if (plugin.version !== stamp.version) {
       const direction = semverDirection(plugin.version, stamp.version);
@@ -990,27 +1067,27 @@ export function comparePluginState(
         key: plugin.key,
         installedVersion: plugin.version,
         composedVersion: stamp.version,
-        state: "version-differs",
-        action: "sync",
-        message: direction ? `version differs (${direction})` : "version differs",
+        state: 'version-differs',
+        action: 'sync',
+        message: direction ? `version differs (${direction})` : 'version differs',
       });
     } else if (plugin.sourceHash !== stamp.sourceHash) {
       rows.push({
         key: plugin.key,
         installedVersion: plugin.version,
         composedVersion: stamp.version,
-        state: "source-changed",
-        action: "sync",
-        message: "same-version source changed",
+        state: 'source-changed',
+        action: 'sync',
+        message: 'same-version source changed',
       });
     } else {
       rows.push({
         key: plugin.key,
         installedVersion: plugin.version,
         composedVersion: stamp.version,
-        state: "current",
-        action: "current",
-        message: "current",
+        state: 'current',
+        action: 'current',
+        message: 'current',
       });
     }
   }
@@ -1019,11 +1096,11 @@ export function comparePluginState(
     ...evidence.ownership.keys(),
     ...evidence.legacy,
   ]);
-  const invalidKeys = new Set(inventory.invalid.flatMap((item) => item.key ? [item.key] : []));
+  const invalidKeys = new Set(inventory.invalid.flatMap((item) => (item.key ? [item.key] : [])));
   // Only a full host list proves a composed plugin is gone. Without one, a
   // composed plugin the host does not show is reported as not compared:
   // nothing for the person to do, so doctor does not warn about it.
-  const provedMissing = inventory.capability === "full-inventory";
+  const provedMissing = inventory.capability === 'full-inventory';
   // Without a host plugin list, the record is the only sign of a plugin sync
   // could not compose.
   if (!provedMissing) for (const key of evidence.held.keys()) composedKeys.add(key);
@@ -1042,15 +1119,16 @@ export function comparePluginState(
       key,
       installedVersion: null,
       composedVersion: evidence.stamps.get(key)?.version ?? null,
-      state: provedMissing ? "installed-missing" : "inventory-unavailable",
-      action: provedMissing ? "attention" : "current",
+      state: provedMissing ? 'installed-missing' : 'inventory-unavailable',
+      action: provedMissing ? 'attention' : 'current',
       message: provedMissing
         ? `installed plugin missing from your host's list; if you composed it from its folder, it keeps working and needs nothing; otherwise reinstall it in your host, or run \`${aidlcInvocation()} engine plugin sync --prune-missing\` to remove it and everything it added to this project`
-        : "not compared: no host plugin list",
+        : 'not compared: no host plugin list',
     });
   }
-  return rows.sort((left, right) =>
-    (left.key ?? "").localeCompare(right.key ?? "") || left.state.localeCompare(right.state)
+  return rows.sort(
+    (left, right) =>
+      (left.key ?? '').localeCompare(right.key ?? '') || left.state.localeCompare(right.state),
   );
 }
 
@@ -1065,18 +1143,21 @@ function heldStatus(
   // line promises a re-check, not a compose: the record does not know the
   // plugin's other dependencies (a base outside its range can hold it again).
   const ranges = held.engineRanges ?? [];
-  const met = ranges.length > 0 &&
+  const met =
+    ranges.length > 0 &&
     ranges.every((range) => Bun.semver.satisfies(engineReleaseId(evidence.engineVersion), range));
   return {
     key: held.name,
     installedVersion: held.version,
     composedVersion,
-    state: "dependency-unmet",
-    action: "attention",
+    state: 'dependency-unmet',
+    action: 'attention',
     message: met
-      ? `${held.name} needs AI-DLC ${ranges.join(" and ")}, which this project now runs (AI-DLC ${evidence.engineVersion}); it is checked again ${
-        nextCompose(evidence.harnessName, held.name, root)
-      }.`
+      ? `${held.name} needs AI-DLC ${ranges.join(' and ')}, which this project now runs (AI-DLC ${evidence.engineVersion}); it is checked again ${nextCompose(
+          evidence.harnessName,
+          held.name,
+          root,
+        )}.`
       : held.reason,
   };
 }
@@ -1095,33 +1176,37 @@ export function collectPluginStatus(
 }
 
 function humanAction(status: PluginStatus): string {
-  if (status.state === "inventory-unavailable" || status.state === "paused") return status.message;
-  if (status.action === "current") return "current";
-  if (status.action === "sync") return `run: ${aidlcInvocation()} engine plugin sync`;
+  if (status.state === 'inventory-unavailable' || status.state === 'paused') return status.message;
+  if (status.action === 'current') return 'current';
+  if (status.action === 'sync') return `run: ${aidlcInvocation()} engine plugin sync`;
   return `needs attention: ${status.message}`;
 }
 
 export function renderPluginStatuses(statuses: PluginStatus[], verbose = false): string {
-  const headings = ["PLUGIN", "INSTALLED", "COMPOSED", "STATUS"];
+  const headings = ['PLUGIN', 'INSTALLED', 'COMPOSED', 'STATUS'];
   const values = statuses.map((status) => [
-    status.key ?? "-",
-    status.installedVersion ?? "-",
-    status.composedVersion ?? "-",
-    `${humanAction(status)}${verbose ? ` [${status.state}]` : ""}`,
+    status.key ?? '-',
+    status.installedVersion ?? '-',
+    status.composedVersion ?? '-',
+    `${humanAction(status)}${verbose ? ` [${status.state}]` : ''}`,
   ]);
   const widths = headings.map((heading, index) =>
-    Math.max(heading.length, ...values.map((row) => row[index].length))
+    Math.max(heading.length, ...values.map((row) => row[index].length)),
   );
   const render = (row: string[]): string =>
-    row.map((value, index) => index === row.length - 1 ? value : value.padEnd(widths[index])).join("  ");
-  return `${[render(headings), ...values.map(render)].join("\n")}\n`;
+    row
+      .map((value, index) => (index === row.length - 1 ? value : value.padEnd(widths[index])))
+      .join('  ');
+  return `${[render(headings), ...values.map(render)].join('\n')}\n`;
 }
 
 // A file's identity is its committed text: CRLF reads as LF, so a checkout
 // that turns line endings (Git for Windows' default) is no change to a plugin's
 // files and never a refusal.
 function sha256File(path: string): string {
-  return `sha256:${createHash("sha256").update(committedTextBytes(readFileSync(path))).digest("hex")}`;
+  return `sha256:${createHash('sha256')
+    .update(committedTextBytes(readFileSync(path)))
+    .digest('hex')}`;
 }
 
 function pluginPrimitiveTargets(
@@ -1131,12 +1216,12 @@ function pluginPrimitiveTargets(
 ): Array<{ path: string; source: string }> {
   const targets: Array<{ path: string; source: string }> = [];
   const mappings: Array<[string, string]> = [
-    ["stages", join(harnessDir, "aidlc-common", "stages")],
-    ["scopes", join(harnessDir, "scopes")],
-    ["agents", join(harnessDir, "agents")],
-    ["knowledge", join(harnessDir, "knowledge")],
-    ["sensors", join(harnessDir, "sensors")],
-    ["tools", join(harnessDir, "tools")],
+    ['stages', join(harnessDir, 'aidlc-common', 'stages')],
+    ['scopes', join(harnessDir, 'scopes')],
+    ['agents', join(harnessDir, 'agents')],
+    ['knowledge', join(harnessDir, 'knowledge')],
+    ['sensors', join(harnessDir, 'sensors')],
+    ['tools', join(harnessDir, 'tools')],
   ];
   for (const [sourceDir, targetDir] of mappings) {
     const sourceRoot = join(plugin.root, sourceDir);
@@ -1144,7 +1229,7 @@ function pluginPrimitiveTargets(
       const target = join(projectDir, targetDir, relative(sourceRoot, source));
       if (existsSync(target)) {
         targets.push({
-          path: relative(projectDir, target).split(sep).join("/"),
+          path: relative(projectDir, target).split(sep).join('/'),
           source,
         });
       }
@@ -1155,8 +1240,8 @@ function pluginPrimitiveTargets(
 
 function projectedSourceBytes(source: string, harnessDir: string): Buffer {
   const bytes = readFileSync(source);
-  return source.endsWith(".md")
-    ? Buffer.from(projectInvocationTokens(bytes.toString("utf-8"), harnessDir))
+  return source.endsWith('.md')
+    ? Buffer.from(projectInvocationTokens(bytes.toString('utf-8'), harnessDir))
     : bytes;
 }
 
@@ -1185,7 +1270,8 @@ function writeCompositionRecords(
         !existsSync(target) ||
         !lstatSync(target).isFile() ||
         !recordedDigestMatches(target, file.sha256)
-      ) continue;
+      )
+        continue;
       files.set(file.path, { path: file.path, sha256: sha256File(target) });
       claimedPaths.add(file.path);
     }
@@ -1199,9 +1285,11 @@ function writeCompositionRecords(
       if (
         !lstatSync(target).isFile() ||
         !committedTextBytes(readFileSync(target)).equals(projected)
-      ) continue;
+      )
+        continue;
       const liveTarget = join(liveProject, candidate.path);
-      const legacyMatch = existsSync(liveTarget) &&
+      const legacyMatch =
+        existsSync(liveTarget) &&
         lstatSync(liveTarget).isFile() &&
         committedTextBytes(readFileSync(liveTarget)).equals(projected);
       if (existsSync(liveTarget) && !legacyMatch && !priorOwnedPaths.has(candidate.path)) continue;
@@ -1254,7 +1342,8 @@ function recordSkippedCommands(
     const said = new Set(evidence.stamps.get(plugin.key)?.skippedCommands ?? []);
     for (const skip of skips) if (!said.has(skip.name)) lines.push(skippedCommandLine(skip));
     const { skippedCommands: _previous, ...rest } = stamp;
-    const next: CompositionStamp = skips.length > 0 ? { ...rest, skippedCommands: skips.map((skip) => skip.name) } : rest;
+    const next: CompositionStamp =
+      skips.length > 0 ? { ...rest, skippedCommands: skips.map((skip) => skip.name) } : rest;
     writeFileSync(path, `${JSON.stringify(next, null, 2)}\n`);
   }
   return lines;
@@ -1288,13 +1377,13 @@ function refuseLinkedOwnFolders(projectDir: string, harnessDir: string): void {
     const inside = firstLinkInside(folder, own);
     if (inside !== null) throw new LinkedFolderError(relative(projectDir, inside));
   };
-  for (const name of ["tools", "aidlc-common", "scopes", "sensors"]) {
+  for (const name of ['tools', 'aidlc-common', 'scopes', 'sensors']) {
     refuse(resolveHarnessPath([name], location));
   }
-  refuse(join(projectDir, "aidlc"));
+  refuse(join(projectDir, 'aidlc'));
   // A person keeps their own agents and skills beside AI-DLC's.
-  const aidlcNamed = (name: string): boolean => name.startsWith("aidlc");
-  refuse(resolveHarnessPath(["agents"], location), aidlcNamed);
+  const aidlcNamed = (name: string): boolean => name.startsWith('aidlc');
+  refuse(resolveHarnessPath(['agents'], location), aidlcNamed);
   refuse(resolveSkillsPath([], location), aidlcNamed);
 }
 
@@ -1317,11 +1406,11 @@ export function copyProjectSurfaces(
   // worktrees apart too.
   const worktree = repositoryWorktrees(projectDir);
   const aidlcHas = (path: string): boolean => {
-    const rel = relative(projectDir, path).split(sep).join("/");
-    if (rel === "aidlc" || rel.startsWith("aidlc/")) return true;
+    const rel = relative(projectDir, path).split(sep).join('/');
+    if (rel === 'aidlc' || rel.startsWith('aidlc/')) return true;
     return !worktree(path);
   };
-  for (const entry of [harnessDir, ".agents", ".github", ".opencode", "aidlc"]) {
+  for (const entry of [harnessDir, '.agents', '.github', '.opencode', 'aidlc']) {
     const source = join(projectDir, entry);
     // No link reaches the staged copy, so nothing a staged step writes can
     // land outside it. A person's own link (a skill of theirs, say) stays as
@@ -1353,7 +1442,7 @@ function composeEnvironment(
     CLAUDE_PROJECT_DIR: projectDir,
     AIDLC_HARNESS_DIR: harnessDir,
     AIDLC_PLUGIN_KEY: plugin.key,
-    AIDLC_PLUGIN_RULES_BY_SYNC: "1",
+    AIDLC_PLUGIN_RULES_BY_SYNC: '1',
     AIDLC_PLUGIN_ROOT: plugin.root,
     CLAUDE_PLUGIN_ROOT: plugin.root,
     PLUGIN_ROOT: plugin.root,
@@ -1365,7 +1454,7 @@ async function runComposer(
   stagedProject: string,
   harnessDir: string,
 ): Promise<void> {
-  const composePath = join(plugin.root, "hooks", "compose.ts");
+  const composePath = join(plugin.root, 'hooks', 'compose.ts');
   if (!existsSync(composePath)) {
     throw new Error(`${composePath}: installed plugin has no compose hook`);
   }
@@ -1373,23 +1462,25 @@ async function runComposer(
   const env = composeEnvironment(stagedProject, harnessDir, plugin);
   if (executable) {
     const keys = [
-      "AIDLC_PROJECT_DIR",
-      "CLAUDE_PROJECT_DIR",
-      "AIDLC_HARNESS_DIR",
-      "AIDLC_PLUGIN_KEY",
-      "AIDLC_PLUGIN_RULES_BY_SYNC",
-      "AIDLC_PLUGIN_ROOT",
-      "CLAUDE_PLUGIN_ROOT",
-      "PLUGIN_ROOT",
-      "AIDLC_COMPILED_EXECUTABLE",
+      'AIDLC_PROJECT_DIR',
+      'CLAUDE_PROJECT_DIR',
+      'AIDLC_HARNESS_DIR',
+      'AIDLC_PLUGIN_KEY',
+      'AIDLC_PLUGIN_RULES_BY_SYNC',
+      'AIDLC_PLUGIN_ROOT',
+      'CLAUDE_PLUGIN_ROOT',
+      'PLUGIN_ROOT',
+      'AIDLC_COMPILED_EXECUTABLE',
     ] as const;
     const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
     Object.assign(process.env, env, { AIDLC_COMPILED_EXECUTABLE: executable });
     try {
-      const module = await import(`${pathToFileURL(composePath).href}?aidlc=${Date.now()}-${plugin.key}`) as {
+      const module = (await import(
+        `${pathToFileURL(composePath).href}?aidlc=${Date.now()}-${plugin.key}`
+      )) as {
         compose?: () => void | Promise<void>;
       };
-      if (typeof module.compose !== "function") {
+      if (typeof module.compose !== 'function') {
         throw new Error(`${composePath}: compose.ts does not export compose()`);
       }
       await module.compose();
@@ -1403,7 +1494,7 @@ async function runComposer(
   } else {
     const result = spawnSync(process.execPath, [...bunLaunchFlags(), composePath], {
       cwd: stagedProject,
-      encoding: "utf-8",
+      encoding: 'utf-8',
       env,
     });
     if (result.status !== 0) {
@@ -1412,25 +1503,27 @@ async function runComposer(
       );
     }
   }
-  const retryMarker = join(stagedProject, "aidlc", `.plugin-compose-retry-${plugin.key}`);
+  const retryMarker = join(stagedProject, 'aidlc', `.plugin-compose-retry-${plugin.key}`);
   if (existsSync(retryMarker)) {
     throw new Error(`plugin ${plugin.key} composition did not complete; retry marker remains`);
   }
   const drops: string[] = [];
-  const aidlcRoot = join(stagedProject, "aidlc");
+  const aidlcRoot = join(stagedProject, 'aidlc');
   if (existsSync(aidlcRoot)) {
     for (const file of surfaceFiles(aidlcRoot)) {
       if (basename(file) !== `plugin-compose-${plugin.key}.drops`) continue;
       // The staged drops file is gone with the staging directory, so the
       // error carries the reasons themselves.
-      for (const line of readFileSync(file, "utf-8").split(/\r?\n/)) {
+      for (const line of readFileSync(file, 'utf-8').split(/\r?\n/)) {
         const degraded = line.match(/\t\[degraded\] (.+)$/);
         if (degraded) drops.push(degraded[1]);
       }
     }
   }
   if (drops.length > 0) {
-    throw new Error(`plugin ${plugin.key} composition reported degraded drops: ${drops.join("; ")}`);
+    throw new Error(
+      `plugin ${plugin.key} composition reported degraded drops: ${drops.join('; ')}`,
+    );
   }
   if (pluginSourceHash(plugin.root) !== plugin.sourceHash) {
     throw new Error(`plugin ${plugin.key} source changed during composition`);
@@ -1438,12 +1531,12 @@ async function runComposer(
 }
 
 function assertOwnedPath(projectDir: string, path: string): string {
-  if (!path || isAbsolute(path) || path.split(/[\\/]/).includes("..")) {
+  if (!path || isAbsolute(path) || path.split(/[\\/]/).includes('..')) {
     throw new Error(`ownership record contains unsafe path: ${path}`);
   }
   const target = resolve(projectDir, path);
   const rel = relative(projectDir, target);
-  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+  if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
     throw new Error(`ownership record escapes the project: ${path}`);
   }
   return target;
@@ -1456,14 +1549,15 @@ function assertOwnedPath(projectDir: string, path: string): string {
 // blank line to the block after it, else the one from the block before it,
 // else its two surrounding newlines.
 export function cutPluginFragment(content: string, start: number, end: number): string {
-  if (content.startsWith("\n\n<!-- plugin:", end)) return content.slice(0, start) + content.slice(end + 2);
+  if (content.startsWith('\n\n<!-- plugin:', end))
+    return content.slice(0, start) + content.slice(end + 2);
   const before = content.slice(0, start);
-  const previousClose = before.lastIndexOf("<!-- /plugin:");
+  const previousClose = before.lastIndexOf('<!-- /plugin:');
   if (previousClose !== -1 && /^<!-- \/plugin:[^\n]* -->\n\n$/.test(before.slice(previousClose))) {
     return content.slice(0, start - 2) + content.slice(end);
   }
-  const from = content[start - 1] === "\n" ? start - 1 : start;
-  const to = content[end] === "\n" ? end + 1 : end;
+  const from = content[start - 1] === '\n' ? start - 1 : start;
+  const to = content[end] === '\n' ? end + 1 : end;
   return content.slice(0, from) + content.slice(to);
 }
 
@@ -1474,30 +1568,33 @@ export function cutPluginFragment(content: string, start: number, end: number): 
 // inline lead reads. Kiro CLI's agent JSON loads its prompt from the Markdown
 // persona, and the other harnesses dispatch from it directly.
 export function personaTwinRels(harness: string, harnessDir: string, slug: string): string[] {
-  if (harness === "codex") return [`${harnessDir}/agents/${slug}.toml`];
-  if (harness === "opencode") return [`.opencode/agents/${slug}.md`];
-  if (harness === "copilot") return [`.github/agents/${slug}.md`];
-  if (harness === "kiro-ide") return [`${harnessDir}/aidlc-common/personas/${slug}.md`];
+  if (harness === 'codex') return [`${harnessDir}/agents/${slug}.toml`];
+  if (harness === 'opencode') return [`.opencode/agents/${slug}.md`];
+  if (harness === 'copilot') return [`.github/agents/${slug}.md`];
+  if (harness === 'kiro-ide') return [`${harnessDir}/aidlc-common/personas/${slug}.md`];
   return [];
 }
 
 // A Codex twin holds the persona in one TOML multi-line basic string
 // (developer_instructions). Fragment work runs on that string's text, so every
 // anchor resolves inside it; null when the file has no such string.
-export function editTomlInstructions(content: string, edit: (body: string) => string): string | null {
+export function editTomlInstructions(
+  content: string,
+  edit: (body: string) => string,
+): string | null {
   const open = /^developer_instructions = """\n/m.exec(content);
   if (!open) return null;
   const start = open.index + open[0].length;
   const end = content.indexOf('"""', start);
-  if (end === -1 || content[end - 1] !== "\n") return null;
+  if (end === -1 || content[end - 1] !== '\n') return null;
   const body = edit(content.slice(start, end));
-  return content.slice(0, start) + (body.endsWith("\n") ? body : `${body}\n`) + content.slice(end);
+  return content.slice(0, start) + (body.endsWith('\n') ? body : `${body}\n`) + content.slice(end);
 }
 
 // Fragment text inside that string as TOML reads it: compose escapes a
 // backslash and a run of three quotes there.
 export function tomlFragmentText(raw: string): string {
-  return raw.replace(/\\(["\\])/g, "$1");
+  return raw.replace(/\\(["\\])/g, '$1');
 }
 
 // --- a plugin's recorded additions -------------------------------------------
@@ -1530,25 +1627,25 @@ export interface StageContribRecord {
 // strips them in its own scope.
 export function stripRecordedAdds(content: string, record: StageContribRecord): string {
   let value = content;
-  for (const field of ["produces", "sensors", "scopes", "requires_stage"] as const) {
+  for (const field of ['produces', 'sensors', 'scopes', 'requires_stage'] as const) {
     const items = record[field];
     if (items?.length) value = removeRecordedValues(value, field, new Set(items), false);
   }
   if (record.produces?.length) value = removeOrphanProducesKinds(value, record.produces);
   if (record.consumes?.length) {
     const artifacts = record.consumes.flatMap((entry) =>
-      typeof entry === "string"
+      typeof entry === 'string'
         ? [entry]
-        : entry && typeof entry.artifact === "string"
+        : entry && typeof entry.artifact === 'string'
           ? [entry.artifact]
-          : []
+          : [],
     );
     value = removeRecordedConsumes(value, new Set(artifacts));
   }
   if (record.required_sections?.length) {
     value = removeRecordedValues(
       value,
-      "required_sections",
+      'required_sections',
       new Set(record.required_sections),
       record.required_sections_created === true,
     );
@@ -1559,8 +1656,13 @@ export function stripRecordedAdds(content: string, record: StageContribRecord): 
 // Remove recorded values from a `field:` block. An emptied block collapses to
 // the inline `field: []` form (the shape compose's merge expanded from); a
 // created-by-compose required_sections field is deleted outright.
-function removeRecordedValues(content: string, field: string, values: ReadonlySet<string>, dropEmptyField: boolean): string {
-  const blockRe = new RegExp(`^${field}:\\n((?:  - .+\\n)*)`, "m");
+function removeRecordedValues(
+  content: string,
+  field: string,
+  values: ReadonlySet<string>,
+  dropEmptyField: boolean,
+): string {
+  const blockRe = new RegExp(`^${field}:\\n((?:  - .+\\n)*)`, 'm');
   const m = content.match(blockRe);
   if (!m) return content;
   const entries = [...m[1].matchAll(/^ {2}- (.+)$/gm)].map((x) => x[1]);
@@ -1577,26 +1679,35 @@ function removeRecordedValues(content: string, field: string, values: ReadonlySe
   for (const value of remaining) {
     const index = entries.findIndex((entry, i) => {
       if (removeIndexes.has(i)) return false;
-      const bare = entry.trim().replace(/^"(.*)"$/, "$1").replace(/^'(.*)'$/, "$1");
+      const bare = entry
+        .trim()
+        .replace(/^"(.*)"$/, '$1')
+        .replace(/^'(.*)'$/, '$1');
       return bare === value;
     });
     if (index !== -1) removeIndexes.add(index);
   }
   const kept = entries.filter((_, i) => !removeIndexes.has(i));
-  const replacement = kept.length > 0
-    ? `${field}:\n${kept.map((v) => `  - ${v}`).join("\n")}\n`
-    : dropEmptyField ? "" : `${field}: []\n`;
+  const replacement =
+    kept.length > 0
+      ? `${field}:\n${kept.map((v) => `  - ${v}`).join('\n')}\n`
+      : dropEmptyField
+        ? ''
+        : `${field}: []\n`;
   return content.replace(blockRe, replacement);
 }
 
 function removeRecordedConsumes(content: string, artifacts: ReadonlySet<string>): string {
-  const blockRe = /^consumes:\n((?: {2}- artifact:.*\n(?: {4}(?:required|conditional_on):.*\n)*)*)/m;
+  const blockRe =
+    /^consumes:\n((?: {2}- artifact:.*\n(?: {4}(?:required|conditional_on):.*\n)*)*)/m;
   const m = content.match(blockRe);
   if (!m) return content;
-  const kept = [...m[1].matchAll(/^ {2}- artifact:\s*([\w-]+).*\n(?: {4}(?:required|conditional_on):.*\n)*/gm)]
+  const kept = [
+    ...m[1].matchAll(/^ {2}- artifact:\s*([\w-]+).*\n(?: {4}(?:required|conditional_on):.*\n)*/gm),
+  ]
     .filter((entry) => !artifacts.has(entry[1]))
     .map((entry) => entry[0]);
-  const replacement = kept.length > 0 ? `consumes:\n${kept.join("")}` : "consumes: []\n";
+  const replacement = kept.length > 0 ? `consumes:\n${kept.join('')}` : 'consumes: []\n';
   return content.replace(blockRe, replacement);
 }
 
@@ -1607,7 +1718,7 @@ export interface ContributionSource {
   path: string;
   content: string;
   parsed: Record<string, unknown>;
-  kind: "stage" | "agent";
+  kind: 'stage' | 'agent';
   twins?: Array<{ path: string; rel: string; content: string | null; toml: boolean }>;
 }
 
@@ -1620,25 +1731,27 @@ export function contributionSources(
 ): Map<string, ContributionSource> {
   const sources = new Map<string, ContributionSource>();
   if (existsSync(personasRoot)) {
-    for (const file of readdirSync(personasRoot).filter((name) => name.endsWith(".md")).sort()) {
-      const slug = file.replace(/\.md$/, "");
+    for (const file of readdirSync(personasRoot)
+      .filter((name) => name.endsWith('.md'))
+      .sort()) {
+      const slug = file.replace(/\.md$/, '');
       try {
         const twins = personaTwinRels(harness, harnessDir, slug).map((rel) => {
           const path = join(projectDir, rel);
           let content: string | null = null;
           try {
-            content = readFileSync(path, "utf-8").replace(/\r\n/g, "\n");
+            content = readFileSync(path, 'utf-8').replace(/\r\n/g, '\n');
           } catch {
             // Gone or unreadable: the twin is named when a fragment is recorded for it.
           }
-          return { path, rel, content, toml: rel.endsWith(".toml") };
+          return { path, rel, content, toml: rel.endsWith('.toml') };
         });
         const path = join(personasRoot, file);
         sources.set(slug, {
           path,
-          content: readFileSync(path, "utf-8").replace(/\r\n/g, "\n"),
+          content: readFileSync(path, 'utf-8').replace(/\r\n/g, '\n'),
           parsed: {},
-          kind: "agent",
+          kind: 'agent',
           twins,
         });
       } catch {
@@ -1649,13 +1762,15 @@ export function contributionSources(
   for (const phase of PHASES) {
     const dir = join(stagesRoot, phase);
     if (!existsSync(dir)) continue;
-    for (const file of readdirSync(dir).filter((name) => name.endsWith(".md")).sort()) {
+    for (const file of readdirSync(dir)
+      .filter((name) => name.endsWith('.md'))
+      .sort()) {
       const path = join(dir, file);
       try {
-        const content = readFileSync(path, "utf-8").replace(/\r\n/g, "\n");
+        const content = readFileSync(path, 'utf-8').replace(/\r\n/g, '\n');
         const parsed = parseStageFrontmatter(content) as Record<string, unknown>;
-        const slug = typeof parsed.slug === "string" ? parsed.slug : file.replace(/\.md$/, "");
-        sources.set(slug, { path, content, parsed, kind: "stage" });
+        const slug = typeof parsed.slug === 'string' ? parsed.slug : file.replace(/\.md$/, '');
+        sources.set(slug, { path, content, parsed, kind: 'stage' });
       } catch {
         // A stage that does not parse surfaces through doctor's compile checks.
       }
@@ -1670,7 +1785,7 @@ export function fragmentProseHash(content: string): string {
     hash ^= content.charCodeAt(i);
     hash = Math.imul(hash, 0x01000193);
   }
-  return (hash >>> 0).toString(16).padStart(8, "0");
+  return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
 // Every recorded addition missing from one file, as doctor names it, and
@@ -1692,56 +1807,69 @@ export function recordedContributionGaps(
 ): { missing: string[]; gone: boolean } {
   const missing: string[] = [];
   let gone = false;
-  for (const field of ["produces", "sensors", "scopes", "requires_stage", "required_sections"] as const) {
+  for (const field of [
+    'produces',
+    'sensors',
+    'scopes',
+    'requires_stage',
+    'required_sections',
+  ] as const) {
     const recorded = record[field];
     if (!Array.isArray(recorded) || recorded.length === 0) continue;
     const present = new Set(
-      (Array.isArray(parsed[field]) ? parsed[field] : [])
-        .filter((value): value is string => typeof value === "string"),
+      (Array.isArray(parsed[field]) ? parsed[field] : []).filter(
+        (value): value is string => typeof value === 'string',
+      ),
     );
     const absent = recorded.filter((value) => !present.has(value));
     if (absent.length > 0) {
-      missing.push(`${field}=[${absent.join(", ")}]`);
+      missing.push(`${field}=[${absent.join(', ')}]`);
       gone = true;
     }
   }
 
   if (Array.isArray(record.consumes) && record.consumes.length > 0) {
-    const present = (Array.isArray(parsed.consumes) ? parsed.consumes : [])
-      .flatMap((entry): ConsumeContribRecord[] => {
+    const present = (Array.isArray(parsed.consumes) ? parsed.consumes : []).flatMap(
+      (entry): ConsumeContribRecord[] => {
         if (
           !isPlainObject(entry) ||
-          typeof entry.artifact !== "string" ||
-          typeof entry.required !== "boolean"
+          typeof entry.artifact !== 'string' ||
+          typeof entry.required !== 'boolean'
         ) {
           return [];
         }
-        return [{
-          artifact: entry.artifact,
-          required: entry.required,
-          ...(typeof entry.conditional_on === "string"
-            ? { conditional_on: entry.conditional_on }
-            : {}),
-        }];
-      });
-    const absent = record.consumes.filter((expected) => {
-      if (typeof expected === "string") {
-        return !present.some((entry) => entry.artifact === expected);
-      }
-      return !present.some((entry) =>
-        entry.artifact === expected.artifact &&
-        entry.required === expected.required &&
-        entry.conditional_on === expected.conditional_on
-      );
-    }).map((expected) =>
-      typeof expected === "string"
-        ? expected
-        : `${expected.artifact}(required=${expected.required}${
-          expected.conditional_on ? `, conditional_on=${expected.conditional_on}` : ""
-        })`
+        return [
+          {
+            artifact: entry.artifact,
+            required: entry.required,
+            ...(typeof entry.conditional_on === 'string'
+              ? { conditional_on: entry.conditional_on }
+              : {}),
+          },
+        ];
+      },
     );
+    const absent = record.consumes
+      .filter((expected) => {
+        if (typeof expected === 'string') {
+          return !present.some((entry) => entry.artifact === expected);
+        }
+        return !present.some(
+          (entry) =>
+            entry.artifact === expected.artifact &&
+            entry.required === expected.required &&
+            entry.conditional_on === expected.conditional_on,
+        );
+      })
+      .map((expected) =>
+        typeof expected === 'string'
+          ? expected
+          : `${expected.artifact}(required=${expected.required}${
+              expected.conditional_on ? `, conditional_on=${expected.conditional_on}` : ''
+            })`,
+      );
     if (absent.length > 0) {
-      missing.push(`consumes=[${absent.join(", ")}]`);
+      missing.push(`consumes=[${absent.join(', ')}]`);
       gone = true;
     }
   }
@@ -1750,10 +1878,8 @@ export function recordedContributionGaps(
     const ownMarker = new RegExp(`<!-- /?plugin:${escapeRegex(plugin)}:`);
     const absent = record.fragments.flatMap((fragment) => {
       const id = `${fragment.anchor}@${fragment.order}:${fragment.hash}`;
-      const open =
-        `<!-- plugin:${plugin}:${fragment.anchor}:${fragment.order}:${fragment.hash} -->`;
-      const close =
-        `<!-- /plugin:${plugin}:${fragment.anchor}:${fragment.order}:${fragment.hash} -->`;
+      const open = `<!-- plugin:${plugin}:${fragment.anchor}:${fragment.order}:${fragment.hash} -->`;
+      const close = `<!-- /plugin:${plugin}:${fragment.anchor}:${fragment.order}:${fragment.hash} -->`;
       const openIdx = content.indexOf(open);
       const bodyStart = openIdx + open.length;
       const closeIdx = openIdx === -1 ? -1 : content.indexOf(close, bodyStart);
@@ -1766,46 +1892,52 @@ export function recordedContributionGaps(
         gone = true;
         return [id];
       }
-      if (!wrapped.startsWith("\n") || !wrapped.endsWith("\n")) return [id];
+      if (!wrapped.startsWith('\n') || !wrapped.endsWith('\n')) return [id];
       return fragmentProseHash(fragmentText(wrapped.slice(1, -1))) === fragment.hash ? [] : [id];
     });
-    if (absent.length > 0) missing.push(`fragments=[${absent.join(", ")}]`);
+    if (absent.length > 0) missing.push(`fragments=[${absent.join(', ')}]`);
   }
   return { missing, gone };
 }
 
 export function contributionRecordError(value: unknown): string | undefined {
-  if (!isPlainObject(value)) return "expected an object";
+  if (!isPlainObject(value)) return 'expected an object';
   let hasContribution = false;
-  for (const field of ["produces", "sensors", "scopes", "requires_stage", "required_sections"] as const) {
+  for (const field of [
+    'produces',
+    'sensors',
+    'scopes',
+    'requires_stage',
+    'required_sections',
+  ] as const) {
     if (!(field in value)) continue;
     if (!Array.isArray(value[field])) return `${field} must be an array`;
-    if (value[field].some((entry) => typeof entry !== "string" || entry.length === 0)) {
+    if (value[field].some((entry) => typeof entry !== 'string' || entry.length === 0)) {
       return `${field} must contain non-empty strings`;
     }
     if (value[field].length > 0) hasContribution = true;
   }
-  if ("consumes" in value) {
-    if (!Array.isArray(value.consumes)) return "consumes must be an array";
+  if ('consumes' in value) {
+    if (!Array.isArray(value.consumes)) return 'consumes must be an array';
     for (const [index, consume] of value.consumes.entries()) {
-      if (typeof consume === "string") {
+      if (typeof consume === 'string') {
         if (consume.length === 0) return `consumes[${index}] must be a non-empty string`;
         continue;
       }
       if (!isPlainObject(consume)) {
         return `consumes[${index}] must be a legacy string or an object`;
       }
-      if (typeof consume.artifact !== "string" || consume.artifact.length === 0) {
+      if (typeof consume.artifact !== 'string' || consume.artifact.length === 0) {
         return `consumes[${index}].artifact must be a non-empty string`;
       }
-      if (typeof consume.required !== "boolean") {
+      if (typeof consume.required !== 'boolean') {
         return `consumes[${index}].required must be a boolean`;
       }
       if (
-        "conditional_on" in consume &&
+        'conditional_on' in consume &&
         consume.conditional_on !== undefined &&
-        consume.conditional_on !== "brownfield" &&
-        consume.conditional_on !== "greenfield"
+        consume.conditional_on !== 'brownfield' &&
+        consume.conditional_on !== 'greenfield'
       ) {
         return `consumes[${index}].conditional_on must be brownfield or greenfield`;
       }
@@ -1813,30 +1945,27 @@ export function contributionRecordError(value: unknown): string | undefined {
     if (value.consumes.length > 0) hasContribution = true;
   }
   if (
-    "required_sections_created" in value &&
-    typeof value.required_sections_created !== "boolean"
+    'required_sections_created' in value &&
+    typeof value.required_sections_created !== 'boolean'
   ) {
-    return "required_sections_created must be a boolean";
+    return 'required_sections_created must be a boolean';
   }
-  if ("fragments" in value) {
-    if (!Array.isArray(value.fragments)) return "fragments must be an array";
+  if ('fragments' in value) {
+    if (!Array.isArray(value.fragments)) return 'fragments must be an array';
     const identities = new Set<string>();
     for (const [index, fragment] of value.fragments.entries()) {
       if (!isPlainObject(fragment)) return `fragments[${index}] must be an object`;
-      if (
-        typeof fragment.anchor !== "string" ||
-        !/^\S+$/.test(fragment.anchor)
-      ) {
+      if (typeof fragment.anchor !== 'string' || !/^\S+$/.test(fragment.anchor)) {
         return `fragments[${index}].anchor must be a non-empty token`;
       }
       if (
-        typeof fragment.order !== "number" ||
+        typeof fragment.order !== 'number' ||
         !Number.isSafeInteger(fragment.order) ||
         fragment.order < 0
       ) {
         return `fragments[${index}].order must be a non-negative integer`;
       }
-      if (typeof fragment.hash !== "string" || !/^[0-9a-f]{8}$/.test(fragment.hash)) {
+      if (typeof fragment.hash !== 'string' || !/^[0-9a-f]{8}$/.test(fragment.hash)) {
         return `fragments[${index}].hash must be an 8-character lowercase hex hash`;
       }
       const identity = `${fragment.anchor}\0${fragment.order}`;
@@ -1847,7 +1976,7 @@ export function contributionRecordError(value: unknown): string | undefined {
     }
     if (value.fragments.length > 0) hasContribution = true;
   }
-  return hasContribution ? undefined : "record has no contributions";
+  return hasContribution ? undefined : 'record has no contributions';
 }
 
 // Runs a strip on the text as compose wrote it (LF) and hands it back in the
@@ -1856,19 +1985,19 @@ export function contributionRecordError(value: unknown): string | undefined {
 // stray carriage return, so a later refresh still recognises it. A file that
 // mixes line endings is stripped as it is.
 export function withFileLineEndings(content: string, edit: (lf: string) => string): string {
-  if (!content.includes("\r\n") || /(^|[^\r])\n/.test(content)) return edit(content);
-  return edit(content.replace(/\r\n/g, "\n")).replace(/\n/g, "\r\n");
+  if (!content.includes('\r\n') || /(^|[^\r])\n/.test(content)) return edit(content);
+  return edit(content.replace(/\r\n/g, '\n')).replace(/\n/g, '\r\n');
 }
 
 // The opening marker of a block a plugin composed into a file: a stage or
 // persona fragment, or the plugin's rules section in a rule file.
-function pluginMarkerPattern(key: string, anchor: string, flags = ""): RegExp {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function pluginMarkerPattern(key: string, anchor: string, flags = ''): RegExp {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`<!-- plugin:${escaped}:${anchor}:\\d+:[0-9a-f]+ -->`, flags);
 }
 
 function removeFragments(content: string, key: string, path: string): string {
-  const opening = pluginMarkerPattern(key, ".+?", "g");
+  const opening = pluginMarkerPattern(key, '.+?', 'g');
   let output = content;
   let match = opening.exec(output);
   while (match) {
@@ -1889,18 +2018,18 @@ function removeFragments(content: string, key: string, path: string): string {
 // the next `## ` line, so whatever they add lands above the heading, never
 // between the markers. The plugin's own headings are written one level down,
 // so the section stays one section and no team heading can match inside it.
-export type RulesLevel = "org" | "team" | "project";
-export const RULES_LEVELS: readonly RulesLevel[] = ["org", "team", "project"];
-const RULES_ANCHOR = "rules";
-const ANY_RULES_OPENING = new RegExp(PLUGIN_RULES_OPENING.source.slice(1, -1), "g");
+export type RulesLevel = 'org' | 'team' | 'project';
+export const RULES_LEVELS: readonly RulesLevel[] = ['org', 'team', 'project'];
+const RULES_ANCHOR = 'rules';
+const ANY_RULES_OPENING = new RegExp(PLUGIN_RULES_OPENING.source.slice(1, -1), 'g');
 
 function rulesHeading(key: string): string {
   return `## Rules from the ${key} plugin`;
 }
 
 export function nestRulesHeadings(text: string): string {
-  const lf = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
-  const lines = lf.split("\n");
+  const lf = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const lines = lf.split('\n');
   const kinds = markdownBlocks(lf).lines;
   const out: string[] = [];
   for (let index = 0; index < lines.length; index++) {
@@ -1908,48 +2037,59 @@ export function nestRulesHeadings(text: string): string {
     const info = kinds[index];
     // A heading inside a quote or list never starts a line with `#`, so no
     // team writer reads it as a section.
-    if (info?.kind !== "heading" || info.containers.length > 0) {
+    if (info?.kind !== 'heading' || info.containers.length > 0) {
       out.push(line);
       continue;
     }
     const atx = /^( {0,3})(#{1,6})(?=[ \t]|$)(.*)$/.exec(line);
     if (atx) {
-      out.push(`${atx[1]}${"#".repeat(Math.min(6, Math.max(3, atx[2].length + 1)))}${atx[3]}`);
+      out.push(`${atx[1]}${'#'.repeat(Math.min(6, Math.max(3, atx[2].length + 1)))}${atx[3]}`);
       continue;
     }
     // A setext heading: its text lines and the underline share one block.
     let end = index;
-    while (kinds[end + 1]?.kind === "heading" && kinds[end + 1].block === info.block) end++;
-    out.push(`### ${lines.slice(index, Math.max(index + 1, end)).map((part) => part.trim()).join(" ")}`);
+    while (kinds[end + 1]?.kind === 'heading' && kinds[end + 1].block === info.block) end++;
+    out.push(
+      `### ${lines
+        .slice(index, Math.max(index + 1, end))
+        .map((part) => part.trim())
+        .join(' ')}`,
+    );
     index = end;
   }
-  return out.join("\n");
+  return out.join('\n');
 }
 
 export function renderRulesBlock(key: string, text: string): string {
-  const body = nestRulesHeadings(text).replace(/^\n+/, "").replace(/\n+$/, "");
+  const body = nestRulesHeadings(text).replace(/^\n+/, '').replace(/\n+$/, '');
   const marker = `plugin:${key}:${RULES_ANCHOR}:0:${fragmentProseHash(body)}`;
-  return `${rulesHeading(key)}\n<!-- ${marker} -->\n` +
+  return (
+    `${rulesHeading(key)}\n<!-- ${marker} -->\n` +
     `<!-- The ${key} plugin owns this section and plugin sync rewrites it; ` +
     "put the team's own rules in team.md, outside this section. -->\n" +
-    `${body}\n<!-- /${marker} -->\n`;
+    `${body}\n<!-- /${marker} -->\n`
+  );
 }
 
 // Where a plugin's rules section sits in LF text: from its heading line (the
 // line right above the opening marker) through the closing marker's newline.
-function rulesBlockExtent(content: string, key: string, path: string): { start: number; end: number } | null {
+function rulesBlockExtent(
+  content: string,
+  key: string,
+  path: string,
+): { start: number; end: number } | null {
   const open = pluginMarkerPattern(key, RULES_ANCHOR).exec(content);
   if (!open) return null;
   const closing = `<!-- /${open[0].slice(5)}`;
   const close = content.indexOf(closing, open.index);
   if (close === -1) throw new Error(`${path}: unpaired plugin fragment for ${key}`);
   let end = close + closing.length;
-  if (content[end] === "\n") end++;
-  const markerLine = content.lastIndexOf("\n", open.index - 1) + 1;
+  if (content[end] === '\n') end++;
+  const markerLine = content.lastIndexOf('\n', open.index - 1) + 1;
   let start = markerLine;
   if (markerLine > 0) {
-    const headingLine = content.lastIndexOf("\n", markerLine - 2) + 1;
-    if (content.slice(headingLine, markerLine - 1).startsWith("## ")) start = headingLine;
+    const headingLine = content.lastIndexOf('\n', markerLine - 2) + 1;
+    if (content.slice(headingLine, markerLine - 1).startsWith('## ')) start = headingLine;
   }
   return { start, end };
 }
@@ -1966,8 +2106,8 @@ function placeRulesLf(content: string, key: string, block: string, path: string)
     if (found && (later === null || found.start < later)) later = found.start;
   }
   if (later !== null) return `${content.slice(0, later)}${block}\n${content.slice(later)}`;
-  if (content === "") return block;
-  return `${content}${content.endsWith("\n") ? "\n" : "\n\n"}${block}`;
+  if (content === '') return block;
+  return `${content}${content.endsWith('\n') ? '\n' : '\n\n'}${block}`;
 }
 
 function stripRulesLf(content: string, key: string, path: string): string {
@@ -1976,23 +2116,34 @@ function stripRulesLf(content: string, key: string, path: string): string {
   const { start, end } = extent;
   // The blank line placed with it: the one after it when something follows,
   // else the one before it.
-  if (content[end] === "\n") return content.slice(0, start) + content.slice(end + 1);
-  if (start >= 2 && content.slice(start - 2, start) === "\n\n") return content.slice(0, start - 1) + content.slice(end);
+  if (content[end] === '\n') return content.slice(0, start) + content.slice(end + 1);
+  if (start >= 2 && content.slice(start - 2, start) === '\n\n')
+    return content.slice(0, start - 1) + content.slice(end);
   return content.slice(0, start) + content.slice(end);
 }
 
-export function placeRulesBlock(content: string, key: string, block: string, path = "rule file"): string {
+export function placeRulesBlock(
+  content: string,
+  key: string,
+  block: string,
+  path = 'rule file',
+): string {
   return withFileLineEndings(content, (lf) => placeRulesLf(lf, key, block, path));
 }
 
-export function stripRulesBlock(content: string, key: string, path = "rule file"): string {
+export function stripRulesBlock(content: string, key: string, path = 'rule file'): string {
   return withFileLineEndings(content, (lf) => stripRulesLf(lf, key, path));
 }
 
 // The section is there with exactly the plugin's bytes: a hand edit inside it
 // is not current, so the next sync writes the plugin's text back, as its
 // owner line says.
-export function rulesBlockCurrent(content: string, key: string, block: string, path = "rule file"): boolean {
+export function rulesBlockCurrent(
+  content: string,
+  key: string,
+  block: string,
+  path = 'rule file',
+): boolean {
   let current = false;
   withFileLineEndings(content, (lf) => {
     const extent = rulesBlockExtent(lf, key, path);
@@ -2020,11 +2171,16 @@ function rulesBlockText(content: string, key: string, path: string): string | nu
 // `chosen`: the level was asked for (plugin select --rules-level), not the
 // engine's fallback for a plugin that placed no rules yet. A record whose files
 // hold placed sections keeps its level either way.
-export type RulesRecord = { schemaVersion: 1; level: RulesLevel; files: Record<string, string>; chosen?: true };
+export type RulesRecord = {
+  schemaVersion: 1;
+  level: RulesLevel;
+  files: Record<string, string>;
+  chosen?: true;
+};
 
-const RULE_PHASES = PHASES.filter((phase) => phase !== "initialization");
+const RULE_PHASES = PHASES.filter((phase) => phase !== 'initialization');
 
-const RULES_RECORD_DIR = ["aidlc", "plugin-rules"] as const;
+const RULES_RECORD_DIR = ['aidlc', 'plugin-rules'] as const;
 
 function rulesRecordPath(projectDir: string, key: string): string {
   return join(projectDir, ...RULES_RECORD_DIR, `${key}.json`);
@@ -2052,9 +2208,12 @@ export function readRulesRecord(projectDir: string, key: string): RulesRecord | 
   try {
     const parsed = readJson(path);
     if (
-      isPlainObject(parsed) && RULES_LEVELS.includes(parsed.level as RulesLevel) &&
-      isPlainObject(parsed.files) && Object.values(parsed.files).every((value) => typeof value === "string")
-    ) return parsed as RulesRecord;
+      isPlainObject(parsed) &&
+      RULES_LEVELS.includes(parsed.level as RulesLevel) &&
+      isPlainObject(parsed.files) &&
+      Object.values(parsed.files).every((value) => typeof value === 'string')
+    )
+      return parsed as RulesRecord;
   } catch {
     // An unreadable record is rebuilt by the next merge.
   }
@@ -2071,13 +2230,16 @@ export function readRulesRecord(projectDir: string, key: string): RulesRecord | 
 // every clone the project shares the record with.
 export type TemplateRecord = { sha256: string; kept: string[] };
 
-const TEMPLATES_RECORD_DIR = ["aidlc", "plugin-templates"] as const;
+const TEMPLATES_RECORD_DIR = ['aidlc', 'plugin-templates'] as const;
 
 function templatesRecordPath(projectDir: string, key: string): string {
   return join(projectDir, ...TEMPLATES_RECORD_DIR, `${key}.json`);
 }
 
-export function readTemplatesRecord(projectDir: string, key: string): Record<string, TemplateRecord> | null {
+export function readTemplatesRecord(
+  projectDir: string,
+  key: string,
+): Record<string, TemplateRecord> | null {
   const path = templatesRecordPath(projectDir, key);
   if (!existsSync(path)) return null;
   try {
@@ -2088,35 +2250,55 @@ export function readTemplatesRecord(projectDir: string, key: string): Record<str
     // the whole record one AI-DLC did not write: nothing it names is touched,
     // and the next merge rebuilds it, treating what is on disk as the person's.
     if (
-      isPlainObject(parsed) && isPlainObject(parsed.templates) &&
-      Object.entries(parsed.templates).every(([rel, value]) =>
-        rel.startsWith("templates/") && TEMPLATE_FILE_NAME.test(rel.slice("templates/".length)) &&
-        isPlainObject(value) && typeof value.sha256 === "string" &&
-        Array.isArray(value.kept) && value.kept.every((space) => typeof space === "string")
+      isPlainObject(parsed) &&
+      isPlainObject(parsed.templates) &&
+      Object.entries(parsed.templates).every(
+        ([rel, value]) =>
+          rel.startsWith('templates/') &&
+          TEMPLATE_FILE_NAME.test(rel.slice('templates/'.length)) &&
+          isPlainObject(value) &&
+          typeof value.sha256 === 'string' &&
+          Array.isArray(value.kept) &&
+          value.kept.every((space) => typeof space === 'string'),
       )
-    ) return parsed.templates as Record<string, TemplateRecord>;
+    )
+      return parsed.templates as Record<string, TemplateRecord>;
   } catch {
     // An unreadable record is rebuilt by the next merge.
   }
   return null;
 }
 
-function writeTemplatesRecord(projectDir: string, key: string, templates: Record<string, TemplateRecord>): void {
+function writeTemplatesRecord(
+  projectDir: string,
+  key: string,
+  templates: Record<string, TemplateRecord>,
+): void {
   if (Object.keys(templates).length === 0) {
     rmSync(templatesRecordPath(projectDir, key), { force: true });
     return;
   }
   mkdirSync(join(projectDir, ...TEMPLATES_RECORD_DIR), { recursive: true });
-  writeFileSync(templatesRecordPath(projectDir, key), `${JSON.stringify({ schemaVersion: 1, templates }, null, 2)}\n`);
+  writeFileSync(
+    templatesRecordPath(projectDir, key),
+    `${JSON.stringify({ schemaVersion: 1, templates }, null, 2)}\n`,
+  );
 }
 
 // The plugin whose recorded template bytes an existing file carries, for the
 // conflict line when two plugins ship the same artifact's template: the first
 // plugin's file is not the person's, and the line must not claim it is.
-function otherTemplateOwner(projectDir: string, selfKey: string, rel: string, sha: string): string | null {
+function otherTemplateOwner(
+  projectDir: string,
+  selfKey: string,
+  rel: string,
+  sha: string,
+): string | null {
   const dir = join(projectDir, ...TEMPLATES_RECORD_DIR);
   if (!existsSync(dir)) return null;
-  for (const file of readdirSync(dir).filter((name) => /^[a-z][a-z0-9-]*\.json$/.test(name)).sort()) {
+  for (const file of readdirSync(dir)
+    .filter((name) => /^[a-z][a-z0-9-]*\.json$/.test(name))
+    .sort()) {
     const key = file.slice(0, -5);
     if (key === selfKey) continue;
     if (readTemplatesRecord(projectDir, key)?.[rel]?.sha256 === sha) return key;
@@ -2130,13 +2312,13 @@ function writeRulesRecord(projectDir: string, key: string, record: RulesRecord):
 }
 
 function sha256Text(text: string): string {
-  return createHash("sha256").update(text).digest("hex");
+  return createHash('sha256').update(text).digest('hex');
 }
 
 // The plugin's template bytes and an on-disk copy are compared in LF, so a
 // CRLF checkout (Git's core.autocrlf) still proves the plugin's ownership.
 function templateLf(text: string): string {
-  return text.replace(/\r\n/g, "\n");
+  return text.replace(/\r\n/g, '\n');
 }
 
 // The rules a plugin ships: memory/rules.md for its level, one file per
@@ -2145,28 +2327,32 @@ function templateLf(text: string): string {
 function pluginRulesSource(
   root: string,
 ): { level: RulesLevel | null; files: Map<string, string>; templates: Map<string, string> } | null {
-  const memory = join(root, "memory");
+  const memory = join(root, 'memory');
   if (!existsSync(memory)) return null;
   const files = new Map<string, string>();
-  if (existsSync(join(memory, "rules.md"))) files.set("rules.md", readFileSync(join(memory, "rules.md"), "utf-8"));
+  if (existsSync(join(memory, 'rules.md')))
+    files.set('rules.md', readFileSync(join(memory, 'rules.md'), 'utf-8'));
   for (const phase of RULE_PHASES) {
-    const path = join(memory, "phases", `${phase}.md`);
-    if (existsSync(path)) files.set(`phases/${phase}.md`, readFileSync(path, "utf-8"));
+    const path = join(memory, 'phases', `${phase}.md`);
+    if (existsSync(path)) files.set(`phases/${phase}.md`, readFileSync(path, 'utf-8'));
   }
   const templates = new Map<string, string>();
-  const templatesDir = join(memory, "templates");
+  const templatesDir = join(memory, 'templates');
   if (existsSync(templatesDir) && lstatSync(templatesDir).isDirectory()) {
     for (const name of readdirSync(templatesDir).sort()) {
       const path = join(templatesDir, name);
       if (!TEMPLATE_FILE_NAME.test(name) || !lstatSync(path).isFile()) continue;
-      templates.set(`templates/${name}`, templateLf(readFileSync(path, "utf-8")));
+      templates.set(`templates/${name}`, templateLf(readFileSync(path, 'utf-8')));
     }
   }
   if (files.size === 0 && templates.size === 0) return null;
   let level: RulesLevel | null = null;
   try {
-    const manifest = readJson(join(root, ".aidlc-plugin", "plugin.json"));
-    const declared = isPlainObject(manifest) && isPlainObject(manifest.aidlc) ? manifest.aidlc.rulesLevel : undefined;
+    const manifest = readJson(join(root, '.aidlc-plugin', 'plugin.json'));
+    const declared =
+      isPlainObject(manifest) && isPlainObject(manifest.aidlc)
+        ? manifest.aidlc.rulesLevel
+        : undefined;
     if (RULES_LEVELS.includes(declared as RulesLevel)) level = declared as RulesLevel;
   } catch {
     // Validate names a manifest it cannot read; the rules still land.
@@ -2175,34 +2361,43 @@ function pluginRulesSource(
 }
 
 function spaceMemoryDirs(projectDir: string): string[] {
-  const spaces = join(projectDir, "aidlc", "spaces");
+  const spaces = join(projectDir, 'aidlc', 'spaces');
   if (!existsSync(spaces)) return [];
-  return readdirSync(spaces).sort()
-    .map((space) => join(spaces, space, "memory"))
+  return readdirSync(spaces)
+    .sort()
+    .map((space) => join(spaces, space, 'memory'))
     .filter((dir) => existsSync(dir) && lstatSync(dir).isDirectory());
 }
 
 // The rule files of one space a plugin's section can sit in, memory-relative.
 function ruleFilesIn(memoryDir: string): string[] {
-  return [...RULES_LEVELS.map((level) => `${level}.md`), ...RULE_PHASES.map((phase) => `phases/${phase}.md`)]
-    .filter((rel) => existsSync(join(memoryDir, rel)) && lstatSync(join(memoryDir, rel)).isFile());
+  return [
+    ...RULES_LEVELS.map((level) => `${level}.md`),
+    ...RULE_PHASES.map((phase) => `phases/${phase}.md`),
+  ].filter((rel) => existsSync(join(memoryDir, rel)) && lstatSync(join(memoryDir, rel)).isFile());
 }
 
-function rulesBlocks(key: string, source: { files: Map<string, string> }, level: RulesLevel): Map<string, string> {
+function rulesBlocks(
+  key: string,
+  source: { files: Map<string, string> },
+  level: RulesLevel,
+): Map<string, string> {
   const blocks = new Map<string, string>();
   for (const [rel, text] of source.files) {
-    blocks.set(rel === "rules.md" ? `${level}.md` : rel, renderRulesBlock(key, text));
+    blocks.set(rel === 'rules.md' ? `${level}.md` : rel, renderRulesBlock(key, text));
   }
   return blocks;
 }
 
 function placementLine(key: string, level: RulesLevel, files: string[]): string {
   const others = RULES_LEVELS.filter((other) => other !== level);
-  const phases = files.filter((rel) => rel.startsWith("phases/"));
-  const where = `${level}.md${phases.length > 0 ? ` (and ${phases.join(", ")})` : ""}`;
-  return `${key}'s rules are in ${where}, in a section of their own at the end. ` +
-    `To keep them in ${others.map((other) => `${other}.md`).join(" or ")} instead: ` +
-    `${entrySkillInvocation()} plugin select --rules-level ${key}=${others[0]}`;
+  const phases = files.filter((rel) => rel.startsWith('phases/'));
+  const where = `${level}.md${phases.length > 0 ? ` (and ${phases.join(', ')})` : ''}`;
+  return (
+    `${key}'s rules are in ${where}, in a section of their own at the end. ` +
+    `To keep them in ${others.map((other) => `${other}.md`).join(' or ')} instead: ` +
+    `${entrySkillInvocation()} plugin select --rules-level ${key}=${others[0]}`
+  );
 }
 
 // The documents core stages write, by file name, with the stage's name. A
@@ -2215,7 +2410,7 @@ function coreDocumentStages(): Map<string, string> {
       if (node.plugin !== undefined) continue;
       for (const artifact of node.produces ?? []) {
         const file = artifactFilename(artifact);
-        if (file.endsWith(".md") && !out.has(file)) out.set(file, node.name);
+        if (file.endsWith('.md') && !out.has(file)) out.set(file, node.name);
       }
     }
   } catch {
@@ -2227,15 +2422,18 @@ function coreDocumentStages(): Map<string, string> {
 // The templates line, said once per template when it first lands somewhere. A
 // template for a core stage's own document is named as setting its shape.
 function templatePlacementLine(key: string, rels: string[]): string {
-  const files = rels.map((rel) => rel.slice("templates/".length));
+  const files = rels.map((rel) => rel.slice('templates/'.length));
   const core = coreDocumentStages();
-  const shaped = files.filter((file) => core.has(file))
+  const shaped = files
+    .filter((file) => core.has(file))
     .map((file) => `${file} sets the whole layout of the ${core.get(file)} document`);
-  return `${key}'s templates are in each space's memory/templates: ${files.join(", ")}. ` +
-    "The required-sections sensor checks their ## headings at the gate; a file of your own at the same path is kept as yours (the plugin owns only the unedited copies it placed)." +
+  return (
+    `${key}'s templates are in each space's memory/templates: ${files.join(', ')}. ` +
+    'The required-sections sensor checks their ## headings at the gate; a file of your own at the same path is kept as yours (the plugin owns only the unedited copies it placed).' +
     (shaped.length === 0
-      ? ""
-      : ` ${shaped.join("; ")}: the agent fills it in place of the stage's own layout.`);
+      ? ''
+      : ` ${shaped.join('; ')}: the agent fills it in place of the stage's own layout.`)
+  );
 }
 
 // The kept line said once per space and file, when a team's own template wins.
@@ -2271,12 +2469,14 @@ function mergePluginTemplates(
         // The person's own file that won here is gone, so the plugin's lands
         // where its sections were not asked for before: said once.
         if (keptBefore.has(basename(dirname(memoryDir)))) {
-          lines.push(`${relative(projectDir, path).split(sep).join("/")} was your own and is gone, so ${key}'s template is there now; the gate checks its sections.`);
+          lines.push(
+            `${relative(projectDir, path).split(sep).join('/')} was your own and is gone, so ${key}'s template is there now; the gate checks its sections.`,
+          );
         }
         continue;
       }
       if (!lstatSync(path).isFile()) continue;
-      const existing = templateLf(readFileSync(path, "utf-8"));
+      const existing = templateLf(readFileSync(path, 'utf-8'));
       const existingSha = sha256Text(existing);
       const space = basename(dirname(memoryDir));
       // The record's digest decides first: only the plugin's own unedited
@@ -2292,7 +2492,7 @@ function mergePluginTemplates(
       }
       kept.push(space);
       if (!keptBefore.has(space)) {
-        const shown = relative(projectDir, path).split(sep).join("/");
+        const shown = relative(projectDir, path).split(sep).join('/');
         const owner = otherTemplateOwner(projectDir, key, rel, existingSha);
         lines.push(
           owner === null
@@ -2312,7 +2512,8 @@ function mergePluginTemplates(
       if (recorded.kept.includes(basename(dirname(memoryDir)))) continue;
       const path = join(memoryDir, rel);
       if (!existsSync(path) || !lstatSync(path).isFile()) continue;
-      if (sha256Text(templateLf(readFileSync(path, "utf-8"))) === recorded.sha256) rmSync(path, { force: true });
+      if (sha256Text(templateLf(readFileSync(path, 'utf-8'))) === recorded.sha256)
+        rmSync(path, { force: true });
     }
   }
   if (landedNew.length > 0) lines.unshift(templatePlacementLine(key, landedNew));
@@ -2341,23 +2542,30 @@ export function mergePluginRules(
   }
   // A record that placed no rules and was never asked a level holds only the
   // engine's fallback, so a later version's declared level still applies.
-  const recordedLevel = record !== null && (record.chosen === true || Object.keys(record.files).length > 0)
-    ? record.level
-    : undefined;
-  const level = requested ?? recordedLevel ?? source.level ?? "project";
+  const recordedLevel =
+    record !== null && (record.chosen === true || Object.keys(record.files).length > 0)
+      ? record.level
+      : undefined;
+  const level = requested ?? recordedLevel ?? source.level ?? 'project';
   const blocks = rulesBlocks(plugin.key, source, level);
   for (const memoryDir of spaceMemoryDirs(projectDir)) {
     for (const rel of ruleFilesIn(memoryDir)) {
       const path = join(memoryDir, rel);
-      const before = readFileSync(path, "utf-8");
+      const before = readFileSync(path, 'utf-8');
       const block = blocks.get(rel);
-      const after = block === undefined
-        ? stripRulesBlock(before, plugin.key, path)
-        : placeRulesBlock(before, plugin.key, block, path);
+      const after =
+        block === undefined
+          ? stripRulesBlock(before, plugin.key, path)
+          : placeRulesBlock(before, plugin.key, block, path);
       if (after !== before) writeFileSync(path, after);
     }
   }
-  const merged = mergePluginTemplates(projectDir, plugin.key, source.templates, readTemplatesRecord(projectDir, plugin.key));
+  const merged = mergePluginTemplates(
+    projectDir,
+    plugin.key,
+    source.templates,
+    readTemplatesRecord(projectDir, plugin.key),
+  );
   writeTemplatesRecord(projectDir, plugin.key, merged.templates);
   writeRulesRecord(projectDir, plugin.key, {
     schemaVersion: 1,
@@ -2367,7 +2575,8 @@ export function mergePluginRules(
   });
   // Said when the rules first land (a plugin that shipped only templates
   // before included) and when their level moves.
-  const said = source.files.has("rules.md") &&
+  const said =
+    source.files.has('rules.md') &&
     (record === null || Object.keys(record.files).length === 0 || record.level !== level);
   return [...(said ? [placementLine(plugin.key, level, [...blocks.keys()])] : []), ...merged.lines];
 }
@@ -2377,7 +2586,8 @@ export function mergePluginRules(
 // step the agent speaks from in that chat. At a terminal the person reads them
 // as they print.
 export function sayAtNextStep(projectDir: string, lines: readonly string[]): void {
-  if (lines.length === 0 || process.stdout.isTTY || process.env.AIDLC_PERSON_AT_TERMINAL === "1") return;
+  if (lines.length === 0 || process.stdout.isTTY || process.env.AIDLC_PERSON_AT_TERMINAL === '1')
+    return;
   try {
     const session = resolveInvokingSessionId(projectDir);
     if (session !== null) addPendingPersonLines(projectDir, session, lines);
@@ -2407,20 +2617,22 @@ export function mergePluginRulesFromRoot(
 ): string[] {
   let key: unknown;
   try {
-    key = (readJson(join(root, ".aidlc-plugin", "plugin.json")) as { name?: unknown }).name;
+    key = (readJson(join(root, '.aidlc-plugin', 'plugin.json')) as { name?: unknown }).name;
   } catch {
     return [];
   }
-  if (typeof key !== "string" || !SAFE_PLUGIN_KEY.test(key)) return [];
+  if (typeof key !== 'string' || !SAFE_PLUGIN_KEY.test(key)) return [];
   const selection = selectedPlugins(projectDir, harnessDir);
   if (enabled ? !enabled(key) : selection !== null && !selection.has(key)) return [];
   // A version with no memory/ at all still has its earlier rules and templates
   // taken out (mergePluginRules strips a record whose source is gone); with no
   // record either, there is nothing to do.
   if (
-    !existsSync(join(root, "memory")) &&
-    readRulesRecord(projectDir, key) === null && readTemplatesRecord(projectDir, key) === null
-  ) return [];
+    !existsSync(join(root, 'memory')) &&
+    readRulesRecord(projectDir, key) === null &&
+    readTemplatesRecord(projectDir, key) === null
+  )
+    return [];
   return mergePluginRules(projectDir, { key, root });
 }
 
@@ -2442,7 +2654,7 @@ export function stripPluginRules(
   for (const memoryDir of spaceMemoryDirs(projectDir)) {
     for (const rel of ruleFilesIn(memoryDir)) {
       const path = join(memoryDir, rel);
-      const before = readFileSync(path, "utf-8");
+      const before = readFileSync(path, 'utf-8');
       const after = stripRulesBlock(before, key, path);
       if (after !== before) {
         writeFileSync(path, after);
@@ -2455,7 +2667,7 @@ export function stripPluginRules(
       if (prior.kept.includes(basename(dirname(memoryDir)))) continue;
       const path = join(memoryDir, rel);
       if (!existsSync(path) || !lstatSync(path).isFile()) continue;
-      if (sha256Text(templateLf(readFileSync(path, "utf-8"))) === prior.sha256) {
+      if (sha256Text(templateLf(readFileSync(path, 'utf-8'))) === prior.sha256) {
         rmSync(path, { force: true });
         stripped = true;
         if (took) took.templates = true;
@@ -2471,14 +2683,18 @@ export function stripPluginRules(
 
 // The same strip as writes to plan, for a refresh that commits the team's rule
 // files through its own transaction: each changed file, project-relative.
-export function pluginRulesStripWrites(projectDir: string, key: string): Array<{ rel: string; content: string }> {
+export function pluginRulesStripWrites(
+  projectDir: string,
+  key: string,
+): Array<{ rel: string; content: string }> {
   const writes: Array<{ rel: string; content: string }> = [];
   for (const memoryDir of spaceMemoryDirs(projectDir)) {
     for (const rel of ruleFilesIn(memoryDir)) {
       const path = join(memoryDir, rel);
-      const before = readFileSync(path, "utf-8");
+      const before = readFileSync(path, 'utf-8');
       const after = stripRulesBlock(before, key, path);
-      if (after !== before) writes.push({ rel: relative(projectDir, path).split(sep).join("/"), content: after });
+      if (after !== before)
+        writes.push({ rel: relative(projectDir, path).split(sep).join('/'), content: after });
     }
   }
   return writes;
@@ -2495,8 +2711,8 @@ export function pluginTemplateStripRemovals(projectDir: string, key: string): st
       if (prior.kept.includes(basename(dirname(memoryDir)))) continue;
       const path = join(memoryDir, rel);
       if (!existsSync(path) || !lstatSync(path).isFile()) continue;
-      if (sha256Text(templateLf(readFileSync(path, "utf-8"))) === prior.sha256) {
-        removals.push(relative(projectDir, path).split(sep).join("/"));
+      if (sha256Text(templateLf(readFileSync(path, 'utf-8'))) === prior.sha256) {
+        removals.push(relative(projectDir, path).split(sep).join('/'));
       }
     }
   }
@@ -2506,12 +2722,18 @@ export function pluginTemplateStripRemovals(projectDir: string, key: string): st
 // The person chose another level for a plugin's rules: its section moves to
 // that file in every space now, and the record keeps the choice for every
 // later merge (a plugin that is off comes back there).
-export function movePluginRules(projectDir: string, harnessDir: string, key: string, level: RulesLevel): string | null {
+export function movePluginRules(
+  projectDir: string,
+  harnessDir: string,
+  key: string,
+  level: RulesLevel,
+): string | null {
   const record = readRulesRecord(projectDir, key);
   if (record?.level === level) return null;
   const levelFile = (rel: string): boolean => RULES_LEVELS.some((other) => rel === `${other}.md`);
   const files: Record<string, string> = {};
-  for (const [rel, digest] of Object.entries(record?.files ?? {})) files[levelFile(rel) ? `${level}.md` : rel] = digest;
+  for (const [rel, digest] of Object.entries(record?.files ?? {}))
+    files[levelFile(rel) ? `${level}.md` : rel] = digest;
   let moved = false;
   for (const memoryDir of spaceMemoryDirs(projectDir)) {
     for (const rel of RULES_LEVELS.map((other) => `${other}.md`)) {
@@ -2519,20 +2741,25 @@ export function movePluginRules(projectDir: string, harnessDir: string, key: str
       const from = join(memoryDir, rel);
       const to = join(memoryDir, `${level}.md`);
       if (!existsSync(from) || !existsSync(to)) continue;
-      const before = readFileSync(from, "utf-8");
+      const before = readFileSync(from, 'utf-8');
       const block = rulesBlockText(before, key, from);
       if (block === null) continue;
       writeFileSync(from, stripRulesBlock(before, key, from));
-      writeFileSync(to, placeRulesBlock(readFileSync(to, "utf-8"), key, block.replace(/\r\n/g, "\n"), to));
+      writeFileSync(
+        to,
+        placeRulesBlock(readFileSync(to, 'utf-8'), key, block.replace(/\r\n/g, '\n'), to),
+      );
       moved = true;
     }
   }
   writeRulesRecord(projectDir, key, { schemaVersion: 1, level, files, chosen: true });
   return moved
     ? placementLine(key, level, Object.keys(files).sort())
-    : `${key}'s rules will be in ${level}.md, in a section of their own at the end, ${
-      nextCompose(runtimeHarnessName(projectDir, harnessDir), key, null)
-    }.`;
+    : `${key}'s rules will be in ${level}.md, in a section of their own at the end, ${nextCompose(
+        runtimeHarnessName(projectDir, harnessDir),
+        key,
+        null,
+      )}.`;
 }
 
 // What sync composes again for: the plugin ships rules and a space lacks its
@@ -2540,38 +2767,58 @@ export function movePluginRules(projectDir: string, harnessDir: string, key: str
 // edited inside it, or it was never placed), a space lacks a template of the
 // plugin's (a person's own file at the path is not a lack), or it stopped
 // shipping them.
-function rulesNeedMerge(projectDir: string, plugin: InstalledPlugin, requested?: RulesLevel): boolean {
+function rulesNeedMerge(
+  projectDir: string,
+  plugin: InstalledPlugin,
+  requested?: RulesLevel,
+): boolean {
   const source = pluginRulesSource(plugin.root);
   const record = readRulesRecord(projectDir, plugin.key);
   const recordTemplates = readTemplatesRecord(projectDir, plugin.key) ?? {};
   if (source === null) {
-    return (record !== null && Object.keys(record.files).length > 0) || Object.keys(recordTemplates).length > 0;
+    return (
+      (record !== null && Object.keys(record.files).length > 0) ||
+      Object.keys(recordTemplates).length > 0
+    );
   }
   if (record === null || (requested !== undefined && requested !== record.level)) return true;
   const blocks = rulesBlocks(plugin.key, source, record.level);
-  if (Object.keys(record.files).sort().join("\n") !== [...blocks.keys()].sort().join("\n")) return true;
-  if (Object.keys(recordTemplates).sort().join("\n") !== [...source.templates.keys()].sort().join("\n")) return true;
-  return spaceMemoryDirs(projectDir).some((memoryDir) =>
-    [...blocks].some(([rel, block]) => {
-      const path = join(memoryDir, rel);
-      return existsSync(path) && !rulesBlockCurrent(readFileSync(path, "utf-8"), plugin.key, block, path);
-    }) ||
-    [...source.templates].some(([rel, content]) => {
-      const path = join(memoryDir, rel);
-      if (!existsSync(path)) return true;
-      if (!lstatSync(path).isFile()) return false;
-      const existing = templateLf(readFileSync(path, "utf-8"));
-      // Matching the incoming version proves nothing by itself: bytes that do
-      // not match the record are the person's (a hand edit can land on the
-      // next version's exact bytes), and one merge records the keep (saying
-      // it once); the plugin's own previous bytes await its update.
-      if (existing === content) {
-        return sha256Text(existing) !== recordTemplates[rel].sha256 &&
-          !recordTemplates[rel].kept.includes(basename(dirname(memoryDir)));
-      }
-      return sha256Text(existing) === recordTemplates[rel].sha256 ||
-        !recordTemplates[rel].kept.includes(basename(dirname(memoryDir)));
-    })
+  if (Object.keys(record.files).sort().join('\n') !== [...blocks.keys()].sort().join('\n'))
+    return true;
+  if (
+    Object.keys(recordTemplates).sort().join('\n') !==
+    [...source.templates.keys()].sort().join('\n')
+  )
+    return true;
+  return spaceMemoryDirs(projectDir).some(
+    (memoryDir) =>
+      [...blocks].some(([rel, block]) => {
+        const path = join(memoryDir, rel);
+        return (
+          existsSync(path) &&
+          !rulesBlockCurrent(readFileSync(path, 'utf-8'), plugin.key, block, path)
+        );
+      }) ||
+      [...source.templates].some(([rel, content]) => {
+        const path = join(memoryDir, rel);
+        if (!existsSync(path)) return true;
+        if (!lstatSync(path).isFile()) return false;
+        const existing = templateLf(readFileSync(path, 'utf-8'));
+        // Matching the incoming version proves nothing by itself: bytes that do
+        // not match the record are the person's (a hand edit can land on the
+        // next version's exact bytes), and one merge records the keep (saying
+        // it once); the plugin's own previous bytes await its update.
+        if (existing === content) {
+          return (
+            sha256Text(existing) !== recordTemplates[rel].sha256 &&
+            !recordTemplates[rel].kept.includes(basename(dirname(memoryDir)))
+          );
+        }
+        return (
+          sha256Text(existing) === recordTemplates[rel].sha256 ||
+          !recordTemplates[rel].kept.includes(basename(dirname(memoryDir)))
+        );
+      }),
   );
 }
 
@@ -2581,13 +2828,15 @@ export function rulesRecordGaps(projectDir: string, key: string): string[] {
   const record = readRulesRecord(projectDir, key);
   const gaps: string[] = [];
   for (const memoryDir of spaceMemoryDirs(projectDir)) {
-    for (const [rel, digest] of Object.entries(record?.files ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+    for (const [rel, digest] of Object.entries(record?.files ?? {}).sort(([a], [b]) =>
+      a.localeCompare(b),
+    )) {
       const path = join(memoryDir, rel);
       if (!existsSync(path)) continue;
-      const shown = relative(projectDir, path).split(sep).join("/");
+      const shown = relative(projectDir, path).split(sep).join('/');
       let text: string | null;
       try {
-        text = rulesBlockText(readFileSync(path, "utf-8"), key, path);
+        text = rulesBlockText(readFileSync(path, 'utf-8'), key, path);
       } catch (error) {
         gaps.push(`rules in ${shown} cannot be read (${errorMessage(error)})`);
         continue;
@@ -2600,7 +2849,7 @@ export function rulesRecordGaps(projectDir: string, key: string): string[] {
     for (const rel of Object.keys(readTemplatesRecord(projectDir, key) ?? {}).sort()) {
       const path = join(memoryDir, rel);
       if (!existsSync(path)) {
-        gaps.push(`template missing from ${relative(projectDir, path).split(sep).join("/")}`);
+        gaps.push(`template missing from ${relative(projectDir, path).split(sep).join('/')}`);
       }
     }
   }
@@ -2612,24 +2861,30 @@ export function rulesRecordGaps(projectDir: string, key: string): string[] {
 // compose again. A template whose bytes the record does not prove is the
 // source space's own file and is not copied; the next sync places the
 // plugin's in the new space.
-export function copyPluginRulesToSpace(projectDir: string, fromMemoryDir: string, toMemoryDir: string): void {
+export function copyPluginRulesToSpace(
+  projectDir: string,
+  fromMemoryDir: string,
+  toMemoryDir: string,
+): void {
   for (const key of pluginRulesRecords(projectDir)) {
     const record = readRulesRecord(projectDir, key);
     for (const rel of Object.keys(record?.files ?? {}).sort()) {
       const from = join(fromMemoryDir, rel);
       const to = join(toMemoryDir, rel);
       if (!existsSync(from) || !existsSync(to)) continue;
-      const block = rulesBlockText(readFileSync(from, "utf-8"), key, from);
+      const block = rulesBlockText(readFileSync(from, 'utf-8'), key, from);
       if (block === null) continue;
-      const before = readFileSync(to, "utf-8");
-      const after = placeRulesBlock(before, key, block.replace(/\r\n/g, "\n"), to);
+      const before = readFileSync(to, 'utf-8');
+      const after = placeRulesBlock(before, key, block.replace(/\r\n/g, '\n'), to);
       if (after !== before) writeFileSync(to, after);
     }
-    for (const [rel, info] of Object.entries(readTemplatesRecord(projectDir, key) ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+    for (const [rel, info] of Object.entries(readTemplatesRecord(projectDir, key) ?? {}).sort(
+      ([a], [b]) => a.localeCompare(b),
+    )) {
       const from = join(fromMemoryDir, rel);
       const to = join(toMemoryDir, rel);
       if (!existsSync(from) || !lstatSync(from).isFile() || existsSync(to)) continue;
-      const content = templateLf(readFileSync(from, "utf-8"));
+      const content = templateLf(readFileSync(from, 'utf-8'));
       if (sha256Text(content) !== info.sha256) continue;
       mkdirSync(dirname(to), { recursive: true });
       writeFileSync(to, content);
@@ -2642,15 +2897,18 @@ export function parseRulesLevels(argv: readonly string[]): Map<string, RulesLeve
   const levels = new Map<string, RulesLevel>();
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
-    if (arg !== "--rules-level" && !arg.startsWith("--rules-level=")) continue;
-    const value = arg === "--rules-level" ? argv[++index] : arg.slice(14);
-    const pairs = value === undefined || value.startsWith("--") ? [] : value.split(",").filter(Boolean);
+    if (arg !== '--rules-level' && !arg.startsWith('--rules-level=')) continue;
+    const value = arg === '--rules-level' ? argv[++index] : arg.slice(14);
+    const pairs =
+      value === undefined || value.startsWith('--') ? [] : value.split(',').filter(Boolean);
     if (pairs.length === 0) {
-      throw new PluginUsageError("--rules-level takes <plugin>=<org|team|project>, such as --rules-level test-pro=team");
+      throw new PluginUsageError(
+        '--rules-level takes <plugin>=<org|team|project>, such as --rules-level test-pro=team',
+      );
     }
     for (const pair of pairs) {
-      const [key, level] = pair.split("=");
-      if (!SAFE_PLUGIN_KEY.test(key ?? "") || !RULES_LEVELS.includes(level as RulesLevel)) {
+      const [key, level] = pair.split('=');
+      if (!SAFE_PLUGIN_KEY.test(key ?? '') || !RULES_LEVELS.includes(level as RulesLevel)) {
         throw new PluginUsageError(
           `--rules-level takes <plugin>=<org|team|project>, such as --rules-level test-pro=team; got ${pair}`,
         );
@@ -2667,8 +2925,8 @@ function pruneContributions(stagedProject: string, harnessDir: string, key: stri
   if (existsSync(sidecar)) {
     try {
       const parsed = readJson(sidecar);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error("sidecar is not an object");
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('sidecar is not an object');
       }
       records = parsed as typeof records;
     } catch (error) {
@@ -2677,25 +2935,26 @@ function pruneContributions(stagedProject: string, harnessDir: string, key: stri
   }
   // Stage sources and personas both carry composed content: structural adds
   // and fragments on stages, fragments only on personas.
-  const stagesRoot = join(stagedProject, harnessDir, "aidlc-common", "stages");
-  const personasRoot = join(stagedProject, harnessDir, "agents");
-  const composedFiles = [...regularFiles(stagesRoot), ...regularFiles(personasRoot)]
-    .filter((value) => value.endsWith(".md"));
+  const stagesRoot = join(stagedProject, harnessDir, 'aidlc-common', 'stages');
+  const personasRoot = join(stagedProject, harnessDir, 'agents');
+  const composedFiles = [...regularFiles(stagesRoot), ...regularFiles(personasRoot)].filter(
+    (value) => value.endsWith('.md'),
+  );
   for (const path of composedFiles) {
-    const before = readFileSync(path, "utf-8");
+    const before = readFileSync(path, 'utf-8');
     const after = withFileLineEndings(before, (text) => {
-      const record = records[basename(path, ".md")];
+      const record = records[basename(path, '.md')];
       return removeFragments(record ? stripRecordedAdds(text, record) : text, key, path);
     });
     if (after !== before) writeFileSync(path, after);
   }
   // A persona's native twins carry the same fragments.
   const harness = runtimeHarnessName(stagedProject, harnessDir);
-  for (const persona of regularFiles(personasRoot).filter((value) => value.endsWith(".md"))) {
-    for (const rel of personaTwinRels(harness, harnessDir, basename(persona, ".md"))) {
+  for (const persona of regularFiles(personasRoot).filter((value) => value.endsWith('.md'))) {
+    for (const rel of personaTwinRels(harness, harnessDir, basename(persona, '.md'))) {
       const twin = join(stagedProject, rel);
       if (!existsSync(twin) || !lstatSync(twin).isFile()) continue;
-      const before = readFileSync(twin, "utf-8");
+      const before = readFileSync(twin, 'utf-8');
       const after = withFileLineEndings(before, (text) => removeFragments(text, key, twin));
       if (after !== before) writeFileSync(twin, after);
     }
@@ -2729,7 +2988,11 @@ function pruneOwnedPlugin(
     rmSync(assertOwnedPath(stagedProject, file.path), { force: true });
   }
   const dataDir = harnessDataDir(stagedProject, harnessDir);
-  for (const name of [`plugin-owned-${key}.json`, `plugin-compose-${key}.json`, `plugin-files-${key}.json`]) {
+  for (const name of [
+    `plugin-owned-${key}.json`,
+    `plugin-compose-${key}.json`,
+    `plugin-files-${key}.json`,
+  ]) {
     rmSync(join(dataDir, name), { force: true });
   }
 }
@@ -2771,55 +3034,58 @@ function runStagedTool(
   const env = { ...process.env, AIDLC_PROJECT_DIR: stagedProject, AIDLC_HARNESS_DIR: harnessDir };
   const command = executable ?? process.execPath;
   const commandArgs = executable
-    ? tool === "graph"
-      ? ["engine", "graph", ...args]
-      : args[0] === "write"
-      ? ["engine", "gen", "runners", ...args.slice(1)]
-      : args[0] === "scopes"
-      ? ["engine", "gen", "runner-scopes", ...args.slice(1)]
-      : ["engine", "gen", ...args]
-    : [...bunLaunchFlags(), join(stagedProject, harnessDir, "tools", `aidlc-${tool}.ts`), ...args];
+    ? tool === 'graph'
+      ? ['engine', 'graph', ...args]
+      : args[0] === 'write'
+        ? ['engine', 'gen', 'runners', ...args.slice(1)]
+        : args[0] === 'scopes'
+          ? ['engine', 'gen', 'runner-scopes', ...args.slice(1)]
+          : ['engine', 'gen', ...args]
+    : [...bunLaunchFlags(), join(stagedProject, harnessDir, 'tools', `aidlc-${tool}.ts`), ...args];
   const result = spawnSync(command, commandArgs, {
     cwd: stagedProject,
-    encoding: "utf-8",
+    encoding: 'utf-8',
     env,
   });
   if (result.status !== 0) {
     throw new Error(
-      `staged ${tool} ${args.join(" ")} failed: ${
-        (result.stderr || result.stdout || `exit ${result.status ?? 1}`).trim()
-      }`,
+      `staged ${tool} ${args.join(' ')} failed: ${(
+        result.stderr ||
+        result.stdout ||
+        `exit ${result.status ?? 1}`
+      ).trim()}`,
     );
   }
 }
 
 function regenerateAfterPrune(stagedProject: string, harnessDir: string): void {
-  runStagedTool(stagedProject, harnessDir, "graph", ["compile"]);
-  const skills = harnessDir === ".codex"
-    ? join(stagedProject, ".agents", "skills")
-    : join(stagedProject, harnessDir, "skills");
+  runStagedTool(stagedProject, harnessDir, 'graph', ['compile']);
+  const skills =
+    harnessDir === '.codex'
+      ? join(stagedProject, '.agents', 'skills')
+      : join(stagedProject, harnessDir, 'skills');
   if (existsSync(skills)) {
-    runStagedTool(stagedProject, harnessDir, "runner-gen", ["write"]);
-    runStagedTool(stagedProject, harnessDir, "runner-gen", ["scopes"]);
+    runStagedTool(stagedProject, harnessDir, 'runner-gen', ['write']);
+    runStagedTool(stagedProject, harnessDir, 'runner-gen', ['scopes']);
   }
-  refreshGeneratedTable(stagedProject, harnessDir, "stage");
-  refreshGeneratedTable(stagedProject, harnessDir, "scope");
+  refreshGeneratedTable(stagedProject, harnessDir, 'stage');
+  refreshGeneratedTable(stagedProject, harnessDir, 'scope');
 }
 
 function refreshGeneratedTable(
   stagedProject: string,
   harnessDir: string,
-  kind: "stage" | "scope",
+  kind: 'stage' | 'scope',
 ): void {
   const executable = compiledExecutable();
   const verb = `${kind}-table`;
   const command = executable ?? process.execPath;
   const args = executable
-    ? ["engine", "gen", verb]
-    : [...bunLaunchFlags(), join(stagedProject, harnessDir, "tools", "aidlc-utility.ts"), verb];
+    ? ['engine', 'gen', verb]
+    : [...bunLaunchFlags(), join(stagedProject, harnessDir, 'tools', 'aidlc-utility.ts'), verb];
   const result = spawnSync(command, args, {
     cwd: stagedProject,
-    encoding: "utf-8",
+    encoding: 'utf-8',
     env: {
       ...process.env,
       AIDLC_PROJECT_DIR: stagedProject,
@@ -2828,17 +3094,20 @@ function refreshGeneratedTable(
   });
   if (result.status !== 0) {
     throw new Error(
-      `staged ${verb} failed: ${
-        (result.stderr || result.stdout || `exit ${result.status ?? 1}`).trim()
-      }`,
+      `staged ${verb} failed: ${(
+        result.stderr ||
+        result.stdout ||
+        `exit ${result.status ?? 1}`
+      ).trim()}`,
     );
   }
   // The generated tables live beside the skill, out of its body.
-  const skillPath = harnessDir === ".codex"
-    ? join(stagedProject, ".agents", "skills", "aidlc", "tables.md")
-    : join(stagedProject, harnessDir, "skills", "aidlc", "tables.md");
+  const skillPath =
+    harnessDir === '.codex'
+      ? join(stagedProject, '.agents', 'skills', 'aidlc', 'tables.md')
+      : join(stagedProject, harnessDir, 'skills', 'aidlc', 'tables.md');
   if (!existsSync(skillPath)) return;
-  const before = readFileSync(skillPath, "utf-8");
+  const before = readFileSync(skillPath, 'utf-8');
   const region = new RegExp(
     `<!-- BEGIN: compiled ${kind} (?:graph|grid)[^\\n]* -->[\\s\\S]*?<!-- END: compiled ${kind} (?:graph|grid) -->`,
   );
@@ -2851,10 +3120,10 @@ function refreshGeneratedTable(
 
 function allSurfaceFiles(projectDir: string, harnessDir: string): Map<string, string> {
   const files = new Map<string, string>();
-  for (const entry of [harnessDir, ".agents", ".github", ".opencode", "aidlc"]) {
+  for (const entry of [harnessDir, '.agents', '.github', '.opencode', 'aidlc']) {
     const root = join(projectDir, entry);
     for (const path of surfaceFiles(root)) {
-      files.set(relative(projectDir, path).split(sep).join("/"), path);
+      files.set(relative(projectDir, path).split(sep).join('/'), path);
     }
   }
   return files;
@@ -2873,14 +3142,20 @@ export function projectDiffPlan(
     const original = before.get(path);
     const staged = after.get(path);
     if (!staged) {
-      if (original) operations.push({ kind: "remove", path, expected: original.hash, expectedMode: original.mode });
+      if (original)
+        operations.push({
+          kind: 'remove',
+          path,
+          expected: original.hash,
+          expectedMode: original.mode,
+        });
       continue;
     }
     const mode = lstatSync(staged).mode & 0o777;
     if (original?.mode === mode && original.hash === transactionState(staged)) continue;
-    refuseLinkOnTheWay(projectDir, join(projectDir, ...path.split("/")));
+    refuseLinkOnTheWay(projectDir, join(projectDir, ...path.split('/')));
     operations.push({
-      ...writeOperation(path, readFileSync(staged), original?.hash ?? "absent", mode),
+      ...writeOperation(path, readFileSync(staged), original?.hash ?? 'absent', mode),
       expectedMode: original?.mode,
     });
   }
@@ -2904,8 +3179,8 @@ function recordedAdditionGone(projectDir: string, harnessDir: string, key: strin
   if (!isPlainObject(records)) return false;
   const harnessRoot = join(projectDir, harnessDir);
   const sources = contributionSources(
-    join(harnessRoot, "aidlc-common", "stages"),
-    join(harnessRoot, "agents"),
+    join(harnessRoot, 'aidlc-common', 'stages'),
+    join(harnessRoot, 'agents'),
     projectDir,
     runtimeHarnessName(projectDir, harnessDir),
     harnessDir,
@@ -2916,10 +3191,16 @@ function recordedAdditionGone(projectDir: string, harnessDir: string, key: strin
     const source = sources.get(target);
     if (!source) return false;
     if (recordedContributionGaps(source.parsed, source.content, key, record).gone) return true;
-    return (source.twins ?? []).some((twin) =>
-      twin.content !== null &&
-      recordedContributionGaps({}, twin.content, key, { fragments: record.fragments }, twin.toml ? tomlFragmentText : undefined)
-        .gone
+    return (source.twins ?? []).some(
+      (twin) =>
+        twin.content !== null &&
+        recordedContributionGaps(
+          {},
+          twin.content,
+          key,
+          { fragments: record.fragments },
+          twin.toml ? tomlFragmentText : undefined,
+        ).gone,
     );
   });
 }
@@ -2937,30 +3218,39 @@ function compositionIsCurrent(
     stamp.version !== plugin.version ||
     stamp.sourceHash !== plugin.sourceHash ||
     (stamp.base ?? null) !== (plugin.base?.name ?? null)
-  ) return false;
+  )
+    return false;
   // Turning a plugin off strips what it merged into core stages and removes
   // its record of that, so when it is on again its compose merges it back. A
   // plugin that is off merges nothing, so it has no record to miss.
   if (
     (selection === null || selection.has(plugin.key)) &&
-    regularFiles(join(plugin.root, "contributions")).some((path) => path.endsWith(".md")) &&
+    regularFiles(join(plugin.root, 'contributions')).some((path) => path.endsWith('.md')) &&
     !existsSync(join(harnessDataDir(projectDir, harnessDir), `plugin-contrib-${plugin.key}.json`))
-  ) return false;
-  if ((selection === null || selection.has(plugin.key)) && recordedAdditionGone(projectDir, harnessDir, plugin.key)) {
+  )
+    return false;
+  if (
+    (selection === null || selection.has(plugin.key)) &&
+    recordedAdditionGone(projectDir, harnessDir, plugin.key)
+  ) {
     return false;
   }
-  if ((selection === null || selection.has(plugin.key)) && rulesNeedMerge(projectDir, plugin)) return false;
+  if ((selection === null || selection.has(plugin.key)) && rulesNeedMerge(projectDir, plugin))
+    return false;
   const ownership = evidence.ownership.get(plugin.key);
   if (!ownership) return false;
   // A project composed before a plugin's commands were recorded records them.
-  if (!sameCommands(stamp.commands, ownedCommands(plugin, new Set(ownership.files.map((file) => file.path)), harnessDir))) {
+  if (
+    !sameCommands(
+      stamp.commands,
+      ownedCommands(plugin, new Set(ownership.files.map((file) => file.path)), harnessDir),
+    )
+  ) {
     return false;
   }
   return ownership.files.every((file) => {
     const target = assertOwnedPath(projectDir, file.path);
-    return existsSync(target) &&
-      lstatSync(target).isFile() &&
-      sha256File(target) === file.sha256;
+    return existsSync(target) && lstatSync(target).isFile() && sha256File(target) === file.sha256;
   });
 }
 
@@ -2973,15 +3263,17 @@ export function announcePrune(
   argv: string[],
   keys: string[],
   input: { isTTY?: boolean } = process.stdin,
-  output: NodeJS.WritableStream = argv.includes("--json") ? process.stderr : process.stdout,
+  output: NodeJS.WritableStream = argv.includes('--json') ? process.stderr : process.stdout,
 ): void {
-  if (keys.length === 0 || argv.includes("--yes")) return;
+  if (keys.length === 0 || argv.includes('--yes')) return;
   if (!input.isTTY) {
-    throw new PluginUsageError("plugin sync --prune-missing requires --yes in non-interactive mode");
+    throw new PluginUsageError(
+      'plugin sync --prune-missing requires --yes in non-interactive mode',
+    );
   }
   output.write(
-    `Pruning missing plugin(s) ${keys.join(", ")}: removing the files they added to this project ` +
-      "and their additions to stage files. To get them back, reinstall " +
+    `Pruning missing plugin(s) ${keys.join(', ')}: removing the files they added to this project ` +
+      'and their additions to stage files. To get them back, reinstall ' +
       `the plugin(s) in your host, then run ${aidlcInvocation()} engine plugin sync.\n`,
   );
 }
@@ -2992,9 +3284,15 @@ export function announcePrune(
 // in this project yet, or held in this run for its own reason); or turned off
 // for this project, which pauses the plugin built on it.
 export type BaseView =
-  | { kind: "here"; version: string; where: string; base: string | null; stages: ReadonlySet<string> | null }
-  | { kind: "missing"; why: "not-installed" | "host-disabled" | "not-in-project" | "held" }
-  | { kind: "off" };
+  | {
+      kind: 'here';
+      version: string;
+      where: string;
+      base: string | null;
+      stages: ReadonlySet<string> | null;
+    }
+  | { kind: 'missing'; why: 'not-installed' | 'host-disabled' | 'not-in-project' | 'held' }
+  | { kind: 'off' };
 
 export type HeldPlugin = { plugin: InstalledPlugin; reason: string; engineRanges?: string[] };
 
@@ -3012,9 +3310,9 @@ export type HeldWords = { hostName: string; harnessName: string; engineVersion: 
 // 2.11.4. Conservative by design: a plugin that needs the next release waits
 // for it, and is never composed onto a preview that may lack what it needs.
 export function engineReleaseId(version: string): string {
-  const at = version.indexOf("-");
+  const at = version.indexOf('-');
   if (at < 0) return version;
-  const [major, minor, patch] = version.slice(0, at).split(".").map(Number);
+  const [major, minor, patch] = version.slice(0, at).split('.').map(Number);
   // A preview's patch is never 0 (its id is the next patch after the stable
   // it was built from); a hand-made one with patch 0 counts as that release.
   return patch > 0 ? `${major}.${minor}.${patch - 1}` : version.slice(0, at);
@@ -3026,8 +3324,12 @@ export function engineReleaseId(version: string): string {
 // the running engine's own version is only the fallback.
 export function projectEngineVersion(projectDir: string, harnessDir: string): string {
   try {
-    const stamp = readJson(join(harnessDataDir(projectDir, harnessDir), "aidlc-stamp.json"));
-    if (isPlainObject(stamp) && typeof stamp.frameworkVersion === "string" && STRICT_SEMVER.test(stamp.frameworkVersion)) {
+    const stamp = readJson(join(harnessDataDir(projectDir, harnessDir), 'aidlc-stamp.json'));
+    if (
+      isPlainObject(stamp) &&
+      typeof stamp.frameworkVersion === 'string' &&
+      STRICT_SEMVER.test(stamp.frameworkVersion)
+    ) {
       return stamp.frameworkVersion;
     }
   } catch {
@@ -3038,7 +3340,7 @@ export function projectEngineVersion(projectDir: string, harnessDir: string): st
 
 // Claude Code and Codex list the plugins installed in them; no other host does.
 export function hostListsPlugins(harnessName: string): boolean {
-  return harnessName === "claude" || harnessName === "codex";
+  return harnessName === 'claude' || harnessName === 'codex';
 }
 
 // The command that composes `key` again, for every line that sends the
@@ -3056,9 +3358,10 @@ export function syncCommand(
 ): string {
   const invocation = aidlcInvocation();
   const first = discoverProjectHarnesses(runtimeProjectDir())[0]?.harnessDir;
-  const named = harnessDir !== runtimeHarnessDir() ||
-    (invocation === "aidlc" && first !== undefined && first !== harnessDir);
-  const sync = `${invocation} engine plugin sync${named ? ` --harness-dir ${harnessDir}` : ""}`;
+  const named =
+    harnessDir !== runtimeHarnessDir() ||
+    (invocation === 'aidlc' && first !== undefined && first !== harnessDir);
+  const sync = `${invocation} engine plugin sync${named ? ` --harness-dir ${harnessDir}` : ''}`;
   if (hostListsPlugins(harnessName)) return sync;
   return `${sync} --plugin-root ${root === null ? `<${key}'s folder>` : quoteCommandArgument(root)}`;
 }
@@ -3069,10 +3372,14 @@ export function noPluginListLine(projectDir: string, harnessDir: string): string
   const harnessName = runtimeHarnessName(projectDir, harnessDir);
   if (hostListsPlugins(harnessName)) return null;
   const keys = [...projectEvidence(projectDir, harnessDir).stamps.keys()].sort();
-  const commands = (keys.length > 0 ? keys : ["plugin"]).map((key) => `\`${syncCommand(harnessName, key, null)}\``);
+  const commands = (keys.length > 0 ? keys : ['plugin']).map(
+    (key) => `\`${syncCommand(harnessName, key, null)}\``,
+  );
   const host = isModelHarness(harnessName) ? HARNESS_PRODUCT_NAMES[harnessName] : harnessName;
-  return `${host} doesn't tell AI-DLC which plugins you have, so nothing was updated. ` +
-    `Run this once for each plugin, with the folder that plugin is in: ${commands.join(", ")}.`;
+  return (
+    `${host} doesn't tell AI-DLC which plugins you have, so nothing was updated. ` +
+    `Run this once for each plugin, with the folder that plugin is in: ${commands.join(', ')}.`
+  );
 }
 
 // The line for a sync that met a file changed while it ran, again after it
@@ -3091,15 +3398,22 @@ function changedWhileSyncingLine(
     const command = syncCommand(harnessName, plugin.key, plugin.root);
     keysByCommand.set(command, [...(keysByCommand.get(command) ?? []), plugin.key]);
   }
-  if (keysByCommand.size === 0) keysByCommand.set(syncCommand(harnessName, "plugin", null), []);
+  if (keysByCommand.size === 0) keysByCommand.set(syncCommand(harnessName, 'plugin', null), []);
   const inRun = new Set(plugins.map((plugin) => plugin.key));
   const commands = [...keysByCommand].map(([command, keys], index) => {
-    const own = [...levels].filter(([key]) => keys.includes(key) || (index === 0 && !inRun.has(key)));
-    const rulesLevel = own.length > 0 ? ` --rules-level ${own.map(([key, level]) => `${key}=${level}`).join(",")}` : "";
+    const own = [...levels].filter(
+      ([key]) => keys.includes(key) || (index === 0 && !inRun.has(key)),
+    );
+    const rulesLevel =
+      own.length > 0
+        ? ` --rules-level ${own.map(([key, level]) => `${key}=${level}`).join(',')}`
+        : '';
     return `\`${command}${pruneOptions}${rulesLevel}\``;
   });
-  return `The file ${path} changed while AI-DLC was updating your plugins, so AI-DLC stopped rather than overwrite it, ` +
-    `and nothing was updated. Run ${commands.join(", then ")} in your terminal to update them.`;
+  return (
+    `The file ${path} changed while AI-DLC was updating your plugins, so AI-DLC stopped rather than overwrite it, ` +
+    `and nothing was updated. Run ${commands.join(', then ')} in your terminal to update them.`
+  );
 }
 
 // A line for the person, thrown: the command prints it with nothing before it.
@@ -3115,18 +3429,29 @@ export function nextCompose(
   base?: string,
   harnessDir?: string,
 ): string {
-  if (harnessName !== "kiro" && harnessName !== "opencode") return "at the next session start";
-  return `when you run \`${syncCommand(harnessName, key, root, harnessDir)}\`` +
-    (base === undefined ? "" : ` after ${base} composes`);
+  if (harnessName !== 'kiro' && harnessName !== 'opencode') return 'at the next session start';
+  return (
+    `when you run \`${syncCommand(harnessName, key, root, harnessDir)}\`` +
+    (base === undefined ? '' : ` after ${base} composes`)
+  );
 }
 
 type HeldProblem =
-  | { kind: "missing"; base: PluginDependency; why: "not-installed" | "host-disabled" | "not-in-project" | "held" }
-  | { kind: "deep"; base: string; baseOfBase: string }
-  | { kind: "range"; base: PluginDependency; version: string; where: string }
-  | { kind: "engine"; range: string; version: string }
-  | { kind: "include"; base: string; version: string; missing: Array<{ scope: string; stages: string[] }> }
-  | Exclude<InstalledPlugin["baseProblem"], null>;
+  | {
+      kind: 'missing';
+      base: PluginDependency;
+      why: 'not-installed' | 'host-disabled' | 'not-in-project' | 'held';
+    }
+  | { kind: 'deep'; base: string; baseOfBase: string }
+  | { kind: 'range'; base: PluginDependency; version: string; where: string }
+  | { kind: 'engine'; range: string; version: string }
+  | {
+      kind: 'include';
+      base: string;
+      version: string;
+      missing: Array<{ scope: string; stages: string[] }>;
+    }
+  | Exclude<InstalledPlugin['baseProblem'], null>;
 
 // Every held line is built here: what happened to the plugin, why, and the
 // one step that is the person's.
@@ -3140,60 +3465,79 @@ function heldLine(
   const needs = (base: PluginDependency): string =>
     base.range === null ? base.name : `${base.name} ${base.range}`;
   const listed = (items: string[]): string =>
-    items.length < 3 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-  const it = problem.kind === "include" &&
-      new Set(problem.missing.flatMap(({ stages }) => stages)).size > 1
-    ? "them"
-    : "it";
-  const [why, step] = problem.kind === "missing"
-    ? problem.why === "not-installed"
-      ? [`needs ${needs(problem.base)}, which is not installed`, `Install ${problem.base.name} and ${key} composes at the next session start.`]
-      : problem.why === "host-disabled"
-        ? [`needs ${problem.base.name}, which is disabled in ${words.hostName}`, `Enable ${problem.base.name} there, or disable ${key}.`]
-        : problem.why === "held"
+    items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+  const it =
+    problem.kind === 'include' && new Set(problem.missing.flatMap(({ stages }) => stages)).size > 1
+      ? 'them'
+      : 'it';
+  const [why, step] =
+    problem.kind === 'missing'
+      ? problem.why === 'not-installed'
         ? [
-          `needs ${needs(problem.base)}, and ${problem.base.name} is not composed`,
-          `Once ${problem.base.name} composes, ${key} composes ${nextCompose(words.harnessName, key, plugin.root)}.`,
-        ]
-        : [
-          `needs ${needs(problem.base)}, which this project does not have yet`,
-          `If ${problem.base.name} is installed, ${key} composes ${nextCompose(words.harnessName, key, plugin.root, problem.base.name)}; if not, install ${problem.base.name}.`,
-        ]
-    : problem.kind === "engine"
-      ? [
-        `needs AI-DLC ${problem.range}, and this project runs AI-DLC ${problem.version}${
-          engineReleaseId(problem.version) === problem.version ? "" : `, which counts as ${engineReleaseId(problem.version)}`
-        }`,
-        `Move the project to an AI-DLC release in that range, or install a version of ${key} made for AI-DLC ${
-          engineReleaseId(problem.version)
-        }; then ${key} composes ${nextCompose(words.harnessName, key, plugin.root)}.`,
-      ]
-    : problem.kind === "deep"
-      ? [`builds on ${problem.base}, which builds on ${problem.baseOfBase}`, "A plugin can build only on a base that builds on core alone."]
-      : problem.kind === "range"
+            `needs ${needs(problem.base)}, which is not installed`,
+            `Install ${problem.base.name} and ${key} composes at the next session start.`,
+          ]
+        : problem.why === 'host-disabled'
+          ? [
+              `needs ${problem.base.name}, which is disabled in ${words.hostName}`,
+              `Enable ${problem.base.name} there, or disable ${key}.`,
+            ]
+          : problem.why === 'held'
+            ? [
+                `needs ${needs(problem.base)}, and ${problem.base.name} is not composed`,
+                `Once ${problem.base.name} composes, ${key} composes ${nextCompose(words.harnessName, key, plugin.root)}.`,
+              ]
+            : [
+                `needs ${needs(problem.base)}, which this project does not have yet`,
+                `If ${problem.base.name} is installed, ${key} composes ${nextCompose(words.harnessName, key, plugin.root, problem.base.name)}; if not, install ${problem.base.name}.`,
+              ]
+      : problem.kind === 'engine'
         ? [
-          `needs ${needs(problem.base)}, and ${problem.base.name} ${problem.version} is ${problem.where}`,
-          `Install a version of ${problem.base.name} in that range, or a version of ${key} made for ${problem.base.name} ${problem.version}.`,
-        ]
-        : problem.kind === "include"
-        ? [
-          `needs ${listed(problem.missing.map(({ scope, stages }) => `${listed(stages)} for its ${scope} scope`))}, which ${problem.base} ${problem.version} does not have`,
-          `Install a version of ${problem.base} that has ${it}, or a version of ${key} made for ${problem.base} ${problem.version}.`,
-        ]
-        : problem.kind === "bases"
-          ? [`names more than one base plugin (${problem.names.join(", ")})`, "A plugin builds on core and at most one base."]
-          : [
-            `has a .aidlc-plugin/plugin.json that cannot be read (${
-              problem.kind === "shape" ? "dependencies must be an array of non-empty strings" : problem.reason
-            })`,
-            "Its author needs to fix that file.",
-          ];
+            `needs AI-DLC ${problem.range}, and this project runs AI-DLC ${problem.version}${
+              engineReleaseId(problem.version) === problem.version
+                ? ''
+                : `, which counts as ${engineReleaseId(problem.version)}`
+            }`,
+            `Move the project to an AI-DLC release in that range, or install a version of ${key} made for AI-DLC ${engineReleaseId(
+              problem.version,
+            )}; then ${key} composes ${nextCompose(words.harnessName, key, plugin.root)}.`,
+          ]
+        : problem.kind === 'deep'
+          ? [
+              `builds on ${problem.base}, which builds on ${problem.baseOfBase}`,
+              'A plugin can build only on a base that builds on core alone.',
+            ]
+          : problem.kind === 'range'
+            ? [
+                `needs ${needs(problem.base)}, and ${problem.base.name} ${problem.version} is ${problem.where}`,
+                `Install a version of ${problem.base.name} in that range, or a version of ${key} made for ${problem.base.name} ${problem.version}.`,
+              ]
+            : problem.kind === 'include'
+              ? [
+                  `needs ${listed(problem.missing.map(({ scope, stages }) => `${listed(stages)} for its ${scope} scope`))}, which ${problem.base} ${problem.version} does not have`,
+                  `Install a version of ${problem.base} that has ${it}, or a version of ${key} made for ${problem.base} ${problem.version}.`,
+                ]
+              : problem.kind === 'bases'
+                ? [
+                    `names more than one base plugin (${problem.names.join(', ')})`,
+                    'A plugin builds on core and at most one base.',
+                  ]
+                : [
+                    `has a .aidlc-plugin/plugin.json that cannot be read (${
+                      problem.kind === 'shape'
+                        ? 'dependencies must be an array of non-empty strings'
+                        : problem.reason
+                    })`,
+                    'Its author needs to fix that file.',
+                  ];
   if (composedVersion === null) return `${key} is not composed: it ${why}. ${step}`;
   // The composed scopes are this version's, so they run without what is missing.
-  const without = problem.kind === "include"
-    ? `, so ${listed(problem.missing.map(({ scope }) => scope))} run${problem.missing.length === 1 ? "s" : ""} without ${it}`
-    : "";
-  if (composedVersion === plugin.version) return `${key} stays as composed before, but it ${why}${without}. ${step}`;
+  const without =
+    problem.kind === 'include'
+      ? `, so ${listed(problem.missing.map(({ scope }) => scope))} run${problem.missing.length === 1 ? 's' : ''} without ${it}`
+      : '';
+  if (composedVersion === plugin.version)
+    return `${key} stays as composed before, but it ${why}${without}. ${step}`;
   return `${key} stays at ${composedVersion} as composed before: ${key} ${plugin.version} ${why}. ${step}`;
 }
 
@@ -3212,10 +3556,12 @@ function missingIncludes(
 // installed (<harness>/aidlc-common/stages/<phase>/<slug>.md).
 function ownedStageSlugs(ownership: OwnershipRecord | undefined): ReadonlySet<string> | null {
   if (!ownership) return null;
-  return new Set(ownership.files.flatMap((file) => {
-    const match = file.path.match(/(?:^|\/)aidlc-common\/stages\/[^/]+\/([^/]+)\.md$/);
-    return match ? [match[1]] : [];
-  }));
+  return new Set(
+    ownership.files.flatMap((file) => {
+      const match = file.path.match(/(?:^|\/)aidlc-common\/stages\/[^/]+\/([^/]+)\.md$/);
+      return match ? [match[1]] : [];
+    }),
+  );
 }
 
 // Layering is shallow on purpose: a plugin builds on core and at most one base
@@ -3234,16 +3580,26 @@ export function layerOrder(
 ): { ordered: InstalledPlugin[]; held: HeldPlugin[]; paused: InstalledPlugin[] } {
   const sorted = [...plugins].sort((left, right) => left.key.localeCompare(right.key));
   const engineRelease = engineReleaseId(words.engineVersion);
-  const outsideRange = new Map(sorted.map((plugin) => [
-    plugin.key,
-    plugin.coreRanges.find((range) => !Bun.semver.satisfies(engineRelease, range)),
-  ]));
+  const outsideRange = new Map(
+    sorted.map((plugin) => [
+      plugin.key,
+      plugin.coreRanges.find((range) => !Bun.semver.satisfies(engineRelease, range)),
+    ]),
+  );
   // A base held for its own reason composes nothing in this run, so a plugin
   // built on it reads it as the project has it, never as installed.
-  const heldBases = new Set(sorted.filter((plugin) =>
-    plugin.base === null && (plugin.baseProblem !== null || outsideRange.get(plugin.key) !== undefined)
-  ).map((plugin) => plugin.key));
-  const inRun = new Map(sorted.filter((plugin) => !heldBases.has(plugin.key)).map((plugin) => [plugin.key, plugin]));
+  const heldBases = new Set(
+    sorted
+      .filter(
+        (plugin) =>
+          plugin.base === null &&
+          (plugin.baseProblem !== null || outsideRange.get(plugin.key) !== undefined),
+      )
+      .map((plugin) => plugin.key),
+  );
+  const inRun = new Map(
+    sorted.filter((plugin) => !heldBases.has(plugin.key)).map((plugin) => [plugin.key, plugin]),
+  );
   const bases: InstalledPlugin[] = [];
   const layered: InstalledPlugin[] = [];
   const held: HeldPlugin[] = [];
@@ -3255,44 +3611,47 @@ export function layerOrder(
       const own = inRun.get(base.name);
       view = own
         ? {
-          kind: "here",
-          version: own.version,
-          where: "installed",
-          base: own.base?.name ?? null,
-          stages: new Set(pluginStageSlugs(own.root)),
-        }
+            kind: 'here',
+            version: own.version,
+            where: 'installed',
+            base: own.base?.name ?? null,
+            stages: new Set(pluginStageSlugs(own.root)),
+          }
         : baseView(base.name);
-      if (view.kind === "off") {
+      if (view.kind === 'off') {
         paused.push(plugin);
         continue;
       }
-      if (view.kind === "missing" && heldBases.has(base.name)) view = { kind: "missing", why: "held" };
+      if (view.kind === 'missing' && heldBases.has(base.name))
+        view = { kind: 'missing', why: 'held' };
     }
     const outside = outsideRange.get(plugin.key);
-    let problem: HeldProblem | null = outside !== undefined
-      ? { kind: "engine", range: outside, version: words.engineVersion }
-      : plugin.baseProblem;
+    let problem: HeldProblem | null =
+      outside !== undefined
+        ? { kind: 'engine', range: outside, version: words.engineVersion }
+        : plugin.baseProblem;
     if (problem === null && base !== null && view !== null) {
-      problem = view.kind === "missing"
-        ? { kind: "missing", base, why: view.why }
-        : view.base !== null
-          ? { kind: "deep", base: base.name, baseOfBase: view.base }
-          : base.range !== null && !Bun.semver.satisfies(view.version, base.range)
-            ? { kind: "range", base, version: view.version, where: view.where }
-            : null;
-      if (problem === null && view.kind === "here" && view.stages !== null) {
+      problem =
+        view.kind === 'missing'
+          ? { kind: 'missing', base, why: view.why }
+          : view.base !== null
+            ? { kind: 'deep', base: base.name, baseOfBase: view.base }
+            : base.range !== null && !Bun.semver.satisfies(view.version, base.range)
+              ? { kind: 'range', base, version: view.version, where: view.where }
+              : null;
+      if (problem === null && view.kind === 'here' && view.stages !== null) {
         const missing = missingIncludes(plugin, view.stages);
-        if (missing.length > 0) problem = { kind: "include", base: base.name, version: view.version, missing };
+        if (missing.length > 0)
+          problem = { kind: 'include', base: base.name, version: view.version, missing };
       }
     }
     if (problem !== null) {
       held.push({
         plugin,
         reason: heldLine(plugin, problem, composedVersion(plugin.key), words),
-        ...(problem.kind === "engine" ? { engineRanges: plugin.coreRanges } : {}),
+        ...(problem.kind === 'engine' ? { engineRanges: plugin.coreRanges } : {}),
       });
-    }
-    else if (base === null) bases.push(plugin);
+    } else if (base === null) bases.push(plugin);
     else layered.push(plugin);
   }
   return { ordered: [...bases, ...layered], held, paused };
@@ -3306,7 +3665,7 @@ export function layerOrder(
 // from planning against a project another sync is about to change.
 // The name sets this lock apart from the workspace and intent locks. It is
 // passed as both intent and space so the lock never reads the active space.
-const SYNC_LOCK_NAME = "plugin-sync";
+const SYNC_LOCK_NAME = 'plugin-sync';
 
 // The audit lock is per process and not re-entrant, so syncs started from one
 // process wait for each other here before they contend for it across processes.
@@ -3320,7 +3679,8 @@ const SYNC_QUEUE = new Map<string, Promise<unknown>>();
 // folder. On Windows no stop is held: none there is proved to reach a
 // listener, so a stop ends the sync as it always has.
 const OWN_STAGING = new Set<string>();
-const STAGING_STOPS: NodeJS.Signals[] = process.platform === "win32" ? [] : ["SIGINT", "SIGTERM", "SIGHUP"];
+const STAGING_STOPS: NodeJS.Signals[] =
+  process.platform === 'win32' ? [] : ['SIGINT', 'SIGTERM', 'SIGHUP'];
 let stagingStopsHeld = false;
 
 // The stop always ends the process, even when a folder cannot be removed: a
@@ -3363,7 +3723,8 @@ function makeStagingFolder(prefix: string): string {
   return folder;
 }
 
-const stagingStopPoint = (): Promise<void> => new Promise((resolveTurn) => setImmediate(resolveTurn));
+const stagingStopPoint = (): Promise<void> =>
+  new Promise((resolveTurn) => setImmediate(resolveTurn));
 
 async function removeStagingFolder(folder: string): Promise<void> {
   try {
@@ -3387,7 +3748,7 @@ export function syncPlugins(
 ): ReturnType<typeof syncPluginsLocked> {
   const key = resolve(projectDir);
   const run = (SYNC_QUEUE.get(key) ?? Promise.resolve()).then(() =>
-    syncPluginsExclusive(projectDir, argv, harnessDir)
+    syncPluginsExclusive(projectDir, argv, harnessDir),
   );
   const tail = run.catch(() => undefined);
   SYNC_QUEUE.set(key, tail);
@@ -3403,7 +3764,7 @@ async function syncPluginsExclusive(
   harnessDir: string,
 ): ReturnType<typeof syncPluginsLocked> {
   if (!acquireAuditLock(projectDir, undefined, undefined, SYNC_LOCK_NAME, SYNC_LOCK_NAME)) {
-    throw new Error("plugin sync could not acquire the project plugin-sync lock");
+    throw new Error('plugin sync could not acquire the project plugin-sync lock');
   }
   try {
     return await syncPluginsLocked(projectDir, argv, harnessDir);
@@ -3431,41 +3792,42 @@ async function syncPluginsLocked(
   nothingToSync?: true;
 }> {
   const harness = harnessKind(harnessDir, projectDir);
-  const inventory = currentRoots().length > 0
-    ? currentRootInventory(harness)
-    : discoverPluginInventory(harnessDir, projectDir);
+  const inventory =
+    currentRoots().length > 0
+      ? currentRootInventory(harness)
+      : discoverPluginInventory(harnessDir, projectDir);
   const evidence = projectEvidence(projectDir, harnessDir);
   const selection = selectedPlugins(projectDir, harnessDir);
-  const prune = argv.includes("--prune-missing");
+  const prune = argv.includes('--prune-missing');
   const requestedLevels = parseRulesLevels(argv);
   const rules: string[] = [];
   let plugins: InstalledPlugin[];
   let missing: string[] = [];
   let hostList: InstalledPlugin[] | null = null;
   const superseded = supersededLines(inventory);
-  if (inventory.capability === "full-inventory") {
+  if (inventory.capability === 'full-inventory') {
     if (inventory.invalid.length > 0) {
       throw new Error(
-        `plugin sync refused: ${inventory.invalid.map((item) => `${item.message}: ${item.paths.join(", ")}`).join("; ")}`,
+        `plugin sync refused: ${inventory.invalid.map((item) => `${item.message}: ${item.paths.join(', ')}`).join('; ')}`,
       );
     }
-    plugins = inventory.installed.filter((plugin) =>
-      plugin.enabled && (selection === null || selection.has(plugin.key))
+    plugins = inventory.installed.filter(
+      (plugin) => plugin.enabled && (selection === null || selection.has(plugin.key)),
     );
     hostList = inventory.installed;
     const installed = new Set(inventory.installed.map((plugin) => plugin.key));
-    missing = [...new Set([
-      ...evidence.stamps.keys(),
-      ...evidence.ownership.keys(),
-      ...evidence.legacy,
-    ])].filter((key) => !installed.has(key)).sort();
+    missing = [
+      ...new Set([...evidence.stamps.keys(), ...evidence.ownership.keys(), ...evidence.legacy]),
+    ]
+      .filter((key) => !installed.has(key))
+      .sort();
   } else {
     if (prune) {
-      throw new Error("plugin sync --prune-missing requires a proved full host inventory");
+      throw new Error('plugin sync --prune-missing requires a proved full host inventory');
     }
     if (inventory.invalid.length > 0) {
       throw new Error(
-        `plugin sync refused: ${inventory.invalid.map((item) => item.message).join("; ")}`,
+        `plugin sync refused: ${inventory.invalid.map((item) => item.message).join('; ')}`,
       );
     }
     plugins = inventory.installed;
@@ -3474,33 +3836,49 @@ async function syncPluginsLocked(
       // A host with no plugin list yet has had no plugin installed; with none
       // composed here either there is nothing to sync. Composed content with
       // no list to prove its plugin gone is never pruned on a guess.
-      const composed = evidence.stamps.size + evidence.ownership.size + evidence.legacy.size + evidence.held.size;
-      if (line === null && composed === 0) return {
-          synced: [], pruned: [], operations: 0, held: [], newlyHeld: [], paused: [], superseded: [], skippedCommands: [], rules: [],
+      const composed =
+        evidence.stamps.size + evidence.ownership.size + evidence.legacy.size + evidence.held.size;
+      if (line === null && composed === 0)
+        return {
+          synced: [],
+          pruned: [],
+          operations: 0,
+          held: [],
+          newlyHeld: [],
+          paused: [],
+          superseded: [],
+          skippedCommands: [],
+          rules: [],
           nothingToSync: true,
         };
       if (line !== null) throw new PlainLineError(line);
-      throw new Error("host inventory unavailable; run sync through an installed plugin's host hook");
+      throw new Error(
+        "host inventory unavailable; run sync through an installed plugin's host hook",
+      );
     }
     // An old aidlc-<name> copy's own hook leaves the composing to the rebuilt
     // copy the host also lists, so the two never take turns.
     if (plugins.some(hostListsUnderAidlcName)) {
       const host = discoverPluginInventory(harnessDir, projectDir);
       const rebuilt = new Set((host.superseded ?? []).map((old) => old.key));
-      plugins = plugins.filter((plugin) => !hostListsUnderAidlcName(plugin) || !rebuilt.has(plugin.key));
+      plugins = plugins.filter(
+        (plugin) => !hostListsUnderAidlcName(plugin) || !rebuilt.has(plugin.key),
+      );
     }
     // A host hook names only its own plugin. Where the host lists its
     // plugins, the installed base that plugin builds on composes first in the
     // same run, so the order of the hosts' hooks does not matter.
     if (plugins.some((plugin) => plugin.base !== null)) {
       const host = discoverPluginInventory(harnessDir, projectDir);
-      if (host.capability === "full-inventory") {
+      if (host.capability === 'full-inventory') {
         hostList = host.installed;
         const run = new Map(plugins.map((plugin) => [plugin.key, plugin]));
         for (const plugin of plugins) {
-          const found = host.installed.find((candidate) =>
-            candidate.key === plugin.base?.name && candidate.enabled &&
-            (selection === null || selection.has(candidate.key))
+          const found = host.installed.find(
+            (candidate) =>
+              candidate.key === plugin.base?.name &&
+              candidate.enabled &&
+              (selection === null || selection.has(candidate.key)),
           );
           if (found && !run.has(found.key)) run.set(found.key, found);
         }
@@ -3512,29 +3890,31 @@ async function syncPluginsLocked(
   const order = layerOrder(
     plugins,
     (name) => {
-      if (selection !== null && !selection.has(name)) return { kind: "off" };
+      if (selection !== null && !selection.has(name)) return { kind: 'off' };
       const stamp = evidence.stamps.get(name);
       const composed: BaseView | null = stamp
         ? {
-          kind: "here",
-          version: stamp.version,
-          where: "composed in this project",
-          base: stamp.base ?? null,
-          stages: ownedStageSlugs(evidence.ownership.get(name)),
-        }
+            kind: 'here',
+            version: stamp.version,
+            where: 'composed in this project',
+            base: stamp.base ?? null,
+            stages: ownedStageSlugs(evidence.ownership.get(name)),
+          }
         : null;
       // A host with no plugin list syncs one plugin per hook, so a base outside
       // this run that its own sync held is held, not merely absent.
       if (hostList === null) {
-        return composed ?? { kind: "missing", why: evidence.held.has(name) ? "held" : "not-in-project" };
+        return (
+          composed ?? { kind: 'missing', why: evidence.held.has(name) ? 'held' : 'not-in-project' }
+        );
       }
       const found = hostList.find((plugin) => plugin.key === name);
-      if (!found) return { kind: "missing", why: "not-installed" };
-      return composed ?? { kind: "missing", why: "host-disabled" };
+      if (!found) return { kind: 'missing', why: 'not-installed' };
+      return composed ?? { kind: 'missing', why: 'host-disabled' };
     },
     (key) => evidence.stamps.get(key)?.version ?? null,
     {
-      hostName: harness === "codex" ? "Codex" : "Claude Code",
+      hostName: harness === 'codex' ? 'Codex' : 'Claude Code',
       harnessName,
       engineVersion: evidence.engineVersion,
     },
@@ -3550,9 +3930,10 @@ async function syncPluginsLocked(
   const heldNow = new Set(held.map((record) => record.name));
   // A record goes once its plugin composes; where the host lists its plugins,
   // also once the plugin is gone or no longer held.
-  const staleHeld = [...evidence.held.keys()].filter((key) =>
-    plugins.some((plugin) => plugin.key === key) ||
-    (inventory.capability === "full-inventory" && !heldNow.has(key))
+  const staleHeld = [...evidence.held.keys()].filter(
+    (key) =>
+      plugins.some((plugin) => plugin.key === key) ||
+      (inventory.capability === 'full-inventory' && !heldNow.has(key)),
   );
   // Said once: sync says a held plugin when its record is new or changed;
   // plugin list and doctor keep showing it.
@@ -3570,8 +3951,8 @@ async function syncPluginsLocked(
   const unknownLevels = [...requestedLevels.keys()].filter((key) => !knownKeys.has(key));
   if (unknownLevels.length > 0) {
     throw new PluginUsageError(
-      `--rules-level names ${unknownLevels.join(", ")}, which ${unknownLevels.length === 1 ? "is" : "are"} not installed in this project` +
-        (knownKeys.size > 0 ? `; installed: ${[...knownKeys].sort().join(", ")}` : ""),
+      `--rules-level names ${unknownLevels.join(', ')}, which ${unknownLevels.length === 1 ? 'is' : 'are'} not installed in this project` +
+        (knownKeys.size > 0 ? `; installed: ${[...knownKeys].sort().join(', ')}` : ''),
     );
   }
   const pruned = prune ? missing : [];
@@ -3580,7 +3961,9 @@ async function syncPluginsLocked(
     pruned.length === 0 &&
     staleHeld.length === 0 &&
     newlyHeld.length === 0 &&
-    plugins.every((plugin) => compositionIsCurrent(plugin, evidence, projectDir, harnessDir, selection)) &&
+    plugins.every((plugin) =>
+      compositionIsCurrent(plugin, evidence, projectDir, harnessDir, selection),
+    ) &&
     [...requestedLevels].every(([key, level]) => readRulesRecord(projectDir, key)?.level === level)
   ) {
     return {
@@ -3595,8 +3978,8 @@ async function syncPluginsLocked(
       rules: [],
     };
   }
-  const stagingRoot = makeStagingFolder("aidlc-plugin-sync-");
-  const stagedProject = join(stagingRoot, "project");
+  const stagingRoot = makeStagingFolder('aidlc-plugin-sync-');
+  const stagedProject = join(stagingRoot, 'project');
   try {
     const before = copyProjectSurfaces(projectDir, stagedProject, harnessDir);
     const priorOwnedPaths = new Map<string, Set<string>>();
@@ -3616,10 +3999,9 @@ async function syncPluginsLocked(
       // writes a fresh one; a hook from before the record would leave the
       // previous one in place and it would pass for this run's. Remove it, so
       // that hook falls back to the source-bytes proof below.
-      rmSync(
-        join(harnessDataDir(stagedProject, harnessDir), `plugin-owned-${plugin.key}.json`),
-        { force: true },
-      );
+      rmSync(join(harnessDataDir(stagedProject, harnessDir), `plugin-owned-${plugin.key}.json`), {
+        force: true,
+      });
       await runComposer(plugin, stagedProject, harnessDir);
       if (selection === null || selection.has(plugin.key)) {
         rules.push(...mergePluginRules(stagedProject, plugin, requestedLevels.get(plugin.key)));
@@ -3627,7 +4009,11 @@ async function syncPluginsLocked(
     }
     // A plugin that is off or paused merges nothing now: its level is kept for
     // when it is on again, and the line says so.
-    const merged = new Set(plugins.filter((plugin) => selection === null || selection.has(plugin.key)).map((plugin) => plugin.key));
+    const merged = new Set(
+      plugins
+        .filter((plugin) => selection === null || selection.has(plugin.key))
+        .map((plugin) => plugin.key),
+    );
     for (const [key, level] of requestedLevels) {
       if (merged.has(key)) continue;
       const line = movePluginRules(stagedProject, harnessDir, key, level);
@@ -3642,10 +4028,14 @@ async function syncPluginsLocked(
       pruneOwnedPlugin(stagedProject, harnessDir, key, evidence.ownership.get(key));
     }
     const stagedData = harnessDataDir(stagedProject, harnessDir);
-    for (const key of staleHeld) rmSync(join(stagedData, `plugin-held-${key}.json`), { force: true });
+    for (const key of staleHeld)
+      rmSync(join(stagedData, `plugin-held-${key}.json`), { force: true });
     for (const record of held) {
       mkdirSync(stagedData, { recursive: true });
-      writeFileSync(join(stagedData, `plugin-held-${record.name}.json`), `${JSON.stringify(record, null, 2)}\n`);
+      writeFileSync(
+        join(stagedData, `plugin-held-${record.name}.json`),
+        `${JSON.stringify(record, null, 2)}\n`,
+      );
     }
     const claimedPaths = new Set<string>();
     for (const plugin of plugins) {
@@ -3662,17 +4052,14 @@ async function syncPluginsLocked(
     if (pruned.length > 0) regenerateAfterPrune(stagedProject, harnessDir);
     const plan = projectDiffPlan(projectDir, stagedProject, harnessDir, before);
     await stagingStopPoint();
-    const failAfter = Number(process.env.AIDLC_PLUGIN_SYNC_FAIL_AFTER ?? "0");
+    const failAfter = Number(process.env.AIDLC_PLUGIN_SYNC_FAIL_AFTER ?? '0');
     try {
       executePlan(plan, {
         failAfter: Number.isInteger(failAfter) && failAfter > 0 ? failAfter : undefined,
       });
     } catch (error) {
-      if (
-        lockRetry < 3 &&
-        error instanceof TransactionBusyError
-      ) {
-        const lockPath = join(projectDir, ".aidlc-transaction.lock");
+      if (lockRetry < 3 && error instanceof TransactionBusyError) {
+        const lockPath = join(projectDir, '.aidlc-transaction.lock');
         for (
           let attempt = 0;
           attempt < Math.ceil(DEFAULT_SUBPROCESS_TIMEOUT_MS / 50) && existsSync(lockPath);
@@ -3692,7 +4079,7 @@ async function syncPluginsLocked(
       if (
         pruned.length === 0 &&
         plugins.every((plugin) =>
-          compositionIsCurrent(plugin, refreshedEvidence, projectDir, harnessDir, selection)
+          compositionIsCurrent(plugin, refreshedEvidence, projectDir, harnessDir, selection),
         )
       ) {
         return {
@@ -3708,29 +4095,35 @@ async function syncPluginsLocked(
         };
       }
       if (error instanceof TransactionTargetChangedError) {
-        throw new PlainLineError(changedWhileSyncingLine(
-          error.path,
-          plugins,
-          harnessName,
-          requestedLevels,
-          prune ? ` --prune-missing${argv.includes("--yes") ? " --yes" : ""}` : "",
-        ));
+        throw new PlainLineError(
+          changedWhileSyncingLine(
+            error.path,
+            plugins,
+            harnessName,
+            requestedLevels,
+            prune ? ` --prune-missing${argv.includes('--yes') ? ' --yes' : ''}` : '',
+          ),
+        );
       }
       throw error;
     }
     // The chat's copy of the rules follows the rule files a plugin changed.
-    if (plan.operations.some((operation) => operation.path.startsWith("aidlc/spaces/"))) refreshRulesCopy(projectDir);
+    if (plan.operations.some((operation) => operation.path.startsWith('aidlc/spaces/')))
+      refreshRulesCopy(projectDir);
     // A sync that exits 0 must leave its plugins composed; a silent miss would
     // leave a blocking gate sensor absent with nothing to tell the user.
     if (pruned.length === 0) {
       const committed = projectEvidence(projectDir, harnessDir);
-      const uncomposed = plugins
-        .filter((plugin) => !compositionIsCurrent(plugin, committed, projectDir, harnessDir, selection));
+      const uncomposed = plugins.filter(
+        (plugin) => !compositionIsCurrent(plugin, committed, projectDir, harnessDir, selection),
+      );
       if (uncomposed.length > 0) {
-        const again = [...new Set(uncomposed.map((plugin) => syncCommand(harnessName, plugin.key, plugin.root)))];
+        const again = [
+          ...new Set(uncomposed.map((plugin) => syncCommand(harnessName, plugin.key, plugin.root))),
+        ];
         throw new Error(
-          `plugin sync finished but ${uncomposed.map((plugin) => plugin.key).join(", ")} ` +
-            `${uncomposed.length === 1 ? "is" : "are"} not composed; run ${again.join(", then ")} again`,
+          `plugin sync finished but ${uncomposed.map((plugin) => plugin.key).join(', ')} ` +
+            `${uncomposed.length === 1 ? 'is' : 'are'} not composed; run ${again.join(', then ')} again`,
         );
       }
     }
@@ -3750,70 +4143,77 @@ async function syncPluginsLocked(
   }
 }
 
-function jsonEnvelope(
-  code: number,
-  message: string,
-  data: unknown,
-): string {
+function jsonEnvelope(code: number, message: string, data: unknown): string {
   return `${JSON.stringify({
     schemaVersion: 1,
     ok: code === 0,
     code,
-    status: code === 0 ? "ok" : code === 2 ? "usage" : "failed",
+    status: code === 0 ? 'ok' : code === 2 ? 'usage' : 'failed',
     message,
     data,
   })}\n`;
 }
 
-const PLUGIN_USAGE = "usage: aidlc engine plugin <list|sync [--prune-missing] [--rules-level <plugin>=<org|team|project>]>";
+const PLUGIN_USAGE =
+  'usage: aidlc engine plugin <list|sync [--prune-missing] [--rules-level <plugin>=<org|team|project>]>';
 
 export async function main(argv: string[]): Promise<void> {
-  if (argv.includes("--help") || argv.includes("-h")) {
+  if (argv.includes('--help') || argv.includes('-h')) {
     process.stdout.write(`${PLUGIN_USAGE}\n`);
     return;
   }
   const { positional, flags } = parseArgs(argv);
   const command = positional[0];
-  const projectDir = resolveProjectDir(flags["project-dir"]);
+  const projectDir = resolveProjectDir(flags['project-dir']);
   try {
-    if (command === "list") {
+    if (command === 'list') {
       const result = collectPluginStatus(projectDir);
-      if (flags.json === "true") {
+      if (flags.json === 'true') {
         process.stdout.write(jsonEnvelope(0, `${result.statuses.length} plugin state(s)`, result));
-      } else if (flags.quiet !== "true") {
-        process.stdout.write(renderPluginStatuses(result.statuses, flags.verbose === "true"));
+      } else if (flags.quiet !== 'true') {
+        process.stdout.write(renderPluginStatuses(result.statuses, flags.verbose === 'true'));
       }
       return;
     }
-    if (command === "sync") {
+    if (command === 'sync') {
       // Kiro IDE's folder-dropped hook names its root here: /bin/sh and
       // cmd.exe, the shells Kiro runs hooks in, set a variable differently.
-      if (flags["plugin-root"]) process.env.AIDLC_PLUGIN_ROOT = resolve(flags["plugin-root"]);
+      if (flags['plugin-root']) process.env.AIDLC_PLUGIN_ROOT = resolve(flags['plugin-root']);
       // A plugin hook names its harness too.
-      if (flags["harness-dir"]) pinNamedHarness(projectDir, flags["harness-dir"]);
+      if (flags['harness-dir']) pinNamedHarness(projectDir, flags['harness-dir']);
       if (!isAidlcProjectFolder(projectDir)) {
-        if (flags.json === "true") process.stdout.write(jsonEnvelope(0, "not an AI-DLC project; nothing to sync", null));
+        if (flags.json === 'true')
+          process.stdout.write(jsonEnvelope(0, 'not an AI-DLC project; nothing to sync', null));
         return;
       }
       const result = await syncPlugins(projectDir, argv);
-      sayAtNextStep(projectDir, [...result.newlyHeld.map((record) => record.reason), ...result.rules]);
-      const message = result.nothingToSync ? "no installed plugins; nothing to sync" : `plugin sync complete: ${result.synced.length} plugin(s)` +
-        (result.pruned.length > 0 ? `; pruned ${result.pruned.length} missing plugin(s)` : "") +
-        result.newlyHeld.map((record) => `\n${record.reason}`).join("") +
-        result.skippedCommands.map((line) => `\n${line}`).join("") +
-        result.superseded.map((line) => `\n${line}`).join("") +
-        result.rules.map((line) => `\n${line}`).join("");
-      if (flags.json === "true") process.stdout.write(jsonEnvelope(0, message, result));
-      else if (flags.quiet !== "true") process.stdout.write(`${message}\n`);
+      sayAtNextStep(projectDir, [
+        ...result.newlyHeld.map((record) => record.reason),
+        ...result.rules,
+      ]);
+      const message = result.nothingToSync
+        ? 'no installed plugins; nothing to sync'
+        : `plugin sync complete: ${result.synced.length} plugin(s)` +
+          (result.pruned.length > 0 ? `; pruned ${result.pruned.length} missing plugin(s)` : '') +
+          result.newlyHeld.map((record) => `\n${record.reason}`).join('') +
+          result.skippedCommands.map((line) => `\n${line}`).join('') +
+          result.superseded.map((line) => `\n${line}`).join('') +
+          result.rules.map((line) => `\n${line}`).join('');
+      if (flags.json === 'true') process.stdout.write(jsonEnvelope(0, message, result));
+      else if (flags.quiet !== 'true') process.stdout.write(`${message}\n`);
       return;
     }
     // A compose hook run without sync asks the engine to write its plugin's
     // rules, the same merge sync runs.
-    if (command === "rules" && flags["plugin-root"]) {
-      if (flags["harness-dir"]) pinNamedHarness(projectDir, flags["harness-dir"]);
-      const lines = mergePluginRulesFromRoot(projectDir, runtimeHarnessDir(projectDir), resolve(flags["plugin-root"]));
+    if (command === 'rules' && flags['plugin-root']) {
+      if (flags['harness-dir']) pinNamedHarness(projectDir, flags['harness-dir']);
+      const lines = mergePluginRulesFromRoot(
+        projectDir,
+        runtimeHarnessDir(projectDir),
+        resolve(flags['plugin-root']),
+      );
       if (lines.length > 0) {
-        process.stdout.write(`${lines.join("\n")}\n`);
+        process.stdout.write(`${lines.join('\n')}\n`);
         sayAtNextStep(projectDir, lines);
       }
       refreshRulesCopy(projectDir);
@@ -3823,8 +4223,11 @@ export async function main(argv: string[]): Promise<void> {
   } catch (error) {
     const message = withTransactionFix(error, errorMessage(error));
     const code = error instanceof PluginUsageError ? 2 : 1;
-    if (flags.json === "true") process.stdout.write(jsonEnvelope(code, message, null));
-    else process.stderr.write(error instanceof PlainLineError ? `${message}\n` : `aidlc engine plugin: ${message}\n`);
+    if (flags.json === 'true') process.stdout.write(jsonEnvelope(code, message, null));
+    else
+      process.stderr.write(
+        error instanceof PlainLineError ? `${message}\n` : `aidlc engine plugin: ${message}\n`,
+      );
     process.exitCode = code;
   }
 }

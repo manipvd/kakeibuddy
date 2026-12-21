@@ -10,33 +10,32 @@
 // script starts is the engine, not Bun. A runtime without the preload file
 // starts the script without it, as before it shipped.
 
-import { existsSync, realpathSync } from "node:fs";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { bunLaunchFlags, compiledExecutable, packagedDistributionRoot } from "./aidlc-runtime-paths.ts";
+import { existsSync, realpathSync } from 'node:fs';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import {
+  bunLaunchFlags,
+  compiledExecutable,
+  packagedDistributionRoot,
+} from './aidlc-runtime-paths.ts';
 
-export const PLUGIN_SCRIPT_PRELOAD = "aidlc-plugin-script-preload.ts";
+export const PLUGIN_SCRIPT_PRELOAD = 'aidlc-plugin-script-preload.ts';
 
 export function pathContainedBy(root: string, candidate: string): boolean {
   const rel = relative(root, candidate);
-  return (
-    rel !== "" &&
-    rel !== ".." &&
-    !rel.startsWith(`..${sep}`) &&
-    !isAbsolute(rel)
-  );
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
 export type PluginScriptLaunch =
   | { ok: true; script: string; command: string; args: string[]; env: NodeJS.ProcessEnv }
   | {
-    ok: false;
-    // outside: the path leaves the tools folder; missing: no such file;
-    // unresolved: its real path could not be read; real-outside: a link out.
-    reason: "outside" | "missing" | "unresolved" | "real-outside";
-    script: string;
-    toolsDir: string;
-    detail?: string;
-  };
+      ok: false;
+      // outside: the path leaves the tools folder; missing: no such file;
+      // unresolved: its real path could not be read; real-outside: a link out.
+      reason: 'outside' | 'missing' | 'unresolved' | 'real-outside';
+      script: string;
+      toolsDir: string;
+      detail?: string;
+    };
 
 /**
  * The command that starts `file` (a path inside the project's harness tools
@@ -50,10 +49,10 @@ export function pluginScriptLaunch(options: {
   file: string;
   env?: NodeJS.ProcessEnv;
 }): PluginScriptLaunch {
-  const toolsDir = resolve(options.projectDir, options.harnessDir, "tools");
+  const toolsDir = resolve(options.projectDir, options.harnessDir, 'tools');
   const script = resolve(toolsDir, options.file);
-  if (!pathContainedBy(toolsDir, script)) return { ok: false, reason: "outside", script, toolsDir };
-  if (!existsSync(script)) return { ok: false, reason: "missing", script, toolsDir };
+  if (!pathContainedBy(toolsDir, script)) return { ok: false, reason: 'outside', script, toolsDir };
+  if (!existsSync(script)) return { ok: false, reason: 'missing', script, toolsDir };
   let realToolsDir: string;
   let realScript: string;
   try {
@@ -62,23 +61,24 @@ export function pluginScriptLaunch(options: {
   } catch (error) {
     return {
       ok: false,
-      reason: "unresolved",
+      reason: 'unresolved',
       script,
       toolsDir,
       detail: error instanceof Error ? error.message : String(error),
     };
   }
-  if (!pathContainedBy(realToolsDir, realScript)) return { ok: false, reason: "real-outside", script, toolsDir };
+  if (!pathContainedBy(realToolsDir, realScript))
+    return { ok: false, reason: 'real-outside', script, toolsDir };
   const executable = compiledExecutable();
   const preload = executable ? nativePreload(options.harnessDir) : null;
   return {
     ok: true,
     script: realScript,
     command: executable ?? process.execPath,
-    args: [...bunLaunchFlags(), ...(preload ? ["--preload", preload] : []), realScript],
+    args: [...bunLaunchFlags(), ...(preload ? ['--preload', preload] : []), realScript],
     env: {
       ...(options.env ?? process.env),
-      ...(executable ? { BUN_BE_BUN: "1" } : {}),
+      ...(executable ? { BUN_BE_BUN: '1' } : {}),
       AIDLC_PROJECT_DIR: options.projectDir,
       AIDLC_HARNESS_DIR: options.harnessDir,
       AIDLC_PLUGIN_NAME: options.plugin,
@@ -88,7 +88,12 @@ export function pluginScriptLaunch(options: {
 
 function nativePreload(harnessDir: string): string | null {
   try {
-    const path = join(packagedDistributionRoot(harnessDir), harnessDir, "tools", PLUGIN_SCRIPT_PRELOAD);
+    const path = join(
+      packagedDistributionRoot(harnessDir),
+      harnessDir,
+      'tools',
+      PLUGIN_SCRIPT_PRELOAD,
+    );
     return existsSync(path) ? path : null;
   } catch {
     return null;

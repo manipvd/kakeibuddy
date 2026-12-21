@@ -1,22 +1,28 @@
-import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { gitCommonDirectory, gitMetadataDirectory } from "./aidlc-locks.ts";
-import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from "./aidlc-runtime-budget.ts";
+import { spawnSync } from 'node:child_process';
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { gitCommonDirectory, gitMetadataDirectory } from './aidlc-locks.ts';
+import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from './aidlc-runtime-budget.ts';
 
-export function gitSubmoduleNames(checkoutDir: string, platformArgs: readonly string[], commit?: string): Map<string, string> {
+export function gitSubmoduleNames(
+  checkoutDir: string,
+  platformArgs: readonly string[],
+  commit?: string,
+): Map<string, string> {
   const names = new Map<string, string>();
-  if (commit === undefined && !existsSync(join(checkoutDir, ".gitmodules"))) return names;
-  const source = commit === undefined ? ["-f", ".gitmodules"] : ["--blob", `${commit}:.gitmodules`];
-  const listed = spawnSync("git", [
-    ...platformArgs, "config", ...source, "-z", "--get-regexp", "^submodule\\..*\\.path$",
-  ], { cwd: checkoutDir, encoding: "utf-8", timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS });
+  if (commit === undefined && !existsSync(join(checkoutDir, '.gitmodules'))) return names;
+  const source = commit === undefined ? ['-f', '.gitmodules'] : ['--blob', `${commit}:.gitmodules`];
+  const listed = spawnSync(
+    'git',
+    [...platformArgs, 'config', ...source, '-z', '--get-regexp', '^submodule\\..*\\.path$'],
+    { cwd: checkoutDir, encoding: 'utf-8', timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS },
+  );
   if (listed.status !== 0) return names;
-  for (const record of listed.stdout.split("\0")) {
-    const newline = record.indexOf("\n");
+  for (const record of listed.stdout.split('\0')) {
+    const newline = record.indexOf('\n');
     if (newline === -1) continue;
     const key = record.slice(0, newline);
-    names.set(record.slice(newline + 1), key.slice("submodule.".length, -".path".length));
+    names.set(record.slice(newline + 1), key.slice('submodule.'.length, -'.path'.length));
   }
   return names;
 }
@@ -29,12 +35,12 @@ export function gitSubmoduleNames(checkoutDir: string, platformArgs: readonly st
 // asking it writes nothing.
 export function git(pd: string, args: string[], outside = false): string | null {
   try {
-    const r = spawnSync("git", outside ? ["--no-optional-locks", ...args] : args, {
+    const r = spawnSync('git', outside ? ['--no-optional-locks', ...args] : args, {
       cwd: pd,
-      encoding: "utf-8",
+      encoding: 'utf-8',
       timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS,
     });
-    if (r.status !== 0 || typeof r.stdout !== "string") return null;
+    if (r.status !== 0 || typeof r.stdout !== 'string') return null;
     return r.stdout;
   } catch {
     return null;
@@ -45,13 +51,13 @@ export function git(pd: string, args: string[], outside = false): string | null 
 // is false, as Git for Windows sets it in each repository it makes, so a change
 // of the bit alone is no change to git there.
 export function gitKeepsExecutableBit(dir: string): boolean {
-  return git(dir, ["config", "--type=bool", "--get", "core.filemode"])?.trim() !== "false";
+  return git(dir, ['config', '--type=bool', '--get', 'core.filemode'])?.trim() !== 'false';
 }
 
 // True when `pd` is inside a git work tree. (`--is-inside-work-tree` prints
 // "true"/"false"; a non-repo exits non-zero -> git() returns null -> false.)
 export function isGitRepo(pd: string, outside = false): boolean {
-  return git(pd, ["rev-parse", "--is-inside-work-tree"], outside)?.trim() === "true";
+  return git(pd, ['rev-parse', '--is-inside-work-tree'], outside)?.trim() === 'true';
 }
 
 // Where a folder sits in its git repository: the repository's top as git
@@ -75,10 +81,10 @@ export function projectInRepo(dir: string): ProjectInRepo | null {
   const key = resolve(dir);
   const known = projectsInRepo.get(key);
   if (known !== undefined) return known;
-  const printed = git(dir, ["rev-parse", "--show-toplevel", "--show-prefix"]);
+  const printed = git(dir, ['rev-parse', '--show-toplevel', '--show-prefix']);
   if (printed === null) return null;
   // Only the line ends are cut, so a folder name's own spaces stay.
-  const [top, prefix = ""] = printed.split(/\r?\n/);
+  const [top, prefix = ''] = printed.split(/\r?\n/);
   if (!top) return null;
   const found = { top, prefix };
   projectsInRepo.set(key, found);
@@ -111,14 +117,14 @@ export function gitCommonDirOf(
   options: { env?: NodeJS.ProcessEnv; timeout?: number } = {},
 ): GitDirs {
   try {
-    const r = spawnSync("git", ["rev-parse", "--git-common-dir", "--git-dir"], {
+    const r = spawnSync('git', ['rev-parse', '--git-common-dir', '--git-dir'], {
       cwd: dir,
-      encoding: "utf-8",
+      encoding: 'utf-8',
       env: options.env,
       timeout: options.timeout ?? DEFAULT_SUBPROCESS_TIMEOUT_MS,
     });
-    const [common, own] = (r.stdout ?? "").trim().split(/\r?\n/);
-    if (r.status !== 0 || !common || !own) return { ok: false, stderr: (r.stderr ?? "").trim() };
+    const [common, own] = (r.stdout ?? '').trim().split(/\r?\n/);
+    if (r.status !== 0 || !common || !own) return { ok: false, stderr: (r.stderr ?? '').trim() };
     return { ok: true, common: resolve(dir, common), own: resolve(dir, own) };
   } catch (error) {
     return { ok: false, stderr: error instanceof Error ? error.message : String(error) };
@@ -131,7 +137,7 @@ export function gitCommonDirOf(
 // never passes and git never runs on its config.
 export function hasRealGitEntry(dir: string): boolean {
   try {
-    const entry = lstatSync(join(dir, ".git"));
+    const entry = lstatSync(join(dir, '.git'));
     return entry.isDirectory() || entry.isFile();
   } catch {
     return false;
@@ -159,7 +165,8 @@ export function repositoryWorktrees(
   return (path) => {
     if (common === undefined) {
       const repository = gitCommonDirOf(dir, options);
-      common = repository.ok && existsSync(repository.common) ? realpathSync(repository.common) : null;
+      common =
+        repository.ok && existsSync(repository.common) ? realpathSync(repository.common) : null;
     }
     const gitDir = common === null ? null : gitMetadataDirectory(path);
     const own = gitDir === null ? null : gitCommonDirectory(gitDir);
@@ -173,7 +180,7 @@ export function repositoryWorktrees(
 // path is dropped, as is any path that is absolute or escapes the project via a
 // `..` segment (a caller joins path under projectDir and must not follow it out).
 export function parseGitmodules(
-  content: string
+  content: string,
 ): Array<{ name: string; path: string; url: string }> {
   const entries: Array<{ name: string; path: string; url: string }> = [];
   let current: { name: string; path: string; url: string } | null = null;
@@ -181,29 +188,29 @@ export function parseGitmodules(
     if (!current) return;
     const p = current.path;
     const isUnsafe =
-      p === "" ||
-      p.startsWith("/") ||
+      p === '' ||
+      p.startsWith('/') ||
       /^[A-Za-z]:[\\/]/.test(p) || // Windows drive-absolute
-      p.split(/[/\\]/).includes("..");
+      p.split(/[/\\]/).includes('..');
     if (!isUnsafe) entries.push(current);
     current = null;
   };
   for (const rawLine of content.split(/\r?\n/)) {
     const line = rawLine.trim();
-    if (line === "" || line.startsWith("#") || line.startsWith(";")) continue;
-    if (line.startsWith("[")) {
+    if (line === '' || line.startsWith('#') || line.startsWith(';')) continue;
+    if (line.startsWith('[')) {
       finish();
       const m = line.match(/^\[submodule\s+"(.+)"\]$/);
-      current = m ? { name: m[1], path: "", url: "" } : null;
+      current = m ? { name: m[1], path: '', url: '' } : null;
       continue;
     }
     if (!current) continue;
-    const eq = line.indexOf("=");
+    const eq = line.indexOf('=');
     if (eq < 0) continue;
     const key = line.slice(0, eq).trim();
     const value = line.slice(eq + 1).trim();
-    if (key === "path") current.path = value;
-    else if (key === "url") current.url = value;
+    if (key === 'path') current.path = value;
+    else if (key === 'url') current.url = value;
   }
   finish();
   return entries;
@@ -213,7 +220,10 @@ export function parseGitmodules(
 // walks (a Windows path's backslashes, a leading ./ and a trailing slash read
 // the same).
 export function submodulePath(path: string): string {
-  return path.replaceAll("\\", "/").replace(/^(?:\.\/)+/, "").replace(/\/+$/, "");
+  return path
+    .replaceAll('\\', '/')
+    .replace(/^(?:\.\/)+/, '')
+    .replace(/\/+$/, '');
 }
 
 // A path part named for a Windows device (CON, PRN, AUX, NUL, COM1 to COM9,
@@ -228,7 +238,7 @@ export function isWindowsDeviceName(part: string): boolean {
 export function isProjectSubmodule(projectDir: string, name: string): boolean {
   let content: string;
   try {
-    content = readFileSync(join(projectDir, ".gitmodules"), "utf-8");
+    content = readFileSync(join(projectDir, '.gitmodules'), 'utf-8');
   } catch {
     return false;
   }
@@ -245,29 +255,41 @@ export function submoduleLeavesProjectRepo(projectDir: string, name: string): bo
 
 // Whether git keeps `name` in this repo's git folder now (rev-parse --git-path).
 function gitPathExists(dir: string, name: string): boolean {
-  const path = git(dir, ["rev-parse", "--git-path", name])?.trim();
-  return path !== undefined && path !== "" && existsSync(resolve(dir, path));
+  const path = git(dir, ['rev-parse', '--git-path', name])?.trim();
+  return path !== undefined && path !== '' && existsSync(resolve(dir, path));
 }
 
 // A rebase git stopped in a repo, waiting for the person.
 export function rebaseUnderWay(dir: string): boolean {
-  return ["rebase-merge", "rebase-apply"].some((name) => gitPathExists(dir, name));
+  return ['rebase-merge', 'rebase-apply'].some((name) => gitPathExists(dir, name));
 }
 
 // The git operation of theirs under way in a repo, in plain words with git's
 // own way to finish it and to put it aside; null when none is.
-export function gitOperationUnderWay(dir: string): { what: string; finish: string; abort: string } | null {
-  if (rebaseUnderWay(dir)) return { what: "a rebase", finish: "git rebase --continue", abort: "git rebase --abort" };
-  if (gitPathExists(dir, "MERGE_HEAD")) return { what: "a merge", finish: "git commit", abort: "git merge --abort" };
-  if (gitPathExists(dir, "CHERRY_PICK_HEAD")) return { what: "a cherry-pick", finish: "git cherry-pick --continue", abort: "git cherry-pick --abort" };
-  if (gitPathExists(dir, "REVERT_HEAD")) return { what: "a revert", finish: "git revert --continue", abort: "git revert --abort" };
+export function gitOperationUnderWay(
+  dir: string,
+): { what: string; finish: string; abort: string } | null {
+  if (rebaseUnderWay(dir))
+    return { what: 'a rebase', finish: 'git rebase --continue', abort: 'git rebase --abort' };
+  if (gitPathExists(dir, 'MERGE_HEAD'))
+    return { what: 'a merge', finish: 'git commit', abort: 'git merge --abort' };
+  if (gitPathExists(dir, 'CHERRY_PICK_HEAD'))
+    return {
+      what: 'a cherry-pick',
+      finish: 'git cherry-pick --continue',
+      abort: 'git cherry-pick --abort',
+    };
+  if (gitPathExists(dir, 'REVERT_HEAD'))
+    return { what: 'a revert', finish: 'git revert --continue', abort: 'git revert --abort' };
   return null;
 }
 
 // AI-DLC's record as a commit of it takes it: aidlc/, and a repos.json still at
 // the project root unless the person's .gitignore lists it (the share's rule).
 export function recordPaths(dir: string): string[] {
-  return git(dir, ["check-ignore", "-q", "--", "repos.json"]) === null ? ["aidlc/", "repos.json"] : ["aidlc/"];
+  return git(dir, ['check-ignore', '-q', '--', 'repos.json']) === null
+    ? ['aidlc/', 'repos.json']
+    : ['aidlc/'];
 }
 
 // Why AI-DLC's record cannot be committed here now, or null when it can: the
@@ -276,22 +298,33 @@ export function recordPaths(dir: string): string[] {
 // after an update, ownFilesToCommit) it is those, none under aidlc/, so a
 // Unit's build does not stop them.
 export type RecordCommitBlock =
-  | { why: "no-git" | "unit-build" | "detached" | "nothing" }
-  | { why: "under-way"; underWay: { what: string; finish: string; abort: string } };
-export function recordCommitBlock(dir: string, unitBuild: boolean, paths?: readonly string[]): RecordCommitBlock | null {
-  if (git(dir, ["rev-parse", "--git-dir"]) === null) return { why: "no-git" };
-  if (unitBuild && paths === undefined) return { why: "unit-build" };
+  | { why: 'no-git' | 'unit-build' | 'detached' | 'nothing' }
+  | { why: 'under-way'; underWay: { what: string; finish: string; abort: string } };
+export function recordCommitBlock(
+  dir: string,
+  unitBuild: boolean,
+  paths?: readonly string[],
+): RecordCommitBlock | null {
+  if (git(dir, ['rev-parse', '--git-dir']) === null) return { why: 'no-git' };
+  if (unitBuild && paths === undefined) return { why: 'unit-build' };
   const underWay = gitOperationUnderWay(dir);
-  if (underWay !== null) return { why: "under-way", underWay };
-  if (git(dir, ["symbolic-ref", "--quiet", "HEAD"]) === null) return { why: "detached" };
-  if (paths !== undefined) return paths.length > 0 ? null : { why: "nothing" };
+  if (underWay !== null) return { why: 'under-way', underWay };
+  if (git(dir, ['symbolic-ref', '--quiet', 'HEAD']) === null) return { why: 'detached' };
+  if (paths !== undefined) return paths.length > 0 ? null : { why: 'nothing' };
   const changed = recordChanged(dir);
-  return changed === null ? { why: "no-git" } : changed ? null : { why: "nothing" };
+  return changed === null ? { why: 'no-git' } : changed ? null : { why: 'nothing' };
 }
 
 // Whether AI-DLC's record here (recordPaths) has anything git would commit;
 // null when git cannot say.
 export function recordChanged(dir: string): boolean | null {
-  const changed = git(dir, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", ...recordPaths(dir)]);
-  return changed === null ? null : changed !== "";
+  const changed = git(dir, [
+    'status',
+    '--porcelain=v1',
+    '-z',
+    '--untracked-files=all',
+    '--',
+    ...recordPaths(dir),
+  ]);
+  return changed === null ? null : changed !== '';
 }

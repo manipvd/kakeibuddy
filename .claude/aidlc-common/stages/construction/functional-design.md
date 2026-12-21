@@ -93,6 +93,7 @@ Incremental scopes (refactor) deliberately skip user-stories, units-generation a
 Analyze the unit's scope and create a functional design questions file at `<record>/construction/{unit-name}/functional-design/functional-design-questions.md` with context-appropriate questions using [Answer]: tags.
 
 Focus areas:
+
 - Business logic workflows and algorithms
 - Domain models and entity relationships
 - Business rules, constraints, and validation logic
@@ -105,6 +106,7 @@ Focus areas:
 ### Step 3: Collect and Analyze Answers
 
 Collect answers following stage-protocol.md §3 question flow (collect answers, write back to file). After collecting answers, perform MANDATORY ambiguity analysis:
+
 - Identify vague answers ("mix of", "not sure", "depends")
 - Check for contradictions between answers
 - Flag missing details needed for artifact generation
@@ -159,9 +161,7 @@ upstream ID; any unexplained rule is mechanically derived as an orphan:
     { "id": "AC1.1.2", "status": "GAP" },
     { "id": "AC1.2.1", "status": "N/A", "target": "u2-profile" }
   ],
-  "reverse": [
-    { "id": "BR1.3", "status": "N/A", "target": "technical validation rule" }
-  ]
+  "reverse": [{ "id": "BR1.3", "status": "N/A", "target": "technical validation rule" }]
 }
 ```
 

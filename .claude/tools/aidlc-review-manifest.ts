@@ -5,13 +5,13 @@
 // opencode adapter check a plugin file against its record with the same
 // reading from here; the adapter runs inside opencode and imports only modules
 // whose own imports are node built-ins, so this module imports no sibling.
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 type ManifestEntry = [string, string];
 
 function manifestFingerprint(manifest: ManifestEntry[]): string {
-  return `sha256:${createHash("sha256").update(JSON.stringify(manifest)).digest("hex")}`;
+  return `sha256:${createHash('sha256').update(JSON.stringify(manifest)).digest('hex')}`;
 }
 
 /**
@@ -29,7 +29,7 @@ export function reviewManifestForms(
   outputs: ReadonlyArray<{ required: boolean; state: string }>,
 ): { fingerprint: string; raw: string | null; older: string[] } {
   const declared = (list: ManifestEntry[]) =>
-    list.filter((_, at) => outputs[at].required || outputs[at].state !== "missing");
+    list.filter((_, at) => outputs[at].required || outputs[at].state !== 'missing');
   const fingerprint = manifestFingerprint(manifest);
   const raw = manifestFingerprint(rawManifest);
   const older = new Set([declared(manifest), declared(rawManifest)].map(manifestFingerprint));
@@ -45,7 +45,7 @@ export function reviewManifestForms(
 // ones, as Git's convert.c counts them) is taken as it is, and a file with LF
 // line endings is the same either way.
 export function committedTextBytes(bytes: Buffer): Buffer {
-  if (!bytes.includes(13) || process.env.AIDLC_TEST_RAW_LINE_ENDINGS === "1") return bytes;
+  if (!bytes.includes(13) || process.env.AIDLC_TEST_RAW_LINE_ENDINGS === '1') return bytes;
   const parts: Buffer[] = [];
   return committedTextParts([bytes], (part) => parts.push(part)) ? Buffer.concat(parts) : bytes;
 }
@@ -53,7 +53,10 @@ export function committedTextBytes(bytes: Buffer): Buffer {
 // Hands `emit` the text of `chunks` with each CRLF read as LF, a chunk at a
 // time, and says whether that reading applies: true only for text with a CRLF.
 // The caller takes the raw bytes when it is false.
-export function committedTextParts(chunks: Iterable<Buffer>, emit: (part: Buffer) => void): boolean {
+export function committedTextParts(
+  chunks: Iterable<Buffer>,
+  emit: (part: Buffer) => void,
+): boolean {
   let crlf = false;
   let pendingCr = false;
   let printable = 0;
@@ -77,7 +80,10 @@ export function committedTextParts(chunks: Iterable<Buffer>, emit: (part: Buffer
         at++;
       } else if (byte === 0) {
         return false;
-      } else if (byte === 127 || (byte < 32 && byte !== 10 && byte !== 8 && byte !== 9 && byte !== 27 && byte !== 12)) {
+      } else if (
+        byte === 127 ||
+        (byte < 32 && byte !== 10 && byte !== 8 && byte !== 9 && byte !== 27 && byte !== 12)
+      ) {
         nonprintable++;
       } else if (byte !== 10) {
         printable++;
@@ -88,7 +94,7 @@ export function committedTextParts(chunks: Iterable<Buffer>, emit: (part: Buffer
   }
   // A trailing DOS end-of-file mark is not counted against the text.
   if (last === 26) nonprintable--;
-  return crlf && !pendingCr && (printable >> 7) >= nonprintable;
+  return crlf && !pendingCr && printable >> 7 >= nonprintable;
 }
 
 // Does a recorded digest still name this file? A record written before the
@@ -98,6 +104,7 @@ export function committedTextParts(chunks: Iterable<Buffer>, emit: (part: Buffer
 // text.
 export function recordedDigestMatches(path: string, recorded: string): boolean {
   const bytes = readFileSync(path);
-  const digest = (data: Buffer): string => `sha256:${createHash("sha256").update(data).digest("hex")}`;
+  const digest = (data: Buffer): string =>
+    `sha256:${createHash('sha256').update(data).digest('hex')}`;
   return digest(committedTextBytes(bytes)) === recorded || digest(bytes) === recorded;
 }

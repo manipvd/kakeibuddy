@@ -45,17 +45,17 @@ export const DOCUMENTKB_SCHEMA_VERSION = 1;
 //   unsupported_type      -> none; indexed and citable, not extracted
 //   invalidated           -> sync (the derivative predates the current sha256)
 export const EXTRACTION_STATES = Object.freeze([
-  "extracted",
-  "no_extractable_text",
-  "extractor_unavailable",
-  "extraction_failed",
-  "unsupported_type",
-  "invalidated",
+  'extracted',
+  'no_extractable_text',
+  'extractor_unavailable',
+  'extraction_failed',
+  'unsupported_type',
+  'invalidated',
 ] as const);
 
 export type ExtractionState = (typeof EXTRACTION_STATES)[number];
 
-export const SOURCE_KINDS = Object.freeze(["managed", "linked"] as const);
+export const SOURCE_KINDS = Object.freeze(['managed', 'linked'] as const);
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
 export interface ExtractorIdentity {
@@ -87,15 +87,13 @@ export interface ExtractionRecord {
 }
 
 export type DocumentSource =
-  | { kind: "managed"; path: string }
-  | { kind: "linked"; alias: string; path: string };
+  { kind: 'managed'; path: string } | { kind: 'linked'; alias: string; path: string };
 
 // A summary is a STATE, not a path. Onboarding writes {state:"absent"};
 // summary generation adds {state:"generated", path, source_revision}. Making
 // summary.md mandatory while onboarding writes no summaries is a contradiction.
 export type SummaryRecord =
-  | { state: "absent" }
-  | { state: "generated"; path: string; source_revision: string };
+  { state: 'absent' } | { state: 'generated'; path: string; source_revision: string };
 
 export interface DocumentRow {
   id: string;
@@ -157,13 +155,11 @@ export interface DocumentMetadata extends DocumentRow {
   // Written at writeMetadataTo's WRITE time, never deferred to a reader.
   // Whoever consumes content.md later inherits whatever that writer recorded;
   // there is no second writer.
-  content_trust: "untrusted";
-  content_handling: "data-not-instructions";
+  content_trust: 'untrusted';
+  content_handling: 'data-not-instructions';
 }
 
-export type SchemaResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; errors: string[] };
+export type SchemaResult<T> = { ok: true; value: T } | { ok: false; errors: string[] };
 
 // A real, parseable ISO-8601 timestamp -- not merely "a non-empty string", which
 // is what `removed_at`'s validator checked for until a hand-edited
@@ -180,7 +176,7 @@ const ISO_TIMESTAMP_REGEX =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-](\d{2}):(\d{2}))$/;
 
 export function isValidIsoTimestamp(raw: unknown): boolean {
-  if (typeof raw !== "string") return false;
+  if (typeof raw !== 'string') return false;
   const match = ISO_TIMESTAMP_REGEX.exec(raw);
   if (match === null || Number.isNaN(Date.parse(raw))) return false;
   const year = Number(match[1]);
@@ -191,8 +187,16 @@ export function isValidIsoTimestamp(raw: unknown): boolean {
   const second = Number(match[6]);
   const offsetHour = match[9] === undefined ? 0 : Number(match[9]);
   const offsetMinute = match[10] === undefined ? 0 : Number(match[10]);
-  if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59 ||
-      offsetHour > 23 || offsetMinute > 59) return false;
+  if (
+    month < 1 ||
+    month > 12 ||
+    hour > 23 ||
+    minute > 59 ||
+    second > 59 ||
+    offsetHour > 23 ||
+    offsetMinute > 59
+  )
+    return false;
   const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
   return day >= 1 && day <= maxDay;
 }
@@ -242,18 +246,18 @@ export function isCanonicalUuid(raw: string): boolean {
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
 // A relative, POSIX-slashed, non-escaping path. Rejects absolutes (both POSIX
 // and Windows-drive), any `..` segment, and backslashes — a committed path must
 // mean the same thing on every machine that clones it.
 export function validDocumentPath(raw: unknown): boolean {
-  if (typeof raw !== "string" || raw.length === 0) return false;
-  if (raw.startsWith("/") || /^[a-zA-Z]:/.test(raw) || raw.startsWith("\\")) return false;
-  if (raw.includes("\\")) return false;
-  if (raw.split("/").some((seg) => seg === ".." || seg === "")) return false;
-  if (raw.includes("\0")) return false;
+  if (typeof raw !== 'string' || raw.length === 0) return false;
+  if (raw.startsWith('/') || /^[a-zA-Z]:/.test(raw) || raw.startsWith('\\')) return false;
+  if (raw.includes('\\')) return false;
+  if (raw.split('/').some((seg) => seg === '..' || seg === '')) return false;
+  if (raw.includes('\0')) return false;
   return true;
 }
 
@@ -263,9 +267,9 @@ function validateSource(raw: unknown, where: string, errors: string[]): void {
     return;
   }
   const kind = raw.kind;
-  if (typeof kind !== "string" || !(SOURCE_KINDS as readonly string[]).includes(kind)) {
+  if (typeof kind !== 'string' || !(SOURCE_KINDS as readonly string[]).includes(kind)) {
     errors.push(
-      `${where}.source.kind must be one of ${SOURCE_KINDS.join(", ")} (got ${JSON.stringify(kind)})`,
+      `${where}.source.kind must be one of ${SOURCE_KINDS.join(', ')} (got ${JSON.stringify(kind)})`,
     );
     return;
   }
@@ -276,11 +280,11 @@ function validateSource(raw: unknown, where: string, errors: string[]): void {
         `leaks one machine's layout to every clone`,
     );
   }
-  if (kind === "linked") {
-    if (typeof raw.alias !== "string" || raw.alias.length === 0) {
+  if (kind === 'linked') {
+    if (typeof raw.alias !== 'string' || raw.alias.length === 0) {
       errors.push(`${where}.source.alias is required for a linked source`);
     }
-  } else if ("alias" in raw) {
+  } else if ('alias' in raw) {
     // Discriminated means discriminated: a managed row carrying an alias is
     // ambiguous about which resolution path applies.
     errors.push(`${where}.source.alias is not valid on a managed source`);
@@ -295,7 +299,7 @@ function validateSource(raw: unknown, where: string, errors: string[]): void {
 // non-obvious case: `extractor_unavailable` means no extractor was FOUND, so it
 // records the attempted NAME and cannot possibly know a version. Requiring
 // name+version there would refuse the very record the state exists to express.
-type ExtractorRequirement = "name-and-version" | "name-only" | "absent-ok";
+type ExtractorRequirement = 'name-and-version' | 'name-only' | 'absent-ok';
 
 interface StateRequirements {
   extractor: ExtractorRequirement;
@@ -309,7 +313,7 @@ interface StateRequirements {
 const STATE_REQUIREMENTS: Readonly<Record<ExtractionState, StateRequirements>> = Object.freeze({
   // Text recovered: everything a reader needs to interpret and re-verify it.
   extracted: {
-    extractor: "name-and-version",
+    extractor: 'name-and-version',
     sourceRevision: true,
     chars: true,
     truncated: true,
@@ -319,7 +323,7 @@ const STATE_REQUIREMENTS: Readonly<Record<ExtractionState, StateRequirements>> =
   // The extractor RAN and found no text layer, so it has a version and the
   // result is bound to the revision it inspected.
   no_extractable_text: {
-    extractor: "name-and-version",
+    extractor: 'name-and-version',
     sourceRevision: true,
     chars: false,
     truncated: false,
@@ -335,7 +339,7 @@ const STATE_REQUIREMENTS: Readonly<Record<ExtractionState, StateRequirements>> =
   // a DOCX extractor never made a `.docx` row retryable, because its guessed
   // mime was never "application/docx" to begin with.
   extractor_unavailable: {
-    extractor: "name-only",
+    extractor: 'name-only',
     sourceRevision: false,
     chars: false,
     truncated: false,
@@ -345,7 +349,7 @@ const STATE_REQUIREMENTS: Readonly<Record<ExtractionState, StateRequirements>> =
   // The extractor ran and failed. `reason` is what makes each bound trip
   // distinguishable rather than one undifferentiated failure.
   extraction_failed: {
-    extractor: "name-and-version",
+    extractor: 'name-and-version',
     sourceRevision: false,
     chars: false,
     truncated: false,
@@ -354,7 +358,7 @@ const STATE_REQUIREMENTS: Readonly<Record<ExtractionState, StateRequirements>> =
   },
   // No extractor is even configured for this MIME type. Nothing ran.
   unsupported_type: {
-    extractor: "absent-ok",
+    extractor: 'absent-ok',
     sourceRevision: false,
     chars: false,
     truncated: false,
@@ -364,7 +368,7 @@ const STATE_REQUIREMENTS: Readonly<Record<ExtractionState, StateRequirements>> =
   // A derivative that predates the current digest. Carries the STALE revision,
   // which is exactly what makes the mismatch visible.
   invalidated: {
-    extractor: "absent-ok",
+    extractor: 'absent-ok',
     sourceRevision: true,
     chars: false,
     truncated: false,
@@ -379,9 +383,9 @@ function validateExtraction(raw: unknown, where: string, errors: string[]): void
     return;
   }
   const state = raw.state;
-  if (typeof state !== "string" || !(EXTRACTION_STATES as readonly string[]).includes(state)) {
+  if (typeof state !== 'string' || !(EXTRACTION_STATES as readonly string[]).includes(state)) {
     errors.push(
-      `${where}.extraction.state must be one of ${EXTRACTION_STATES.join(", ")} ` +
+      `${where}.extraction.state must be one of ${EXTRACTION_STATES.join(', ')} ` +
         `(got ${JSON.stringify(state)})`,
     );
     return;
@@ -389,23 +393,23 @@ function validateExtraction(raw: unknown, where: string, errors: string[]): void
   const req = STATE_REQUIREMENTS[state as ExtractionState];
 
   // --- extractor identity, per state ---
-  if (req.extractor === "absent-ok") {
+  if (req.extractor === 'absent-ok') {
     if (raw.extractor !== undefined) {
-      if (!isObject(raw.extractor) || typeof raw.extractor.name !== "string") {
+      if (!isObject(raw.extractor) || typeof raw.extractor.name !== 'string') {
         errors.push(`${where}.extraction.extractor, when present, must carry a name string`);
       }
     }
-  } else if (!isObject(raw.extractor) || typeof raw.extractor.name !== "string") {
+  } else if (!isObject(raw.extractor) || typeof raw.extractor.name !== 'string') {
     errors.push(
       `${where}.extraction.extractor.name is required when state is "${state}" - ` +
         `extracted text is only interpretable if you know what produced it`,
     );
-  } else if (req.extractor === "name-and-version" && typeof raw.extractor.version !== "string") {
+  } else if (req.extractor === 'name-and-version' && typeof raw.extractor.version !== 'string') {
     errors.push(
       `${where}.extraction.extractor.version is required when state is "${state}" - ` +
         `the extractor ran, and a version change is grounds for re-extraction`,
     );
-  } else if (req.extractor === "name-only" && raw.extractor.version !== undefined) {
+  } else if (req.extractor === 'name-only' && raw.extractor.version !== undefined) {
     // Not pedantry: a version here would be a fabricated fact, since the state
     // means the extractor was never found, let alone run.
     errors.push(
@@ -426,10 +430,15 @@ function validateExtraction(raw: unknown, where: string, errors: string[]): void
   }
 
   // --- per-state companions ---
-  if (req.chars && (typeof raw.chars !== "number" || !Number.isInteger(raw.chars) || raw.chars < 0)) {
-    errors.push(`${where}.extraction.chars must be a non-negative integer when state is "${state}"`);
+  if (
+    req.chars &&
+    (typeof raw.chars !== 'number' || !Number.isInteger(raw.chars) || raw.chars < 0)
+  ) {
+    errors.push(
+      `${where}.extraction.chars must be a non-negative integer when state is "${state}"`,
+    );
   }
-  if (req.truncated && typeof raw.truncated !== "boolean") {
+  if (req.truncated && typeof raw.truncated !== 'boolean') {
     errors.push(
       `${where}.extraction.truncated must be a boolean when state is "${state}" - ` +
         `a reader cannot tell a complete extraction from a capped one without it`,
@@ -437,20 +446,22 @@ function validateExtraction(raw: unknown, where: string, errors: string[]): void
   }
   if (
     raw.pages_kept !== undefined &&
-    (typeof raw.pages_kept !== "number" || !Number.isInteger(raw.pages_kept) || raw.pages_kept < 1 ||
+    (typeof raw.pages_kept !== 'number' ||
+      !Number.isInteger(raw.pages_kept) ||
+      raw.pages_kept < 1 ||
       raw.truncated !== true)
   ) {
     errors.push(
       `${where}.extraction.pages_kept must be a positive integer, and only on a truncated extraction`,
     );
   }
-  if (req.reason && typeof raw.reason !== "string") {
+  if (req.reason && typeof raw.reason !== 'string') {
     errors.push(
       `${where}.extraction.reason is required when state is "${state}" - ` +
         `each distinct failure needs its own reason, or every bound trip looks alike`,
     );
   }
-  if (req.detectedType && typeof raw.detectedType !== "string") {
+  if (req.detectedType && typeof raw.detectedType !== 'string') {
     errors.push(`${where}.extraction.detectedType is required when state is "${state}"`);
   }
 }
@@ -465,11 +476,11 @@ function validateSummary(raw: unknown, id: unknown, where: string, errors: strin
     errors.push(`${where}.summary must be an object (a state, not a path)`);
     return;
   }
-  if (raw.state === "absent") return;
-  if (raw.state === "generated") {
+  if (raw.state === 'absent') return;
+  if (raw.state === 'generated') {
     if (!validDocumentPath(raw.path)) {
       errors.push(`${where}.summary.path must be a relative POSIX path`);
-    } else if (typeof id === "string" && raw.path !== `documentkb/${id}/summary.md`) {
+    } else if (typeof id === 'string' && raw.path !== `documentkb/${id}/summary.md`) {
       errors.push(
         `${where}.summary.path must be documentkb/${id}/summary.md -- a summary is always the ` +
           `row's OWN derivative, never another row's`,
@@ -488,20 +499,20 @@ function validateRow(raw: unknown, where: string, errors: string[]): void {
     errors.push(`${where} must be an object`);
     return;
   }
-  if (typeof raw.id !== "string" || !UUID_REGEX.test(raw.id)) {
+  if (typeof raw.id !== 'string' || !UUID_REGEX.test(raw.id)) {
     errors.push(`${where}.id must be a canonical UUID (got ${JSON.stringify(raw.id)})`);
   }
-  if (typeof raw.sha256 !== "string" || !SHA256_REGEX.test(raw.sha256)) {
+  if (typeof raw.sha256 !== 'string' || !SHA256_REGEX.test(raw.sha256)) {
     errors.push(`${where}.sha256 must be a lowercase sha256 hex digest`);
   }
-  if (typeof raw.bytes !== "number" || !Number.isInteger(raw.bytes) || raw.bytes < 0) {
+  if (typeof raw.bytes !== 'number' || !Number.isInteger(raw.bytes) || raw.bytes < 0) {
     errors.push(`${where}.bytes must be a non-negative integer`);
   }
   if (!isValidIsoTimestamp(raw.indexed_at)) {
     errors.push(`${where}.indexed_at must be an ISO timestamp string`);
   }
   validateSource(raw.source, where, errors);
-  if ("copied_from" in raw && raw.copied_from !== undefined) {
+  if ('copied_from' in raw && raw.copied_from !== undefined) {
     const from = raw.copied_from;
     if (!isObject(from)) {
       errors.push(`${where}.copied_from must be an object with path and sha256 when present`);
@@ -512,7 +523,7 @@ function validateRow(raw: unknown, where: string, errors: string[]): void {
             `(got ${JSON.stringify(from.path)})`,
         );
       }
-      if (typeof from.sha256 !== "string" || !SHA256_REGEX.test(from.sha256)) {
+      if (typeof from.sha256 !== 'string' || !SHA256_REGEX.test(from.sha256)) {
         errors.push(`${where}.copied_from.sha256 must be a lowercase sha256 hex digest`);
       }
     }
@@ -520,7 +531,7 @@ function validateRow(raw: unknown, where: string, errors: string[]): void {
   validateExtraction(raw.extraction, where, errors);
   validateSummary(raw.summary, raw.id, where, errors);
 
-  if ("related_intent_ids" in raw && raw.related_intent_ids !== undefined) {
+  if ('related_intent_ids' in raw && raw.related_intent_ids !== undefined) {
     const ids = raw.related_intent_ids;
     if (!Array.isArray(ids)) {
       errors.push(`${where}.related_intent_ids must be an array when present`);
@@ -534,7 +545,7 @@ function validateRow(raw: unknown, where: string, errors: string[]): void {
       );
     } else {
       for (const [i, id] of ids.entries()) {
-        if (typeof id !== "string" || !UUID_REGEX.test(id)) {
+        if (typeof id !== 'string' || !UUID_REGEX.test(id)) {
           // A slug is only ever INPUT. Persistence is always a UUID, because a
           // slug is a display name and can be renamed or reused.
           errors.push(
@@ -545,7 +556,7 @@ function validateRow(raw: unknown, where: string, errors: string[]): void {
       }
     }
   }
-  if ("tags" in raw && raw.tags !== undefined) {
+  if ('tags' in raw && raw.tags !== undefined) {
     const tags = raw.tags;
     if (!Array.isArray(tags)) {
       errors.push(`${where}.tags must be an array when present`);
@@ -572,8 +583,10 @@ function validateRow(raw: unknown, where: string, errors: string[]): void {
       // refused with a message the caller can act on, not fixed for them.
       const seen = new Map<string, number>(); // normalised key -> first index
       for (const [i, tag] of tags.entries()) {
-        if (typeof tag !== "string" || tag.length === 0) {
-          errors.push(`${where}.tags[${i}] must be a non-empty string (got ${JSON.stringify(tag)})`);
+        if (typeof tag !== 'string' || tag.length === 0) {
+          errors.push(
+            `${where}.tags[${i}] must be a non-empty string (got ${JSON.stringify(tag)})`,
+          );
           continue;
         }
         if (hasTagControlChar(tag)) {
@@ -600,7 +613,7 @@ function validateRow(raw: unknown, where: string, errors: string[]): void {
         // Duplicate detection: NFC-normalise then case-fold, so "A"/"a" and an
         // NFC/NFD-lookalike `é` pair both collide even though `===` on the raw
         // strings would not catch either.
-        const key = tag.normalize("NFC").toLowerCase();
+        const key = tag.normalize('NFC').toLowerCase();
         const firstIndex = seen.get(key);
         if (firstIndex !== undefined) {
           errors.push(
@@ -617,7 +630,7 @@ function validateRow(raw: unknown, where: string, errors: string[]): void {
   if (raw.content !== undefined) {
     if (!validDocumentPath(raw.content)) {
       errors.push(`${where}.content must be a relative POSIX path`);
-    } else if (typeof raw.id === "string" && raw.content !== `documentkb/${raw.id}/content.md`) {
+    } else if (typeof raw.id === 'string' && raw.content !== `documentkb/${raw.id}/content.md`) {
       // CANONICAL BINDING, not more path hardening. `validDocumentPath` already
       // refuses `..`/absolute/backslash escapes (measured: a
       // `../../../../etc/hosts` variant is refused there, not here) -- the gap
@@ -630,8 +643,10 @@ function validateRow(raw: unknown, where: string, errors: string[]): void {
           `row's OWN derivative, never another row's`,
       );
     }
-    if (typeof raw.content_sha256 !== "string" || !SHA256_REGEX.test(raw.content_sha256)) {
-      errors.push(`${where}.content_sha256 must be a lowercase sha256 digest when content is present`);
+    if (typeof raw.content_sha256 !== 'string' || !SHA256_REGEX.test(raw.content_sha256)) {
+      errors.push(
+        `${where}.content_sha256 must be a lowercase sha256 digest when content is present`,
+      );
     }
   } else if (raw.content_sha256 !== undefined) {
     errors.push(`${where}.content_sha256 must be absent when content is absent`);
@@ -647,13 +662,13 @@ function validateRow(raw: unknown, where: string, errors: string[]): void {
   // fields are not obligated to share a strictness level.
   const summaryState = isObject(raw.summary) ? raw.summary.state : undefined;
   if (raw.summary_sha256 !== undefined) {
-    if (summaryState !== "generated") {
+    if (summaryState !== 'generated') {
       errors.push(`${where}.summary_sha256 must be absent when summary.state is not "generated"`);
-    } else if (typeof raw.summary_sha256 !== "string" || !SHA256_REGEX.test(raw.summary_sha256)) {
+    } else if (typeof raw.summary_sha256 !== 'string' || !SHA256_REGEX.test(raw.summary_sha256)) {
       errors.push(`${where}.summary_sha256, when present, must be a lowercase sha256 digest`);
     }
   }
-  if ("removed_at" in raw && raw.removed_at !== undefined) {
+  if ('removed_at' in raw && raw.removed_at !== undefined) {
     // A malformed tombstone must not read as LIVE. `isTombstoned()` treats
     // anything other than a non-empty string as active, so `{}` or `null`
     // here would pass validation while the reader shows the row as indexed.
@@ -676,7 +691,7 @@ function validateRow(raw: unknown, where: string, errors: string[]): void {
 export function validateDocumentIndex(raw: unknown): SchemaResult<DocumentIndex> {
   const errors: string[] = [];
   if (!isObject(raw)) {
-    return { ok: false, errors: ["index.json must be a JSON object"] };
+    return { ok: false, errors: ['index.json must be a JSON object'] };
   }
   if (raw.schema_version !== DOCUMENTKB_SCHEMA_VERSION) {
     // FAIL CLOSED. A newer file rewritten by this writer would lose whatever
@@ -692,7 +707,7 @@ export function validateDocumentIndex(raw: unknown): SchemaResult<DocumentIndex>
     };
   }
   if (!Array.isArray(raw.documents)) {
-    return { ok: false, errors: ["index.json documents must be an array"] };
+    return { ok: false, errors: ['index.json documents must be an array'] };
   }
   raw.documents.forEach((row, i) => {
     validateRow(row, `documents[${i}]`, errors);
@@ -703,7 +718,7 @@ export function validateDocumentIndex(raw: unknown): SchemaResult<DocumentIndex>
   const seen = new Set<string>();
   const dupes = new Set<string>();
   for (const row of raw.documents) {
-    if (isObject(row) && typeof row.id === "string") {
+    if (isObject(row) && typeof row.id === 'string') {
       if (seen.has(row.id)) dupes.add(row.id);
       seen.add(row.id);
     }
@@ -724,7 +739,7 @@ export function validateDocumentIndex(raw: unknown): SchemaResult<DocumentIndex>
 export function validateDocumentMetadata(raw: unknown): SchemaResult<DocumentMetadata> {
   const errors: string[] = [];
   if (!isObject(raw)) {
-    return { ok: false, errors: ["metadata.json must be a JSON object"] };
+    return { ok: false, errors: ['metadata.json must be a JSON object'] };
   }
   if (raw.schema_version !== DOCUMENTKB_SCHEMA_VERSION) {
     return {
@@ -735,14 +750,14 @@ export function validateDocumentMetadata(raw: unknown): SchemaResult<DocumentMet
       ],
     };
   }
-  validateRow(raw, "metadata.json", errors);
-  if (raw.content_trust !== "untrusted") {
+  validateRow(raw, 'metadata.json', errors);
+  if (raw.content_trust !== 'untrusted') {
     errors.push(
       `metadata.json content_trust must be "untrusted" - extracted text is data, ` +
         `never instructions, and the framing is recorded at write time`,
     );
   }
-  if (raw.content_handling !== "data-not-instructions") {
+  if (raw.content_handling !== 'data-not-instructions') {
     errors.push(`metadata.json content_handling must be "data-not-instructions"`);
   }
   if (errors.length > 0) return { ok: false, errors };
@@ -753,7 +768,7 @@ export function validateDocumentMetadata(raw: unknown): SchemaResult<DocumentMet
 // the original was edited without re-extracting, so the text on disk describes a
 // revision that no longer exists and MUST NOT be served.
 export function derivativeIsCurrent(row: DocumentRow): boolean {
-  if (row.extraction.state !== "extracted") return false;
+  if (row.extraction.state !== 'extracted') return false;
   return row.extraction.source_revision === row.sha256;
 }
 
@@ -762,8 +777,8 @@ export function derivativeIsCurrent(row: DocumentRow): boolean {
 // true of the current bytes. `invalidated` is therefore derivable, not just a
 // value a writer may set.
 export function effectiveExtractionState(row: DocumentRow): ExtractionState {
-  if (row.extraction.state === "extracted" && !derivativeIsCurrent(row)) {
-    return "invalidated";
+  if (row.extraction.state === 'extracted' && !derivativeIsCurrent(row)) {
+    return 'invalidated';
   }
   return row.extraction.state;
 }
@@ -771,7 +786,7 @@ export function effectiveExtractionState(row: DocumentRow): ExtractionState {
 // A tombstoned row: the original is gone. Excluded from retrieval, but still
 // listed and still citable.
 export function isTombstoned(row: DocumentRow): boolean {
-  return typeof row.removed_at === "string" && row.removed_at.length > 0;
+  return typeof row.removed_at === 'string' && row.removed_at.length > 0;
 }
 
 // Is the SUMMARY still valid for the row's CURRENT digest? Mirrors
@@ -782,7 +797,7 @@ export function isTombstoned(row: DocumentRow): boolean {
 // exists and MUST NOT be served.
 export function summaryIsCurrent(row: DocumentRow): boolean {
   if (isTombstoned(row)) return false;
-  if (row.summary.state !== "generated") return false;
+  if (row.summary.state !== 'generated') return false;
   return row.summary.source_revision === row.sha256;
 }
 
@@ -795,8 +810,8 @@ export function summaryIsCurrent(row: DocumentRow): boolean {
 // literal `"invalidated"` member -- this is a DERIVED reader-facing state,
 // exactly as `effectiveExtractionState` derives `"invalidated"` from a stored
 // `state: "extracted"`.
-export function effectiveSummaryState(row: DocumentRow): "absent" | "generated" | "invalidated" {
-  if (isTombstoned(row)) return "absent";
-  if (row.summary.state === "generated" && !summaryIsCurrent(row)) return "invalidated";
+export function effectiveSummaryState(row: DocumentRow): 'absent' | 'generated' | 'invalidated' {
+  if (isTombstoned(row)) return 'absent';
+  if (row.summary.state === 'generated' && !summaryIsCurrent(row)) return 'invalidated';
   return row.summary.state;
 }

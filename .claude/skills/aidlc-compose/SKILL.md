@@ -7,7 +7,7 @@ description: >
   and after your approval authors it as a scope and runs it. A typeable
   shortcut for `/aidlc compose`; the same one door, forced to the full
   composer even when a stock scope would match.
-argument-hint: "[description | --report <path> | --new-scope]"
+argument-hint: '[description | --report <path> | --new-scope]'
 user-invocable: true
 disable-model-invocation: true
 ---

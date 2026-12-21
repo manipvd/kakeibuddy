@@ -97,6 +97,7 @@ Read NFR requirements from `<record>/construction/{unit-name}/nfr-requirements/`
 Create a questions file at `<record>/construction/{unit-name}/nfr-design/nfr-design-questions.md` with context-appropriate questions using [Answer]: tags.
 
 Focus areas:
+
 - Resilience patterns (circuit breakers, bulkheads, fallback strategies)
 - Scalability patterns (horizontal vs vertical, data partitioning, caching tiers)
 - Performance optimization (latency budgets, throughput targets, resource pooling)
@@ -107,6 +108,7 @@ Focus areas:
 ### Step 3: Collect and Analyze Answers
 
 Collect answers following stage-protocol.md §3 question flow (collect answers, write back to file). After collecting answers, perform MANDATORY ambiguity analysis:
+
 - Identify vague answers ("mix of", "not sure", "depends")
 - Check for contradictions between answers
 - Flag missing details needed for artifact generation

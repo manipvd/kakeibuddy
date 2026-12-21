@@ -1,9 +1,6 @@
-import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
-import {
-  artifactFilename,
-  KNOWN_CODEKB_STAGES,
-} from "./aidlc-artifact-vocabulary.ts";
+import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { artifactFilename, KNOWN_CODEKB_STAGES } from './aidlc-artifact-vocabulary.ts';
 import {
   codekbDir,
   codekbRepoName,
@@ -18,7 +15,7 @@ import {
   resolveBoltDag,
   toPosix,
   usesStageLevelPerUnitArtifacts,
-} from "./aidlc-lib.js";
+} from './aidlc-lib.js';
 
 export interface ArtifactOwnerNode {
   slug: string;
@@ -68,13 +65,10 @@ export function isCodekbArtifactOwner(owner: { slug: string }): boolean {
   return KNOWN_CODEKB_STAGES.has(owner.slug);
 }
 
-function safeStageUnitDirectories(
-  projectDir: string,
-  stageSlug: string,
-): ArtifactRuntimeUnit[] {
+function safeStageUnitDirectories(projectDir: string, stageSlug: string): ArtifactRuntimeUnit[] {
   const record = recordDir(projectDir);
   if (record === null) return [];
-  const construction = join(record, "construction");
+  const construction = join(record, 'construction');
   if (!existsSync(construction)) return [];
 
   const units: ArtifactRuntimeUnit[] = [];
@@ -96,9 +90,7 @@ function safeStageUnitDirectories(
   return units.sort((left, right) => left.name.localeCompare(right.name));
 }
 
-function uniqueRuntimeUnits(
-  units: readonly ArtifactRuntimeUnit[],
-): ArtifactRuntimeUnit[] {
+function uniqueRuntimeUnits(units: readonly ArtifactRuntimeUnit[]): ArtifactRuntimeUnit[] {
   const byName = new Map<string, ArtifactRuntimeUnit>();
   for (const unit of units) {
     if (unit.name.length === 0) continue;
@@ -106,14 +98,12 @@ function uniqueRuntimeUnits(
     if (previous && previous.kind !== unit.kind) {
       throw new Error(
         `Conflicting runtime kinds for unit "${unit.name}": ` +
-          `"${previous.kind ?? ""}" and "${unit.kind ?? ""}".`,
+          `"${previous.kind ?? ''}" and "${unit.kind ?? ''}".`,
       );
     }
     byName.set(unit.name, { name: unit.name, kind: unit.kind });
   }
-  return [...byName.values()].sort((left, right) =>
-    left.name.localeCompare(right.name),
-  );
+  return [...byName.values()].sort((left, right) => left.name.localeCompare(right.name));
 }
 
 /**
@@ -130,13 +120,13 @@ export function resolveArtifactRuntimeUnits(
   if (override) return uniqueRuntimeUnits(override);
 
   const resolution = resolveBoltDag(projectDir);
-  if (resolution.state === "malformed") {
+  if (resolution.state === 'malformed') {
     throw new Error(
       `Cannot resolve per-unit artifacts for "${stageSlug}": ` +
         `unit DAG is ${resolution.reason} (${resolution.detail}).`,
     );
   }
-  if (resolution.state === "ok") {
+  if (resolution.state === 'ok') {
     return uniqueRuntimeUnits(
       resolution.units.map((name) => ({
         name,
@@ -154,10 +144,7 @@ function artifactAppliesToUnit(
 ): boolean {
   const map = owner.produces_kinds
     ? Object.fromEntries(
-        Object.entries(owner.produces_kinds).map(([name, kinds]) => [
-          name,
-          [...kinds],
-        ]),
+        Object.entries(owner.produces_kinds).map(([name, kinds]) => [name, [...kinds]]),
       )
     : undefined;
   return filterProducesByKind(map, [artifact], unitKind).length === 1;
@@ -167,10 +154,7 @@ function relativeToProject(projectDir: string, path: string): string {
   return toPosix(relative(projectDir, path));
 }
 
-function codekbReposFor(
-  projectDir: string,
-  override?: readonly string[],
-): string[] {
+function codekbReposFor(projectDir: string, override?: readonly string[]): string[] {
   const selected = override ? [...override] : intentRepos(projectDir);
   const repos = selected.length > 0 ? selected : [codekbRepoName(projectDir)];
   return [...new Set(repos.filter((repo) => repo.length > 0))].sort();
@@ -212,21 +196,21 @@ export function resolveArtifactInstances(
   if (record === null) {
     throw new Error(
       `Cannot resolve artifact "${artifact}" for stage "${owner.slug}": ` +
-        "no active intent record is available.",
+        'no active intent record is available.',
     );
   }
 
   if (isPerUnitStage(owner)) {
     if (options.stateContent !== undefined) {
-      const scope = getField(options.stateContent, "Scope")?.trim();
+      const scope = getField(options.stateContent, 'Scope')?.trim();
       if (!scope) {
         throw new Error(
           `Cannot resolve artifacts for per-unit stage "${owner.slug}": ` +
-            "workflow Scope is missing.",
+            'workflow Scope is missing.',
         );
       }
       const unitProducerAction = effectivePlanAction(
-        "units-generation",
+        'units-generation',
         scope,
         options.stateContent,
       );
@@ -250,21 +234,11 @@ export function resolveArtifactInstances(
         ];
       }
     }
-    const units = resolveArtifactRuntimeUnits(
-      projectDir,
-      owner.slug,
-      options.runtimeUnits,
-    );
+    const units = resolveArtifactRuntimeUnits(projectDir, owner.slug, options.runtimeUnits);
     const instances: ArtifactInstance[] = [];
     for (const unit of units) {
       if (!artifactAppliesToUnit(owner, artifact, unit.kind)) continue;
-      const absolutePath = join(
-        record,
-        "construction",
-        unit.name,
-        owner.slug,
-        filename,
-      );
+      const absolutePath = join(record, 'construction', unit.name, owner.slug, filename);
       instances.push({
         artifact,
         producer: owner.slug,
@@ -274,9 +248,7 @@ export function resolveArtifactInstances(
         unitKind: unit.kind,
       });
     }
-    return instances.sort((left, right) =>
-      left.relativePath.localeCompare(right.relativePath),
-    );
+    return instances.sort((left, right) => left.relativePath.localeCompare(right.relativePath));
   }
 
   const absolutePath = join(record, owner.phase, owner.slug, filename);
@@ -305,17 +277,12 @@ export function inspectRequiredArtifactInstances(
   const failures: RequiredArtifactFailure[] = [];
   const anchor = realpathSync(projectDir);
   for (const artifact of owner.produces ?? []) {
-    const instances = resolveArtifactInstances(
-      projectDir,
-      artifact,
-      owner,
-      options,
-    );
+    const instances = resolveArtifactInstances(projectDir, artifact, owner, options);
     if (instances.length === 0) {
       failures.push({
         artifact,
         path: artifact,
-        reason: "no canonical runtime instance resolved",
+        reason: 'no canonical runtime instance resolved',
       });
       continue;
     }

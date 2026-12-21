@@ -2,14 +2,20 @@
 // in the background, which the Stop hook reads so a turn can end while the
 // agent works. aidlc-lib.ts re-exports it. Beside it, unrecordedFinishSince
 // reads the completion hook's own traces of a finish it could not record.
-import { existsSync, mkdirSync, readFileSync, unlinkSync } from "node:fs";
-import { dirname, join, relative, sep } from "node:path";
-import { withAuditLock, workspaceRoot, writeFileAtomic } from "./aidlc-locks.ts";
-import { attemptEventDefinitelyBefore, auditBlockField, type AuditShardEvent, sessionsDir, validSessionId } from "./aidlc-record-core.ts";
+import { existsSync, mkdirSync, readFileSync, unlinkSync } from 'node:fs';
+import { dirname, join, relative, sep } from 'node:path';
+import { withAuditLock, workspaceRoot, writeFileAtomic } from './aidlc-locks.ts';
+import {
+  attemptEventDefinitelyBefore,
+  auditBlockField,
+  type AuditShardEvent,
+  sessionsDir,
+  validSessionId,
+} from './aidlc-record-core.ts';
 
 // How far the authority covering an action reaches (authorityFor in
 // aidlc-lib.ts); an entry keeps the one in force when its agent was sent.
-export type AuthorityCover = "grant" | "instruction" | "none";
+export type AuthorityCover = 'grant' | 'instruction' | 'none';
 
 // `<projectDir>/aidlc/.aidlc-engine/sessions/subagent-inflight.json`: the
 // workspace-level background dispatch ledger, in the git-ignored sessions
@@ -19,12 +25,12 @@ export type AuthorityCover = "grant" | "instruction" | "none";
 // completion hooks can run outside an intent record, while each entry carries
 // the session identity needed by Stop.
 export function subagentInflightMarkerPath(projectDir: string): string {
-  return join(sessionsDir(projectDir), "subagent-inflight.json");
+  return join(sessionsDir(projectDir), 'subagent-inflight.json');
 }
 
 /** The ledger's path as a person types it in the project. */
 export function shownSubagentInflightPath(projectDir: string): string {
-  return relative(projectDir, subagentInflightMarkerPath(projectDir)).split(sep).join("/");
+  return relative(projectDir, subagentInflightMarkerPath(projectDir)).split(sep).join('/');
 }
 
 // Where earlier releases kept the ledger, which no shipped ignore block
@@ -33,7 +39,7 @@ export function shownSubagentInflightPath(projectDir: string): string {
 // fails carries nothing and one helper is never counted twice, then its fresh
 // entries join the ledger. A malformed or all-stale old file never let a turn
 // end, so it is only removed.
-const OLD_SUBAGENT_INFLIGHT_FILE = ".aidlc-subagent-inflight";
+const OLD_SUBAGENT_INFLIGHT_FILE = '.aidlc-subagent-inflight';
 
 function takeInOldSubagentInflight(projectDir: string): void {
   const old = join(workspaceRoot(projectDir), OLD_SUBAGENT_INFLIGHT_FILE);
@@ -44,7 +50,8 @@ function takeInOldSubagentInflight(projectDir: string): void {
     const carried = left.malformed ? [] : freshSubagentEntries(left.entries, Date.now());
     if (carried.length === 0) return;
     const current = readSubagentInflightLedger(projectDir);
-    if (!current.malformed) writeSubagentInflightLedger(projectDir, [...current.entries, ...carried]);
+    if (!current.malformed)
+      writeSubagentInflightLedger(projectDir, [...current.entries, ...carried]);
   } catch {
     // Left for the next locked read; the caller's own result stands.
   }
@@ -93,10 +100,10 @@ export interface SubagentInflightMatch {
 export function subagentSessionIdentity(
   sessionId: unknown,
 ): { valid: true; sessionId: string | null } | { valid: false } {
-  if (sessionId === undefined || sessionId === "") {
+  if (sessionId === undefined || sessionId === '') {
     return { valid: true, sessionId: null };
   }
-  if (typeof sessionId !== "string") return { valid: false };
+  if (typeof sessionId !== 'string') return { valid: false };
   const valid = validSessionId(sessionId);
   return valid ? { valid: true, sessionId: valid } : { valid: false };
 }
@@ -108,8 +115,8 @@ export function readSubagentInflightLedger(projectDir: string): SubagentInflight
 function readSubagentInflightLedgerAt(path: string): SubagentInflightRead {
   if (!existsSync(path)) return { exists: false, malformed: false, entries: [] };
   try {
-    const parsed: unknown = JSON.parse(readFileSync(path, "utf-8"));
-    if (parsed === null || typeof parsed !== "object") {
+    const parsed: unknown = JSON.parse(readFileSync(path, 'utf-8'));
+    if (parsed === null || typeof parsed !== 'object') {
       return { exists: true, malformed: true, entries: [] };
     }
     const candidate = parsed as Partial<SubagentInflightLedger>;
@@ -118,23 +125,23 @@ function readSubagentInflightLedgerAt(path: string): SubagentInflightRead {
     }
     const entries: SubagentInflightEntry[] = [];
     for (const value of candidate.entries) {
-      if (value === null || typeof value !== "object") {
+      if (value === null || typeof value !== 'object') {
         return { exists: true, malformed: true, entries: [] };
       }
       const entry = value as Partial<SubagentInflightEntry>;
       const validIdentity =
         entry.sessionId === null ||
-        (typeof entry.sessionId === "string" &&
+        (typeof entry.sessionId === 'string' &&
           validSessionId(entry.sessionId) === entry.sessionId);
       const validAuthority =
         entry.authority === undefined ||
-        entry.authority === "grant" ||
-        entry.authority === "instruction" ||
-        entry.authority === "none";
+        entry.authority === 'grant' ||
+        entry.authority === 'instruction' ||
+        entry.authority === 'none';
       if (
         !validIdentity ||
         !validAuthority ||
-        typeof entry.startedAtMs !== "number" ||
+        typeof entry.startedAtMs !== 'number' ||
         !Number.isFinite(entry.startedAtMs) ||
         entry.startedAtMs <= 0
       ) {
@@ -154,10 +161,7 @@ function readSubagentInflightLedgerAt(path: string): SubagentInflightRead {
   }
 }
 
-function writeSubagentInflightLedger(
-  projectDir: string,
-  entries: SubagentInflightEntry[],
-): void {
+function writeSubagentInflightLedger(projectDir: string, entries: SubagentInflightEntry[]): void {
   const path = subagentInflightMarkerPath(projectDir);
   if (entries.length === 0) {
     try {
@@ -176,9 +180,7 @@ export function freshSubagentEntries(
   entries: SubagentInflightEntry[],
   nowMs: number,
 ): SubagentInflightEntry[] {
-  return entries.filter(
-    (entry) => nowMs - entry.startedAtMs <= SUBAGENT_INFLIGHT_TTL_MS,
-  );
+  return entries.filter((entry) => nowMs - entry.startedAtMs <= SUBAGENT_INFLIGHT_TTL_MS);
 }
 
 export function markSubagentInflight(
@@ -211,10 +213,7 @@ export function markSubagentInflight(
   });
 }
 
-export function completeSubagentInflight(
-  projectDir: string,
-  sessionId?: unknown,
-): boolean {
+export function completeSubagentInflight(projectDir: string, sessionId?: unknown): boolean {
   const identity = subagentSessionIdentity(sessionId);
   if (!identity.valid) return false;
   return withAuditLock(projectDir, () => {
@@ -227,9 +226,7 @@ export function completeSubagentInflight(
       );
     }
     const entries = freshSubagentEntries(current.entries, Date.now());
-    const index = entries.findIndex(
-      (entry) => entry.sessionId === identity.sessionId,
-    );
+    const index = entries.findIndex((entry) => entry.sessionId === identity.sessionId);
     if (index >= 0) entries.splice(index, 1);
     writeSubagentInflightLedger(projectDir, entries);
     return index >= 0;
@@ -272,9 +269,7 @@ export function matchSubagentInflight(
     const staleRemoved = current.entries.length - entries.length;
     if (staleRemoved > 0) writeSubagentInflightLedger(projectDir, entries);
     return {
-      active: entries.some(
-        (entry) => entry.sessionId === identity.sessionId,
-      ),
+      active: entries.some((entry) => entry.sessionId === identity.sessionId),
       staleRemoved,
       malformed: false,
       invalidSession: false,
@@ -289,40 +284,47 @@ export function matchSubagentInflight(
 export function backgroundAgentOutSince(projectDir: string, sinceMs: number): boolean {
   const current = readSubagentInflightLedger(projectDir);
   if (!current.exists || current.malformed) return false;
-  return freshSubagentEntries(current.entries, Date.now()).some((entry) => entry.startedAtMs >= sinceMs);
+  return freshSubagentEntries(current.entries, Date.now()).some(
+    (entry) => entry.startedAtMs >= sinceMs,
+  );
 }
 
 /** Whether the completion hook (hooks-health folder `healthDir`) left a trace since `request` of a finish
  *  it could not record as an agent's: a completion row since naming no agent, a run since that left no row
  *  (its heartbeat newer than every completion row since), a failure it recorded since, or a trace or request
  *  time that does not read. A cross-shard tie counts as since; a trace file that cannot be read throws. */
-export function unrecordedFinishSince(healthDir: string, rows: ReadonlyArray<AuditShardEvent>, request: AuditShardEvent): boolean {
+export function unrecordedFinishSince(
+  healthDir: string,
+  rows: ReadonlyArray<AuditShardEvent>,
+  request: AuditShardEvent,
+): boolean {
   const requested = Date.parse(request.timestamp);
   if (!Number.isFinite(requested)) return true;
-  const since = rows.filter((row) => row.event === "SUBAGENT_COMPLETED" && !attemptEventDefinitelyBefore(row, request));
-  if (since.some((row) => [null, "", "unknown"].includes(auditBlockField(row.block, "Agent Type")))) return true;
-  const heartbeat = join(healthDir, "log-subagent.last");
+  const since = rows.filter(
+    (row) => row.event === 'SUBAGENT_COMPLETED' && !attemptEventDefinitelyBefore(row, request),
+  );
+  if (since.some((row) => [null, '', 'unknown'].includes(auditBlockField(row.block, 'Agent Type'))))
+    return true;
+  const heartbeat = join(healthDir, 'log-subagent.last');
   if (existsSync(heartbeat)) {
-    const beat = Date.parse(readFileSync(heartbeat, "utf-8").trim());
+    const beat = Date.parse(readFileSync(heartbeat, 'utf-8').trim());
     if (!Number.isFinite(beat)) return true;
     // The hook beats, then appends its row in the same run: a beat since the
     // request with no completion row at or after it is a run that left none.
     if (beat >= requested && !since.some((row) => Date.parse(row.timestamp) >= beat)) return true;
   }
-  const drops = join(healthDir, "log-subagent.drops");
+  const drops = join(healthDir, 'log-subagent.drops');
   if (existsSync(drops)) {
-    for (const line of readFileSync(drops, "utf-8").split("\n")) {
-      if (line.trim() === "") continue;
-      const at = Date.parse(line.split("\t", 1)[0]);
+    for (const line of readFileSync(drops, 'utf-8').split('\n')) {
+      if (line.trim() === '') continue;
+      const at = Date.parse(line.split('\t', 1)[0]);
       if (!Number.isFinite(at) || at >= requested) return true;
     }
   }
   return false;
 }
 
-export function inspectSubagentInflight(
-  projectDir: string,
-): SubagentInflightSummary {
+export function inspectSubagentInflight(projectDir: string): SubagentInflightSummary {
   const current = readSubagentInflightLedger(projectDir);
   if (!current.exists || current.malformed) {
     return {

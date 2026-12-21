@@ -1,16 +1,10 @@
-import { createHash } from "node:crypto";
-import {
-  existsSync,
-  lstatSync,
-  readFileSync,
-  readdirSync,
-  type Stats,
-} from "node:fs";
-import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { VERSION_ID } from "./aidlc-channel.ts";
-import { isGeneratedCompletion, renderCompletion, type Shell } from "./aidlc-completions.ts";
-import { sha256File } from "./aidlc-distribution.ts";
+import { createHash } from 'node:crypto';
+import { existsSync, lstatSync, readFileSync, readdirSync, type Stats } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { VERSION_ID } from './aidlc-channel.ts';
+import { isGeneratedCompletion, renderCompletion, type Shell } from './aidlc-completions.ts';
+import { sha256File } from './aidlc-distribution.ts';
 import {
   binRoot,
   canonicalPolicyPath,
@@ -25,9 +19,9 @@ import {
   windowsExeCommandPath,
   windowsPosixCommandPath,
   windowsPosixLauncherBodyIsOwned,
-} from "./aidlc-install-paths.ts";
-import { transactionState } from "./aidlc-transaction.ts";
-import { FIRST_PARTY_MARKETPLACE } from "./aidlc-plugin-emit.ts";
+} from './aidlc-install-paths.ts';
+import { transactionState } from './aidlc-transaction.ts';
+import { FIRST_PARTY_MARKETPLACE } from './aidlc-plugin-emit.ts';
 
 export type UninstallPlan = {
   files: Array<{ path: string; expected: string }>;
@@ -37,7 +31,7 @@ export type UninstallPlan = {
 
 function within(path: string, root: string): boolean {
   const rel = relative(root, path);
-  return rel === "" || (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`));
+  return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`));
 }
 
 function existsWithoutFollowing(path: string): boolean {
@@ -45,7 +39,7 @@ function existsWithoutFollowing(path: string): boolean {
     lstatSync(path);
     return true;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
     throw error;
   }
 }
@@ -62,7 +56,7 @@ function hasControlCharacter(value: string): boolean {
 // disagree about which bodies are ours.
 function posixLauncherOwnedByInstaller(path: string): boolean {
   try {
-    return windowsPosixLauncherBodyIsOwned(readFileSync(path, "utf-8"));
+    return windowsPosixLauncherBodyIsOwned(readFileSync(path, 'utf-8'));
   } catch {
     return false;
   }
@@ -70,23 +64,43 @@ function posixLauncherOwnedByInstaller(path: string): boolean {
 
 export function assertSafeUninstallRoot(candidate = installRoot()): void {
   if (!isAbsolute(candidate) || hasControlCharacter(candidate)) {
-    throw new Error("refusing uninstall from an ambiguous install directory");
+    throw new Error('refusing uninstall from an ambiguous install directory');
   }
   const root = canonicalPolicyPath(candidate);
   if (existsWithoutFollowing(root) && !lstatSync(root).isDirectory()) {
     throw new Error(`refusing uninstall from a non-directory: ${root}`);
   }
   const userHome = canonicalPolicyPath(homedir());
-  const systemRoots = process.platform === "win32"
-    ? ["SystemRoot", "WINDIR", "ProgramFiles", "ProgramFiles(x86)", "ProgramData", "LOCALAPPDATA", "APPDATA"]
-      .flatMap((key) => process.env[key] ? [canonicalPolicyPath(process.env[key]!)] : [])
-    : ["/usr", "/usr/local", "/opt", "/etc", "/var", "/tmp", "/var/tmp", "/bin", "/sbin", "/lib", "/lib64"];
+  const systemRoots =
+    process.platform === 'win32'
+      ? [
+          'SystemRoot',
+          'WINDIR',
+          'ProgramFiles',
+          'ProgramFiles(x86)',
+          'ProgramData',
+          'LOCALAPPDATA',
+          'APPDATA',
+        ].flatMap((key) => (process.env[key] ? [canonicalPolicyPath(process.env[key]!)] : []))
+      : [
+          '/usr',
+          '/usr/local',
+          '/opt',
+          '/etc',
+          '/var',
+          '/tmp',
+          '/var/tmp',
+          '/bin',
+          '/sbin',
+          '/lib',
+          '/lib64',
+        ];
   if (
     root === dirname(root) ||
     within(userHome, root) ||
     systemRoots.some((path) => root.toLowerCase() === path.toLowerCase()) ||
-    [".git", ".hg", ".svn"].includes(basename(root).toLowerCase()) ||
-    [".git", ".hg", ".svn"].some((name) => existsWithoutFollowing(join(root, name)))
+    ['.git', '.hg', '.svn'].includes(basename(root).toLowerCase()) ||
+    ['.git', '.hg', '.svn'].some((name) => existsWithoutFollowing(join(root, name)))
   ) {
     throw new Error(`refusing uninstall from a shared or project directory: ${root}`);
   }
@@ -116,13 +130,13 @@ function smallRegularFile(path: string): Buffer | null {
 // The hash a completion file must still have to be removed: its own bytes when
 // they are an untouched AI-DLC render (any release's), else this release's.
 function completionExpected(path: string, shell: Shell, root: string): string {
-  const own = `sha256:${createHash("sha256").update(renderCompletion(shell)).digest("hex")}`;
+  const own = `sha256:${createHash('sha256').update(renderCompletion(shell)).digest('hex')}`;
   try {
     const bytes = noLinks(path, root) ? smallRegularFile(path) : null;
     if (!bytes) return own;
-    const text = bytes.toString("utf-8");
-    return Buffer.from(text, "utf-8").equals(bytes) && isGeneratedCompletion(shell, text)
-      ? `sha256:${createHash("sha256").update(bytes).digest("hex")}`
+    const text = bytes.toString('utf-8');
+    return Buffer.from(text, 'utf-8').equals(bytes) && isGeneratedCompletion(shell, text)
+      ? `sha256:${createHash('sha256').update(bytes).digest('hex')}`
       : own;
   } catch {
     return own;
@@ -131,7 +145,7 @@ function completionExpected(path: string, shell: Shell, root: string): string {
 
 // A release plugin folder carries the marker its build wrote, naming the
 // plugin and harness of the folder it sits in.
-const RELEASE_PLUGIN_MARKER = ".aidlc-plugin-projection.json";
+const RELEASE_PLUGIN_MARKER = '.aidlc-plugin-projection.json';
 const RELEASE_NAME = /^[a-z][a-z0-9-]*$/;
 
 function realDirectory(path: string): boolean {
@@ -141,9 +155,15 @@ function realDirectory(path: string): boolean {
 function releasePluginFolder(tree: string, plugin: string, harness: string): boolean {
   try {
     const bytes = smallRegularFile(join(tree, RELEASE_PLUGIN_MARKER));
-    const marker = bytes && JSON.parse(bytes.toString("utf-8")) as Record<string, unknown> | null;
-    return !!marker && typeof marker === "object" && marker.schema === 1 &&
-      marker.producer === "aidlc-plugin-build" && marker.plugin === plugin && marker.harness === harness;
+    const marker = bytes && (JSON.parse(bytes.toString('utf-8')) as Record<string, unknown> | null);
+    return (
+      !!marker &&
+      typeof marker === 'object' &&
+      marker.schema === 1 &&
+      marker.producer === 'aidlc-plugin-build' &&
+      marker.plugin === plugin &&
+      marker.harness === harness
+    );
   } catch {
     return false;
   }
@@ -152,9 +172,11 @@ function releasePluginFolder(tree: string, plugin: string, harness: string): boo
 // A file is still what an ownership row recorded: a regular file with the
 // recorded bytes and mode (either one left out is not checked).
 function ownedFile(path: string, stat: Stats, row: { sha256?: string; mode?: number }): boolean {
-  return stat.isFile() &&
+  return (
+    stat.isFile() &&
     (row.sha256 === undefined || sha256File(path) === row.sha256) &&
-    (row.mode === undefined || (stat.mode & 0o777) === row.mode);
+    (row.mode === undefined || (stat.mode & 0o777) === row.mode)
+  );
 }
 
 type Inventory = {
@@ -165,60 +187,80 @@ type Inventory = {
 
 function inventoryPath(root: string, entry: string): string {
   if (
-    !entry || entry.includes("\\") || entry.includes(":") || hasControlCharacter(entry) ||
-    isAbsolute(entry) || entry.split("/").some((part) => !part || part === "." || part === "..")
+    !entry ||
+    entry.includes('\\') ||
+    entry.includes(':') ||
+    hasControlCharacter(entry) ||
+    isAbsolute(entry) ||
+    entry.split('/').some((part) => !part || part === '.' || part === '..')
   ) {
-    throw new Error("unsafe file path in installed ownership inventory");
+    throw new Error('unsafe file path in installed ownership inventory');
   }
-  const path = resolve(root, ...entry.split("/"));
+  const path = resolve(root, ...entry.split('/'));
   if (path === root || !within(path, root)) {
-    throw new Error("installed ownership inventory leaves its version directory");
+    throw new Error('installed ownership inventory leaves its version directory');
   }
   return path;
 }
 
 function readInventory(
   manifest: Record<string, unknown>,
-  field: "installedFiles" | "installedRuntime",
+  field: 'installedFiles' | 'installedRuntime',
   version: string,
   root: string,
 ): { inventory: Inventory; path: string; expected: string } | null {
   const metadata = manifest[field] as Record<string, unknown> | undefined;
   if (metadata === undefined) return null;
-  const filename = field === "installedFiles" ? "installed-files.json" : "runtime-integrity.json";
+  const filename = field === 'installedFiles' ? 'installed-files.json' : 'runtime-integrity.json';
   if (
-    metadata?.schemaVersion !== 1 || metadata.baseline !== filename ||
-    typeof metadata.sha256 !== "string" || !/^sha256:[a-f0-9]{64}$/.test(metadata.sha256)
-  ) throw new Error(`invalid ${field} ownership metadata for ${version}`);
+    metadata?.schemaVersion !== 1 ||
+    metadata.baseline !== filename ||
+    typeof metadata.sha256 !== 'string' ||
+    !/^sha256:[a-f0-9]{64}$/.test(metadata.sha256)
+  )
+    throw new Error(`invalid ${field} ownership metadata for ${version}`);
   const path = join(root, filename);
   if (!noLinks(path, root) || !existsSync(path) || !lstatSync(path).isFile()) {
     throw new Error(`cannot verify the ${field} ownership inventory for ${version}`);
   }
   const bytes = readFileSync(path);
-  const expected = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+  const expected = `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
   if (expected !== metadata.sha256) {
     throw new Error(`cannot verify the ${field} ownership inventory for ${version}`);
   }
-  const inventory = JSON.parse(bytes.toString("utf-8")) as Inventory;
-  if (inventory.schemaVersion !== 1 || inventory.version !== version || !Array.isArray(inventory.files)) {
+  const inventory = JSON.parse(bytes.toString('utf-8')) as Inventory;
+  if (
+    inventory.schemaVersion !== 1 ||
+    inventory.version !== version ||
+    !Array.isArray(inventory.files)
+  ) {
     throw new Error(`invalid installed file inventory for ${version}`);
   }
-  checkInventoryRows(inventory.files, field === "installedFiles" ? root : join(root, "runtime"), version);
+  checkInventoryRows(
+    inventory.files,
+    field === 'installedFiles' ? root : join(root, 'runtime'),
+    version,
+  );
   return { inventory, path, expected };
 }
 
 // Every row of an ownership inventory names one distinct safe path under
 // fileRoot, with a mode and a sha256; throws at the first that does not.
-function checkInventoryRows(rows: Inventory["files"], fileRoot: string, version: string): void {
+function checkInventoryRows(rows: Inventory['files'], fileRoot: string, version: string): void {
   const seen = new Set<string>();
   for (const row of rows) {
     if (
-      !row || typeof row.path !== "string" || !Number.isInteger(row.mode) ||
-      row.mode < 0 || row.mode > 0o777 ||
-      typeof row.sha256 !== "string" || !/^sha256:[a-f0-9]{64}$/.test(row.sha256)
-    ) throw new Error(`invalid installed file entry for ${version}`);
+      !row ||
+      typeof row.path !== 'string' ||
+      !Number.isInteger(row.mode) ||
+      row.mode < 0 ||
+      row.mode > 0o777 ||
+      typeof row.sha256 !== 'string' ||
+      !/^sha256:[a-f0-9]{64}$/.test(row.sha256)
+    )
+      throw new Error(`invalid installed file entry for ${version}`);
     const file = inventoryPath(fileRoot, row.path);
-    const key = process.platform === "win32" ? file.toLowerCase() : file;
+    const key = process.platform === 'win32' ? file.toLowerCase() : file;
     if (seen.has(key)) throw new Error(`duplicate installed file entry for ${version}`);
     seen.add(key);
   }
@@ -231,9 +273,13 @@ const LISTED_UNOWNED_PATHS = 20;
 const UNOWNED_PATH_CHARS = 240;
 
 export function untrustedPathList(paths: readonly string[]): string[] {
-  const shown = paths.slice(0, LISTED_UNOWNED_PATHS).map((path) =>
-    JSON.stringify(path.length > UNOWNED_PATH_CHARS ? `${path.slice(0, UNOWNED_PATH_CHARS)}...` : path)
-  );
+  const shown = paths
+    .slice(0, LISTED_UNOWNED_PATHS)
+    .map((path) =>
+      JSON.stringify(
+        path.length > UNOWNED_PATH_CHARS ? `${path.slice(0, UNOWNED_PATH_CHARS)}...` : path,
+      ),
+    );
   const more = paths.length - shown.length;
   return more > 0 ? [...shown, `(and ${more} more)`] : shown;
 }
@@ -246,11 +292,15 @@ export function readPluginCatalogueRecord(): InstalledRuntimeIntegrity | null {
   try {
     const path = join(catalogue, PLUGIN_CATALOGUE_RECORD);
     const bytes = noLinks(path, root) && realDirectory(catalogue) ? smallRegularFile(path) : null;
-    const record = bytes && JSON.parse(bytes.toString("utf-8")) as InstalledRuntimeIntegrity | null;
+    const record =
+      bytes && (JSON.parse(bytes.toString('utf-8')) as InstalledRuntimeIntegrity | null);
     if (
-      record?.schemaVersion !== 1 || typeof record.version !== "string" ||
-      !VERSION_ID.test(record.version) || !Array.isArray(record.files)
-    ) return null;
+      record?.schemaVersion !== 1 ||
+      typeof record.version !== 'string' ||
+      !VERSION_ID.test(record.version) ||
+      !Array.isArray(record.files)
+    )
+      return null;
     checkInventoryRows(record.files, catalogue, record.version);
     return record;
   } catch {
@@ -280,7 +330,8 @@ export function pluginCatalogueOwnership(): UninstallPlan {
       const stat = lstatSync(path);
       const row = rows.get(path);
       if (stat.isDirectory()) visit(path);
-      else if (path === recordPath && ownedFile(path, stat, {})) owned.files.push({ path, expected: sha256File(path) });
+      else if (path === recordPath && ownedFile(path, stat, {}))
+        owned.files.push({ path, expected: sha256File(path) });
       else if (row && ownedFile(path, stat, row)) owned.files.push({ path, expected: row.sha256 });
       else owned.preserved.push(path);
     }
@@ -297,9 +348,18 @@ export function pluginCatalogueOwnership(): UninstallPlan {
  * read the same list.
  */
 export const INSTALL_ROOT_ANSWERS = [
-  "aidlc.settings.json", "update-check.json", "pins.json", "default-harness", "channel",
-  "kiro-ide-workflows", "kiro-cli-workflows", "kiro-ide-settings-error-told", "kiro-ide-terminal",
-  "kiro-ide-terminal-dropped", "kiro-ide-terminal-warned", "kiro-ide-terminal-shell",
+  'aidlc.settings.json',
+  'update-check.json',
+  'pins.json',
+  'default-harness',
+  'channel',
+  'kiro-ide-workflows',
+  'kiro-cli-workflows',
+  'kiro-ide-settings-error-told',
+  'kiro-ide-terminal',
+  'kiro-ide-terminal-dropped',
+  'kiro-ide-terminal-warned',
+  'kiro-ide-terminal-shell',
 ] as const;
 
 // `keepUnverifiedVersions`: uninstall goes through on a version whose ownership
@@ -358,7 +418,7 @@ export function buildUninstallPlan(
   // runtime. The plugin folders its release unpacked beside it carry that
   // release's marker, so they go with the version; anything else stays.
   const addReleasePluginFolders = (version: string): void => {
-    const plugins = join(version, "plugins");
+    const plugins = join(version, 'plugins');
     if (!noLinks(plugins, root) || !realDirectory(plugins)) return;
     const addTree = (directory: string): void => {
       for (const name of readdirSync(directory)) {
@@ -374,16 +434,26 @@ export function buildUninstallPlan(
     const releaseCatalogue = (path: string): boolean => {
       try {
         const bytes = smallRegularFile(path);
-        const catalogue = bytes && JSON.parse(bytes.toString("utf-8")) as { name?: unknown; plugins?: unknown } | null;
+        const catalogue =
+          bytes &&
+          (JSON.parse(bytes.toString('utf-8')) as { name?: unknown; plugins?: unknown } | null);
         if (!catalogue || catalogue.name !== FIRST_PARTY_MARKETPLACE) return false;
         const entries = catalogue.plugins;
-        return Array.isArray(entries) && entries.length > 0 && entries.every((entry) => {
-          const source = (entry as { source?: unknown } | null)?.source;
-          const match = typeof source === "string" ? /^\.\/([^/]+)\/([^/]+)$/.exec(source) : null;
-          return !!match && RELEASE_NAME.test(match[1]) && RELEASE_NAME.test(match[2]) &&
-            realDirectory(join(plugins, match[1], match[2])) &&
-            releasePluginFolder(join(plugins, match[1], match[2]), match[1], match[2]);
-        });
+        return (
+          Array.isArray(entries) &&
+          entries.length > 0 &&
+          entries.every((entry) => {
+            const source = (entry as { source?: unknown } | null)?.source;
+            const match = typeof source === 'string' ? /^\.\/([^/]+)\/([^/]+)$/.exec(source) : null;
+            return (
+              !!match &&
+              RELEASE_NAME.test(match[1]) &&
+              RELEASE_NAME.test(match[2]) &&
+              realDirectory(join(plugins, match[1], match[2])) &&
+              releasePluginFolder(join(plugins, match[1], match[2]), match[1], match[2])
+            );
+          })
+        );
       } catch {
         return false;
       }
@@ -393,19 +463,25 @@ export function buildUninstallPlan(
         const path = join(directory, name);
         const stat = lstatSync(path);
         if (stat.isDirectory()) addCatalogues(path);
-        else if (stat.isFile() && name === "marketplace.json" && releaseCatalogue(path)) addFile(path);
+        else if (stat.isFile() && name === 'marketplace.json' && releaseCatalogue(path))
+          addFile(path);
       }
     };
     for (const folder of readdirSync(plugins)) {
       const catalogueRoot = join(plugins, folder);
-      if (folder.startsWith(".") && noLinks(catalogueRoot, root) && realDirectory(catalogueRoot)) addCatalogues(catalogueRoot);
+      if (folder.startsWith('.') && noLinks(catalogueRoot, root) && realDirectory(catalogueRoot))
+        addCatalogues(catalogueRoot);
     }
     for (const plugin of readdirSync(plugins)) {
       const pluginRoot = join(plugins, plugin);
       if (!RELEASE_NAME.test(plugin) || !realDirectory(pluginRoot)) continue;
       for (const harness of readdirSync(pluginRoot)) {
         const tree = join(pluginRoot, harness);
-        if (RELEASE_NAME.test(harness) && realDirectory(tree) && releasePluginFolder(tree, plugin, harness)) {
+        if (
+          RELEASE_NAME.test(harness) &&
+          realDirectory(tree) &&
+          releasePluginFolder(tree, plugin, harness)
+        ) {
           addTree(tree);
         }
       }
@@ -420,23 +496,31 @@ export function buildUninstallPlan(
       directories.add(versions);
       for (const name of readdirSync(versions)) {
         const version = join(versions, name);
-        if (!VERSION_ID.test(name) || !noLinks(version, root) || !lstatSync(version).isDirectory()) {
+        if (
+          !VERSION_ID.test(name) ||
+          !noLinks(version, root) ||
+          !lstatSync(version).isDirectory()
+        ) {
           preserved.add(version);
           continue;
         }
-        const manifestPath = join(version, "version.json");
-        if (!noLinks(manifestPath, root) || !existsSync(manifestPath) || !lstatSync(manifestPath).isFile()) {
+        const manifestPath = join(version, 'version.json');
+        if (
+          !noLinks(manifestPath, root) ||
+          !existsSync(manifestPath) ||
+          !lstatSync(manifestPath).isFile()
+        ) {
           preserved.add(version);
           continue;
         }
         const manifestBytes = readFileSync(manifestPath);
-        const manifestExpected = `sha256:${createHash("sha256").update(manifestBytes).digest("hex")}`;
+        const manifestExpected = `sha256:${createHash('sha256').update(manifestBytes).digest('hex')}`;
         // An unreadable manifest is no ownership evidence: keep the version
         // for review, exactly like a manifest whose identity does not match.
         let manifest: Record<string, unknown> | null = null;
         try {
-          const parsed: unknown = JSON.parse(manifestBytes.toString("utf-8"));
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const parsed: unknown = JSON.parse(manifestBytes.toString('utf-8'));
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
             manifest = parsed as Record<string, unknown>;
           }
         } catch {
@@ -449,8 +533,8 @@ export function buildUninstallPlan(
         let full: ReturnType<typeof readInventory>;
         let inventory: ReturnType<typeof readInventory>;
         try {
-          full = readInventory(manifest, "installedFiles", name, version);
-          inventory = full ?? readInventory(manifest, "installedRuntime", name, version);
+          full = readInventory(manifest, 'installedFiles', name, version);
+          inventory = full ?? readInventory(manifest, 'installedRuntime', name, version);
         } catch (error) {
           if (!options.keepUnverifiedVersions) throw error;
           preserved.add(version);
@@ -460,23 +544,29 @@ export function buildUninstallPlan(
           preserved.add(version);
           continue;
         }
-        const fileRoot = full ? version : join(version, "runtime");
+        const fileRoot = full ? version : join(version, 'runtime');
         for (const row of inventory.inventory.files) {
           addFile(inventoryPath(fileRoot, row.path), row.sha256, row.mode);
         }
         if (!full) {
-          const executable = process.platform === "win32" ? "aidlc.exe" : "aidlc";
+          const executable = process.platform === 'win32' ? 'aidlc.exe' : 'aidlc';
           const executablePath = join(version, executable);
-          const executableHash = noLinks(executablePath, root) && existsSync(executablePath) &&
-              lstatSync(executablePath).isFile()
-            ? sha256File(executablePath)
-            : null;
+          const executableHash =
+            noLinks(executablePath, root) &&
+            existsSync(executablePath) &&
+            lstatSync(executablePath).isFile()
+              ? sha256File(executablePath)
+              : null;
           const assets = Array.isArray(manifest.assets) ? manifest.assets : [];
-          const binary = assets.find((asset) =>
-            asset && typeof asset.name === "string" && asset.name.startsWith("aidlc-") &&
-            asset.kind === "binary" && typeof asset.sha256 === "string" &&
-            /^[a-f0-9]{64}$/.test(asset.sha256) &&
-            executableHash === `sha256:${asset.sha256}`
+          const binary = assets.find(
+            (asset) =>
+              asset &&
+              typeof asset.name === 'string' &&
+              asset.name.startsWith('aidlc-') &&
+              asset.kind === 'binary' &&
+              typeof asset.sha256 === 'string' &&
+              /^[a-f0-9]{64}$/.test(asset.sha256) &&
+              executableHash === `sha256:${asset.sha256}`,
           );
           if (binary) addFile(executablePath, `sha256:${binary.sha256}`);
           addReleasePluginFolders(version);
@@ -497,14 +587,22 @@ export function buildUninstallPlan(
   for (const path of catalogue.preserved) preserved.add(path);
 
   const known = [
-    "active-version", "active-executable", "rollback-version", "aidlc-shim.ps1", "windows-path.json", "launcher-sha256",
+    'active-version',
+    'active-executable',
+    'rollback-version',
+    'aidlc-shim.ps1',
+    'windows-path.json',
+    'launcher-sha256',
     ...(purge ? INSTALL_ROOT_ANSWERS : []),
   ];
-  for (const name of known) addFile(join(root, ...name.split("/")));
+  for (const name of known) addFile(join(root, ...name.split('/')));
   for (const [shell, name] of Object.entries({
-    bash: "aidlc.bash", zsh: "_aidlc", fish: "aidlc.fish", powershell: "aidlc.ps1",
+    bash: 'aidlc.bash',
+    zsh: '_aidlc',
+    fish: 'aidlc.fish',
+    powershell: 'aidlc.ps1',
   })) {
-    const path = join(root, "completions", name);
+    const path = join(root, 'completions', name);
     addFile(path, completionExpected(path, shell as Shell, root));
   }
   if (existsWithoutFollowing(command)) {
@@ -512,7 +610,7 @@ export function buildUninstallPlan(
     const parent = resolve(binRoot());
     if (
       noLinks(dirname(command), parent) &&
-      (stat.isFile() || (process.platform !== "win32" && stat.isSymbolicLink()))
+      (stat.isFile() || (process.platform !== 'win32' && stat.isSymbolicLink()))
     ) {
       files.set(command, transactionState(command));
       if (within(command, root)) addParents(command);
@@ -557,9 +655,9 @@ export function buildUninstallPlan(
     const marker = readWindowsExeCommandMarker();
     for (const name of readdirSync(exeBin)) {
       const path = join(exeBin, name);
-      if (name !== "aidlc.exe" && !WINDOWS_EXE_COMMAND_ASIDE.test(name)) continue;
+      if (name !== 'aidlc.exe' && !WINDOWS_EXE_COMMAND_ASIDE.test(name)) continue;
       const state = lstatSync(path).isFile() ? transactionState(path) : null;
-      if (state !== null && (name !== "aidlc.exe" || state === marker)) {
+      if (state !== null && (name !== 'aidlc.exe' || state === marker)) {
         files.set(path, state);
         if (within(path, root)) addParents(path);
       } else {
@@ -567,7 +665,7 @@ export function buildUninstallPlan(
       }
     }
   }
-  for (const folder of ["completions", "reservations", "bin"]) {
+  for (const folder of ['completions', 'reservations', 'bin']) {
     const path = join(root, folder);
     if (existsWithoutFollowing(path) && noLinks(path, root) && lstatSync(path).isDirectory()) {
       directories.add(path);
@@ -588,19 +686,30 @@ export function buildUninstallPlan(
     if (!existsSync(directory)) continue;
     for (const name of readdirSync(directory)) {
       const path = join(directory, name);
-      if (files.has(path) || directories.has(path) ||
-        (!purge && directory === root && keptSettings.has(name))) continue;
+      if (
+        files.has(path) ||
+        directories.has(path) ||
+        (!purge && directory === root && keptSettings.has(name))
+      )
+        continue;
       preserved.add(path);
     }
   }
   const priority = (path: string): number =>
     path === command || dirname(path) === root
       ? 3
-      : ["aidlc", "aidlc.exe", "version.json", "installed-files.json", PLUGIN_CATALOGUE_RECORD].includes(basename(path))
-      ? 2
-      : 0;
+      : [
+            'aidlc',
+            'aidlc.exe',
+            'version.json',
+            'installed-files.json',
+            PLUGIN_CATALOGUE_RECORD,
+          ].includes(basename(path))
+        ? 2
+        : 0;
   return {
-    files: [...files].map(([path, expected]) => ({ path, expected }))
+    files: [...files]
+      .map(([path, expected]) => ({ path, expected }))
       .sort((a, b) => priority(a.path) - priority(b.path) || a.path.localeCompare(b.path)),
     directories: [...directories].sort((a, b) => b.length - a.length || a.localeCompare(b)),
     preserved: [...preserved].sort(),

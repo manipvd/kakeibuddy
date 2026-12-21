@@ -80,6 +80,7 @@ outputs: application code + code-generation-plan.md, code-generation-questions.m
 ### Step 1: Read All Unit Artifacts
 
 Read all design artifacts for the current unit:
+
 - Functional design from `<record>/construction/{unit-name}/functional-design/` (if exists)
 - NFR requirements from `<record>/construction/{unit-name}/nfr-requirements/` (if exists)
 - NFR design from `<record>/construction/{unit-name}/nfr-design/` (if exists)
@@ -121,6 +122,7 @@ implementation step. Include story-to-code-step traceability — map each plan
 step back to the user story it implements.
 
 Plan should cover (as applicable to the unit):
+
 - [ ] Business logic implementation
 - [ ] API/endpoint layer
 - [ ] Repository/data access layer
@@ -165,11 +167,13 @@ tool, say so in the plan rather than reporting a figure. Never apply or deploy
 from this stage.
 
 **Test files are MANDATORY in the plan.** Consult the active test strategy (stage-protocol.md §8 "Test Strategy") to determine test scope and volume:
+
 - **Minimal strategy**: Requirement-driven tests (1 per requirement, happy-path unit floor per component); unit tests are the default, but a `bugfix` / `security-patch` targeted regression uses the narrowest level that reproduces the defect
 - **Standard strategy**: Unit test files per component (5-8 tests each) + integration test stubs for key boundaries
 - **Comprehensive strategy**: Unit + integration + E2E test files per component (10-15 tests each)
 
 Apply the active scope's floor additively:
+
 - `mvp`, `enterprise`, `feature`, `infra`: the selected strategy plus 80% line coverage and, when the plan runs CI Pipeline, CI execution before merge.
 - `bugfix`, `security-patch`: the selected strategy plus a targeted regression for the bug/vulnerability at the narrowest level that reproduces it, even when that adds one integration/E2E test beyond Minimal's unit-test default; the existing suite remains green.
 - `poc`, `refactor`, `workshop`: the selected strategy still applies; the scope adds no extra new-test floor, and the existing suite remains green.
@@ -177,6 +181,7 @@ Apply the active scope's floor additively:
 The selected strategy and scope floor are both obligations. Neither replaces the other.
 
 The plan MUST include steps for:
+
 - [ ] Test files appropriate to the active test strategy
 - [ ] Test configuration (vitest.config, jest.config, or equivalent)
 
@@ -191,6 +196,7 @@ aidlc engine testing-posture render
 The resolver reads all `## Testing Posture` sections additively and selects the narrowest explicit methodology/order statement; coverage, tooling, integration, or scope notes remain applicable but cannot erase a broader methodology. A contradictory narrower methodology is an error, not an override: halt and ask for the memory rule to be revised.
 
 Use the contract's `plan_profile.steps` as the required ordering baseline, adapting names and omitting genuinely inapplicable layers without changing the methodology:
+
 - **TDD**: for every applicable testable layer — data-model/database behavior, repository/data access, business logic, API/endpoint, and frontend behavior — plan Red (failing tests), Green (minimal implementation), then Refactor while green.
 - **BDD**: define executable behavior/scenario examples before each observable feature slice, implement that slice across every required layer, run scenarios green, then refactor. Do not turn BDD into layer-local TDD.
 - **ATDD**: write executable acceptance tests before the complete cross-layer feature implementation, implement against that acceptance contract, run acceptance green, then refactor. Do not split acceptance intent into unrelated per-layer Red steps.
@@ -216,6 +222,7 @@ includes its targeted regression at the narrowest level that reproduces the
 defect.
 
 Include:
+
 - Test framework setup and configuration
 - How to run THIS UNIT's tests, including the exact command that is runnable before the first test-first cycle
 - Expected coverage targets
@@ -283,7 +290,7 @@ When both files from Step 2 are written, run `next`:
   `1.`, `2.`, `3.`. End the turn.
 - **The answer.** Read the person's reply and record the choice they made:
   `aidlc engine log answer --stage code-generation --checkpoint plan-approval
-  --details "Approve Plan"` (or `"Request Changes"`, or `"I'll edit the files"`).
+--details "Approve Plan"` (or `"Request Changes"`, or `"I'll edit the files"`).
   For a question about several Units, add `--units "<unit>,<unit>"` to record a
   choice for some of them, then record the rest. The person's words are kept
   with the record. When they asked for changes, pass what to change after the
@@ -345,7 +352,7 @@ After approval:
 - The line saying what changed asks whether to go back to the plan the person
   approved (under `strict` it offers that beside the plan question). When they
   say yes, or ask for it in their own words, run `aidlc engine
-  testing-posture restore --unit <directive.unit>` (`--stage-level` for
+testing-posture restore --unit <directive.unit>` (`--stage-level` for
   zero-Unit work), say the line it prints, then run `next`. Never run it
   without their word: it refuses then.
 - Other code moving after approval (a `git pull`, another Unit landing) never
@@ -353,7 +360,7 @@ After approval:
   line names the files. Say it once.
 - When the person asks to review the plan ("review the plan", "let me see the
   plan first"), record it with `aidlc engine log answer --stage
-  code-generation --checkpoint plan-approval --details "Review the plan"`, and
+code-generation --checkpoint plan-approval --details "Review the plan"`, and
   the next `next` shows the question before anything else is built. With plan approval off this is how
   they look at one plan; it does not change the setting for later Units. If the
   plan is already being built, finish that build and run `next` as usual: the
@@ -370,6 +377,7 @@ approval?"), answer in one line, offer to turn it off for this piece of work, an
 show the plan question again; their yes is the ask. Never suggest turning it off
 otherwise.
 Turning it back on (`config set plan-approval on --message <id>`) is fine whenever they ask.
+
 - A new stage attempt (a jump, a rejected gate, a workflow restart) needs its own
   approval: `next` asks again, or, while plan approval is off, builds the plan
   for that attempt with the same one-line notice. After a rejected gate, while the plan is still
@@ -463,6 +471,7 @@ Include in the delegation prompt (the step's plan note says how the developer ge
 plan and its test instructions; for a step with no plan note, start the message with the
 output of `aidlc engine testing-posture brief --unit <directive.unit>`
 (or `--stage-level` for a zero-Unit directive), word for word):
+
 - Design artifacts for the CURRENT UNIT ONLY (not all units)
 - A 1-2 line summary of each inception-phase artifact with its file path (requirements summary, stories summary, domain design summary) — the subagent can Read specific files if it needs full content
 - Project workspace details (languages, frameworks, conventions from aidlc-state.md)
@@ -498,6 +507,7 @@ The subagent generates all code, test files, and configuration artifacts in the 
 
 After subagent completes, create `<code-generation-record>/code-summary.md`
 documenting:
+
 - Files created/modified
 - Key implementation decisions
 - Test coverage summary

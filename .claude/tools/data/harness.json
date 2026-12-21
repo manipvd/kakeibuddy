@@ -6,9 +6,7 @@
   "name": "claude",
   "harnessDir": ".claude",
   "rulesSubdir": "rules",
-  "runnerFrontmatterAdditions": [
-    "disable-model-invocation: true"
-  ],
+  "runnerFrontmatterAdditions": ["disable-model-invocation: true"],
   "hookActivation": {
     "recovery": "Set \"disableAllHooks\": false in this project's .claude/settings.local.json; it works in the same chat. If you started Claude Code with a setting that turns hooks off, start it again without that setting. If your organization's Claude Code settings block this project, ask your Claude Code administrator to allow project hooks. If AI-DLC was set up while Claude Code was open, exit Claude Code and start it again in this folder, then type <entry>.",
     "agentStepEdits": ".claude/settings.local.json",
@@ -30,14 +28,9 @@
     "command": "aidlc engine statusline"
   },
   "agentFinishRecorded": {
-    "env": [
-      "CLAUDE_CODE_SESSION_ID"
-    ]
+    "env": ["CLAUDE_CODE_SESSION_ID"]
   },
   "hostShell": {
-    "env": [
-      "CLAUDECODE",
-      "CLAUDE_CODE_SESSION_ID"
-    ]
+    "env": ["CLAUDECODE", "CLAUDE_CODE_SESSION_ID"]
   }
 }

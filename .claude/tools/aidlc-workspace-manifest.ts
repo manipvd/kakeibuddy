@@ -4,28 +4,27 @@
 // module imports only modules that never import aidlc-lib.ts, so aidlc-lib.ts
 // can read it without an import cycle.
 
-import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, readFileSync, renameSync, statSync } from "node:fs";
-import { dirname, isAbsolute, join, normalize, resolve } from "node:path";
-import { compareVersions } from "./aidlc-channel.ts";
-import { appendJsoncArrayItem } from "./aidlc-distribution.ts";
-import { normalizeDriveLetter, repoNameProblem, repoNameRefusal } from "./aidlc-runtime-paths.ts";
-import { AIDLC_VERSION } from "./aidlc-version.ts";
+import { spawnSync } from 'node:child_process';
+import { existsSync, lstatSync, readFileSync, renameSync, statSync } from 'node:fs';
+import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
+import { compareVersions } from './aidlc-channel.ts';
+import { appendJsoncArrayItem } from './aidlc-distribution.ts';
+import { normalizeDriveLetter, repoNameProblem, repoNameRefusal } from './aidlc-runtime-paths.ts';
+import { AIDLC_VERSION } from './aidlc-version.ts';
 
-export const REPOS_FILE = "repos.json";
-export const REPOS_LOCAL_FILE = "repos.local.json";
+export const REPOS_FILE = 'repos.json';
+export const REPOS_LOCAL_FILE = 'repos.local.json';
 
 // Where a workspace's repo list is, in the order it is read: aidlc/repos.json,
 // checked in with the team's record, then the root repos.json an AI-DLC before
 // 2.12 wrote. The one order for every reader, on disk and at a commit.
-export const REPOS_MANIFEST_PLACES = ["aidlc/repos.json", "repos.json"] as const;
+export const REPOS_MANIFEST_PLACES = ['aidlc/repos.json', 'repos.json'] as const;
 export type ReposManifestPlace = (typeof REPOS_MANIFEST_PLACES)[number];
 
 // One person's own paths, beside the list's first place and read only there:
 // no release shipped the file at the root. Never committed: AI-DLC's marked
 // .gitignore block has an unanchored repos.local.json line, which matches here.
-export const REPOS_LOCAL_PLACE =
-  `${REPOS_MANIFEST_PLACES[0].slice(0, REPOS_MANIFEST_PLACES[0].lastIndexOf("/") + 1)}${REPOS_LOCAL_FILE}`;
+export const REPOS_LOCAL_PLACE = `${REPOS_MANIFEST_PLACES[0].slice(0, REPOS_MANIFEST_PLACES[0].lastIndexOf('/') + 1)}${REPOS_LOCAL_FILE}`;
 
 // The repo list found first, given a way to read one of those paths (a file on
 // disk, or `git show <commit>:<path>` for a workspace that is not here). Null
@@ -49,11 +48,11 @@ function entryAt(path: string): ReturnType<typeof lstatSync> | undefined {
 // yet, a new list goes in aidlc/ when the workspace has that folder, and at the
 // root otherwise (no folder is made for it).
 export function reposManifestPath(root: string): string {
-  const inRecord = join(root, ...REPOS_MANIFEST_PLACES[0].split("/"));
+  const inRecord = join(root, ...REPOS_MANIFEST_PLACES[0].split('/'));
   if (entryAt(inRecord)) return inRecord;
   const atRoot = join(root, REPOS_FILE);
   if (entryAt(atRoot)) return atRoot;
-  return entryAt(join(root, "aidlc"))?.isDirectory() ? inRecord : atRoot;
+  return entryAt(join(root, 'aidlc'))?.isDirectory() ? inRecord : atRoot;
 }
 
 // The release whose readers first look in aidlc/; one before it reads only the
@@ -68,14 +67,16 @@ export const UPDATE_MESSAGE_KEY = `update-${AIDLC_VERSION}`;
 // What the update's own commit is about, for the agent's draft of its message:
 // AI-DLC's files (`files`), the list's move with them, or the move alone.
 export function updateCommitAbout(files: boolean, moved: boolean): string {
-  return files ? `AI-DLC's own files updated to ${AIDLC_VERSION}${moved ? " and the move of repos.json into aidlc/" : ""}` : "the move of repos.json into aidlc/";
+  return files
+    ? `AI-DLC's own files updated to ${AIDLC_VERSION}${moved ? ' and the move of repos.json into aidlc/' : ''}`
+    : 'the move of repos.json into aidlc/';
 }
 
 // The commit of AI-DLC's own files at the person's own terminal, where the
 // command itself is said: git's own, those paths only (CHECKOUT_STEPS in
 // aidlc-unit.ts names it; it lives here, below that file, so this one can say it).
 export function commitOwnCommand(message: string, paths: readonly string[]): string {
-  return `git commit -m "${message}" ${paths.join(" ")}`;
+  return `git commit -m "${message}" ${paths.join(' ')}`;
 }
 
 // The move of a list git tracks as config's refresh would say it at the
@@ -83,9 +84,11 @@ export function commitOwnCommand(message: string, paths: readonly string[]): str
 // such a list at the root (moveReposManifestIntoAidlc), so aidlc-init.ts's
 // branch that says it is not taken.
 export function reposMovedAtTerminalLine(): string {
-  return `AI-DLC moved repos.json into aidlc/ and did not commit the move; ` +
-    `\`${commitOwnCommand("AI-DLC moved repos.json into aidlc/", [REPOS_FILE, `aidlc/${REPOS_FILE}`])}\` commits it. Teammates need AI-DLC ` +
-    `${REPOS_IN_AIDLC_SINCE.major}.${REPOS_IN_AIDLC_SINCE.minor} or newer to find it there.`;
+  return (
+    `AI-DLC moved repos.json into aidlc/ and did not commit the move; ` +
+    `\`${commitOwnCommand('AI-DLC moved repos.json into aidlc/', [REPOS_FILE, `aidlc/${REPOS_FILE}`])}\` commits it. Teammates need AI-DLC ` +
+    `${REPOS_IN_AIDLC_SINCE.major}.${REPOS_IN_AIDLC_SINCE.minor} or newer to find it there.`
+  );
 }
 
 /** A release from before this layout: it reads repos.json only at the root and
@@ -102,20 +105,27 @@ export function releaseBeforeLayout(release: string): boolean {
     return false;
   }
   const [major, minor] = [Number(parts[1]), Number(parts[2])];
-  return major < REPOS_IN_AIDLC_SINCE.major || (major === REPOS_IN_AIDLC_SINCE.major && minor < REPOS_IN_AIDLC_SINCE.minor);
+  return (
+    major < REPOS_IN_AIDLC_SINCE.major ||
+    (major === REPOS_IN_AIDLC_SINCE.major && minor < REPOS_IN_AIDLC_SINCE.minor)
+  );
 }
 
 // A file AI-DLC shares with the person, where it writes only its own marked part.
-const SHARED_ROOT_FILES = new Set(["AGENTS.md", ".gitignore", ".gitattributes"]);
+const SHARED_ROOT_FILES = new Set(['AGENTS.md', '.gitignore', '.gitattributes']);
 
 function joinWithAnd(parts: readonly string[]): string {
-  return parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+  return parts.length <= 1
+    ? (parts[0] ?? '')
+    : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
 }
 
 // AI-DLC's files the update's own commit leaves, by path, ten at most before "and N more".
 export function leftFilesNamed(paths: readonly string[]): string {
   const NAMED = 10;
-  return paths.length <= NAMED ? joinWithAnd(paths) : joinWithAnd([...paths.slice(0, NAMED), `${paths.length - NAMED} more`]);
+  return paths.length <= NAMED
+    ? joinWithAnd(paths)
+    : joinWithAnd([...paths.slice(0, NAMED), `${paths.length - NAMED} more`]);
 }
 
 // The catch-up's one line after an update: the files of the project git tracks
@@ -138,54 +148,72 @@ export function catchUpChangedLine(
 ): string | null {
   const since = `${REPOS_IN_AIDLC_SINCE.major}.${REPOS_IN_AIDLC_SINCE.minor}`;
   // With the commit message the hook drafts, which the agent shows after the question.
-  const message = withMessage ? " I'd use this commit message:" : "";
+  const message = withMessage ? " I'd use this commit message:" : '';
   if (paths.length === 0) {
     // The move alone where the record's commit does not run (a Unit's build): the update's own commit makes it.
     if (!moved || update === undefined) return null;
-    return `AI-DLC now keeps repos.json in aidlc/, and this project's is at the root. Want me to move it there on ` +
+    return (
+      `AI-DLC now keeps repos.json in aidlc/, and this project's is at the root. Want me to move it there on ` +
       `${update.branch}, as one commit of its own? Nothing is pushed. Teammates need AI-DLC ${since} or newer to find it ` +
-      `there.${message}`;
+      `there.${message}`
+    );
   }
   const folders = new Map<string, number>();
   const roots: string[] = [];
   for (const path of paths) {
-    const slash = path.indexOf("/");
+    const slash = path.indexOf('/');
     if (slash < 0) roots.push(path);
     else folders.set(path.slice(0, slash), (folders.get(path.slice(0, slash)) ?? 0) + 1);
   }
   const ordered = [...folders].sort(([a, n], [b, m]) => m - n || (a < b ? -1 : a > b ? 1 : 0));
   const parts = [
-    ...ordered.map(([folder, n], at) => (at === 0 ? `${n} file${n === 1 ? "" : "s"} under ${folder}` : `${n} under ${folder}`)),
-    ...[...roots].sort().map((file) => (SHARED_ROOT_FILES.has(file) ? `its part of ${file}` : file)),
+    ...ordered.map(([folder, n], at) =>
+      at === 0 ? `${n} file${n === 1 ? '' : 's'} under ${folder}` : `${n} under ${folder}`,
+    ),
+    ...[...roots]
+      .sort()
+      .map((file) => (SHARED_ROOT_FILES.has(file) ? `its part of ${file}` : file)),
   ];
   const head = `AI-DLC updated its own files in this project to ${version}: ${joinWithAnd(parts)} changed`;
   if (update !== undefined) {
     const one = paths.length === 1 && !moved;
     const single = update.left.length === 1;
-    const left = update.left.length === 0 ? "" : ` I'd leave ${leftFilesNamed(update.left)} out, as I cannot be sure ` +
-      `${single ? "it holds" : "they hold"} only AI-DLC's changes: ${single ? "it is" : "they are"} yours to look over and commit.`;
-    return `${head}${moved ? ", and it now keeps repos.json in aidlc/" : ""}. Want me to commit ${one ? "it" : "them"} on ` +
-      `${update.branch}, as one commit of ${one ? "its" : "their"} own${moved ? ", and move repos.json into aidlc/ in that commit" : ""}? ` +
-      `Nothing is pushed.${left}${moved ? ` Teammates need AI-DLC ${since} or newer to find repos.json there.` : ""}${message}`;
+    const left =
+      update.left.length === 0
+        ? ''
+        : ` I'd leave ${leftFilesNamed(update.left)} out, as I cannot be sure ` +
+          `${single ? 'it holds' : 'they hold'} only AI-DLC's changes: ${single ? 'it is' : 'they are'} yours to look over and commit.`;
+    return (
+      `${head}${moved ? ', and it now keeps repos.json in aidlc/' : ''}. Want me to commit ${one ? 'it' : 'them'} on ` +
+      `${update.branch}, as one commit of ${one ? 'its' : 'their'} own${moved ? ', and move repos.json into aidlc/ in that commit' : ''}? ` +
+      `Nothing is pushed.${left}${moved ? ` Teammates need AI-DLC ${since} or newer to find repos.json there.` : ''}${message}`
+    );
   }
   const one = paths.length === 1;
-  return `${head}. AI-DLC did not commit ${one ? "it" : "them"}.${later ? ` Say when you want me to commit ${one ? "it" : "them"}.` : ""}`;
+  return `${head}. AI-DLC did not commit ${one ? 'it' : 'them'}.${later ? ` Say when you want me to commit ${one ? 'it' : 'them'}.` : ''}`;
 }
 
 // Said when the person sets a project to an earlier release (a pin, `aidlc
 // use`): that release would not see the list where this one moved it.
 export function reposListGoingBackLine(root: string, release: string): string | null {
-  if (!releaseBeforeLayout(release) || !entryAt(join(root, "aidlc", REPOS_FILE))?.isFile() || entryAt(join(root, REPOS_FILE))) return null;
-  const move = gitTracks(root, `aidlc/${REPOS_FILE}`) ? "git mv" : "mv";
-  return `AI-DLC ${release} reads repos.json only at the project root; to keep your repo list on it, run ` +
-    `\`${move} aidlc/repos.json repos.json\`.`;
+  if (
+    !releaseBeforeLayout(release) ||
+    !entryAt(join(root, 'aidlc', REPOS_FILE))?.isFile() ||
+    entryAt(join(root, REPOS_FILE))
+  )
+    return null;
+  const move = gitTracks(root, `aidlc/${REPOS_FILE}`) ? 'git mv' : 'mv';
+  return (
+    `AI-DLC ${release} reads repos.json only at the project root; to keep your repo list on it, run ` +
+    `\`${move} aidlc/repos.json repos.json\`.`
+  );
 }
 
 // A root repos.json is AI-DLC's repo list only when it reads as one; any other
 // file of that name is the project's own, never moved or counted as AI-DLC's.
 function rootFileIsTheList(root: string): boolean {
   try {
-    parseWorkspaceManifest(readFileSync(join(root, REPOS_FILE), "utf-8"));
+    parseWorkspaceManifest(readFileSync(join(root, REPOS_FILE), 'utf-8'));
     return true;
   } catch {
     return false;
@@ -199,8 +227,12 @@ export function rootReposManifestIsAidlcs(root: string): boolean {
 }
 
 function gitTracks(root: string, path: string): boolean {
-  return spawnSync("git", ["-C", root, "ls-files", "--error-unmatch", "--", path], { stdio: "ignore", timeout: 10_000 })
-    .status === 0;
+  return (
+    spawnSync('git', ['-C', root, 'ls-files', '--error-unmatch', '--', path], {
+      stdio: 'ignore',
+      timeout: 10_000,
+    }).status === 0
+  );
 }
 
 // The one move: a root repos.json goes into aidlc/ with its bytes kept, by a
@@ -213,11 +245,16 @@ function gitTracks(root: string, path: string): boolean {
 // staged one, would stop that pull). With a list already in aidlc/, both stay as
 // they are and aidlc/'s is read; a root repos.json that does not read as the
 // list stays the project's.
-export function moveReposManifestIntoAidlc(root: string, tracked = false): { moved: boolean; tracked: boolean } {
+export function moveReposManifestIntoAidlc(
+  root: string,
+  tracked = false,
+): { moved: boolean; tracked: boolean } {
   const from = join(root, REPOS_FILE);
-  const to = join(root, "aidlc", REPOS_FILE);
+  const to = join(root, 'aidlc', REPOS_FILE);
   if (
-    !entryAt(from)?.isFile() || !entryAt(join(root, "aidlc"))?.isDirectory() || entryAt(to) ||
+    !entryAt(from)?.isFile() ||
+    !entryAt(join(root, 'aidlc'))?.isDirectory() ||
+    entryAt(to) ||
     !rootFileIsTheList(root)
   ) {
     return { moved: false, tracked: false };
@@ -235,7 +272,11 @@ export function moveReposManifestIntoAidlc(root: string, tracked = false): { mov
 // Whether a root repos.json git tracks is here now, read before a refresh run
 // in another process, so the update's own commit can offer its move.
 export function trackedReposManifestAtRoot(root: string): boolean {
-  return entryAt(join(root, REPOS_FILE))?.isFile() === true && rootFileIsTheList(root) && gitTracks(root, REPOS_FILE);
+  return (
+    entryAt(join(root, REPOS_FILE))?.isFile() === true &&
+    rootFileIsTheList(root) &&
+    gitTracks(root, REPOS_FILE)
+  );
 }
 
 // The move the update's own commit takes, by its two paths; none otherwise.
@@ -249,23 +290,33 @@ export function reposMoveToCommit(root: string): string[] {
   const paths = [REPOS_FILE, `aidlc/${REPOS_FILE}`];
   // No optional locks: a commit the person starts meanwhile never meets this one's index lock.
   const run = (args: string[]) =>
-    spawnSync("git", ["--no-optional-locks", "-C", root, ...args], { encoding: "utf-8", timeout: 10_000 });
-  const id = (args: string[]): string => run(args).stdout?.trim() ?? "";
-  const was = id(["rev-parse", "--verify", "--quiet", `HEAD:./${REPOS_FILE}`]);
-  if (was === "" || id(["rev-parse", "--verify", "--quiet", `HEAD:./aidlc/${REPOS_FILE}`]) !== "") return [];
+    spawnSync('git', ['--no-optional-locks', '-C', root, ...args], {
+      encoding: 'utf-8',
+      timeout: 10_000,
+    });
+  const id = (args: string[]): string => run(args).stdout?.trim() ?? '';
+  const was = id(['rev-parse', '--verify', '--quiet', `HEAD:./${REPOS_FILE}`]);
+  if (was === '' || id(['rev-parse', '--verify', '--quiet', `HEAD:./aidlc/${REPOS_FILE}`]) !== '')
+    return [];
   if (entryAt(join(root, REPOS_FILE))) {
-    const status = run(["status", "--porcelain", "--", ...paths]);
-    const toMake = status.status === 0 && status.stdout === "" && !entryAt(join(root, "aidlc", REPOS_FILE)) &&
-      entryAt(join(root, "aidlc"))?.isDirectory() === true && rootFileIsTheList(root) &&
-      run(["check-ignore", "-q", "--", paths[1]]).status === 1;
+    const status = run(['status', '--porcelain', '--', ...paths]);
+    const toMake =
+      status.status === 0 &&
+      status.stdout === '' &&
+      !entryAt(join(root, 'aidlc', REPOS_FILE)) &&
+      entryAt(join(root, 'aidlc'))?.isDirectory() === true &&
+      rootFileIsTheList(root) &&
+      run(['check-ignore', '-q', '--', paths[1]]).status === 1;
     return toMake ? paths : [];
   }
-  if (!entryAt(join(root, "aidlc", REPOS_FILE))?.isFile()) return [];
-  return id(["hash-object", "--", paths[1]]) === was ? paths : [];
+  if (!entryAt(join(root, 'aidlc', REPOS_FILE))?.isFile()) return [];
+  return id(['hash-object', '--', paths[1]]) === was ? paths : [];
 }
 
 export function reposManifestMovedIntoAidlc(root: string): boolean {
-  return !entryAt(join(root, REPOS_FILE)) && entryAt(join(root, "aidlc", REPOS_FILE))?.isFile() === true;
+  return (
+    !entryAt(join(root, REPOS_FILE)) && entryAt(join(root, 'aidlc', REPOS_FILE))?.isFile() === true
+  );
 }
 
 export interface WorkspaceRepoEntry {
@@ -283,22 +334,19 @@ export interface WorkspaceManifest {
 }
 
 export const WORKSPACE_GITIGNORE_GATE_BEGIN =
-  "# >>> aidlc workspace-sync managed (do not edit inside; regenerated from repos.json) >>>";
-export const WORKSPACE_GITIGNORE_GATE_END =
-  "# <<< aidlc workspace-sync managed <<<";
-export const WORKSPACE_RECOVERY_GITIGNORE =
-  "/.aidlc-workspace-sync-recovery-*/";
+  '# >>> aidlc workspace-sync managed (do not edit inside; regenerated from repos.json) >>>';
+export const WORKSPACE_GITIGNORE_GATE_END = '# <<< aidlc workspace-sync managed <<<';
+export const WORKSPACE_RECOVERY_GITIGNORE = '/.aidlc-workspace-sync-recovery-*/';
 // The staging folder a clone runs in; one is left behind when the clone is cut
 // off (a host's command timeout).
-export const WORKSPACE_STAGING_GITIGNORE =
-  "/.aidlc-workspace-sync-txn-*/";
+export const WORKSPACE_STAGING_GITIGNORE = '/.aidlc-workspace-sync-txn-*/';
 
 function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function stripWorkspaceManifestComments(raw: string): string {
-  let output = "";
+  let output = '';
   let inString = false;
   let escaped = false;
 
@@ -310,7 +358,7 @@ export function stripWorkspaceManifestComments(raw: string): string {
       output += char;
       if (escaped) {
         escaped = false;
-      } else if (char === "\\") {
+      } else if (char === '\\') {
         escaped = true;
       } else if (char === '"') {
         inString = false;
@@ -324,32 +372,32 @@ export function stripWorkspaceManifestComments(raw: string): string {
       continue;
     }
 
-    if (char === "/" && next === "/") {
-      output += "  ";
+    if (char === '/' && next === '/') {
+      output += '  ';
       i += 2;
-      while (i < raw.length && raw[i] !== "\n") {
-        output += " ";
+      while (i < raw.length && raw[i] !== '\n') {
+        output += ' ';
         i++;
       }
-      if (i < raw.length) output += "\n";
+      if (i < raw.length) output += '\n';
       continue;
     }
 
-    if (char === "/" && next === "*") {
-      output += "  ";
+    if (char === '/' && next === '*') {
+      output += '  ';
       i += 2;
       let closed = false;
       while (i < raw.length) {
-        if (raw[i] === "*" && raw[i + 1] === "/") {
-          output += "  ";
+        if (raw[i] === '*' && raw[i + 1] === '/') {
+          output += '  ';
           i++;
           closed = true;
           break;
         }
-        output += raw[i] === "\n" ? "\n" : " ";
+        output += raw[i] === '\n' ? '\n' : ' ';
         i++;
       }
-      if (!closed) throw new Error("repos.json contains an unterminated block comment.");
+      if (!closed) throw new Error('repos.json contains an unterminated block comment.');
       continue;
     }
 
@@ -361,12 +409,13 @@ export function stripWorkspaceManifestComments(raw: string): string {
 
 // A blank string is a value the person has not set yet.
 function setString(value: unknown): string | undefined {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
 }
 
 function checkPath(file: string, name: string, value: unknown): string | undefined {
   if (value === undefined) return undefined;
-  if (typeof value !== "string") throw new Error(`${file} entry "${name}": "path" must be a string.`);
+  if (typeof value !== 'string')
+    throw new Error(`${file} entry "${name}": "path" must be a string.`);
   return setString(value);
 }
 
@@ -381,18 +430,18 @@ export function parseWorkspaceManifest(raw: string): WorkspaceManifest {
   if (!isObject(value) || !Array.isArray(value.repos)) {
     throw new Error('repos.json must have an array "repos".');
   }
-  if ("org" in value && typeof value.org !== "string") {
+  if ('org' in value && typeof value.org !== 'string') {
     throw new Error('repos.json "org" must be a string when set.');
   }
 
   const repos: WorkspaceRepoEntry[] = [];
   const names = new Set<string>();
   for (const entry of value.repos) {
-    if (!isObject(entry) || typeof entry.name !== "string" || entry.name.length === 0) {
+    if (!isObject(entry) || typeof entry.name !== 'string' || entry.name.length === 0) {
       throw new Error('every repos.json entry needs a non-empty string "name".');
     }
     if (repoNameProblem(entry.name) !== null) {
-      throw new Error(repoNameRefusal("repos.json entry", entry.name));
+      throw new Error(repoNameRefusal('repos.json entry', entry.name));
     }
     if (names.has(entry.name)) {
       throw new Error(`repos.json contains duplicate repo name "${entry.name}".`);
@@ -400,22 +449,22 @@ export function parseWorkspaceManifest(raw: string): WorkspaceManifest {
     names.add(entry.name);
 
     if (
-      "branch" in entry &&
-      (typeof entry.branch !== "string" || entry.branch.trim().length === 0)
+      'branch' in entry &&
+      (typeof entry.branch !== 'string' || entry.branch.trim().length === 0)
     ) {
       throw new Error(
         `repos.json entry "${entry.name}": "branch" must be a non-empty string when set.`,
       );
     }
-    if ("url" in entry && typeof entry.url !== "string") {
+    if ('url' in entry && typeof entry.url !== 'string') {
       throw new Error(`repos.json entry "${entry.name}": "url" must be a string when set.`);
     }
     const url = setString(entry.url);
-    const path = checkPath("repos.json", entry.name, entry.path);
+    const path = checkPath('repos.json', entry.name, entry.path);
 
     repos.push({
       name: entry.name,
-      ...(typeof entry.branch === "string" ? { branch: entry.branch } : {}),
+      ...(typeof entry.branch === 'string' ? { branch: entry.branch } : {}),
       ...(url !== undefined ? { url } : {}),
       ...(path !== undefined ? { path } : {}),
     });
@@ -425,16 +474,19 @@ export function parseWorkspaceManifest(raw: string): WorkspaceManifest {
 }
 
 export interface LocalRepoOverrides {
-  overrides: Map<string, Pick<WorkspaceRepoEntry, "path" | "url" | "branch">>;
+  overrides: Map<string, Pick<WorkspaceRepoEntry, 'path' | 'url' | 'branch'>>;
   // One line each for what the file holds that is not read.
   ignored: string[];
 }
 
-const LOCAL_FIELDS = new Set(["name", "path", "url", "branch"]);
+const LOCAL_FIELDS = new Set(['name', 'path', 'url', 'branch']);
 
 // repos.local.json: the same shape as repos.json, read only for `path`, `url`
 // and `branch` of the repos repos.json lists. It never adds a repo.
-export function parseLocalRepoOverrides(raw: string, manifest: WorkspaceManifest): LocalRepoOverrides {
+export function parseLocalRepoOverrides(
+  raw: string,
+  manifest: WorkspaceManifest,
+): LocalRepoOverrides {
   let value: unknown;
   try {
     value = JSON.parse(stripWorkspaceManifestComments(raw));
@@ -445,29 +497,36 @@ export function parseLocalRepoOverrides(raw: string, manifest: WorkspaceManifest
     throw new Error('repos.local.json must have an array "repos".');
   }
   const listed = new Set(manifest.repos.map((repo) => repo.name));
-  const overrides: LocalRepoOverrides["overrides"] = new Map();
+  const overrides: LocalRepoOverrides['overrides'] = new Map();
   const ignored: string[] = [];
   for (const key of Object.keys(value)) {
-    if (key !== "repos") ignored.push(`repos.local.json sets "${key}", which only repos.json can set, so it is ignored.`);
+    if (key !== 'repos')
+      ignored.push(
+        `repos.local.json sets "${key}", which only repos.json can set, so it is ignored.`,
+      );
   }
   for (const entry of value.repos) {
-    if (!isObject(entry) || typeof entry.name !== "string" || entry.name.length === 0) {
+    if (!isObject(entry) || typeof entry.name !== 'string' || entry.name.length === 0) {
       ignored.push('An entry in repos.local.json has no "name", so it is ignored.');
       continue;
     }
     const name = entry.name;
     if (!listed.has(name)) {
-      ignored.push(`repos.local.json names ${name}, which repos.json does not list, so it is ignored.`);
+      ignored.push(
+        `repos.local.json names ${name}, which repos.json does not list, so it is ignored.`,
+      );
       continue;
     }
     for (const key of Object.keys(entry)) {
       if (!LOCAL_FIELDS.has(key)) {
-        ignored.push(`repos.local.json sets "${key}" for ${name}; only path, url and branch are read there, so it is ignored.`);
+        ignored.push(
+          `repos.local.json sets "${key}" for ${name}; only path, url and branch are read there, so it is ignored.`,
+        );
       }
     }
-    const path = typeof entry.path === "string" ? setString(entry.path) : undefined;
-    const url = typeof entry.url === "string" ? setString(entry.url) : undefined;
-    const branch = typeof entry.branch === "string" ? setString(entry.branch) : undefined;
+    const path = typeof entry.path === 'string' ? setString(entry.path) : undefined;
+    const url = typeof entry.url === 'string' ? setString(entry.url) : undefined;
+    const branch = typeof entry.branch === 'string' ? setString(entry.branch) : undefined;
     overrides.set(name, {
       ...(path !== undefined ? { path } : {}),
       ...(url !== undefined ? { url } : {}),
@@ -494,7 +553,7 @@ function fileStamp(path: string): string {
     const stat = statSync(path);
     return `${stat.mtimeMs}:${stat.size}`;
   } catch {
-    return "absent";
+    return 'absent';
   }
 }
 
@@ -503,14 +562,19 @@ const cache = new Map<string, { stamp: string; repos: WorkspaceRepos }>();
 
 export function readWorkspaceRepos(root: string): WorkspaceRepos {
   const manifestPath = reposManifestPath(root);
-  const localPath = join(root, ...REPOS_LOCAL_PLACE.split("/"));
+  const localPath = join(root, ...REPOS_LOCAL_PLACE.split('/'));
   const stamp = `${manifestPath}|${fileStamp(manifestPath)}|${fileStamp(localPath)}`;
   const cached = cache.get(root);
   if (cached?.stamp === stamp) return cached.repos;
-  const repos: WorkspaceRepos = { manifest: null, entries: new Map(), pathSource: new Map(), ignored: [] };
+  const repos: WorkspaceRepos = {
+    manifest: null,
+    entries: new Map(),
+    pathSource: new Map(),
+    ignored: [],
+  };
   let raw: string | null = null;
   try {
-    raw = readFileSync(manifestPath, "utf-8");
+    raw = readFileSync(manifestPath, 'utf-8');
   } catch {
     // No repos.json: every repo lives at <workspace>/<name>.
   }
@@ -528,7 +592,7 @@ export function readWorkspaceRepos(root: string): WorkspaceRepos {
     }
     let localRaw: string | null = null;
     try {
-      localRaw = readFileSync(localPath, "utf-8");
+      localRaw = readFileSync(localPath, 'utf-8');
     } catch {
       // No personal overrides.
     }
@@ -555,19 +619,21 @@ export function readWorkspaceRepos(root: string): WorkspaceRepos {
 // reading repoDir (aidlc-lib.ts) and add-repo --path use. A path written on
 // Windows ("..\\billing") reads the same on every platform.
 export function mappedRepoDir(projectDir: string, path: string): string {
-  return normalizeDriveLetter(resolve(projectDir, path.replace(/\\/g, "/")));
+  return normalizeDriveLetter(resolve(projectDir, path.replace(/\\/g, '/')));
 }
 
 // A path as the person wrote it, with forward slashes, for the lines they read.
 export function displayRepoPath(path: string): string {
-  return path.replaceAll("\\", "/");
+  return path.replaceAll('\\', '/');
 }
 
 // What this person's repos.local.json holds that is not read, one line each.
 export function localRepoOverrideLines(projectDir: string): string[] {
   const repos = readWorkspaceRepos(projectDir);
   return [
-    ...(repos.localError === undefined ? [] : [`${repos.localError} Your own paths in it are not used until it reads.`]),
+    ...(repos.localError === undefined
+      ? []
+      : [`${repos.localError} Your own paths in it are not used until it reads.`]),
     ...repos.ignored,
   ];
 }
@@ -576,7 +642,9 @@ export function localRepoOverrideLines(projectDir: string): string[] {
 export function repoNotThereLine(projectDir: string, repoName: string): string {
   const repos = readWorkspaceRepos(projectDir);
   const source = repos.pathSource.get(repoName);
-  const where = displayRepoPath(source === undefined ? repoName : repos.entries.get(repoName)?.path ?? repoName);
+  const where = displayRepoPath(
+    source === undefined ? repoName : (repos.entries.get(repoName)?.path ?? repoName),
+  );
   if (source === REPOS_LOCAL_FILE) {
     return `${repoName} is not at ${where}, where repos.local.json puts it. Clone it there, or change its path in ${REPOS_LOCAL_PLACE}.`;
   }
@@ -595,7 +663,10 @@ export function repoNotThereLine(projectDir: string, repoName: string): string {
 // Whether repos.json gives a repo an address to clone it from: its own url,
 // at a place this computer has (placeOfAnotherComputer).
 export function repoCloneable(projectDir: string, repoName: string): boolean {
-  return readWorkspaceRepos(projectDir).entries.get(repoName)?.url !== undefined && !placeOfAnotherComputer(projectDir, repoName);
+  return (
+    readWorkspaceRepos(projectDir).entries.get(repoName)?.url !== undefined &&
+    !placeOfAnotherComputer(projectDir, repoName)
+  );
 }
 
 // The place the shared repos.json gives a repo is another computer's: an
@@ -604,7 +675,8 @@ export function repoCloneable(projectDir: string, repoName: string): boolean {
 // whose parent is here, as a team that keeps one layout has it, is a place.
 export function placeOfAnotherComputer(projectDir: string, repoName: string): boolean {
   const repos = readWorkspaceRepos(projectDir);
-  const path = repos.pathSource.get(repoName) === REPOS_FILE ? repos.entries.get(repoName)?.path : undefined;
+  const path =
+    repos.pathSource.get(repoName) === REPOS_FILE ? repos.entries.get(repoName)?.path : undefined;
   if (path === undefined || !(isAbsolute(path) || /^([A-Za-z]:)?[\\/]/.test(path))) return false;
   return !existsSync(dirname(mappedRepoDir(projectDir, path)));
 }
@@ -615,15 +687,19 @@ export function localUnreadableLine(projectDir: string, repoNames: string[]): st
   const error = readWorkspaceRepos(projectDir).localError;
   if (error === undefined) return null;
   const one = repoNames.length === 1;
-  const them = one ? repoNames[0] : `${repoNames.slice(0, -1).join(", ")} and ${repoNames.at(-1)}`;
-  return `${error.replace(/([^.!?])$/, "$1.")} Your own paths in it are not used until it reads, so ${them} ` +
-    `${one ? "is" : "are"} looked for where repos.json puts ${one ? "it" : "them"} for now.`;
+  const them = one ? repoNames[0] : `${repoNames.slice(0, -1).join(', ')} and ${repoNames.at(-1)}`;
+  return (
+    `${error.replace(/([^.!?])$/, '$1.')} Your own paths in it are not used until it reads, so ${them} ` +
+    `${one ? 'is' : 'are'} looked for where repos.json puts ${one ? 'it' : 'them'} for now.`
+  );
 }
 
 // Where repos.json puts a repo's clone, as its lines say it.
 export function repoClonePath(projectDir: string, name: string): string {
   const repos = readWorkspaceRepos(projectDir);
-  return displayRepoPath(repos.pathSource.get(name) === undefined ? name : repos.entries.get(name)?.path ?? name);
+  return displayRepoPath(
+    repos.pathSource.get(name) === undefined ? name : (repos.entries.get(name)?.path ?? name),
+  );
 }
 
 // The offer, when repos.json can clone a repo that is not where it puts it.
@@ -634,15 +710,17 @@ export function repoCloneOfferLine(projectDir: string, repoNames: string[]): str
   const where = (name: string): string => {
     const source = repos.pathSource.get(name);
     const at = repoClonePath(projectDir, name);
-    return source === undefined ? `${name} is not at ${at} in this workspace yet` : `${name} is not at ${at} yet, where ${source} puts it`;
+    return source === undefined
+      ? `${name} is not at ${at} in this workspace yet`
+      : `${name} is not at ${at} yet, where ${source} puts it`;
   };
   const one = repoNames.length === 1;
   const ask = repoNames.some((name) => repos.pathSource.get(name) !== REPOS_LOCAL_FILE)
-    ? ` If you already have ${one ? "it" : "one"} somewhere else on this computer, tell me where instead.`
-    : "";
+    ? ` If you already have ${one ? 'it' : 'one'} somewhere else on this computer, tell me where instead.`
+    : '';
   return one
     ? `${where(repoNames[0])}. Do you want me to clone it there?${ask}`
-    : `${repoNames.map(where).join("; ")}. Do you want me to clone them there?${ask}`;
+    : `${repoNames.map(where).join('; ')}. Do you want me to clone them there?${ask}`;
 }
 
 // The lines repos.json's managed .gitignore block holds: the recovery folder
@@ -656,8 +734,8 @@ export function workspaceGitignoreEntries(manifest: WorkspaceManifest): string[]
       continue;
     }
     if (isAbsolute(repo.path) || /^[A-Za-z]:[\\/]/.test(repo.path)) continue;
-    const inside = normalize(repo.path).replaceAll("\\", "/").replace(/\/+$/, "");
-    if (inside === "." || inside === ".." || inside.startsWith("../") || inside === "") continue;
+    const inside = normalize(repo.path).replaceAll('\\', '/').replace(/\/+$/, '');
+    if (inside === '.' || inside === '..' || inside.startsWith('../') || inside === '') continue;
     lines.push(`/${inside}/`);
   }
   return [...new Set(lines)];
@@ -667,9 +745,12 @@ export function workspaceGitignoreEntries(manifest: WorkspaceManifest): string[]
 // comments and layout kept (an `org` in it stays), or a new file listing it,
 // with no `org`, when there is none. Null when the text has no `repos` array to
 // add to.
-export function workspaceManifestWith(raw: string | null, entry: WorkspaceRepoEntry): string | null {
+export function workspaceManifestWith(
+  raw: string | null,
+  entry: WorkspaceRepoEntry,
+): string | null {
   if (raw === null) return `${JSON.stringify({ repos: [entry] }, null, 2)}\n`;
-  return appendJsoncArrayItem(raw, "repos", entry);
+  return appendJsoncArrayItem(raw, 'repos', entry);
 }
 
 // The owner in a hosted address that has a host, an owner and a name
@@ -678,8 +759,9 @@ export function workspaceManifestWith(raw: string | null, entry: WorkspaceRepoEn
 // Null for a local path or any other shape.
 export function hostedAddressOwner(url: string): string | null {
   const hosted =
-    /^(?!file:)[A-Za-z][A-Za-z0-9+.-]*:\/\/(?:[^\s/?#@]*@)?[^\s/?#@]+\/([^\s/?#]+)\/[^\s/?#]+$/i.exec(url) ??
-    /^(?:[^\s@/:]+@)?[^\s/:@]{2,}:([^\s/:\\][^\s/]*)\/[^\s/]+$/.exec(url);
+    /^(?!file:)[A-Za-z][A-Za-z0-9+.-]*:\/\/(?:[^\s/?#@]*@)?[^\s/?#@]+\/([^\s/?#]+)\/[^\s/?#]+$/i.exec(
+      url,
+    ) ?? /^(?:[^\s@/:]+@)?[^\s/:@]{2,}:([^\s/:\\][^\s/]*)\/[^\s/]+$/.exec(url);
   return hosted?.[1] ?? null;
 }
 
@@ -687,12 +769,15 @@ export function hostedAddressOwner(url: string): string | null {
 // address loses its whole userinfo (usually a token), any other its password;
 // an ssh user name such as `git@` is no secret and stays.
 export function withoutCredentials(url: string): string {
-  return url.replace(/^([A-Za-z][A-Za-z0-9+.-]*:\/\/)([^\s/?#]*)@/, (whole, scheme: string, info: string) =>
-    /^https?:\/\/$/i.test(scheme)
-      ? scheme
-      : info.includes(":")
-        ? `${scheme}${info.slice(0, info.indexOf(":"))}@`
-        : whole);
+  return url.replace(
+    /^([A-Za-z][A-Za-z0-9+.-]*:\/\/)([^\s/?#]*)@/,
+    (whole, scheme: string, info: string) =>
+      /^https?:\/\/$/i.test(scheme)
+        ? scheme
+        : info.includes(':')
+          ? `${scheme}${info.slice(0, info.indexOf(':'))}@`
+          : whole,
+  );
 }
 
 // A repo of the workspace as git cloned it here: the listing `read` makes of
@@ -710,18 +795,34 @@ export function clonedRepoListing(
   read: (commit: string, followLinks: boolean) => ReadonlyMap<string, string> | null,
 ): Map<string, string> | null {
   const git = (args: string[]): string | null => {
-    const result = spawnSync("git", ["-C", dir, ...args], { encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 });
+    const result = spawnSync('git', ['-C', dir, ...args], {
+      encoding: 'utf-8',
+      maxBuffer: 64 * 1024 * 1024,
+    });
     return result.status === 0 ? result.stdout.trim() : null;
   };
-  const first = git(["reflog", "show", "--format=%H %gs", "HEAD"])?.split(/\r?\n/).filter(Boolean).at(-1);
-  const commit = first === undefined ? null : /^([0-9a-f]{40}|[0-9a-f]{64}) clone: /.exec(first)?.[1] ?? null;
+  const first = git(['reflog', 'show', '--format=%H %gs', 'HEAD'])
+    ?.split(/\r?\n/)
+    .filter(Boolean)
+    .at(-1);
+  const commit =
+    first === undefined ? null : (/^([0-9a-f]{40}|[0-9a-f]{64}) clone: /.exec(first)?.[1] ?? null);
   if (commit === null) return null;
   const key = `${resolve(dir)}\0${commit}`;
   if (!clonedListings.has(key)) {
-    const plainLinks = git(["config", "--bool", "core.symlinks"]) === "false";
+    const plainLinks = git(['config', '--bool', 'core.symlinks']) === 'false';
     const listing = read(commit, !plainLinks);
-    clonedListings.set(key, listing === null ? null : new Map([...listing].map(([path, entry]) =>
-      [path, plainLinks && entry.startsWith("120000 ") ? `100644 ${entry.slice(7)}` : entry])));
+    clonedListings.set(
+      key,
+      listing === null
+        ? null
+        : new Map(
+            [...listing].map(([path, entry]) => [
+              path,
+              plainLinks && entry.startsWith('120000 ') ? `100644 ${entry.slice(7)}` : entry,
+            ]),
+          ),
+    );
   }
   return clonedListings.get(key) ?? null;
 }

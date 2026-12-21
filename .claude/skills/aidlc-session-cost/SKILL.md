@@ -6,7 +6,7 @@ description: >
   firings, learnings captured — sourced entirely from
   `aidlc engine runtime summary`. Never mutates workflow state,
   never emits audit events, never writes files.
-argument-hint: ""
+argument-hint: ''
 user-invocable: true
 classification: read-only
 ---

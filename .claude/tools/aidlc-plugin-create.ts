@@ -10,15 +10,11 @@ import {
   renameSync,
   rmSync,
   writeFileSync,
-} from "node:fs";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
-import {
-  type PluginValidationFinding,
-  validatePluginName,
-} from "./aidlc-plugin-validate.ts";
+} from 'node:fs';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { type PluginValidationFinding, validatePluginName } from './aidlc-plugin-validate.ts';
 
-const USAGE =
-  "Usage: bun <tools-dir>/aidlc-plugin-create.ts <name> [targetDir] [--json]";
+const USAGE = 'Usage: bun <tools-dir>/aidlc-plugin-create.ts <name> [targetDir] [--json]';
 
 export interface PluginCreateResult {
   valid: boolean;
@@ -34,30 +30,30 @@ type ScaffoldFile = {
 };
 
 function displayPath(root: string, file: string): string {
-  return relative(root, file).split(sep).join("/") || ".";
+  return relative(root, file).split(sep).join('/') || '.';
 }
 
 function titleCase(name: string): string {
   return name
-    .split("-")
+    .split('-')
     .filter(Boolean)
     .map((part) => `${part[0].toUpperCase()}${part.slice(1)}`)
-    .join(" ");
+    .join(' ');
 }
 
 function manifest(name: string): string {
   return `${JSON.stringify(
     {
       name,
-      version: "0.1.0",
-      description: "TODO: Describe what this plugin adds to AI-DLC.",
-      author: { name: "TODO: Your name or organization" },
-      dependencies: ["core"],
+      version: '0.1.0',
+      description: 'TODO: Describe what this plugin adds to AI-DLC.',
+      author: { name: 'TODO: Your name or organization' },
+      dependencies: ['core'],
       aidlc: {
         contributes: {
-          stages: "stages/",
-          agents: "agents/",
-          scopes: "scopes/",
+          stages: 'stages/',
+          agents: 'agents/',
+          scopes: 'scopes/',
         },
       },
     },
@@ -200,32 +196,27 @@ export function scaffoldFiles(name: string): ScaffoldFile[] {
   const scopeName = `${name}-example`;
   return [
     {
-      path: join(".aidlc-plugin", "plugin.json"),
+      path: join('.aidlc-plugin', 'plugin.json'),
       content: manifest(name),
     },
     {
-      path: join("stages", "construction", `${stageName}.md`),
+      path: join('stages', 'construction', `${stageName}.md`),
       content: stage(name),
     },
     {
-      path: join("scopes", `${scopeName}.md`),
+      path: join('scopes', `${scopeName}.md`),
       content: scope(name),
     },
     {
-      path: join("agents", `${name}-example-agent.md`),
+      path: join('agents', `${name}-example-agent.md`),
       content: agent(name),
     },
-    { path: join("tests", "README.md"), content: testsReadme() },
-    { path: "README.md", content: readme(name) },
-  ].sort((left, right) =>
-    left.path < right.path ? -1 : left.path > right.path ? 1 : 0,
-  );
+    { path: join('tests', 'README.md'), content: testsReadme() },
+    { path: 'README.md', content: readme(name) },
+  ].sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
 }
 
-function targetFindings(
-  name: string,
-  targetDir: string,
-): PluginValidationFinding[] {
+function targetFindings(name: string, targetDir: string): PluginValidationFinding[] {
   const findings = validatePluginName(name, basename(targetDir));
   let targetLstat: ReturnType<typeof lstatSync> | null = null;
   try {
@@ -238,9 +229,9 @@ function targetFindings(
       ...findings,
       {
         file: basename(targetDir),
-        rule: "create-target",
+        rule: 'create-target',
         message: `target path is a symlink: ${targetDir}`,
-        fix: "Choose a real missing or empty directory path.",
+        fix: 'Choose a real missing or empty directory path.',
       },
     ];
   }
@@ -251,9 +242,9 @@ function targetFindings(
         ...findings,
         {
           file: basename(targetDir),
-          rule: "create-target",
+          rule: 'create-target',
           message: `target path is not a directory: ${targetDir}`,
-          fix: "Choose a missing or empty directory for the plugin scaffold.",
+          fix: 'Choose a missing or empty directory for the plugin scaffold.',
         },
       ];
     }
@@ -262,28 +253,25 @@ function targetFindings(
     return [
       ...findings,
       {
-        file: ".",
-        rule: "create-target",
+        file: '.',
+        rule: 'create-target',
         message: `target directory could not be inspected: ${error instanceof Error ? error.message : String(error)}`,
-        fix: "Choose a readable missing or empty directory.",
+        fix: 'Choose a readable missing or empty directory.',
       },
     ];
   }
   if (entries.length > 0) {
     findings.push({
-      file: ".",
-      rule: "create-target",
-      message: `target directory is not empty: ${entries.join(", ")}`,
-      fix: "Choose a missing or empty directory; CREATE never overwrites existing files.",
+      file: '.',
+      rule: 'create-target',
+      message: `target directory is not empty: ${entries.join(', ')}`,
+      fix: 'Choose a missing or empty directory; CREATE never overwrites existing files.',
     });
   }
   return findings;
 }
 
-export function createPluginScaffold(
-  name: string,
-  targetDir: string,
-): PluginCreateResult {
+export function createPluginScaffold(name: string, targetDir: string): PluginCreateResult {
   const target = resolve(targetDir);
   const errors = targetFindings(name, target);
   if (errors.length > 0) {
@@ -298,37 +286,29 @@ export function createPluginScaffold(
 
   const files = scaffoldFiles(name);
   const parent = dirname(target);
-  let staging = "";
+  let staging = '';
   let removedEmptyTarget = false;
   try {
     mkdirSync(parent, { recursive: true });
-    staging = mkdtempSync(
-      join(parent, `.${basename(target)}.aidlc-create-`),
-    );
+    staging = mkdtempSync(join(parent, `.${basename(target)}.aidlc-create-`));
     for (const file of files) {
       const destination = join(staging, file.path);
       mkdirSync(dirname(destination), { recursive: true });
       writeFileSync(destination, file.content, {
-        encoding: "utf-8",
-        flag: "wx",
+        encoding: 'utf-8',
+        flag: 'wx',
       });
     }
     if (existsSync(target)) {
       const current = lstatSync(target);
-      if (
-        current.isSymbolicLink() ||
-        !current.isDirectory() ||
-        readdirSync(target).length > 0
-      ) {
-        throw new Error(
-          "target changed after validation; CREATE will not overwrite it",
-        );
+      if (current.isSymbolicLink() || !current.isDirectory() || readdirSync(target).length > 0) {
+        throw new Error('target changed after validation; CREATE will not overwrite it');
       }
       rmSync(target, { recursive: true });
       removedEmptyTarget = true;
     }
     renameSync(staging, target);
-    staging = "";
+    staging = '';
   } catch (error) {
     if (staging) rmSync(staging, { recursive: true, force: true });
     if (removedEmptyTarget && !existsSync(target)) {
@@ -338,10 +318,10 @@ export function createPluginScaffold(
       valid: false,
       errors: [
         {
-          file: ".",
-          rule: "create-write",
+          file: '.',
+          rule: 'create-write',
           message: `plugin scaffold could not be written: ${error instanceof Error ? error.message : String(error)}`,
-          fix: "Correct the target permissions or race and retry; no partial scaffold was kept.",
+          fix: 'Correct the target permissions or race and retry; no partial scaffold was kept.',
         },
       ],
       warnings: [],
@@ -361,25 +341,21 @@ export function createPluginScaffold(
 
 function formatResult(name: string, result: PluginCreateResult): string {
   if (!result.valid) {
-    const lines = [
-      "Plugin create: FAILED",
-      `Name: ${name}`,
-      `Target: ${result.targetDir}`,
-    ];
+    const lines = ['Plugin create: FAILED', `Name: ${name}`, `Target: ${result.targetDir}`];
     for (const finding of result.errors) {
       lines.push(
         `ERROR ${finding.file} [${finding.rule}]: ${finding.message}`,
         `  Fix: ${finding.fix}`,
       );
     }
-    return `${lines.join("\n")}\n`;
+    return `${lines.join('\n')}\n`;
   }
   return `${[
-    "Plugin create: COMPLETE",
+    'Plugin create: COMPLETE',
     `Name: ${name}`,
     `Target: ${result.targetDir}`,
-    `Files (${result.files.length}): ${result.files.join(", ")}`,
-  ].join("\n")}\n`;
+    `Files (${result.files.length}): ${result.files.join(', ')}`,
+  ].join('\n')}\n`;
 }
 
 export function pluginCreateJson(result: PluginCreateResult): object {
@@ -393,25 +369,23 @@ export function pluginCreateJson(result: PluginCreateResult): object {
 }
 
 export function main(argv: string[]): number {
-  if (argv.includes("--help") || argv.includes("-h")) {
+  if (argv.includes('--help') || argv.includes('-h')) {
     process.stdout.write(`${USAGE}\n`);
     return 0;
   }
-  const jsonArgs = argv.filter((arg) => arg === "--json");
-  const positional = argv.filter((arg) => arg !== "--json");
+  const jsonArgs = argv.filter((arg) => arg === '--json');
+  const positional = argv.filter((arg) => arg !== '--json');
   if (
     (positional.length !== 1 && positional.length !== 2) ||
     jsonArgs.length > 1 ||
-    argv.some((arg) => arg.startsWith("-") && arg !== "--json")
+    argv.some((arg) => arg.startsWith('-') && arg !== '--json')
   ) {
     process.stderr.write(`${USAGE}\n`);
     return 2;
   }
 
   const [name, targetArg] = positional;
-  const targetDir = targetArg
-    ? resolve(targetArg)
-    : resolve(process.cwd(), name);
+  const targetDir = targetArg ? resolve(targetArg) : resolve(process.cwd(), name);
   const result = createPluginScaffold(name, targetDir);
   if (jsonArgs.length === 1) {
     process.stdout.write(`${JSON.stringify(pluginCreateJson(result))}\n`);

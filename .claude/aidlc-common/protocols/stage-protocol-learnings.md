@@ -41,6 +41,7 @@ A `gate: false` iteration does not run the step. Bootstrap initialization stages
    - **Open questions** — anything to confirm before next run, or uncertain context worth flagging
 
    Each entry is a bullet under the appropriate heading with an ISO 8601 timestamp prefix (`aidlc engine now` prints it):
+
    ```markdown
    - 2026-05-20T10:14:32Z — <one-line summary>; <2-3 sentences of context>
    ```
@@ -50,9 +51,11 @@ A `gate: false` iteration does not run the step. Bootstrap initialization stages
    The diary is the stage's record: none of it is offered to the person. The step's questions come only from their corrections (step 2).
 
 2. **Surface the corrections (the tool prints the questions).** Only when the step asks something, or keeps a note they asked you to keep (When to run), run:
+
    ```bash
    aidlc engine learnings surface --slug <stage-slug> --correction '<their change>'
    ```
+
    with one `--correction` for each correction you will ask about, written so it follows "You asked me to", in their terms ("name test files after the module they test"), in single quotes as **Their words on a command line** (stage-protocol.md) says. A correction holding any of the characters it lists goes in a file instead: write it with your file tool to `<record>/.aidlc-engine/answer-text/correction-1.txt` (one file per correction) and pass `--correction-file .aidlc-engine/answer-text/correction-1.txt` in its place; the engine reads the file and removes it. It prints one question per correction in `questions`; with no `--correction` it prints none, which is the call for a note they asked you to keep. The output also carries `selections_file`, `space` and `intent`: the workspace's active space and intent resolved AT THIS MOMENT, not re-derived later. Carry both verbatim into the selections file in step 5; `persist` uses these, never the live active-intent cursor, so a later intent switch before persisting can't misattribute the write. Multiple intent records with no valid active-intent cursor is a hard failure here, not a silent `intent: null`.
 
    At a team-owned Unit's per-Unit stage (the directive names `unit`), add `--unit <directive.unit>`, so the tool counts that Unit's own diary.
@@ -62,9 +65,11 @@ A `gate: false` iteration does not run the step. Bootstrap initialization stages
 4. **Admission conflict-check (before any write).** For each kept learning candidate, compare the proposed practice line against `org.md`'s matching `## <section>` (matched by the routed heading — the single-line variant of the §5 admission gate). This comparison is a section-level LLM check (knowledge → orchestrator-LLM). If the practice contradicts an org guardrail, surface the conflicting org sentence inline; the user **revises, skips this candidate, or escalates** (judgement → user; there is no user-override path). Only conflict-clear or user-escalated selections proceed to the write. Sensor manifests have no org-section analogue and skip this check.
 
 5. **Persist (the tool writes + emits audit).** Build the selections file — `{ stage_slug, space, intent, selections[] }`, where `stage_slug`/`space`/`intent` are carried verbatim from step 2's surface output — and write it with your file tool to the `selections_file` path that surface output names (a gitignored `.aidlc-engine/learnings/` folder: the record's, or with no intent record the space's intents folder's; one file per stage per piece of work). Then call:
+
    ```bash
    aidlc engine learnings persist --slug <stage-slug> --selections-json <the selections_file surface returned>
    ```
+
    The selections are one entry for each correction they kept (`scope: "project"` for **Yes, for this project** in either wording, `"team"` for **Yes, for the team**; **No** keeps nothing) and one for each note they asked you to keep (`project` unless they named the team), each with `source: "user_addition"`: the words are theirs. A note they asked you to keep has no candidate of its own: give it `candidate_id` `n1`, `n2`, and so on.
    Each entry in `selections[]` identifies its candidate by `candidate_id`. The
    key `id`, which `surface` emits and step 3 correlates on, is accepted as an
@@ -108,13 +113,13 @@ Is the improvement a verification check?
 
 ### What goes where — quick reference
 
-| What they said | Destination |
-|---|---|
-| Request Changes: "reuse the auth module, don't rewrite it", then **Yes, for this project** | `project.md ## Corrections` (practice line, `(learned YYYY-MM-DD)`) |
-| A correction while you worked: "write the acceptance criteria as Given/When/Then", then **Yes, for the team** | `team.md ## Testing Posture` (practice line) |
-| At the gate: "approve, and next time use TDD for the generators" (no question) | `project.md ## Testing Posture` (practice line) |
-| Request Changes: "the title is Greeter, not Greeting" (a one-off fix) | Not asked about, nothing kept |
-| Check: "ADRs should carry Security and Compliance headings" | Sensor manifest `aidlc-<id>.md` (`matches:` glob) bound to the stage via its `sensors:` frontmatter |
+| What they said                                                                                                | Destination                                                                                         |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Request Changes: "reuse the auth module, don't rewrite it", then **Yes, for this project**                    | `project.md ## Corrections` (practice line, `(learned YYYY-MM-DD)`)                                 |
+| A correction while you worked: "write the acceptance criteria as Given/When/Then", then **Yes, for the team** | `team.md ## Testing Posture` (practice line)                                                        |
+| At the gate: "approve, and next time use TDD for the generators" (no question)                                | `project.md ## Testing Posture` (practice line)                                                     |
+| Request Changes: "the title is Greeter, not Greeting" (a one-off fix)                                         | Not asked about, nothing kept                                                                       |
+| Check: "ADRs should carry Security and Compliance headings"                                                   | Sensor manifest `aidlc-<id>.md` (`matches:` glob) bound to the stage via its `sensors:` frontmatter |
 
 ### Why stage files stay immutable
 

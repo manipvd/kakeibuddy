@@ -8,12 +8,12 @@
 // current AIDLC_VERSION, the UTC build date, and a positive build counter for
 // that date. Nothing else is a version anywhere in the install tree, so a
 // version is always a safe directory name by construction.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { AIDLC_VERSION } from "./aidlc-version.ts";
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { AIDLC_VERSION } from './aidlc-version.ts';
 
-export const STABLE_CHANNEL = "stable";
-export const PREVIEW_CHANNEL = "preview";
+export const STABLE_CHANNEL = 'stable';
+export const PREVIEW_CHANNEL = 'preview';
 
 export type ReleaseChannel = typeof STABLE_CHANNEL | typeof PREVIEW_CHANNEL;
 
@@ -22,9 +22,9 @@ export const RELEASE_CHANNELS: readonly ReleaseChannel[] = [STABLE_CHANNEL, PREV
 // Environment variable that stamps a release build with a preview id. The
 // packager renders every projected aidlc-version.ts copy and projection stamp
 // from it; the source tree itself is never modified.
-export const BUILD_VERSION_ENV = "AIDLC_BUILD_VERSION";
+export const BUILD_VERSION_ENV = 'AIDLC_BUILD_VERSION';
 
-const NUMBER = "(?:0|[1-9]\\d*)";
+const NUMBER = '(?:0|[1-9]\\d*)';
 const PREVIEW_SUFFIX = `-${PREVIEW_CHANNEL}\\.\\d{8}\\.[1-9]\\d*`;
 
 // Unanchored, capture-free sources for callers that embed the grammar in a
@@ -61,15 +61,17 @@ export function isReleaseChannel(value: unknown): value is ReleaseChannel {
 export function requireReleaseChannel(value: string): ReleaseChannel {
   if (!isReleaseChannel(value)) {
     throw new Error(
-      `invalid release channel "${value}"; expected ${RELEASE_CHANNELS.join(" or ")}`,
+      `invalid release channel "${value}"; expected ${RELEASE_CHANNELS.join(' or ')}`,
     );
   }
   return value;
 }
 
 export function requireVersion(value: string): string {
-  if (typeof value !== "string" || value.length > VERSION_ID_MAX_LENGTH) {
-    throw new Error(`invalid version: identifier must be at most ${VERSION_ID_MAX_LENGTH} characters`);
+  if (typeof value !== 'string' || value.length > VERSION_ID_MAX_LENGTH) {
+    throw new Error(
+      `invalid version: identifier must be at most ${VERSION_ID_MAX_LENGTH} characters`,
+    );
   }
   const match = PARSED_VERSION.exec(value);
   if (!match) {
@@ -77,10 +79,12 @@ export function requireVersion(value: string): string {
       `invalid version "${value}"; expected x.y.z or x.y.z-${PREVIEW_CHANNEL}.YYYYMMDD.N (for example 2.5.0)`,
     );
   }
-  if ([match[1], match[2], match[3], match[5]].some(
-    (part) => part !== undefined && !Number.isSafeInteger(Number(part)),
-  )) {
-    throw new Error("invalid version: numeric components must be safe integers");
+  if (
+    [match[1], match[2], match[3], match[5]].some(
+      (part) => part !== undefined && !Number.isSafeInteger(Number(part)),
+    )
+  ) {
+    throw new Error('invalid version: numeric components must be safe integers');
   }
   return value;
 }
@@ -90,7 +94,7 @@ export function requireVersion(value: string): string {
 // pinned routes refuse one with its fix.
 export function projectPinnedVersion(projectDir: string): string | null {
   try {
-    const value = readFileSync(join(projectDir, ".aidlc-version"), "utf-8").trim();
+    const value = readFileSync(join(projectDir, '.aidlc-version'), 'utf-8').trim();
     return VERSION_ID.test(value) ? value : null;
   } catch {
     return null;
@@ -101,7 +105,7 @@ export function projectPinnedVersion(projectDir: string): string | null {
 // and this machine's own release is named only when it is a different one, as
 // doctor's "machine active" does.
 export function pinnedVersionNote(pinned: string, active?: string): string {
-  const machine = active && active !== pinned ? ` (machine active: ${active})` : "";
+  const machine = active && active !== pinned ? ` (machine active: ${active})` : '';
   return `this project is pinned to aidlc ${pinned}, which runs its workflow${machine}`;
 }
 
@@ -130,7 +134,7 @@ export function versionChannel(value: string): ReleaseChannel {
 export function compareVersions(left: string, right: string): number {
   const a = parseVersion(left);
   const b = parseVersion(right);
-  for (const key of ["major", "minor", "patch"] as const) {
+  for (const key of ['major', 'minor', 'patch'] as const) {
     if (a[key] !== b[key]) return a[key] < b[key] ? -1 : 1;
   }
   if (a.channel !== b.channel) return a.channel === STABLE_CHANNEL ? 1 : -1;
@@ -142,7 +146,7 @@ export function compareVersions(left: string, right: string): number {
 }
 
 export function utcBuildDate(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10).replaceAll("-", "");
+  return now.toISOString().slice(0, 10).replaceAll('-', '');
 }
 
 export function previewVersion(base: string, date: string, build: number): string {

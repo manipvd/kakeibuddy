@@ -1,5 +1,13 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import {
   asksForHelp,
   errorMessage,
@@ -19,12 +27,12 @@ import {
   resolveBoltDag,
   resolveProjectDir,
   usesStageLevelPerUnitArtifacts,
-} from "./aidlc-lib.ts";
-import { aidlcDispatcherInvocation, sensorFireUsage } from "./aidlc-runtime-paths.ts";
-import { completedUnits } from "./aidlc-unit-landing.ts";
-import { insideProject, workspaceTargetPath } from "./aidlc-workspace-repos.ts";
+} from './aidlc-lib.ts';
+import { aidlcDispatcherInvocation, sensorFireUsage } from './aidlc-runtime-paths.ts';
+import { completedUnits } from './aidlc-unit-landing.ts';
+import { insideProject, workspaceTargetPath } from './aidlc-workspace-repos.ts';
 
-const VALID_STATUSES = new Set(["OK", "GAP", "ORPHAN", "Deferred", "N/A"]);
+const VALID_STATUSES = new Set(['OK', 'GAP', 'ORPHAN', 'Deferred', 'N/A']);
 
 interface CoverageEntry {
   id: string;
@@ -66,7 +74,7 @@ interface UnitContext {
   kind?: string;
 }
 
-type RequirementKind = "functional" | "non-functional";
+type RequirementKind = 'functional' | 'non-functional';
 
 interface RecordedRequirement {
   id: string;
@@ -103,9 +111,9 @@ function parseFlags(argv: string[]): Flags {
   const out: Flags = {};
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === "--stage") out.stage = argv[++i];
-    else if (arg === "--output-path") out.outputPath = argv[++i];
-    else if (arg === "--write-upstream") out.writeUpstream = true;
+    if (arg === '--stage') out.stage = argv[++i];
+    else if (arg === '--output-path') out.outputPath = argv[++i];
+    else if (arg === '--write-upstream') out.writeUpstream = true;
   }
   return out;
 }
@@ -134,7 +142,7 @@ function failedResult(reason: string): Result {
 }
 
 function normalizePath(path: string): string {
-  return path.replace(/\\/g, "/");
+  return path.replace(/\\/g, '/');
 }
 
 function parseJson(content: string): unknown {
@@ -146,49 +154,57 @@ function parseJson(content: string): unknown {
 }
 
 function validateEntry(value: unknown, field: string, index: number): string | null {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     return `${field}[${index}] must be an object`;
   }
   const entry = value as Record<string, unknown>;
-  if (typeof entry.id !== "string" || entry.id.trim() === "") {
+  if (typeof entry.id !== 'string' || entry.id.trim() === '') {
     return `${field}[${index}].id must be a non-empty string`;
   }
-  if (typeof entry.status !== "string" || entry.status.trim() === "") {
+  if (typeof entry.status !== 'string' || entry.status.trim() === '') {
     return `${field}[${index}].status must be a non-empty string`;
   }
-  if ("target" in entry && entry.target !== undefined && typeof entry.target !== "string") {
+  if ('target' in entry && entry.target !== undefined && typeof entry.target !== 'string') {
     return `${field}[${index}].target must be a string when present`;
   }
   return null;
 }
 
-function validateTraceability(value: unknown): { ok: true; data: TraceabilityData } | { ok: false; reason: string } {
-  if (value === undefined) return { ok: false, reason: "invalid JSON in traceability file" };
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return { ok: false, reason: "traceability.json must contain a JSON object" };
+function validateTraceability(
+  value: unknown,
+): { ok: true; data: TraceabilityData } | { ok: false; reason: string } {
+  if (value === undefined) return { ok: false, reason: 'invalid JSON in traceability file' };
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return { ok: false, reason: 'traceability.json must contain a JSON object' };
   }
   const obj = value as Record<string, unknown>;
-  if (!Array.isArray(obj.upstream_ids) || !obj.upstream_ids.every((id) => typeof id === "string" && id.trim() !== "")) {
-    return { ok: false, reason: "upstream_ids must be an array of non-empty strings" };
+  if (
+    !Array.isArray(obj.upstream_ids) ||
+    !obj.upstream_ids.every((id) => typeof id === 'string' && id.trim() !== '')
+  ) {
+    return { ok: false, reason: 'upstream_ids must be an array of non-empty strings' };
   }
   if (!Array.isArray(obj.coverage)) {
-    return { ok: false, reason: "coverage must be an array" };
+    return { ok: false, reason: 'coverage must be an array' };
   }
-  if ("reverse" in obj && !Array.isArray(obj.reverse)) {
-    return { ok: false, reason: "reverse must be an array when present" };
+  if ('reverse' in obj && !Array.isArray(obj.reverse)) {
+    return { ok: false, reason: 'reverse must be an array when present' };
   }
   const reverse = (obj.reverse ?? []) as unknown[];
-  for (const [field, entries] of [["coverage", obj.coverage], ["reverse", reverse]] as const) {
+  for (const [field, entries] of [
+    ['coverage', obj.coverage],
+    ['reverse', reverse],
+  ] as const) {
     for (let i = 0; i < entries.length; i++) {
       const error = validateEntry(entries[i], field, i);
       if (error) return { ok: false, reason: error };
     }
   }
-  if ("stage" in obj && obj.stage !== undefined && typeof obj.stage !== "string") {
-    return { ok: false, reason: "stage must be a string when present" };
+  if ('stage' in obj && obj.stage !== undefined && typeof obj.stage !== 'string') {
+    return { ok: false, reason: 'stage must be a string when present' };
   }
-  if ("unit" in obj && obj.unit !== undefined && typeof obj.unit !== "string") {
-    return { ok: false, reason: "unit must be a string when present" };
+  if ('unit' in obj && obj.unit !== undefined && typeof obj.unit !== 'string') {
+    return { ok: false, reason: 'unit must be a string when present' };
   }
   return {
     ok: true,
@@ -204,18 +220,23 @@ function validateTraceability(value: unknown): { ok: true; data: TraceabilityDat
 
 function readText(path: string): { content: string | null; reason?: string } {
   try {
-    if (!existsSync(path)) return { content: null, reason: `required upstream artifact is missing: ${path}` };
-    if (!statSync(path).isFile()) return { content: null, reason: `required upstream artifact is not a file: ${path}` };
-    return { content: readFileSync(path, "utf-8") };
+    if (!existsSync(path))
+      return { content: null, reason: `required upstream artifact is missing: ${path}` };
+    if (!statSync(path).isFile())
+      return { content: null, reason: `required upstream artifact is not a file: ${path}` };
+    return { content: readFileSync(path, 'utf-8') };
   } catch (error) {
-    return { content: null, reason: `cannot read upstream artifact ${path}: ${errorMessage(error)}` };
+    return {
+      content: null,
+      reason: `cannot read upstream artifact ${path}: ${errorMessage(error)}`,
+    };
   }
 }
 
 function extractIds(content: string, patterns: RegExp[]): Set<string> {
   const ids = new Set<string>();
   for (const pattern of patterns) {
-    const regex = new RegExp(pattern.source, "g");
+    const regex = new RegExp(pattern.source, 'g');
     for (const match of content.matchAll(regex)) ids.add(match[0]);
   }
   return ids;
@@ -230,7 +251,10 @@ function tracedParent(id: string): string | undefined {
 // needs no row of its own; a sub-requirement left out is still reported. A
 // recorded ID's requirement is its `of`; an ID the record does not hold (an
 // NFRx.y from NFR Requirements) is read by its form.
-function withoutTracedParents(ids: Set<string>, recorded: Map<string, RecordedRequirement> | null = null): Set<string> {
+function withoutTracedParents(
+  ids: Set<string>,
+  recorded: Map<string, RecordedRequirement> | null = null,
+): Set<string> {
   const parents = new Set<string>();
   for (const id of ids) {
     const parent = recorded?.has(id) ? recorded.get(id)?.of : tracedParent(id);
@@ -246,19 +270,23 @@ function withoutTracedParents(ids: Set<string>, recorded: Map<string, RecordedRe
 // NFR patterns find in requirements.md, as every check read them before the
 // record.
 function recordedRequirements(docsDir: string): Map<string, RecordedRequirement> | null {
-  const read = readText(join(docsDir, "inception", "requirements-analysis", "traceability.json"));
+  const read = readText(join(docsDir, 'inception', 'requirements-analysis', 'traceability.json'));
   const value = read.content === null ? undefined : parseJson(read.content);
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
   const ids = (value as { ids?: unknown }).ids;
   if (!Array.isArray(ids)) return null;
   const recorded = new Map<string, RecordedRequirement>();
   for (const entry of ids) {
-    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return null;
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return null;
     const { id, kind, of } = entry as Record<string, unknown>;
-    if (typeof id !== "string" || id.trim() === "" || recorded.has(id.trim())) return null;
-    if (kind !== "functional" && kind !== "non-functional") return null;
-    if (of !== undefined && (typeof of !== "string" || of.trim() === "")) return null;
-    recorded.set(id.trim(), { id: id.trim(), kind, ...(typeof of === "string" ? { of: of.trim() } : {}) });
+    if (typeof id !== 'string' || id.trim() === '' || recorded.has(id.trim())) return null;
+    if (kind !== 'functional' && kind !== 'non-functional') return null;
+    if (of !== undefined && (typeof of !== 'string' || of.trim() === '')) return null;
+    recorded.set(id.trim(), {
+      id: id.trim(),
+      kind,
+      ...(typeof of === 'string' ? { of: of.trim() } : {}),
+    });
   }
   for (const entry of recorded.values()) {
     if (entry.of !== undefined && (entry.of === entry.id || !recorded.has(entry.of))) return null;
@@ -266,23 +294,36 @@ function recordedRequirements(docsDir: string): Map<string, RecordedRequirement>
   return recorded;
 }
 
-const KIND_PATTERN: Record<RequirementKind, RegExp> = { functional: ID_PATTERNS.FR, "non-functional": ID_PATTERNS.NFR };
+const KIND_PATTERN: Record<RequirementKind, RegExp> = {
+  functional: ID_PATTERNS.FR,
+  'non-functional': ID_PATTERNS.NFR,
+};
 
 // The requirements of these kinds a stage traces: the recorded ones, or without
 // a record the ones the table lists, as written, and the ones the pattern finds
 // in requirements.md. Its reasons are not said: a team's own form (FR-1) finds
 // none and is the table's to list.
-function addRequirements(result: UpstreamResolution, kinds: RequirementKind[], declared: readonly string[]): Set<string> {
+function addRequirements(
+  result: UpstreamResolution,
+  kinds: RequirementKind[],
+  declared: readonly string[],
+): Set<string> {
   if (result.recorded === null) {
     const ids = new Set(declared);
     for (const kind of kinds) {
-      const written = idsFromFile(result.requirementsFile, [KIND_PATTERN[kind]], "requirements.md").ids;
+      const written = idsFromFile(
+        result.requirementsFile,
+        [KIND_PATTERN[kind]],
+        'requirements.md',
+      ).ids;
       if (written.size === 0 && !result.unrecorded.includes(kind)) result.unrecorded.push(kind);
       for (const id of written) ids.add(id);
     }
     return addSource(result, { ids });
   }
-  const ids = [...result.recorded.values()].filter((entry) => kinds.includes(entry.kind)).map((entry) => entry.id);
+  const ids = [...result.recorded.values()]
+    .filter((entry) => kinds.includes(entry.kind))
+    .map((entry) => entry.id);
   return addSource(result, { ids: new Set(ids) });
 }
 
@@ -290,13 +331,17 @@ function addRequirements(result: UpstreamResolution, kinds: RequirementKind[], d
 function criteriaOfStories(storiesContent: string, stories: Set<string>): Set<string> {
   const criteria = new Set<string>();
   for (const ac of extractIds(storiesContent, [ID_PATTERNS.AC])) {
-    const [group, story] = ac.slice(2).split(".");
+    const [group, story] = ac.slice(2).split('.');
     if (stories.has(`US${group}.${story}`)) criteria.add(ac);
   }
   return criteria;
 }
 
-function idsFromFile(path: string, patterns: RegExp[], label: string): { ids: Set<string>; reason?: string } {
+function idsFromFile(
+  path: string,
+  patterns: RegExp[],
+  label: string,
+): { ids: Set<string>; reason?: string } {
   const read = readText(path);
   if (read.content === null) return { ids: new Set(), reason: read.reason };
   const ids = extractIds(read.content, patterns);
@@ -315,18 +360,19 @@ function extractUnitName(outputPath: string): string | null {
 // that names the stage's own folder is that location, so any per-Unit stage
 // with a resolver below is covered without a second stage list.
 function isZeroUnitOutput(stage: string, outputPath: string): boolean {
-  return stage !== "" &&
-    normalizePath(outputPath).endsWith(`/construction/${stage}/traceability.json`);
+  return (
+    stage !== '' && normalizePath(outputPath).endsWith(`/construction/${stage}/traceability.json`)
+  );
 }
 
 // Per-Unit artifacts live under construction/<unit>/<stage>/; a zero-Unit run
 // keeps the stage-level construction/<stage>/ location.
 function constructionDir(docsDir: string, unit: string, stage: string): string {
-  return unit ? join(docsDir, "construction", unit, stage) : join(docsDir, "construction", stage);
+  return unit ? join(docsDir, 'construction', unit, stage) : join(docsDir, 'construction', stage);
 }
 
 function unitLabel(unit: string): string {
-  return unit ? `unit "${unit}"` : "the zero-Unit run";
+  return unit ? `unit "${unit}"` : 'the zero-Unit run';
 }
 
 function readPlanState(projectDir: string): string | null {
@@ -342,8 +388,9 @@ function readPlanState(projectDir: string): string | null {
 // without running it), and then ignores any Unit DAG left on disk (for example
 // after a scope change). Follow the plan when the state records it.
 function planSkipsUnits(stateContent: string | null): boolean {
-  if (stateContent === null || !parseStateStageSuffixes(stateContent).has("units-generation")) return false;
-  return usesStageLevelPerUnitArtifacts(getField(stateContent, "Scope"), stateContent);
+  if (stateContent === null || !parseStateStageSuffixes(stateContent).has('units-generation'))
+    return false;
+  return usesStageLevelPerUnitArtifacts(getField(stateContent, 'Scope'), stateContent);
 }
 
 // True when the approved plan (a SKIP suffix) or the run (a skipped [S]
@@ -351,21 +398,38 @@ function planSkipsUnits(stateContent: string | null): boolean {
 // counts as having run, so that stage's missing files still fail closed.
 function stageDidNotRun(stateContent: string | null, slug: string): boolean {
   if (stateContent === null) return false;
-  if (parseStateStageSuffixes(stateContent).get(slug) === "SKIP") return true;
-  return parseCheckboxes(stateContent).some((entry) => entry.slug === slug && entry.state === "skipped");
+  if (parseStateStageSuffixes(stateContent).get(slug) === 'SKIP') return true;
+  return parseCheckboxes(stateContent).some(
+    (entry) => entry.slug === slug && entry.state === 'skipped',
+  );
 }
 
-const NFR_REQUIREMENT_FILES = ["performance-requirements.md", "security-requirements.md", "scalability-requirements.md", "reliability-requirements.md"];
+const NFR_REQUIREMENT_FILES = [
+  'performance-requirements.md',
+  'security-requirements.md',
+  'scalability-requirements.md',
+  'reliability-requirements.md',
+];
 
 // The cross-Unit coverage check runs at this stage and reads these files of
 // each Unit's folder; a team's result brings them home (unitOutputsHomeReads).
-export const CROSS_UNIT_COVERAGE_STAGE = "build-and-test";
-const UNIT_CODE_TABLE = "code-generation/traceability.json";
-const UNIT_NFR_TABLE = "nfr-requirements/traceability.json";
+export const CROSS_UNIT_COVERAGE_STAGE = 'build-and-test';
+const UNIT_CODE_TABLE = 'code-generation/traceability.json';
+const UNIT_NFR_TABLE = 'nfr-requirements/traceability.json';
 export function crossUnitCoverageReads(): string[] {
-  return [UNIT_CODE_TABLE, UNIT_NFR_TABLE, ...NFR_REQUIREMENT_FILES.map((name) => `nfr-requirements/${name}`)];
+  return [
+    UNIT_CODE_TABLE,
+    UNIT_NFR_TABLE,
+    ...NFR_REQUIREMENT_FILES.map((name) => `nfr-requirements/${name}`),
+  ];
 }
-const NFR_DESIGN_FILES = ["performance-design.md", "security-design.md", "scalability-design.md", "reliability-design.md", "logical-components.md"];
+const NFR_DESIGN_FILES = [
+  'performance-design.md',
+  'security-design.md',
+  'scalability-design.md',
+  'reliability-design.md',
+  'logical-components.md',
+];
 
 // NFRx.y IDs from one NFR stage's artifacts, or null when none of them exists.
 function detailedNfrIds(dir: string, names: string[]): Set<string> | null {
@@ -386,8 +450,11 @@ function detailedNfrIds(dir: string, names: string[]): Set<string> | null {
 // Inline code is formatting, not part of a name: a cell such as
 // `` `U1` / `u1-ledger`; `U2` / `u2-api` `` names U1 and U2 (#2488).
 function markdownCells(line: string): string[] {
-  if (!line.trimStart().startsWith("|") || /^\s*\|?[\s:|-]+\|?\s*$/.test(line)) return [];
-  return line.split("|").slice(1, -1).map((cell) => cell.replaceAll("`", "").trim());
+  if (!line.trimStart().startsWith('|') || /^\s*\|?[\s:|-]+\|?\s*$/.test(line)) return [];
+  return line
+    .split('|')
+    .slice(1, -1)
+    .map((cell) => cell.replaceAll('`', '').trim());
 }
 
 // The stage guidance names a Unit's directory `u{n}-{description}` while the
@@ -395,15 +462,21 @@ function markdownCells(line: string): string[] {
 // construction/<unit>/ after the edge block), so a cell names a Unit when it is
 // the name, the backticked name, or the name behind a `u{n}-` prefix.
 function namesUnit(cell: string, unit: string): boolean {
-  const bare = cell.trim().replace(/^`(.*)`$/, "$1");
-  return bare === unit || bare.replace(/^u\d+-/i, "") === unit;
+  const bare = cell.trim().replace(/^`(.*)`$/, '$1');
+  return bare === unit || bare.replace(/^u\d+-/i, '') === unit;
 }
 
 // The Unit a target names on its own: its directory as `namesUnit` reads one, or its `U{n}` ID.
-function unitNamedBy(target: string, units: string[], unitIds: Map<string, string>): string | undefined {
+function unitNamedBy(
+  target: string,
+  units: string[],
+  unitIds: Map<string, string>,
+): string | undefined {
   const raw = target.trim();
-  return units.find((unit) => namesUnit(raw, unit))
-    ?? new Map([...unitIds.entries()].map(([unit, id]) => [id, unit])).get(raw.toUpperCase());
+  return (
+    units.find((unit) => namesUnit(raw, unit)) ??
+    new Map([...unitIds.entries()].map(([unit, id]) => [id, unit])).get(raw.toUpperCase())
+  );
 }
 
 function unitIdMap(unitFile: string, units: string[]): Map<string, string> {
@@ -422,8 +495,8 @@ function unitIdMap(unitFile: string, units: string[]): Map<string, string> {
 }
 
 function tokenPresent(cell: string, token: string): boolean {
-  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?:^|[\\s,;/])${escaped}(?:$|[\\s,;/])`, "i").test(cell);
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|[\\s,;/])${escaped}(?:$|[\\s,;/])`, 'i').test(cell);
 }
 
 interface StoryMapLine {
@@ -445,18 +518,25 @@ function storyMapLines(content: string): StoryMapLine[] {
   let column = -1;
   return content.split(/\r?\n/).map((line) => {
     const all = markdownCells(line);
-    if (!line.trimStart().startsWith("|")) column = -1;
-    const heading = all.findIndex((cell) => cell.replace(/[*_]/g, "").replace(/\s*:$/, "").toLowerCase() === "reached through");
+    if (!line.trimStart().startsWith('|')) column = -1;
+    const heading = all.findIndex(
+      (cell) => cell.replace(/[*_]/g, '').replace(/\s*:$/, '').toLowerCase() === 'reached through',
+    );
     if (heading >= 0) column = heading;
     if (column < 0) return { line, cells: all, idText: line };
     const cells = all.filter((_, index) => index !== column);
-    return { line, cells, idText: cells.join(" | "), reach: all[column] };
+    return { line, cells, idText: cells.join(' | '), reach: all[column] };
   });
 }
 
 // `idPatterns` follow the stage's source fallback: US rows when stories.md
 // exists; otherwise FR rows plus any NFR rows the map also carries.
-function storyAssignments(storyMapPath: string, units: string[], ids: Map<string, string>, idPatterns: RegExp[]): { assignments: Map<string, Set<string>>; reason?: string } {
+function storyAssignments(
+  storyMapPath: string,
+  units: string[],
+  ids: Map<string, string>,
+  idPatterns: RegExp[],
+): { assignments: Map<string, Set<string>>; reason?: string } {
   const read = readText(storyMapPath);
   if (read.content === null) return { assignments: new Map(), reason: read.reason };
   const assignments = new Map<string, Set<string>>();
@@ -466,7 +546,12 @@ function storyAssignments(storyMapPath: string, units: string[], ids: Map<string
     if (stories.size === 0) continue;
     for (const unit of units) {
       const aliases = [unit, ids.get(unit)].filter((value): value is string => value !== undefined);
-      if (!cells.some((cell) => aliases.some((alias) => tokenPresent(cell, alias)) || namesUnit(cell, unit))) continue;
+      if (
+        !cells.some(
+          (cell) => aliases.some((alias) => tokenPresent(cell, alias)) || namesUnit(cell, unit),
+        )
+      )
+        continue;
       for (const story of stories) {
         const mapped = assignments.get(story) ?? new Set<string>();
         mapped.add(unit);
@@ -475,7 +560,10 @@ function storyAssignments(storyMapPath: string, units: string[], ids: Map<string
     }
   }
   return assignments.size === 0
-    ? { assignments, reason: `unit-of-work-story-map.md contains no story-to-unit mappings: ${storyMapPath}` }
+    ? {
+        assignments,
+        reason: `unit-of-work-story-map.md contains no story-to-unit mappings: ${storyMapPath}`,
+      }
     : { assignments };
 }
 
@@ -483,7 +571,7 @@ function storyAssignments(storyMapPath: string, units: string[], ids: Map<string
 // it for no screen (`frontend-components` is a `ui` Unit's), and nothing runs it
 // on its own. A `ui` or `service` Unit, or an untagged one (it owes every design
 // document), is where a person or a caller reaches a story.
-const KINDS_WITHOUT_SURFACE = new Set(["library", "spec", "packaging"]);
+const KINDS_WITHOUT_SURFACE = new Set(['library', 'spec', 'packaging']);
 
 interface StoryReach {
   // A story's own answer, from its row's cell in the `Reached through` column:
@@ -495,11 +583,11 @@ interface StoryReach {
 
 function reachAnswer(text: string): string | undefined {
   const value = text.trim();
-  if (/^interface$/i.test(value)) return "interface";
+  if (/^interface$/i.test(value)) return 'interface';
   // `existing` alone or `existing: <where>`; a cell that only starts with the
   // word is not an answer.
   const existing = /^existing(?:\s*:\s*(.*))?$/i.exec(value);
-  return existing ? `existing: ${(existing[1] ?? "").trim()}`.trim() : undefined;
+  return existing ? `existing: ${(existing[1] ?? '').trim()}`.trim() : undefined;
 }
 
 // How the story map says a story is reached when no Unit on its row exposes
@@ -512,7 +600,10 @@ function storyReach(storyMapPath: string): StoryReach {
   if (read.content === null) return reach;
   for (const { line, cells, idText, reach: cell } of storyMapLines(read.content)) {
     if (cells.length === 0) {
-      const everyStory = /^\s*(?:[-*]\s+)?\*{0,2}Reached through\*{0,2}\s*:\s*\*{0,2}\s*(.+?)\s*$/i.exec(line.replaceAll("`", ""));
+      const everyStory =
+        /^\s*(?:[-*]\s+)?\*{0,2}Reached through\*{0,2}\s*:\s*\*{0,2}\s*(.+?)\s*$/i.exec(
+          line.replaceAll('`', ''),
+        );
       const answer = everyStory ? reachAnswer(everyStory[1]) : undefined;
       if (answer !== undefined) reach.everyStory = answer;
       continue;
@@ -529,14 +620,18 @@ function storyReach(storyMapPath: string): StoryReach {
 // already has (`existing: <where>`) or through an interface another program
 // calls (`interface`). A story left on rows of `library`, `spec` or `packaging`
 // Units with no such answer has no one asked for its screen or entry point.
-function unreachedStories(assignments: Map<string, Set<string>>, unitKinds: Map<string, string> | null, reach: StoryReach): string[] {
+function unreachedStories(
+  assignments: Map<string, Set<string>>,
+  unitKinds: Map<string, string> | null,
+  reach: StoryReach,
+): string[] {
   const findings: string[] = [];
   for (const [story, units] of assignments) {
     const kinds = [...units].map((unit) => ({ unit, kind: unitKinds?.get(unit) }));
     if (kinds.some(({ kind }) => kind === undefined || !KINDS_WITHOUT_SURFACE.has(kind))) continue;
     const answer = reach.rows.get(story) ?? reach.everyStory;
-    if (answer === "interface" || (answer !== undefined && answer !== "existing:")) continue;
-    const owners = kinds.map(({ unit, kind }) => `${unit} (${kind})`).join(", ");
+    if (answer === 'interface' || (answer !== undefined && answer !== 'existing:')) continue;
+    const owners = kinds.map(({ unit, kind }) => `${unit} (${kind})`).join(', ');
     findings.push(
       answer === undefined
         ? `${story}: no Unit on its row exposes it: ${owners}. Add the ui or service Unit that does, or write how it is reached on its row, in a column headed Reached through: "existing: <where>" when the product already has the place, "interface" when its caller is a developer or another system`
@@ -553,20 +648,37 @@ function unreachedStories(assignments: Map<string, Set<string>>, unitKinds: Map<
 // settled would never be built. A story with a Unit that is not finished on its
 // row is asked of that Unit. `finalCoverage` calls `resolveUpstream` itself, so
 // this runs from `verifyTargets` only.
-function unbuiltStories(projectDir: string, docsDir: string, assignments: Map<string, Set<string>>): string[] {
+function unbuiltStories(
+  projectDir: string,
+  docsDir: string,
+  assignments: Map<string, Set<string>>,
+): string[] {
   const state = readPlanState(projectDir);
   const finished = state === null ? new Set<string>() : completedUnits(state);
-  const rows = [...assignments].filter(([, units]) => units.size > 0 && [...units].every((unit) => finished.has(unit)));
-  const stories = rows.length === 0 ? null : readText(join(docsDir, "inception", "user-stories", "stories.md")).content;
+  const rows = [...assignments].filter(
+    ([, units]) => units.size > 0 && [...units].every((unit) => finished.has(unit)),
+  );
+  const stories =
+    rows.length === 0
+      ? null
+      : readText(join(docsDir, 'inception', 'user-stories', 'stories.md')).content;
   if (stories === null) return [];
-  const settled = new Set(finalCoverage(projectDir).coverage.filter((row) => row.covered).map((row) => row.id));
-  const byId = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
+  const settled = new Set(
+    finalCoverage(projectDir)
+      .coverage.filter((row) => row.covered)
+      .map((row) => row.id),
+  );
+  const byId = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
   return rows.flatMap(([story, units]) => {
-    const unbuilt = [...criteriaOfStories(stories, new Set([story]))].filter((id) => !settled.has(id)).sort(byId);
-    return unbuilt.length === 0 ? [] : [
-      `${story}: every Unit on its row is finished (${[...units].sort().join(", ")}), and none of them built ${unbuilt.join(", ")}; ` +
-      "add a Unit that is not finished to the row",
-    ];
+    const unbuilt = [...criteriaOfStories(stories, new Set([story]))]
+      .filter((id) => !settled.has(id))
+      .sort(byId);
+    return unbuilt.length === 0
+      ? []
+      : [
+          `${story}: every Unit on its row is finished (${[...units].sort().join(', ')}), and none of them built ${unbuilt.join(', ')}; ` +
+            'add a Unit that is not finished to the row',
+        ];
   });
 }
 
@@ -582,10 +694,17 @@ interface HandoffPlan {
 // The story-map row an `N/A` ID is carried on, with the key the row is under:
 // the story `USg.s` of an `ACg.s.c` when stories.md exists, the `FR` itself when
 // it does not. BR and NFR IDs are on no such row.
-function handoffRow(id: string, plan: Pick<HandoffPlan, "assignments" | "hasStories">): { key: string; units: Set<string> } | undefined {
+function handoffRow(
+  id: string,
+  plan: Pick<HandoffPlan, 'assignments' | 'hasStories'>,
+): { key: string; units: Set<string> } | undefined {
   const key = plan.hasStories
-    ? (/^AC(\d+)\.(\d+)\.\d+$/.exec(id) ? id.replace(/^AC(\d+)\.(\d+)\.\d+$/, "US$1.$2") : undefined)
-    : (/^FR\d+(?:\.\d+)?$/.test(id) ? id : undefined);
+    ? /^AC(\d+)\.(\d+)\.\d+$/.exec(id)
+      ? id.replace(/^AC(\d+)\.(\d+)\.\d+$/, 'US$1.$2')
+      : undefined
+    : /^FR\d+(?:\.\d+)?$/.test(id)
+      ? id
+      : undefined;
   const units = key === undefined ? undefined : plan.assignments.get(key);
   return key !== undefined && units !== undefined ? { key, units } : undefined;
 }
@@ -595,8 +714,8 @@ function handoffRow(id: string, plan: Pick<HandoffPlan, "assignments" | "hasStor
 // A reason's words are never read, since Unit names are often ordinary words.
 // Empty when the row is not a hand-off.
 function handedTo(entry: CoverageEntry, self: string, plan: HandoffPlan): string[] {
-  if (entry.status !== "N/A" || !handoffRow(entry.id, plan)) return [];
-  const unit = unitNamedBy(entry.target ?? "", plan.units, plan.unitIds);
+  if (entry.status !== 'N/A' || !handoffRow(entry.id, plan)) return [];
+  const unit = unitNamedBy(entry.target ?? '', plan.units, plan.unitIds);
   return unit !== undefined && unit !== self ? [unit] : [];
 }
 
@@ -612,28 +731,30 @@ function resolveUnitContext(
     return { reason: `cannot derive the construction unit from output path: ${outputPath}` };
   }
   if (!unitName && planSkipsUnits(stateContent)) {
-    return { context: { unitName: "", units: [], unitIds: new Map() } };
+    return { context: { unitName: '', units: [], unitIds: new Map() } };
   }
   const dag = resolveBoltDag(projectDir);
-  if (dag.state === "malformed") {
+  if (dag.state === 'malformed') {
     return { reason: `unit-of-work-dependency.md is ${dag.reason}: ${dag.detail}` };
   }
   if (!unitName) {
-    if (dag.state === "ok") {
-      return { reason: `cannot derive the construction unit from output path while unit-of-work-dependency.md declares Units: ${outputPath}` };
+    if (dag.state === 'ok') {
+      return {
+        reason: `cannot derive the construction unit from output path while unit-of-work-dependency.md declares Units: ${outputPath}`,
+      };
     }
-    return { context: { unitName: "", units: [], unitIds: new Map() } };
+    return { context: { unitName: '', units: [], unitIds: new Map() } };
   }
-  const units = dag.state === "ok" ? dag.units : [unitName];
-  if (dag.state === "ok" && !units.includes(unitName)) {
+  const units = dag.state === 'ok' ? dag.units : [unitName];
+  if (dag.state === 'ok' && !units.includes(unitName)) {
     return { reason: `unit "${unitName}" is not declared in unit-of-work-dependency.md` };
   }
-  const kind = dag.state === "ok" ? dag.unitKinds?.get(unitName) : undefined;
+  const kind = dag.state === 'ok' ? dag.unitKinds?.get(unitName) : undefined;
   return {
     context: {
       unitName,
       units,
-      unitIds: unitIdMap(join(docsDir, "inception", "units-generation", "unit-of-work.md"), units),
+      unitIds: unitIdMap(join(docsDir, 'inception', 'units-generation', 'unit-of-work.md'), units),
       ...(kind ? { kind } : {}),
     },
   };
@@ -643,14 +764,17 @@ function resolveUnitContext(
 // artifact; without a readable stage graph, it does.
 function designWrites(kind: string | undefined, artifact: string): boolean {
   try {
-    const stage = loadStageGraph().find((candidate) => candidate.slug === "functional-design");
+    const stage = loadStageGraph().find((candidate) => candidate.slug === 'functional-design');
     return filterProducesByKind(stage?.produces_kinds, [artifact], kind ?? null).length > 0;
   } catch {
     return true;
   }
 }
 
-function addSource(result: UpstreamResolution, source: { ids: Set<string>; reason?: string }): Set<string> {
+function addSource(
+  result: UpstreamResolution,
+  source: { ids: Set<string>; reason?: string },
+): Set<string> {
   if (source.reason) result.reasons.push(source.reason);
   for (const id of source.ids) result.ids.add(id);
   return source.ids;
@@ -660,7 +784,12 @@ function addSource(result: UpstreamResolution, source: { ids: Set<string>; reaso
 // a Unit, the join Units Generation verifies; a Unit's own stage traces exactly
 // its rows, so another Unit's requirements are never asked of it (#2282). The
 // requirements-wide set stays for a run with no Unit or no story map.
-function addUnitRows(result: UpstreamResolution, storyMap: string, context: UnitContext, patterns: RegExp[]): void {
+function addUnitRows(
+  result: UpstreamResolution,
+  storyMap: string,
+  context: UnitContext,
+  patterns: RegExp[],
+): void {
   const mapped = storyAssignments(storyMap, context.units, context.unitIds, patterns);
   if (mapped.reason) result.reasons.push(mapped.reason);
   result.storyAssignments = mapped.assignments;
@@ -676,33 +805,41 @@ function addUnitRows(result: UpstreamResolution, storyMap: string, context: Unit
 // stage that ran but left no artifacts still fails closed.
 function resolveNfrUpstream(
   result: UpstreamResolution,
-  stage: "nfr-design" | "infrastructure-design",
+  stage: 'nfr-design' | 'infrastructure-design',
   docsDir: string,
   unit: string,
   declared: readonly string[],
   stateContent: string | null,
 ): void {
-  const requirementsDir = constructionDir(docsDir, unit, "nfr-requirements");
+  const requirementsDir = constructionDir(docsDir, unit, 'nfr-requirements');
   const requirementIds = detailedNfrIds(requirementsDir, NFR_REQUIREMENT_FILES);
-  const requirementsRan = requirementIds !== null || !stageDidNotRun(stateContent, "nfr-requirements");
-  let source = { label: "NFR requirement", dir: requirementsDir, ids: requirementIds, ran: requirementsRan };
-  if (stage === "infrastructure-design") {
-    const designDir = constructionDir(docsDir, unit, "nfr-design");
+  const requirementsRan =
+    requirementIds !== null || !stageDidNotRun(stateContent, 'nfr-requirements');
+  let source = {
+    label: 'NFR requirement',
+    dir: requirementsDir,
+    ids: requirementIds,
+    ran: requirementsRan,
+  };
+  if (stage === 'infrastructure-design') {
+    const designDir = constructionDir(docsDir, unit, 'nfr-design');
     const designIds = detailedNfrIds(designDir, NFR_DESIGN_FILES);
-    if (designIds !== null || !stageDidNotRun(stateContent, "nfr-design")) {
-      source = { label: "NFR design", dir: designDir, ids: designIds, ran: true };
+    if (designIds !== null || !stageDidNotRun(stateContent, 'nfr-design')) {
+      source = { label: 'NFR design', dir: designDir, ids: designIds, ran: true };
     }
   }
   if (source.ids === null) {
     if (source.ran) {
-      result.reasons.push(`required upstream ${source.label} artifacts are missing under ${source.dir}`);
+      result.reasons.push(
+        `required upstream ${source.label} artifacts are missing under ${source.dir}`,
+      );
     } else {
-      addRequirements(result, ["non-functional"], declared);
+      addRequirements(result, ['non-functional'], declared);
     }
     return;
   }
   if (!requirementsRan) {
-    addRequirements(result, ["non-functional"], declared);
+    addRequirements(result, ['non-functional'], declared);
     return;
   }
   for (const id of source.ids) result.ids.add(id);
@@ -713,45 +850,64 @@ function resolveNfrUpstream(
 
 // `declared` is the table's own upstream_ids: with requirements.md's own, the
 // requirements it traces when Requirements Analysis recorded none.
-function resolveUpstream(stage: string, projectDir: string, outputPath: string, declared: readonly string[]): UpstreamResolution {
-  const result: UpstreamResolution = { ids: new Set(), reasons: [], extraGaps: [], unreached: [], recorded: null, unrecorded: [], requirementsFile: "" };
+function resolveUpstream(
+  stage: string,
+  projectDir: string,
+  outputPath: string,
+  declared: readonly string[],
+): UpstreamResolution {
+  const result: UpstreamResolution = {
+    ids: new Set(),
+    reasons: [],
+    extraGaps: [],
+    unreached: [],
+    recorded: null,
+    unrecorded: [],
+    requirementsFile: '',
+  };
   const docsDir = recordDir(projectDir);
   if (!docsDir) {
-    result.reasons.push("cannot resolve the active intent record directory");
+    result.reasons.push('cannot resolve the active intent record directory');
     return result;
   }
   result.recorded = recordedRequirements(docsDir);
-  result.requirementsFile = join(docsDir, "inception", "requirements-analysis", "requirements.md");
-  const stories = join(docsDir, "inception", "user-stories", "stories.md");
-  const storyMap = join(docsDir, "inception", "units-generation", "unit-of-work-story-map.md");
+  result.requirementsFile = join(docsDir, 'inception', 'requirements-analysis', 'requirements.md');
+  const stories = join(docsDir, 'inception', 'user-stories', 'stories.md');
+  const storyMap = join(docsDir, 'inception', 'units-generation', 'unit-of-work-story-map.md');
 
-  if (stage === "user-stories") {
-    addRequirements(result, ["functional", "non-functional"], declared);
+  if (stage === 'user-stories') {
+    addRequirements(result, ['functional', 'non-functional'], declared);
     return result;
   }
-  if (stage === "domain-design") {
-    if (existsSync(stories)) addSource(result, idsFromFile(stories, [ID_PATTERNS.US], "stories.md"));
-    else addRequirements(result, ["functional"], declared);
+  if (stage === 'domain-design') {
+    if (existsSync(stories))
+      addSource(result, idsFromFile(stories, [ID_PATTERNS.US], 'stories.md'));
+    else addRequirements(result, ['functional'], declared);
     return result;
   }
-  if (stage === "units-generation") {
+  if (stage === 'units-generation') {
     const hasStories = existsSync(stories);
     const sourceIds = hasStories
-      ? addSource(result, idsFromFile(stories, [ID_PATTERNS.US], "stories.md"))
-      : addRequirements(result, ["functional"], declared);
+      ? addSource(result, idsFromFile(stories, [ID_PATTERNS.US], 'stories.md'))
+      : addRequirements(result, ['functional'], declared);
     const dag = resolveBoltDag(projectDir);
-    if (dag.state === "malformed") {
+    if (dag.state === 'malformed') {
       result.reasons.push(`unit-of-work-dependency.md is ${dag.reason}: ${dag.detail}`);
       return result;
     }
-    if (dag.state === "none") {
-      result.reasons.push("unit-of-work-dependency.md is missing; cannot verify traceability targets");
+    if (dag.state === 'none') {
+      result.reasons.push(
+        'unit-of-work-dependency.md is missing; cannot verify traceability targets',
+      );
       return result;
     }
     const context: UnitContext = {
-      unitName: "",
+      unitName: '',
       units: dag.units,
-      unitIds: unitIdMap(join(docsDir, "inception", "units-generation", "unit-of-work.md"), dag.units),
+      unitIds: unitIdMap(
+        join(docsDir, 'inception', 'units-generation', 'unit-of-work.md'),
+        dag.units,
+      ),
     };
     result.unitContext = context;
     // Without stories the required set is FR-only ("otherwise enumerate every
@@ -767,22 +923,28 @@ function resolveUpstream(stage: string, projectDir: string, outputPath: string, 
         if (!mapped.assignments.has(id)) result.extraGaps.push(id);
       }
     }
-    if (hasStories) result.unreached = unreachedStories(mapped.assignments, dag.unitKinds, storyReach(storyMap));
+    if (hasStories)
+      result.unreached = unreachedStories(mapped.assignments, dag.unitKinds, storyReach(storyMap));
     return result;
   }
 
   const stateContent = readPlanState(projectDir);
   const resolvedUnit = resolveUnitContext(projectDir, outputPath, docsDir, stage, stateContent);
   if (!resolvedUnit.context) {
-    result.reasons.push(resolvedUnit.reason ?? "cannot resolve construction unit");
+    result.reasons.push(resolvedUnit.reason ?? 'cannot resolve construction unit');
     return result;
   }
   result.unitContext = resolvedUnit.context;
   const unit = resolvedUnit.context.unitName;
 
-  if (stage === "functional-design") {
+  if (stage === 'functional-design') {
     if (existsSync(stories) && existsSync(storyMap)) {
-      const mapped = storyAssignments(storyMap, resolvedUnit.context.units, resolvedUnit.context.unitIds, [ID_PATTERNS.US]);
+      const mapped = storyAssignments(
+        storyMap,
+        resolvedUnit.context.units,
+        resolvedUnit.context.unitIds,
+        [ID_PATTERNS.US],
+      );
       if (mapped.reason) result.reasons.push(mapped.reason);
       result.storyAssignments = mapped.assignments;
       const unitStories = new Set(
@@ -800,36 +962,47 @@ function resolveUpstream(stage: string, projectDir: string, outputPath: string, 
         return result;
       }
       for (const ac of criteriaOfStories(storyRead.content, unitStories)) result.ids.add(ac);
-      if (result.ids.size === 0) result.reasons.push(`stories mapped to unit "${unit}" contain no acceptance-criterion IDs`);
+      if (result.ids.size === 0)
+        result.reasons.push(`stories mapped to unit "${unit}" contain no acceptance-criterion IDs`);
     } else if (unit && existsSync(storyMap)) {
       addUnitRows(result, storyMap, resolvedUnit.context, [ID_PATTERNS.FR]);
     } else {
-      addRequirements(result, ["functional"], declared);
+      addRequirements(result, ['functional'], declared);
     }
     return result;
   }
-  if (stage === "nfr-requirements") {
+  if (stage === 'nfr-requirements') {
     // Without stories the story map may give a Unit its NFR rows, the join Code
     // Generation reads. A Unit no NFR row names owes every NFR in requirements.md,
     // and marks one that does not apply N/A with its reason.
     if (unit && !existsSync(stories) && existsSync(storyMap)) {
-      const mapped = storyAssignments(storyMap, resolvedUnit.context.units, resolvedUnit.context.unitIds, [ID_PATTERNS.NFR]);
+      const mapped = storyAssignments(
+        storyMap,
+        resolvedUnit.context.units,
+        resolvedUnit.context.unitIds,
+        [ID_PATTERNS.NFR],
+      );
       for (const [id, units] of mapped.assignments) {
         if (units.has(unit)) result.ids.add(id);
       }
       if (result.ids.size > 0) return result;
     }
-    addRequirements(result, ["non-functional"], declared);
+    addRequirements(result, ['non-functional'], declared);
     return result;
   }
-  if (stage === "nfr-design" || stage === "infrastructure-design") {
+  if (stage === 'nfr-design' || stage === 'infrastructure-design') {
     resolveNfrUpstream(result, stage, docsDir, unit, declared, stateContent);
     return result;
   }
-  if (stage === "code-generation") {
+  if (stage === 'code-generation') {
     if (existsSync(stories)) {
       if (unit && existsSync(storyMap)) {
-        const mapped = storyAssignments(storyMap, resolvedUnit.context.units, resolvedUnit.context.unitIds, [ID_PATTERNS.US]);
+        const mapped = storyAssignments(
+          storyMap,
+          resolvedUnit.context.units,
+          resolvedUnit.context.unitIds,
+          [ID_PATTERNS.US],
+        );
         if (mapped.reason) result.reasons.push(mapped.reason);
         result.storyAssignments = mapped.assignments;
         const unitStories = new Set(
@@ -842,17 +1015,20 @@ function resolveUpstream(stage: string, projectDir: string, outputPath: string, 
           for (const ac of criteriaOfStories(storyRead.content, unitStories)) result.ids.add(ac);
         }
       } else {
-        addSource(result, idsFromFile(stories, [ID_PATTERNS.AC], "stories.md"));
+        addSource(result, idsFromFile(stories, [ID_PATTERNS.AC], 'stories.md'));
       }
     } else if (unit && existsSync(storyMap)) {
       addUnitRows(result, storyMap, resolvedUnit.context, [ID_PATTERNS.FR, ID_PATTERNS.NFR]);
     } else {
-      addRequirements(result, ["functional", "non-functional"], declared);
+      addRequirements(result, ['functional', 'non-functional'], declared);
     }
-    for (const id of detailedNfrIds(constructionDir(docsDir, unit, "nfr-requirements"), NFR_REQUIREMENT_FILES) ?? []) {
+    for (const id of detailedNfrIds(
+      constructionDir(docsDir, unit, 'nfr-requirements'),
+      NFR_REQUIREMENT_FILES,
+    ) ?? []) {
       result.ids.add(id);
     }
-    const brPath = join(constructionDir(docsDir, unit, "functional-design"), "rules.md");
+    const brPath = join(constructionDir(docsDir, unit, 'functional-design'), 'rules.md');
     if (existsSync(brPath)) {
       const read = readText(brPath);
       if (read.content !== null) {
@@ -860,7 +1036,11 @@ function resolveUpstream(stage: string, projectDir: string, outputPath: string, 
       }
     }
     if (result.ids.size === 0) {
-      result.reasons.push(unit ? `upstream ID set is empty for unit "${unit}"` : "upstream ID set is empty for the zero-Unit code-generation run");
+      result.reasons.push(
+        unit
+          ? `upstream ID set is empty for unit "${unit}"`
+          : 'upstream ID set is empty for the zero-Unit code-generation run',
+      );
     }
     return result;
   }
@@ -880,68 +1060,85 @@ function verifyTargets(
   const derivedOrphans: string[] = [];
   const reasons: string[] = [];
   const docsDir = recordDir(projectDir);
-  const okEntries = data.coverage.filter((entry) => entry.status === "OK");
+  const okEntries = data.coverage.filter((entry) => entry.status === 'OK');
 
-  if (stage === "user-stories" && docsDir) {
-    const storiesPath = join(docsDir, "inception", "user-stories", "stories.md");
-    const stories = idsFromFile(storiesPath, [ID_PATTERNS.US], "stories.md");
+  if (stage === 'user-stories' && docsDir) {
+    const storiesPath = join(docsDir, 'inception', 'user-stories', 'stories.md');
+    const stories = idsFromFile(storiesPath, [ID_PATTERNS.US], 'stories.md');
     if (stories.reason) reasons.push(stories.reason);
     for (const entry of okEntries) {
-      const targets = extractIds(entry.target ?? "", [ID_PATTERNS.US]);
-      if (targets.size === 0) invalidTargets.push(`${entry.id}: target must name at least one USx.y ID`);
+      const targets = extractIds(entry.target ?? '', [ID_PATTERNS.US]);
+      if (targets.size === 0)
+        invalidTargets.push(`${entry.id}: target must name at least one USx.y ID`);
       for (const target of targets) {
-        if (!stories.ids.has(target)) invalidTargets.push(`${entry.id}: target ${target} is absent from stories.md`);
+        if (!stories.ids.has(target))
+          invalidTargets.push(`${entry.id}: target ${target} is absent from stories.md`);
       }
     }
   }
 
-  if (stage === "units-generation" && upstream.unitContext && upstream.storyAssignments) {
+  if (stage === 'units-generation' && upstream.unitContext && upstream.storyAssignments) {
     for (const entry of okEntries) {
-      const rawTarget = entry.target?.trim() ?? "";
+      const rawTarget = entry.target?.trim() ?? '';
       const unit = unitNamedBy(rawTarget, upstream.unitContext.units, upstream.unitContext.unitIds);
       if (!unit) {
         invalidTargets.push(`${entry.id}: target "${rawTarget}" is not a declared unit`);
       } else if (!upstream.storyAssignments.get(entry.id)?.has(unit)) {
-        invalidTargets.push(`${entry.id}: target "${rawTarget}" is not mapped in unit-of-work-story-map.md`);
+        invalidTargets.push(
+          `${entry.id}: target "${rawTarget}" is not mapped in unit-of-work-story-map.md`,
+        );
       }
     }
-    if (docsDir) invalidTargets.push(...unbuiltStories(projectDir, docsDir, upstream.storyAssignments));
+    if (docsDir)
+      invalidTargets.push(...unbuiltStories(projectDir, docsDir, upstream.storyAssignments));
   }
 
-  if (stage === "functional-design" && docsDir) {
+  if (stage === 'functional-design' && docsDir) {
     const unit = upstream.unitContext?.unitName ?? extractUnitName(outputPath);
     if (unit !== null) {
-      const designDir = constructionDir(docsDir, unit, "functional-design");
-      const brPath = join(designDir, "rules.md");
-      const writesRules = designWrites(upstream.unitContext?.kind, "rules");
+      const designDir = constructionDir(docsDir, unit, 'functional-design');
+      const brPath = join(designDir, 'rules.md');
+      const writesRules = designWrites(upstream.unitContext?.kind, 'rules');
       // A ui Unit writes no rules.md; one it has anyway is still checked.
-      const rules = writesRules || existsSync(brPath)
-        ? idsFromFile(brPath, [ID_PATTERNS.BR], "rules.md")
-        : { ids: new Set<string>() };
+      const rules =
+        writesRules || existsSync(brPath)
+          ? idsFromFile(brPath, [ID_PATTERNS.BR], 'rules.md')
+          : { ids: new Set<string>() };
       if (rules.reason) reasons.push(rules.reason);
       // Such a Unit has no BRx.y to name, so each row names the design file that covers it.
       const designFiles = writesRules
         ? []
-        : ["functional-spec", "frontend-components"]
-          .filter((artifact) => designWrites(upstream.unitContext?.kind, artifact))
-          .map((artifact) => `${artifact}.md`);
+        : ['functional-spec', 'frontend-components']
+            .filter((artifact) => designWrites(upstream.unitContext?.kind, artifact))
+            .map((artifact) => `${artifact}.md`);
       const targeted = new Set<string>();
       for (const entry of okEntries) {
         // A rules.md kept from earlier work still takes rows that name its rules.
-        if (!writesRules && (rules.ids.size === 0 || extractIds(entry.target ?? "", [ID_PATTERNS.BR]).size === 0)) {
-          const file = designFiles.find((name) => name === normalizePath(entry.target?.trim() ?? ""));
+        if (
+          !writesRules &&
+          (rules.ids.size === 0 || extractIds(entry.target ?? '', [ID_PATTERNS.BR]).size === 0)
+        ) {
+          const file = designFiles.find(
+            (name) => name === normalizePath(entry.target?.trim() ?? ''),
+          );
           if (!file) {
-            invalidTargets.push(`${entry.id}: target must be one of this Unit's Functional Design files, named on its own: ${designFiles.join(", ")}`);
+            invalidTargets.push(
+              `${entry.id}: target must be one of this Unit's Functional Design files, named on its own: ${designFiles.join(', ')}`,
+            );
           } else if (!existsSync(join(designDir, file))) {
-            invalidTargets.push(`${entry.id}: target ${file} does not exist in this Unit's functional-design`);
+            invalidTargets.push(
+              `${entry.id}: target ${file} does not exist in this Unit's functional-design`,
+            );
           }
           continue;
         }
-        const targets = extractIds(entry.target ?? "", [ID_PATTERNS.BR]);
-        if (targets.size === 0) invalidTargets.push(`${entry.id}: target must name at least one BRx.y ID`);
+        const targets = extractIds(entry.target ?? '', [ID_PATTERNS.BR]);
+        if (targets.size === 0)
+          invalidTargets.push(`${entry.id}: target must name at least one BRx.y ID`);
         for (const target of targets) {
           targeted.add(target);
-          if (!rules.ids.has(target)) invalidTargets.push(`${entry.id}: target ${target} is absent from rules.md`);
+          if (!rules.ids.has(target))
+            invalidTargets.push(`${entry.id}: target ${target} is absent from rules.md`);
         }
       }
       const explained = new Set(data.reverse.map((entry) => entry.id));
@@ -951,7 +1148,7 @@ function verifyTargets(
     }
   }
 
-  if (stage === "code-generation") {
+  if (stage === 'code-generation') {
     const checkouts = readRecordedSourceCheckouts(projectDir);
     for (const entry of okEntries) {
       const problem = codeTargetProblem(projectDir, entry.target, checkouts);
@@ -961,13 +1158,18 @@ function verifyTargets(
 
   // A Unit's `N/A` that hands an ID to another Unit only works when that Unit is
   // on the ID's row: otherwise nobody is asked for it.
-  if ((stage === "functional-design" || stage === "code-generation") && docsDir && upstream.unitContext && upstream.storyAssignments) {
+  if (
+    (stage === 'functional-design' || stage === 'code-generation') &&
+    docsDir &&
+    upstream.unitContext &&
+    upstream.storyAssignments
+  ) {
     const { units, unitIds, unitName } = upstream.unitContext;
     const plan: HandoffPlan = {
       units,
       unitIds,
       assignments: upstream.storyAssignments,
-      hasStories: existsSync(join(docsDir, "inception", "user-stories", "stories.md")),
+      hasStories: existsSync(join(docsDir, 'inception', 'user-stories', 'stories.md')),
     };
     for (const entry of data.coverage) {
       const named = handedTo(entry, unitName, plan);
@@ -975,8 +1177,8 @@ function verifyTargets(
       if (named.length === 0 || !row || named.some((unit) => row.units.has(unit))) continue;
       const item = plan.hasStories ? `${row.key}'s row` : `${entry.id}'s row`;
       invalidTargets.push(
-        `${entry.id}: handed to ${named.join(", ")}, none of which is on ${item} in unit-of-work-story-map.md, so no Unit is asked for ${entry.id}. ` +
-          `Add ${named.length === 1 ? "that Unit" : "one of those Units"} to the row at Units Generation, or cover ${entry.id} in this Unit`,
+        `${entry.id}: handed to ${named.join(', ')}, none of which is on ${item} in unit-of-work-story-map.md, so no Unit is asked for ${entry.id}. ` +
+          `Add ${named.length === 1 ? 'that Unit' : 'one of those Units'} to the row at Units Generation, or cover ${entry.id} in this Unit`,
       );
     }
   }
@@ -992,15 +1194,17 @@ function codeTargetProblem(
   rawTarget: string | undefined,
   checkouts: readonly RecordedSourceCheckout[],
 ): string | null {
-  const target = normalizePath(rawTarget?.trim() ?? "");
-  if (target === "" || isAbsolute(target) || /^[A-Za-z]:\//.test(target)) {
-    return "target must be a workspace-relative file path";
+  const target = normalizePath(rawTarget?.trim() ?? '');
+  if (target === '' || isAbsolute(target) || /^[A-Za-z]:\//.test(target)) {
+    return 'target must be a workspace-relative file path';
   }
   const recorded = recordedCheckoutFile(resolve(projectDir), target, checkouts);
   const absolute = recorded ?? workspaceTargetPath(projectDir, target);
-  if (recorded === null && !insideProject(projectDir, absolute)) return "target escapes the project directory";
+  if (recorded === null && !insideProject(projectDir, absolute))
+    return 'target escapes the project directory';
   try {
-    if (!existsSync(absolute) || !statSync(absolute).isFile()) return `target file does not exist: ${target}`;
+    if (!existsSync(absolute) || !statSync(absolute).isFile())
+      return `target file does not exist: ${target}`;
   } catch {
     return `target file is unreadable: ${target}`;
   }
@@ -1059,11 +1263,14 @@ function readTable(path: string, label: string): { data?: TraceabilityData; reas
 // reason: no Unit's story-map row names it (`unassigned`, the stage's
 // `extraGaps`) and its own row is `Deferred` with the reason as its target.
 // Units Generation's check and Build and Test's coverage both read it here.
-function keptOutOfEveryUnit(unassigned: readonly string[], coverage: readonly CoverageEntry[]): Map<string, string> {
+function keptOutOfEveryUnit(
+  unassigned: readonly string[],
+  coverage: readonly CoverageEntry[],
+): Map<string, string> {
   const ids = new Set(unassigned);
   const kept = new Map<string, string>();
   for (const entry of coverage) {
-    const reason = entry.status === "Deferred" ? entry.target?.trim() : "";
+    const reason = entry.status === 'Deferred' ? entry.target?.trim() : '';
     if (reason && ids.has(entry.id)) kept.set(entry.id, reason);
   }
   return kept;
@@ -1089,7 +1296,12 @@ function keptOutOfEveryUnit(unassigned: readonly string[], coverage: readonly Co
 function finalCoverage(projectDir: string): FinalCoverage {
   const docsDir = recordDir(projectDir);
   if (!docsDir) {
-    return { pass: false, uncovered: [], reason: "cannot resolve the active intent record directory", coverage: [] };
+    return {
+      pass: false,
+      uncovered: [],
+      reason: 'cannot resolve the active intent record directory',
+      coverage: [],
+    };
   }
   const reasons: string[] = [];
   const recorded = recordedRequirements(docsDir);
@@ -1103,35 +1315,42 @@ function finalCoverage(projectDir: string): FinalCoverage {
     const prior = notApplicable.get(entry.id);
     if (prior && prior.rank > rank) return;
     const kept = prior?.rank === rank ? prior.reasons : [];
-    const reason = entry.status === "N/A" ? entry.target?.trim() : "";
-    notApplicable.set(entry.id, { rank, reasons: kept && reason ? [...kept, `${where}: ${reason}`] : null });
+    const reason = entry.status === 'N/A' ? entry.target?.trim() : '';
+    notApplicable.set(entry.id, {
+      rank,
+      reasons: kept && reason ? [...kept, `${where}: ${reason}`] : null,
+    });
   };
   const whyNotApplicable = (id: string) => notApplicable.get(id)?.reasons ?? undefined;
   const ownNotApplicable = new Map<string, string>();
 
   const storyTargets = new Map<string, Set<string>>();
   let storyContent: string | null = null;
-  const storiesPath = join(docsDir, "inception", "user-stories", "stories.md");
+  const storiesPath = join(docsDir, 'inception', 'user-stories', 'stories.md');
   if (existsSync(storiesPath)) {
     const read = readText(storiesPath);
     if (read.reason) reasons.push(read.reason);
     storyContent = read.content;
     if (storyContent !== null) criteria.push(...extractIds(storyContent, [ID_PATTERNS.AC]));
-    const table = readTable(join(docsDir, "inception", "user-stories", "traceability.json"), "User Stories traceability.json");
+    const table = readTable(
+      join(docsDir, 'inception', 'user-stories', 'traceability.json'),
+      'User Stories traceability.json',
+    );
     if (table.reason) reasons.push(table.reason);
     tracedByStories.push(...(table.data?.upstream_ids ?? []));
     for (const entry of table.data?.coverage ?? []) {
-      traced(0, "user-stories", entry);
-      if (entry.status !== "OK") continue;
+      traced(0, 'user-stories', entry);
+      if (entry.status !== 'OK') continue;
       const stories = storyTargets.get(entry.id) ?? new Set<string>();
-      for (const story of extractIds(entry.target ?? "", [ID_PATTERNS.US])) stories.add(story);
+      for (const story of extractIds(entry.target ?? '', [ID_PATTERNS.US])) stories.add(story);
       storyTargets.set(entry.id, stories);
     }
   }
 
   // A story with no criteria cannot show it is built, so it stands for itself.
   const criteriaOrStory = (story: string): string[] => {
-    const criteria = storyContent === null ? [] : [...criteriaOfStories(storyContent, new Set([story]))];
+    const criteria =
+      storyContent === null ? [] : [...criteriaOfStories(storyContent, new Set([story]))];
     return criteria.length > 0 ? criteria : [story];
   };
 
@@ -1139,37 +1358,54 @@ function finalCoverage(projectDir: string): FinalCoverage {
   // requirement itself in work without stories) ahead of NFR Requirements and
   // Code Generation, so a Unit whose table lists one still decides it. A table
   // that cannot be read settles nothing.
-  const unitsTable = join(docsDir, "inception", "units-generation", "traceability.json");
-  const planned = existsSync(unitsTable) ? readTable(unitsTable, "Units Generation traceability.json").data : undefined;
+  const unitsTable = join(docsDir, 'inception', 'units-generation', 'traceability.json');
+  const planned = existsSync(unitsTable)
+    ? readTable(unitsTable, 'Units Generation traceability.json').data
+    : undefined;
   if (planned) {
-    const unassigned = resolveUpstream("units-generation", projectDir, unitsTable, planned.upstream_ids).extraGaps;
+    const unassigned = resolveUpstream(
+      'units-generation',
+      projectDir,
+      unitsTable,
+      planned.upstream_ids,
+    ).extraGaps;
     for (const [id, reason] of keptOutOfEveryUnit(unassigned, planned.coverage)) {
-      for (const part of criteriaOrStory(id)) traced(0.5, "units-generation", { id: part, status: "N/A", target: reason });
+      for (const part of criteriaOrStory(id))
+        traced(0.5, 'units-generation', { id: part, status: 'N/A', target: reason });
     }
   }
 
   // The stage-level table (no Units) and every Unit's, named by their folder.
-  const construction = join(docsDir, "construction");
+  const construction = join(docsDir, 'construction');
   const folders = existsSync(construction)
-    ? readdirSync(construction, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()
+    ? readdirSync(construction, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort()
     : [];
   const owners = [
-    { owner: "code-generation", dir: construction },
-    ...folders.filter((folder) => folder !== "code-generation").map((owner) => ({ owner, dir: join(construction, owner) })),
+    { owner: 'code-generation', dir: construction },
+    ...folders
+      .filter((folder) => folder !== 'code-generation')
+      .map((owner) => ({ owner, dir: join(construction, owner) })),
   ];
 
   const projectRoot = resolve(projectDir);
   const checkouts = readRecordedSourceCheckouts(projectDir);
-  const add = (map: Map<string, string[]>, key: string, value: string) => map.set(key, [...(map.get(key) ?? []), value]);
+  const add = (map: Map<string, string[]>, key: string, value: string) =>
+    map.set(key, [...(map.get(key) ?? []), value]);
   // The plan's Units and the story map's rows, for the `N/A` rows that hand an
   // ID to another Unit; with no Unit DAG there are none.
   let plan: HandoffPlan | null = null;
   const dag = resolveBoltDag(projectDir);
-  if (dag.state === "ok") {
-    const unitIds = unitIdMap(join(docsDir, "inception", "units-generation", "unit-of-work.md"), dag.units);
+  if (dag.state === 'ok') {
+    const unitIds = unitIdMap(
+      join(docsDir, 'inception', 'units-generation', 'unit-of-work.md'),
+      dag.units,
+    );
     const hasStories = existsSync(storiesPath);
     const assignments = storyAssignments(
-      join(docsDir, "inception", "units-generation", "unit-of-work-story-map.md"),
+      join(docsDir, 'inception', 'units-generation', 'unit-of-work-story-map.md'),
       dag.units,
       unitIds,
       hasStories ? [ID_PATTERNS.US] : [ID_PATTERNS.FR],
@@ -1187,19 +1423,22 @@ function finalCoverage(projectDir: string): FinalCoverage {
   const owed = new Map<string, Set<string>>();
   let tables = 0;
   for (const { owner, dir } of owners) {
-    const children = new Set(detailedNfrIds(join(dir, "nfr-requirements"), NFR_REQUIREMENT_FILES) ?? []);
+    const children = new Set(
+      detailedNfrIds(join(dir, 'nfr-requirements'), NFR_REQUIREMENT_FILES) ?? [],
+    );
     const built = new Set<string>();
     owed.set(owner, children);
     builtBy.set(owner, built);
-    const where = (stage: string) => (owner === "code-generation" ? stage : `${owner}/${stage}`);
+    const where = (stage: string) => (owner === 'code-generation' ? stage : `${owner}/${stage}`);
     // Read only for its `N/A` rows: an unreadable one settles nothing.
-    const nfrTable = join(dir, ...UNIT_NFR_TABLE.split("/"));
+    const nfrTable = join(dir, ...UNIT_NFR_TABLE.split('/'));
     if (existsSync(nfrTable)) {
-      for (const entry of readTable(nfrTable, `${owner} NFR Requirements traceability.json`).data?.coverage ?? []) {
-        traced(1, where("nfr-requirements"), entry);
+      for (const entry of readTable(nfrTable, `${owner} NFR Requirements traceability.json`).data
+        ?.coverage ?? []) {
+        traced(1, where('nfr-requirements'), entry);
       }
     }
-    const path = join(dir, ...UNIT_CODE_TABLE.split("/"));
+    const path = join(dir, ...UNIT_CODE_TABLE.split('/'));
     if (!existsSync(path)) continue;
     tables++;
     const read = readTable(path, `${owner} Code Generation traceability.json`);
@@ -1212,29 +1451,44 @@ function finalCoverage(projectDir: string): FinalCoverage {
       if (tracedParent(id)) children.add(id);
     }
     for (const entry of read.data.coverage) {
-      traced(2, where("code-generation"), entry);
-      if (entry.status === "N/A" && entry.target?.trim()) ownNotApplicable.set(`${owner}: ${entry.id}`, entry.target.trim());
-      if (plan && owner !== "code-generation" && entry.target?.trim() && handedTo(entry, owner, plan).length > 0) {
-        add(handedOff, entry.id, `${where("code-generation")}: ${entry.target.trim()}`);
+      traced(2, where('code-generation'), entry);
+      if (entry.status === 'N/A' && entry.target?.trim())
+        ownNotApplicable.set(`${owner}: ${entry.id}`, entry.target.trim());
+      if (
+        plan &&
+        owner !== 'code-generation' &&
+        entry.target?.trim() &&
+        handedTo(entry, owner, plan).length > 0
+      ) {
+        add(handedOff, entry.id, `${where('code-generation')}: ${entry.target.trim()}`);
       }
-      if (entry.status !== "OK") continue;
+      if (entry.status !== 'OK') continue;
       const problem = codeTargetProblem(projectRoot, entry.target, checkouts);
       if (problem) {
         add(badTargets, entry.id, `${owner}: ${entry.id}: ${problem}`);
         add(badTargets, `${owner}: ${entry.id}`, `${owner}: ${entry.id}: ${problem}`);
       } else {
         built.add(entry.id);
-        add(builtIn, entry.id, `${owner}: ${normalizePath(entry.target?.trim() ?? "")}`);
+        add(builtIn, entry.id, `${owner}: ${normalizePath(entry.target?.trim() ?? '')}`);
       }
     }
   }
   if (tables === 0) reasons.push(`no Code Generation traceability.json under ${construction}`);
   // Without a record requirements.md's reasons are not said, as in addRequirements.
-  const requirementIds = recorded !== null ? [...recorded.keys()] : [
-    ...idsFromFile(join(docsDir, "inception", "requirements-analysis", "requirements.md"), [ID_PATTERNS.FR, ID_PATTERNS.NFR], "requirements.md").ids,
-    ...(storyContent !== null ? tracedByStories : tracedByCode),
+  const requirementIds =
+    recorded !== null
+      ? [...recorded.keys()]
+      : [
+          ...idsFromFile(
+            join(docsDir, 'inception', 'requirements-analysis', 'requirements.md'),
+            [ID_PATTERNS.FR, ID_PATTERNS.NFR],
+            'requirements.md',
+          ).ids,
+          ...(storyContent !== null ? tracedByStories : tracedByCode),
+        ];
+  const reported = [
+    ...new Set([...withoutTracedParents(new Set(requirementIds), recorded), ...criteria]),
   ];
-  const reported = [...new Set([...withoutTracedParents(new Set(requirementIds), recorded), ...criteria])];
 
   const coverage: FinalRow[] = [];
   for (const id of reported) {
@@ -1254,9 +1508,11 @@ function finalCoverage(projectDir: string): FinalCoverage {
     }
     if (parts.length > 0) {
       const settled = partsNotApplicable.length > 0 ? { not_applicable: partsNotApplicable } : {};
-      coverage.push(partsNotBuilt.length === 0
-        ? { id, covered: true, through: parts, ...settled }
-        : { id, covered: false, through: parts, not_built: partsNotBuilt, ...settled });
+      coverage.push(
+        partsNotBuilt.length === 0
+          ? { id, covered: true, through: parts, ...settled }
+          : { id, covered: false, through: parts, not_built: partsNotBuilt, ...settled },
+      );
       continue;
     }
     const built = builtIn.get(id);
@@ -1267,23 +1523,42 @@ function finalCoverage(projectDir: string): FinalCoverage {
     const through = [...(storyTargets.get(id) ?? [])].flatMap(criteriaOrStory);
     if (through.length > 0) {
       // An `N/A` that hands a criterion to another Unit settles it only if some Unit built it.
-      const notBuilt = through.filter((part) => !builtIn.has(part) && (!whyNotApplicable(part) || handedOff.has(part)));
+      const notBuilt = through.filter(
+        (part) => !builtIn.has(part) && (!whyNotApplicable(part) || handedOff.has(part)),
+      );
       const handed = notBuilt.flatMap((part) => handedOff.get(part) ?? []);
-      coverage.push(notBuilt.length === 0
-        ? { id, covered: true, through }
-        : { id, covered: false, through, not_built: notBuilt, ...(handed.length > 0 ? { handed_off: handed } : {}) });
+      coverage.push(
+        notBuilt.length === 0
+          ? { id, covered: true, through }
+          : {
+              id,
+              covered: false,
+              through,
+              not_built: notBuilt,
+              ...(handed.length > 0 ? { handed_off: handed } : {}),
+            },
+      );
       continue;
     }
     const why = whyNotApplicable(id);
     const handed = handedOff.get(id);
-    coverage.push(why && !handed ? { id, covered: true, not_applicable: why } : { id, covered: false, ...(why && handed ? { not_applicable: why, handed_off: handed } : {}) });
+    coverage.push(
+      why && !handed
+        ? { id, covered: true, not_applicable: why }
+        : {
+            id,
+            covered: false,
+            ...(why && handed ? { not_applicable: why, handed_off: handed } : {}),
+          },
+    );
   }
 
   const uncovered = coverage.filter((row) => !row.covered);
   for (const row of uncovered) {
-    for (const part of [row.id, ...(row.not_built ?? [])]) reasons.push(...(badTargets.get(part) ?? []));
+    for (const part of [row.id, ...(row.not_built ?? [])])
+      reasons.push(...(badTargets.get(part) ?? []));
   }
-  const reason = uniqueSorted(reasons).join("; ");
+  const reason = uniqueSorted(reasons).join('; ');
   return {
     pass: uncovered.length === 0 && reasons.length === 0,
     uncovered: uncovered.map((row) => row.id),
@@ -1298,21 +1573,25 @@ function uniqueSorted(values: string[]): string[] {
 
 // Why `path` is not this stage's own table inside the active record, or null.
 function tableWhere(docsDir: string, stage: string, path: string): string | null {
-  if (basename(path) !== "traceability.json" || basename(dirname(path)) !== stage) {
+  if (basename(path) !== 'traceability.json' || basename(dirname(path)) !== stage) {
     return `nothing written: the table this writes is the ${stage} stage's own traceability.json`;
   }
   const inside = (root: string, candidate: string): boolean => {
     const rel = relative(root, candidate);
-    return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+    return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
   };
   try {
     let existing = dirname(path);
     while (!existsSync(existing) && dirname(existing) !== existing) existing = dirname(existing);
     const root = realpathSync(docsDir);
-    if (!inside(root, realpathSync(existing)) || (existsSync(path) && !inside(root, realpathSync(path)))) {
+    if (
+      !inside(root, realpathSync(existing)) ||
+      (existsSync(path) && !inside(root, realpathSync(path)))
+    ) {
       return "nothing written: the table goes inside the active intent's record";
     }
-    if (existsSync(path) && !statSync(path).isFile()) return "nothing written: the table's path is not a file";
+    if (existsSync(path) && !statSync(path).isFile())
+      return "nothing written: the table's path is not a file";
   } catch (error) {
     return `nothing written: ${errorMessage(error)}`;
   }
@@ -1321,10 +1600,11 @@ function tableWhere(docsDir: string, stage: string, path: string): string | null
 
 function unrecordedNote(kinds: RequirementKind[]): string[] {
   if (kinds.length === 0) return [];
-  const which = kinds.length === 2 ? "FR and NFR ID" : kinds[0] === "functional" ? "FR ID" : "NFR ID";
+  const which =
+    kinds.length === 2 ? 'FR and NFR ID' : kinds[0] === 'functional' ? 'FR ID' : 'NFR ID';
   return [
     `Requirements Analysis recorded no requirement IDs, so none are listed here: add every ${which} ` +
-      "requirements.md defines to upstream_ids, as written, each with a coverage row",
+      'requirements.md defines to upstream_ids, as written, each with a coverage row',
   ];
 }
 
@@ -1335,30 +1615,46 @@ function unrecordedNote(kinds: RequirementKind[]): string[] {
 // and nothing is written when nothing is missing, so running it again never
 // changes what a review covered.
 function writeUpstream(stage: string, rawOutputPath: string): void {
-  const reply = (fields: { written: boolean; upstream_ids?: unknown[]; added?: string[]; reason?: string }): void => {
-    process.stdout.write(`${JSON.stringify({ path: rawOutputPath, upstream_ids: [], added: [], ...fields })}\n`);
+  const reply = (fields: {
+    written: boolean;
+    upstream_ids?: unknown[];
+    added?: string[];
+    reason?: string;
+  }): void => {
+    process.stdout.write(
+      `${JSON.stringify({ path: rawOutputPath, upstream_ids: [], added: [], ...fields })}\n`,
+    );
   };
   const projectDir = resolveProjectDir();
   const docsDir = recordDir(projectDir);
   const path = resolve(normalizePath(rawOutputPath));
-  const refusal = docsDir ? tableWhere(docsDir, stage, path) : "nothing written: cannot resolve the active intent record directory";
+  const refusal = docsDir
+    ? tableWhere(docsDir, stage, path)
+    : 'nothing written: cannot resolve the active intent record directory';
   if (refusal) {
     reply({ written: false, reason: refusal });
     return;
   }
   let table: Record<string, unknown> = {};
   if (existsSync(path)) {
-    const value = parseJson(readFileSync(path, "utf-8"));
-    if (value === null || typeof value !== "object" || Array.isArray(value)) {
-      reply({ written: false, reason: "nothing written: traceability.json is not a JSON object" });
+    const value = parseJson(readFileSync(path, 'utf-8'));
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+      reply({ written: false, reason: 'nothing written: traceability.json is not a JSON object' });
       return;
     }
     table = value as Record<string, unknown>;
   }
   const declared = table.upstream_ids ?? [];
   const coverage = table.coverage ?? [];
-  if (!Array.isArray(declared) || !declared.every((id) => typeof id === "string") || !Array.isArray(coverage)) {
-    reply({ written: false, reason: "nothing written: upstream_ids must be an array of strings and coverage an array" });
+  if (
+    !Array.isArray(declared) ||
+    !declared.every((id) => typeof id === 'string') ||
+    !Array.isArray(coverage)
+  ) {
+    reply({
+      written: false,
+      reason: 'nothing written: upstream_ids must be an array of strings and coverage an array',
+    });
     return;
   }
   const upstream = resolveUpstream(stage, projectDir, path, declared);
@@ -1371,34 +1667,41 @@ function writeUpstream(stage: string, rawOutputPath: string): void {
   if (written) {
     const unit = extractUnitName(path);
     mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, `${JSON.stringify({
-      stage,
-      ...(unit ? { unit } : {}),
-      ...table,
-      upstream_ids: upstreamIds,
-      coverage: [...coverage, ...newRows.map((id) => ({ id, status: "GAP" }))],
-    }, null, 2)}\n`);
+    writeFileSync(
+      path,
+      `${JSON.stringify(
+        {
+          stage,
+          ...(unit ? { unit } : {}),
+          ...table,
+          upstream_ids: upstreamIds,
+          coverage: [...coverage, ...newRows.map((id) => ({ id, status: 'GAP' }))],
+        },
+        null,
+        2,
+      )}\n`,
+    );
   }
   const reasons = [...upstream.reasons, ...unrecordedNote(upstream.unrecorded)];
   reply({
     written,
     upstream_ids: upstreamIds,
     added: [...new Set([...newIds, ...newRows])],
-    ...(reasons.length > 0 ? { reason: uniqueSorted(reasons).join("; ") } : {}),
+    ...(reasons.length > 0 ? { reason: uniqueSorted(reasons).join('; ') } : {}),
   });
 }
 
 export function main(argv: string[]): void {
   if (asksForHelp(argv)) {
     printUsageAndExit(
-      `Usage: ${sensorFireUsage("traceability")}\n` +
-        `       ${aidlcDispatcherInvocation("sensor-traceability --stage build-and-test")}`,
+      `Usage: ${sensorFireUsage('traceability')}\n` +
+        `       ${aidlcDispatcherInvocation('sensor-traceability --stage build-and-test')}`,
     );
   }
   const flags = parseFlags(argv);
   if (flags.writeUpstream) {
-    if (!flags.stage) fail("--stage is required with --write-upstream");
-    if (!flags.outputPath) fail("--output-path is required");
+    if (!flags.stage) fail('--stage is required with --write-upstream');
+    if (!flags.outputPath) fail('--output-path is required');
     writeUpstream(flags.stage, flags.outputPath);
     return;
   }
@@ -1406,13 +1709,13 @@ export function main(argv: string[]): void {
     process.stdout.write(`${JSON.stringify(finalCoverage(resolveProjectDir()))}\n`);
     return;
   }
-  if (!flags.outputPath) fail("--output-path is required");
+  if (!flags.outputPath) fail('--output-path is required');
   const outputPath = normalizePath(flags.outputPath);
   if (!existsSync(outputPath)) fail(`--output-path not found: ${flags.outputPath}`);
 
   let body: string;
   try {
-    body = readFileSync(outputPath, "utf-8");
+    body = readFileSync(outputPath, 'utf-8');
   } catch (error) {
     fail(`failed to read --output-path ${flags.outputPath}: ${errorMessage(error)}`);
   }
@@ -1424,11 +1727,11 @@ export function main(argv: string[]): void {
   }
   const data = validated.data;
   if (data.coverage.length === 0) {
-    emit(failedResult("no coverage entries found in traceability.json"));
+    emit(failedResult('no coverage entries found in traceability.json'));
     return;
   }
 
-  const stage = flags.stage ?? data.stage ?? "";
+  const stage = flags.stage ?? data.stage ?? '';
   const projectDir = resolveProjectDir();
   const gaps: string[] = [];
   const orphans: string[] = [];
@@ -1438,36 +1741,49 @@ export function main(argv: string[]): void {
   const upstream = resolveUpstream(stage, projectDir, outputPath, data.upstream_ids);
   const required = withoutTracedParents(upstream.ids, upstream.recorded);
 
-  for (const [field, entries] of [["coverage", data.coverage], ["reverse", data.reverse]] as const) {
+  for (const [field, entries] of [
+    ['coverage', data.coverage],
+    ['reverse', data.reverse],
+  ] as const) {
     for (const entry of entries) {
       // `reverse` holds what this stage produced that traces to nothing upstream.
-      if (field === "reverse" && required.has(entry.id) && !declared.has(entry.id)) {
-        invalidEntries.push(`reverse:${entry.id}: ${entry.id} is an upstream ID; list it in upstream_ids with a coverage row (N/A takes its reason as the target)`);
+      if (field === 'reverse' && required.has(entry.id) && !declared.has(entry.id)) {
+        invalidEntries.push(
+          `reverse:${entry.id}: ${entry.id} is an upstream ID; list it in upstream_ids with a coverage row (N/A takes its reason as the target)`,
+        );
         continue;
       }
       if (!VALID_STATUSES.has(entry.status)) {
         invalidEntries.push(`${field}:${entry.id}: unknown status "${entry.status}"`);
         continue;
       }
-      if (entry.status === "GAP") gaps.push(entry.id);
-      if (entry.status === "ORPHAN") orphans.push(entry.id);
-      if (["OK", "Deferred", "N/A"].includes(entry.status) && !entry.target?.trim()) {
-        invalidEntries.push(`${field}:${entry.id}: status ${entry.status} requires a non-empty target`);
+      if (entry.status === 'GAP') gaps.push(entry.id);
+      if (entry.status === 'ORPHAN') orphans.push(entry.id);
+      if (['OK', 'Deferred', 'N/A'].includes(entry.status) && !entry.target?.trim()) {
+        invalidEntries.push(
+          `${field}:${entry.id}: status ${entry.status} requires a non-empty target`,
+        );
       }
     }
   }
 
   const covered = new Set(data.coverage.map((entry) => entry.id));
-  const missingFromTable = [...withoutTracedParents(declared, upstream.recorded)].filter((id) => !covered.has(id));
+  const missingFromTable = [...withoutTracedParents(declared, upstream.recorded)].filter(
+    (id) => !covered.has(id),
+  );
   for (const entry of data.coverage) {
-    if (!declared.has(entry.id)) invalidEntries.push(`coverage:${entry.id}: id is absent from upstream_ids`);
+    if (!declared.has(entry.id))
+      invalidEntries.push(`coverage:${entry.id}: id is absent from upstream_ids`);
   }
 
   reasons.push(...upstream.reasons);
   // Units Generation: a story the team keeps out of every Unit is settled by its own
   // `Deferred` row, whose target says where it is handled. `N/A` is not enough: it is
   // also how a story is handed to another Unit, and that Unit must then be on the row.
-  const keptOut = stage === "units-generation" ? keptOutOfEveryUnit(upstream.extraGaps, data.coverage) : new Map<string, string>();
+  const keptOut =
+    stage === 'units-generation'
+      ? keptOutOfEveryUnit(upstream.extraGaps, data.coverage)
+      : new Map<string, string>();
   gaps.push(...upstream.extraGaps.filter((id) => !keptOut.has(id)));
   const missingFromUpstreamIds = [...required].filter((id) => !declared.has(id));
   if (upstream.ids.size === 0 && upstream.reasons.length === 0) {
@@ -1497,7 +1813,7 @@ export function main(argv: string[]): void {
     result.invalid_targets.length +
     reasons.length;
   result.pass = result.findings_count === 0;
-  if (reasons.length > 0) result.reason = uniqueSorted(reasons).join("; ");
+  if (reasons.length > 0) result.reason = uniqueSorted(reasons).join('; ');
   emit(result);
 }
 

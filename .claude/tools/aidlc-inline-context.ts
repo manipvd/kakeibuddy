@@ -14,17 +14,17 @@ import {
   readdirSync,
   readFileSync,
   readSync,
-} from "node:fs";
-import { join, relative } from "node:path";
-import type { GraphStage } from "./aidlc-graph.ts";
-import { errorMessage, isPluginEnabled, toPosix } from "./aidlc-lib.ts";
+} from 'node:fs';
+import { join, relative } from 'node:path';
+import type { GraphStage } from './aidlc-graph.ts';
+import { errorMessage, isPluginEnabled, toPosix } from './aidlc-lib.ts';
 
 // Knowledge remains path-loaded until the future retrieval layer lands. We do
 // a cheap read preflight so an unreadable file produces an actionable warning
 // instead of a path the conductor cannot use.
 function assertReadableUtf8(path: string): void {
   const bytes = readFileSync(path);
-  new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  new TextDecoder('utf-8', { fatal: true }).decode(bytes);
 }
 
 // `preflight` throws for a file the roster must skip. The engine's default reads
@@ -43,7 +43,7 @@ export function markdownFilesUnder(
   } catch (e) {
     warnings.push(
       `Warning: optional persona/knowledge directory "${toPosix(relativeDir)}" is unreadable (${errorMessage(e)}). ` +
-        "Fix the directory or its permissions; this stage will continue without that context.",
+        'Fix the directory or its permissions; this stage will continue without that context.',
     );
     return [];
   }
@@ -53,16 +53,13 @@ export function markdownFilesUnder(
     const relativePath = toPosix(join(relativeDir, entry.name));
     if (entry.isDirectory()) {
       files.push(...markdownFilesUnder(absPath, relativePath, warnings, preflight));
-    } else if (
-      (entry.isFile() || entry.isSymbolicLink()) &&
-      entry.name.endsWith(".md")
-    ) {
+    } else if ((entry.isFile() || entry.isSymbolicLink()) && entry.name.endsWith('.md')) {
       try {
         preflight(absPath);
       } catch (e) {
         warnings.push(
           `Warning: optional persona/knowledge file "${relativePath}" is unreadable or invalid UTF-8 (${errorMessage(e)}). ` +
-            "Fix the file, encoding, or permissions; this stage will continue without that context.",
+            'Fix the file, encoding, or permissions; this stage will continue without that context.',
         );
         continue;
       }
@@ -78,12 +75,13 @@ export function markdownFilesUnder(
 // by the roster builder and the deliver-once derivation so both agree on
 // "who is inline here".
 export function inlineAgentsFor(node: GraphStage): string[] {
-  const inlineAgents = node.mode === "inline"
-    ? [node.lead_agent, ...(node.support_agents ?? [])]
-    : node.mode === "mob"
-      ? [node.lead_agent]
-      : [];
-  return [...new Set(inlineAgents)].filter((agent) => agent !== "orchestrator");
+  const inlineAgents =
+    node.mode === 'inline'
+      ? [node.lead_agent, ...(node.support_agents ?? [])]
+      : node.mode === 'mob'
+        ? [node.lead_agent]
+        : [];
+  return [...new Set(inlineAgents)].filter((agent) => agent !== 'orchestrator');
 }
 
 // Conductor-owned context is a concrete file roster, not an instruction inferred
@@ -98,7 +96,13 @@ export function inlineAgentsFor(node: GraphStage): string[] {
 // path-only projection the directive's roster field carries.
 // `persona` marks a persona file, which the roster lists before any knowledge;
 // `methodology` the shipped knowledge, which it lists last.
-export type InlineContextEntry = { abs: string; rel: string; agent: string | null; persona?: true; methodology?: true };
+export type InlineContextEntry = {
+  abs: string;
+  rel: string;
+  agent: string | null;
+  persona?: true;
+  methodology?: true;
+};
 type PluginKnowledgeOwners = ReadonlyMap<string, ReadonlySet<string>>;
 
 // Minimal scopes still load every active-space rule, persona, stage file,
@@ -108,29 +112,19 @@ type PluginKnowledgeOwners = ReadonlyMap<string, ReadonlySet<string>>;
 const MINIMAL_INLINE_KNOWLEDGE: Readonly<
   Record<string, Readonly<Record<string, ReadonlySet<string>>>>
 > = {
-  "intent-capture": {
-    "aidlc-shared": new Set([
-      "ai-dlc-principles.md",
-      "rules-reading.md",
-      "verification.md",
-    ]),
-    "aidlc-product-agent": new Set([
-      "requirements-elicitation.md",
-      "requirements-guide.md",
-    ]),
-    "aidlc-architect-agent": new Set(["architecture-guide.md"]),
+  'intent-capture': {
+    'aidlc-shared': new Set(['ai-dlc-principles.md', 'rules-reading.md', 'verification.md']),
+    'aidlc-product-agent': new Set(['requirements-elicitation.md', 'requirements-guide.md']),
+    'aidlc-architect-agent': new Set(['architecture-guide.md']),
   },
-  "requirements-analysis": {
-    "aidlc-shared": new Set([
-      "ai-dlc-principles.md",
-      "brownfield.md",
-      "rules-reading.md",
-      "verification.md",
+  'requirements-analysis': {
+    'aidlc-shared': new Set([
+      'ai-dlc-principles.md',
+      'brownfield.md',
+      'rules-reading.md',
+      'verification.md',
     ]),
-    "aidlc-product-agent": new Set([
-      "requirements-elicitation.md",
-      "requirements-guide.md",
-    ]),
+    'aidlc-product-agent': new Set(['requirements-elicitation.md', 'requirements-guide.md']),
   },
 };
 
@@ -143,38 +137,36 @@ const MINIMAL_INLINE_KNOWLEDGE: Readonly<
 // here rather than a stage key: a copy on 2.8.0 to 2.11.0 refreshes with its
 // own validator, which stops on a stage key it does not know.
 export const APPLIES_BEFORE_METHODOLOGY: ReadonlySet<string> = new Set([
-  "deployment-pipeline",
-  "deployment-execution",
-  "observability-setup",
+  'deployment-pipeline',
+  'deployment-execution',
+  'observability-setup',
 ]);
 
-const SHIPPED_INLINE_KNOWLEDGE: Readonly<
-  Record<string, ReadonlySet<string>>
-> = {
-  "aidlc-shared": new Set([
-    "adding-a-repo.md",
-    "ai-dlc-principles.md",
-    "brownfield.md",
-    "rules-reading.md",
-    "verification.md",
+const SHIPPED_INLINE_KNOWLEDGE: Readonly<Record<string, ReadonlySet<string>>> = {
+  'aidlc-shared': new Set([
+    'adding-a-repo.md',
+    'ai-dlc-principles.md',
+    'brownfield.md',
+    'rules-reading.md',
+    'verification.md',
   ]),
-  "aidlc-product-agent": new Set([
-    "corner-checklist.md",
-    "functional-design-guide.md",
-    "market-research-methods.md",
-    "prioritization-frameworks.md",
-    "product-guide.md",
-    "requirements-elicitation.md",
-    "requirements-guide.md",
-    "user-story-patterns.md",
+  'aidlc-product-agent': new Set([
+    'corner-checklist.md',
+    'functional-design-guide.md',
+    'market-research-methods.md',
+    'prioritization-frameworks.md',
+    'product-guide.md',
+    'requirements-elicitation.md',
+    'requirements-guide.md',
+    'user-story-patterns.md',
   ]),
-  "aidlc-architect-agent": new Set([
-    "adr-template.md",
-    "architecture-guide.md",
-    "architecture-patterns.md",
-    "ddd-patterns.md",
-    "nfr-design-guide.md",
-    "nfr-design-patterns.md",
+  'aidlc-architect-agent': new Set([
+    'adr-template.md',
+    'architecture-guide.md',
+    'architecture-patterns.md',
+    'ddd-patterns.md',
+    'nfr-design-guide.md',
+    'nfr-design-patterns.md',
   ]),
 };
 
@@ -184,25 +176,27 @@ const SHIPPED_INLINE_KNOWLEDGE: Readonly<
 // at any depth: each place that needs one names it by path and the agent reads
 // it there. A dispatched agent's knowledge preflight leaves them out the same way.
 export const SHIPPED_FORMAT_DOCS: ReadonlySet<string> = new Set([
-  "audit-format.md",
-  "knowledge-readme-template.md",
-  "memory-template.md",
-  "state-template.md",
-  "worktree-info-schema.md",
+  'audit-format.md',
+  'knowledge-readme-template.md',
+  'memory-template.md',
+  'state-template.md',
+  'worktree-info-schema.md',
 ]);
 
 // The shared folder as a dispatched agent's preflight names it.
 export function sharedKnowledgeWithoutFormatDocs(harnessDir: string): string {
   const docs = [...SHIPPED_FORMAT_DOCS].map((doc) => `\`${doc}\``);
-  return `\`${harnessDir}/knowledge/aidlc-shared/\` (all but its format references ` +
-    `${docs.slice(0, -1).join(", ")} and ${docs[docs.length - 1]}: a step that needs one names it)`;
+  return (
+    `\`${harnessDir}/knowledge/aidlc-shared/\` (all but its format references ` +
+    `${docs.slice(0, -1).join(', ')} and ${docs[docs.length - 1]}: a step that needs one names it)`
+  );
 }
 
 // How a Kiro helper finds and reads the files the preflight names, shared by the
 // packager and the plugin builder. The preflight names folders, and when a
 // helper lists them with a shell line, Kiro can ask the person to approve it.
 export function kiroKnowledgePreflightClause(harnessDir: string): string {
-  if (harnessDir !== ".kiro") return "";
+  if (harnessDir !== '.kiro') return '';
   return (
     `To find them, list each of these folders with your file tool, one folder per call, and any folder inside one ` +
     `the same way; a folder that is not there has nothing to load, and a shell line that lists, searches or reads them ` +
@@ -225,7 +219,10 @@ export function readBoundedRegularFile(path: string, maxBytes: number): string |
   }
   let fd: number | undefined;
   try {
-    fd = openSync(path, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_NONBLOCK ?? 0));
+    fd = openSync(
+      path,
+      fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_NONBLOCK ?? 0),
+    );
     const stat = fstatSync(fd);
     if (!stat.isFile() || stat.size > maxBytes) return null;
     // Read at most one byte past the size fstat reported: a file that grows
@@ -237,7 +234,7 @@ export function readBoundedRegularFile(path: string, maxBytes: number): string |
       if (read === 0) break;
       length += read;
     }
-    return length > stat.size ? null : buffer.subarray(0, length).toString("utf-8");
+    return length > stat.size ? null : buffer.subarray(0, length).toString('utf-8');
   } catch {
     return null;
   } finally {
@@ -255,11 +252,15 @@ export function omittedContextWarning(_omitted: number): string {
   return "Some of this step's optional reference files were left out to fit; the work goes on without them.";
 }
 
-export function capInlineContextPaths(allPaths: readonly string[]): { paths: string[]; omitted: number } {
+export function capInlineContextPaths(allPaths: readonly string[]): {
+  paths: string[];
+  omitted: number;
+} {
   const paths: string[] = [];
   for (const path of allPaths) {
     const candidate = [...paths, path];
-    if (Buffer.byteLength(JSON.stringify(candidate), "utf-8") > INLINE_CONTEXT_PATHS_MAX_BYTES) break;
+    if (Buffer.byteLength(JSON.stringify(candidate), 'utf-8') > INLINE_CONTEXT_PATHS_MAX_BYTES)
+      break;
     paths.push(path);
   }
   return { paths, omitted: allPaths.length - paths.length };
@@ -267,24 +268,19 @@ export function capInlineContextPaths(allPaths: readonly string[]): { paths: str
 
 const PLUGIN_FILES_RECORD_MAX_BYTES = 1024 * 1024;
 
-function pluginKnowledgeOwners(
-  harnessRoot: string,
-  warnings: string[],
-): PluginKnowledgeOwners {
-  const dataDir = join(harnessRoot, "tools", "data");
+function pluginKnowledgeOwners(harnessRoot: string, warnings: string[]): PluginKnowledgeOwners {
+  const dataDir = join(harnessRoot, 'tools', 'data');
   if (!existsSync(dataDir)) return new Map();
   const owners = new Map<string, Set<string>>();
   let files: string[];
   try {
     files = readdirSync(dataDir)
-      .filter((name) =>
-        name.startsWith("plugin-files-") && name.endsWith(".json")
-      )
+      .filter((name) => name.startsWith('plugin-files-') && name.endsWith('.json'))
       .sort();
   } catch (e) {
     warnings.push(
       `Warning: plugin knowledge ownership data "${toPosix(dataDir)}" is unreadable (${errorMessage(e)}). ` +
-        "Minimal context will continue without plugin provenance.",
+        'Minimal context will continue without plugin provenance.',
     );
     return owners;
   }
@@ -292,7 +288,7 @@ function pluginKnowledgeOwners(
     const path = join(dataDir, name);
     try {
       const text = readBoundedRegularFile(path, PLUGIN_FILES_RECORD_MAX_BYTES);
-      if (text === null) throw new Error("not a regular file of at most 1 MiB");
+      if (text === null) throw new Error('not a regular file of at most 1 MiB');
       const parsed = JSON.parse(text) as {
         schema_version?: unknown;
         plugin?: unknown;
@@ -300,21 +296,21 @@ function pluginKnowledgeOwners(
       };
       if (
         parsed.schema_version !== 1 ||
-        typeof parsed.plugin !== "string" ||
+        typeof parsed.plugin !== 'string' ||
         !Array.isArray(parsed.knowledge)
       ) {
-        throw new Error("expected schema_version 1, plugin, and knowledge[]");
+        throw new Error('expected schema_version 1, plugin, and knowledge[]');
       }
       for (const value of parsed.knowledge) {
         if (
-          typeof value !== "string" ||
+          typeof value !== 'string' ||
           value.length === 0 ||
-          value.startsWith("/") ||
-          value.split("/").includes("..")
+          value.startsWith('/') ||
+          value.split('/').includes('..')
         ) {
-          throw new Error("knowledge paths must be relative path segments");
+          throw new Error('knowledge paths must be relative path segments');
         }
-        const rel = toPosix(join("knowledge", value));
+        const rel = toPosix(join('knowledge', value));
         const pathOwners = owners.get(rel) ?? new Set<string>();
         pathOwners.add(parsed.plugin);
         owners.set(rel, pathOwners);
@@ -322,7 +318,7 @@ function pluginKnowledgeOwners(
     } catch (e) {
       warnings.push(
         `Warning: plugin knowledge ownership file "${toPosix(path)}" is invalid (${errorMessage(e)}). ` +
-          "Re-run plugin composition before relying on Minimal context pruning.",
+          'Re-run plugin composition before relying on Minimal context pruning.',
       );
     }
   }
@@ -337,7 +333,7 @@ function selectShippedInlineKnowledge(
   harnessRoot: string,
   pluginOwners: PluginKnowledgeOwners,
 ): Array<{ abs: string; rel: string }> {
-  if (depth?.trim().toLowerCase() !== "minimal") return files;
+  if (depth?.trim().toLowerCase() !== 'minimal') return files;
   const selected = MINIMAL_INLINE_KNOWLEDGE[stage]?.[owner];
   if (!selected) return files;
   const shipped = SHIPPED_INLINE_KNOWLEDGE[owner];
@@ -347,12 +343,8 @@ function selectShippedInlineKnowledge(
     if (pathOwners) {
       return [...pathOwners].some((plugin) => isPluginEnabled(plugin));
     }
-    const ownerRelative = toPosix(relative(
-      join(harnessRoot, "knowledge", owner),
-      file.abs,
-    ));
-    return shipped?.has(ownerRelative) !== true ||
-      selected.has(ownerRelative);
+    const ownerRelative = toPosix(relative(join(harnessRoot, 'knowledge', owner), file.abs));
+    return shipped?.has(ownerRelative) !== true || selected.has(ownerRelative);
   });
 }
 
@@ -374,22 +366,23 @@ export function shippedInlineContextEntries(
   if (agents.length === 0) return [];
   const entries: InlineContextEntry[] = [];
   // Ownership records only steer Minimal pruning, so other depths skip reading them.
-  const pluginOwners: PluginKnowledgeOwners = depth?.trim().toLowerCase() === "minimal"
-    ? pluginKnowledgeOwners(harnessRoot, warnings)
-    : new Map();
+  const pluginOwners: PluginKnowledgeOwners =
+    depth?.trim().toLowerCase() === 'minimal'
+      ? pluginKnowledgeOwners(harnessRoot, warnings)
+      : new Map();
 
   for (const agent of agents) {
     // Where the agent file carries the harness's dispatch fields (Kiro IDE's
     // tool permissions), the persona without them ships as a copy: read that.
-    const folder = existsSync(join(harnessRoot, "aidlc-common", "personas", `${agent}.md`))
-      ? ["aidlc-common", "personas"]
-      : ["agents"];
+    const folder = existsSync(join(harnessRoot, 'aidlc-common', 'personas', `${agent}.md`))
+      ? ['aidlc-common', 'personas']
+      : ['agents'];
     const persona = join(harnessRoot, ...folder, `${agent}.md`);
     const rel = toPosix(join(harnessPrefix, ...folder, `${agent}.md`));
     if (!existsSync(persona)) {
       warnings.push(
         `Warning: optional persona/knowledge file "${rel}" is missing. ` +
-          "Restore the file; this stage will continue without that context.",
+          'Restore the file; this stage will continue without that context.',
       );
       continue;
     }
@@ -398,7 +391,7 @@ export function shippedInlineContextEntries(
     } catch (e) {
       warnings.push(
         `Warning: optional persona/knowledge file "${rel}" is unreadable or invalid UTF-8 (${errorMessage(e)}). ` +
-          "Fix the file, encoding, or permissions; this stage will continue without that context.",
+          'Fix the file, encoding, or permissions; this stage will continue without that context.',
       );
       continue;
     }
@@ -409,17 +402,17 @@ export function shippedInlineContextEntries(
       persona: true,
     });
   }
-  const sharedRoot = join(harnessRoot, "knowledge", "aidlc-shared");
+  const sharedRoot = join(harnessRoot, 'knowledge', 'aidlc-shared');
   entries.push(
     ...selectShippedInlineKnowledge(
       markdownFilesUnder(
         sharedRoot,
-        join(harnessPrefix, "knowledge", "aidlc-shared"),
+        join(harnessPrefix, 'knowledge', 'aidlc-shared'),
         warnings,
         preflight,
       ).filter((file) => !SHIPPED_FORMAT_DOCS.has(toPosix(relative(sharedRoot, file.abs)))),
       node.slug,
-      "aidlc-shared",
+      'aidlc-shared',
       depth,
       harnessRoot,
       pluginOwners,
@@ -429,8 +422,8 @@ export function shippedInlineContextEntries(
     entries.push(
       ...selectShippedInlineKnowledge(
         markdownFilesUnder(
-          join(harnessRoot, "knowledge", agent),
-          join(harnessPrefix, "knowledge", agent),
+          join(harnessRoot, 'knowledge', agent),
+          join(harnessPrefix, 'knowledge', agent),
           warnings,
           preflight,
         ),

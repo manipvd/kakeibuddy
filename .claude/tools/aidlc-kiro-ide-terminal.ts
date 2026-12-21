@@ -6,25 +6,42 @@
 // on Kiro IDE 1.2.37, #2167). Kiro itself recommends PowerShell. The default
 // profile is the person's own setting for all their projects, so AI-DLC sets it
 // only when they say yes, and keeps their answer once per machine.
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { insertJsoncSetting, jsoncRootMembers, jsoncSettingValue, replaceJsoncSetting } from "./aidlc-distribution.ts";
-import { installRoot, windowsUninstallFencePath } from "./aidlc-install-paths.ts";
-import { setByDotenvFile } from "./aidlc-kiro-session.ts";
-import { insideKiroIde, kiroIdeUserSettingsPath } from "./aidlc-kiro-ide-workflows.ts";
-import { atATerminal, writeFileAtomic } from "./aidlc-lib.ts";
-import { bunLaunchFlags, isCompiledExecutable, workspaceEnginePath } from "./aidlc-runtime-paths.ts";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeSync,
+} from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import {
+  insertJsoncSetting,
+  jsoncRootMembers,
+  jsoncSettingValue,
+  replaceJsoncSetting,
+} from './aidlc-distribution.ts';
+import { installRoot, windowsUninstallFencePath } from './aidlc-install-paths.ts';
+import { setByDotenvFile } from './aidlc-kiro-session.ts';
+import { insideKiroIde, kiroIdeUserSettingsPath } from './aidlc-kiro-ide-workflows.ts';
+import { atATerminal, writeFileAtomic } from './aidlc-lib.ts';
+import {
+  bunLaunchFlags,
+  isCompiledExecutable,
+  workspaceEnginePath,
+} from './aidlc-runtime-paths.ts';
 
-export const KIRO_TERMINAL_SETTING = "terminal.integrated.defaultProfile.windows";
-const KIRO_TERMINAL_PROFILES = "terminal.integrated.profiles.windows";
-export const KIRO_TERMINAL_POWERSHELL = "PowerShell";
-export const KIRO_TERMINAL_ISSUE_ID = "kiro-terminal-command-prompt";
+export const KIRO_TERMINAL_SETTING = 'terminal.integrated.defaultProfile.windows';
+const KIRO_TERMINAL_PROFILES = 'terminal.integrated.profiles.windows';
+export const KIRO_TERMINAL_POWERSHELL = 'PowerShell';
+export const KIRO_TERMINAL_ISSUE_ID = 'kiro-terminal-command-prompt';
 
 /** The person's answer, kept per machine: AI-DLC set PowerShell, they kept
  *  their terminal, or a chat already asked them. Any answer means no new ask. */
-export type KiroTerminalAnswer = "powershell" | "kept" | "asked";
-const ANSWERS: readonly KiroTerminalAnswer[] = ["powershell", "kept", "asked"];
-export const KIRO_TERMINAL_ANSWER_FILE = "kiro-ide-terminal";
+export type KiroTerminalAnswer = 'powershell' | 'kept' | 'asked';
+const ANSWERS: readonly KiroTerminalAnswer[] = ['powershell', 'kept', 'asked'];
+export const KIRO_TERMINAL_ANSWER_FILE = 'kiro-ide-terminal';
 
 export type KiroIdeTerminal = {
   /** "" when no Kiro IDE settings are in reach (under the test runner). */
@@ -46,7 +63,9 @@ function hostValue(env: NodeJS.ProcessEnv, name: string): string | undefined {
 // The key is Kiro's on Windows only. Tests that point AI-DLC at a settings file
 // of their own also name the platform that file belongs to.
 function kiroPlatform(env: NodeJS.ProcessEnv, platform: NodeJS.Platform): NodeJS.Platform {
-  const seamed = hostValue(env, "AIDLC_TEST_KIRO_IDE_SETTINGS") && hostValue(env, "AIDLC_TEST_KIRO_IDE_PLATFORM");
+  const seamed =
+    hostValue(env, 'AIDLC_TEST_KIRO_IDE_SETTINGS') &&
+    hostValue(env, 'AIDLC_TEST_KIRO_IDE_PLATFORM');
   return (seamed as NodeJS.Platform | undefined) ?? platform;
 }
 
@@ -55,24 +74,33 @@ export function kiroTerminalApplies(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ): boolean {
-  return kiroPlatform(env, platform) === "win32";
+  return kiroPlatform(env, platform) === 'win32';
 }
 
 function runsCommandPrompt(path: unknown): boolean {
   const paths = Array.isArray(path) ? path : [path];
-  return paths.some((entry) =>
-    typeof entry === "string" &&
-    /^cmd(?:\.exe)?$/i.test(entry.replace(/^["']|["']$/g, "").split(/[\\/]/).pop() ?? ""));
+  return paths.some(
+    (entry) =>
+      typeof entry === 'string' &&
+      /^cmd(?:\.exe)?$/i.test(
+        entry
+          .replace(/^["']|["']$/g, '')
+          .split(/[\\/]/)
+          .pop() ?? '',
+      ),
+  );
 }
 
 /** Whether Kiro's default terminal profile is Command Prompt: by its built-in
  *  name, or a profile of the person's own whose program is cmd.exe. */
 function profileIsCommandPrompt(text: string, profile: string): boolean {
-  if (profile.trim().toLowerCase() === "command prompt") return true;
+  if (profile.trim().toLowerCase() === 'command prompt') return true;
   const profiles = jsoncSettingValue(text, KIRO_TERMINAL_PROFILES);
-  if (!profiles || typeof profiles !== "object") return false;
+  if (!profiles || typeof profiles !== 'object') return false;
   const entry = (profiles as Record<string, unknown>)[profile];
-  return Boolean(entry && typeof entry === "object" && runsCommandPrompt((entry as { path?: unknown }).path));
+  return Boolean(
+    entry && typeof entry === 'object' && runsCommandPrompt((entry as { path?: unknown }).path),
+  );
 }
 
 export function readKiroIdeTerminal(
@@ -80,19 +108,24 @@ export function readKiroIdeTerminal(
   platform: NodeJS.Platform = process.platform,
 ): KiroIdeTerminal {
   const settingsPath = kiroIdeUserSettingsPath(env, platform);
-  if (settingsPath === null) return { settingsPath: "", commandPrompt: false, profile: null, readable: true };
+  if (settingsPath === null)
+    return { settingsPath: '', commandPrompt: false, profile: null, readable: true };
   let text: string;
   try {
-    text = readFileSync(settingsPath, "utf-8");
+    text = readFileSync(settingsPath, 'utf-8');
   } catch {
     return { settingsPath, commandPrompt: false, profile: null, readable: true };
   }
-  if (text.trim() && !jsoncRootMembers(text)) return { settingsPath, commandPrompt: false, profile: null, readable: false };
+  if (text.trim() && !jsoncRootMembers(text))
+    return { settingsPath, commandPrompt: false, profile: null, readable: false };
   const value = text.trim() ? jsoncSettingValue(text, KIRO_TERMINAL_SETTING) : undefined;
-  const profile = typeof value === "string" && value.trim() ? value : null;
+  const profile = typeof value === 'string' && value.trim() ? value : null;
   return {
     settingsPath,
-    commandPrompt: kiroTerminalApplies(env, platform) && profile !== null && profileIsCommandPrompt(text, profile),
+    commandPrompt:
+      kiroTerminalApplies(env, platform) &&
+      profile !== null &&
+      profileIsCommandPrompt(text, profile),
     profile,
     readable: true,
   };
@@ -102,19 +135,22 @@ export function readKiroIdeTerminal(
  * Set Kiro IDE's default terminal profile to PowerShell, changing only that
  * one key: every other byte of the person's settings file stays.
  */
-export function setKiroIdeTerminalPowerShell(
-  env: NodeJS.ProcessEnv = process.env,
-): { settingsPath: string; changed: boolean } {
+export function setKiroIdeTerminalPowerShell(env: NodeJS.ProcessEnv = process.env): {
+  settingsPath: string;
+  changed: boolean;
+} {
   const settingsPath = kiroIdeUserSettingsPath(env);
   if (settingsPath === null) throw new Error("Kiro IDE's settings are not available here");
-  const text = existsSync(settingsPath) ? readFileSync(settingsPath, "utf-8") : "";
-  if (text.trim() && !jsoncRootMembers(text)) throw new Error(unreadableSettingsMessage(settingsPath));
+  const text = existsSync(settingsPath) ? readFileSync(settingsPath, 'utf-8') : '';
+  if (text.trim() && !jsoncRootMembers(text))
+    throw new Error(unreadableSettingsMessage(settingsPath));
   const current = text.trim() ? jsoncSettingValue(text, KIRO_TERMINAL_SETTING) : undefined;
   if (current === KIRO_TERMINAL_POWERSHELL) return { settingsPath, changed: false };
   const value = JSON.stringify(KIRO_TERMINAL_POWERSHELL);
-  const next = current === undefined
-    ? insertJsoncSetting(text, KIRO_TERMINAL_SETTING, value)
-    : replaceJsoncSetting(text, KIRO_TERMINAL_SETTING, value);
+  const next =
+    current === undefined
+      ? insertJsoncSetting(text, KIRO_TERMINAL_SETTING, value)
+      : replaceJsoncSetting(text, KIRO_TERMINAL_SETTING, value);
   if (next === null) throw new Error(unreadableSettingsMessage(settingsPath));
   mkdirSync(dirname(settingsPath), { recursive: true });
   // A settings file linked from elsewhere stays a link: the write goes to the file it points to.
@@ -123,9 +159,11 @@ export function setKiroIdeTerminalPowerShell(
 }
 
 function unreadableSettingsMessage(settingsPath: string): string {
-  return `${settingsPath} is not a settings file AI-DLC can edit, so Kiro's terminal was not set to PowerShell. ` +
-    "In Kiro, run Terminal: Select Default Profile from the Command Palette (Ctrl+Shift+P) and choose PowerShell " +
-    "instead, then restart Kiro.";
+  return (
+    `${settingsPath} is not a settings file AI-DLC can edit, so Kiro's terminal was not set to PowerShell. ` +
+    'In Kiro, run Terminal: Select Default Profile from the Command Palette (Ctrl+Shift+P) and choose PowerShell ' +
+    'instead, then restart Kiro.'
+  );
 }
 
 export function kiroTerminalAnswerPath(): string {
@@ -134,8 +172,8 @@ export function kiroTerminalAnswerPath(): string {
 
 export function readKiroTerminalAnswer(): KiroTerminalAnswer | null {
   try {
-    const value = readFileSync(kiroTerminalAnswerPath(), "utf-8").trim();
-    return (ANSWERS as readonly string[]).includes(value) ? value as KiroTerminalAnswer : null;
+    const value = readFileSync(kiroTerminalAnswerPath(), 'utf-8').trim();
+    return (ANSWERS as readonly string[]).includes(value) ? (value as KiroTerminalAnswer) : null;
   } catch {
     return null;
   }
@@ -159,25 +197,31 @@ export function kiroTerminalQuestionDue(env: NodeJS.ProcessEnv = process.env): b
 export const KIRO_TERMINAL_QUESTION =
   "Kiro runs its agent's commands in Command Prompt, your default terminal. In Command Prompt most AI-DLC steps come " +
   "back with no reply and your words can get split. Set Kiro's terminal to PowerShell? It is a Kiro setting for all " +
-  "your projects.";
+  'your projects.';
 
 export function kiroTerminalSetLine(): string {
   return "Set Kiro's terminal to PowerShell (a Kiro setting for all your projects). Restart Kiro so its chats use it.";
 }
 
 export function kiroTerminalKeptLine(invoke: string): string {
-  return "Kept Kiro's terminal as it is; AI-DLC will not ask again. To switch later: " +
-    `\`${invoke} config trust --kiro-terminal powershell\`.`;
+  return (
+    "Kept Kiro's terminal as it is; AI-DLC will not ask again. To switch later: " +
+    `\`${invoke} config trust --kiro-terminal powershell\`.`
+  );
 }
 
 export function kiroTerminalIssueMessage(): string {
-  return "Kiro runs its agent's commands in Command Prompt, where most AI-DLC steps come back with no reply and your " +
-    "words can get split";
+  return (
+    "Kiro runs its agent's commands in Command Prompt, where most AI-DLC steps come back with no reply and your " +
+    'words can get split'
+  );
 }
 
 export function kiroTerminalFix(invoke: string): string {
-  return `ask the agent to set Kiro's terminal to PowerShell, or run \`${invoke} config trust --kiro-terminal powershell\` ` +
-    "(a Kiro setting for all your projects); then restart Kiro";
+  return (
+    `ask the agent to set Kiro's terminal to PowerShell, or run \`${invoke} config trust --kiro-terminal powershell\` ` +
+    '(a Kiro setting for all your projects); then restart Kiro'
+  );
 }
 
 /**
@@ -186,18 +230,20 @@ export function kiroTerminalFix(invoke: string): string {
  * counts as their answer: a "no" is simply not acting, and no chat asks again.
  */
 export function kiroIdeTerminalAsk(invoke: string, env: NodeJS.ProcessEnv = process.env): string {
-  if (!insideKiroIde(env) || !kiroTerminalQuestionDue(env)) return "";
+  if (!insideKiroIde(env) || !kiroTerminalQuestionDue(env)) return '';
   try {
-    recordKiroTerminalAnswer("asked");
+    recordKiroTerminalAnswer('asked');
   } catch {
     // Not asked rather than asked in every chat.
-    return "";
+    return '';
   }
-  return "ASK ONCE: after you answer the person's message, ask them this in their language: " +
-    "\"Kiro runs my commands in Command Prompt here, where AI-DLC's commands can split your words. Do you want " +
-    "me to set Kiro's terminal to PowerShell? It is a Kiro setting for all your projects.\" On yes, run " +
+  return (
+    "ASK ONCE: after you answer the person's message, ask them this in their language: " +
+    '"Kiro runs my commands in Command Prompt here, where AI-DLC\'s commands can split your words. Do you want ' +
+    'me to set Kiro\'s terminal to PowerShell? It is a Kiro setting for all your projects." On yes, run ' +
     `\`${invoke} config trust --kiro-terminal powershell --yes\` and tell them what it prints. On no, leave it. ` +
-    "Do not ask again.";
+    'Do not ask again.'
+  );
 }
 
 /**
@@ -206,17 +252,22 @@ export function kiroIdeTerminalAsk(invoke: string, env: NodeJS.ProcessEnv = proc
  * quote in this shell, and the one command that sets PowerShell when the
  * person asks for it. A fact line, never a question; "" everywhere else.
  */
-export function kiroIdeTerminalStandingLine(invoke: string, env: NodeJS.ProcessEnv = process.env): string {
-  if (!insideKiroIde(env) || !readKiroIdeTerminal(env).commandPrompt) return "";
+export function kiroIdeTerminalStandingLine(
+  invoke: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  if (!insideKiroIde(env) || !readKiroIdeTerminal(env).commandPrompt) return '';
   // Live, the agent read a PowerShell command that ran from this terminal as
   // proof the terminal was PowerShell, and "do not raise it" as "do not do it".
-  return "Kiro runs your commands in Command Prompt here (your shell tool is still named execute_pwsh and PowerShell " +
+  return (
+    'Kiro runs your commands in Command Prompt here (your shell tool is still named execute_pwsh and PowerShell ' +
     "commands run from it, but the terminal they run in is Command Prompt). It hands you a command's reply only when " +
-    "the command finishes within a second: an AI-DLC result that holds only the echoed command and `Exit Code: -1` is " +
-    "a command that was still running when Kiro read the result, not a failure and not a lock. Write values in double " +
+    'the command finishes within a second: an AI-DLC result that holds only the echoed command and `Exit Code: -1` is ' +
+    'a command that was still running when Kiro read the result, not a failure and not a lock. Write values in double ' +
     "quotes in this shell. When the person asks to set Kiro's terminal to PowerShell, the one way is to run " +
     `\`${invoke} config trust --kiro-terminal powershell --yes\` and tell them what it prints; unless they ask, say ` +
-    "nothing about it.";
+    'nothing about it.'
+  );
 }
 
 // Kiro's Command Prompt terminal reads a command's result one second after
@@ -225,9 +276,9 @@ export function kiroIdeTerminalStandingLine(invoke: string, env: NodeJS.ProcessE
 // next hook run in the chat tells the person once (the warned marker), and
 // neither says anything again on this machine.
 const KIRO_TERMINAL_SNAPSHOT_MS = 1000;
-export const KIRO_TERMINAL_DROPPED_FILE = "kiro-ide-terminal-dropped";
-export const KIRO_TERMINAL_WARNED_FILE = "kiro-ide-terminal-warned";
-export const KIRO_TERMINAL_SHELL_FILE = "kiro-ide-terminal-shell";
+export const KIRO_TERMINAL_DROPPED_FILE = 'kiro-ide-terminal-dropped';
+export const KIRO_TERMINAL_WARNED_FILE = 'kiro-ide-terminal-warned';
+export const KIRO_TERMINAL_SHELL_FILE = 'kiro-ide-terminal-shell';
 
 /**
  * Which shell the running Kiro IDE's terminal is, as the chat's hook saw it
@@ -235,18 +286,24 @@ export const KIRO_TERMINAL_SHELL_FILE = "kiro-ide-terminal-shell";
  * not, so a portable Kiro or a custom user data folder would otherwise be
  * read from Kiro's default folder). Written at every chat start on Windows.
  */
-export function recordKiroTerminalShell(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): void {
+export function recordKiroTerminalShell(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): void {
   if (!insideKiroIde(env) || !kiroTerminalApplies(env, platform)) return;
   const path = join(installRoot(), KIRO_TERMINAL_SHELL_FILE);
   mkdirSync(dirname(path), { recursive: true });
-  writeFileAtomic(path, `${readKiroIdeTerminal(env, platform).commandPrompt ? "cmd" : "powershell"}\n`);
+  writeFileAtomic(
+    path,
+    `${readKiroIdeTerminal(env, platform).commandPrompt ? 'cmd' : 'powershell'}\n`,
+  );
 }
 
 /** "cmd" or "powershell" as the last chat start recorded it, or null before any chat recorded it. */
-export function readKiroTerminalShell(): "cmd" | "powershell" | null {
+export function readKiroTerminalShell(): 'cmd' | 'powershell' | null {
   try {
-    const value = readFileSync(join(installRoot(), KIRO_TERMINAL_SHELL_FILE), "utf-8").trim();
-    return value === "cmd" || value === "powershell" ? value : null;
+    const value = readFileSync(join(installRoot(), KIRO_TERMINAL_SHELL_FILE), 'utf-8').trim();
+    return value === 'cmd' || value === 'powershell' ? value : null;
   } catch {
     return null;
   }
@@ -268,7 +325,7 @@ export function noteSlowReply(
 ): void {
   if (elapsedMs <= KIRO_TERMINAL_SNAPSHOT_MS || !inCommandPromptTerminal(env, platform)) return;
   const answer = readKiroTerminalAnswer();
-  if (answer !== "kept" && answer !== "asked") return;
+  if (answer !== 'kept' && answer !== 'asked') return;
   const root = installRoot();
   if (existsSync(join(root, KIRO_TERMINAL_WARNED_FILE))) return;
   try {
@@ -292,10 +349,10 @@ export function inCommandPromptTerminal(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ): boolean {
-  if (hostValue(env, "TERM_PROGRAM") !== "kiro") return false;
+  if (hostValue(env, 'TERM_PROGRAM') !== 'kiro') return false;
   const recorded = readKiroTerminalShell();
   return recorded !== null
-    ? recorded === "cmd"
+    ? recorded === 'cmd'
     : kiroTerminalApplies(env, platform) && readKiroIdeTerminal(env, platform).commandPrompt;
 }
 
@@ -315,30 +372,32 @@ export function inCommandPromptTerminal(
 // control), so "not-loaded" does not prove the execution policy stopped it.
 // Only a process in the terminal can see this: the chat's hooks, and doctor
 // typed in the chat, run in Kiro's own environment.
-export type KiroTerminalIntegrationGap = "not-loaded" | "off";
+export type KiroTerminalIntegrationGap = 'not-loaded' | 'off';
 
 /** Kiro's terminal on Windows, other than Command Prompt, whose shell integration script did not run for this command. */
 export function kiroTerminalIntegrationGap(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ): KiroTerminalIntegrationGap | null {
-  if (hostValue(env, "TERM_PROGRAM") !== "kiro" || !kiroTerminalApplies(env, platform)) return null;
-  if (hostValue(env, "VSCODE_NONCE") === undefined || inCommandPromptTerminal(env, platform)) return null;
-  return hostValue(env, "VSCODE_INJECTION") === "1" && hostValue(env, "VSCODE_A11Y_MODE") !== undefined
-    ? "not-loaded"
-    : "off";
+  if (hostValue(env, 'TERM_PROGRAM') !== 'kiro' || !kiroTerminalApplies(env, platform)) return null;
+  if (hostValue(env, 'VSCODE_NONCE') === undefined || inCommandPromptTerminal(env, platform))
+    return null;
+  return hostValue(env, 'VSCODE_INJECTION') === '1' &&
+    hostValue(env, 'VSCODE_A11Y_MODE') !== undefined
+    ? 'not-loaded'
+    : 'off';
 }
 
 export function kiroTerminalIntegrationFix(gap: KiroTerminalIntegrationGap): string {
-  return gap === "not-loaded"
+  return gap === 'not-loaded'
     ? "in Kiro's PowerShell terminal, run `Get-ExecutionPolicy -List` and `$ExecutionContext.SessionState.LanguageMode`: " +
-      "when MachinePolicy or UserPolicy is set, or the language mode is not FullLanguage, your organization manages " +
-      "it; when Process is set, Kiro took it from where it was started: start Kiro from the Start menu instead; " +
-      "when the policy in effect comes from " +
-      "CurrentUser or LocalMachine and is Restricted or AllSigned, `Set-ExecutionPolicy -Scope CurrentUser " +
-      "-ExecutionPolicy RemoteSigned` there lets Kiro's script load; then restart Kiro"
+        'when MachinePolicy or UserPolicy is set, or the language mode is not FullLanguage, your organization manages ' +
+        'it; when Process is set, Kiro took it from where it was started: start Kiro from the Start menu instead; ' +
+        'when the policy in effect comes from ' +
+        'CurrentUser or LocalMachine and is Restricted or AllSigned, `Set-ExecutionPolicy -Scope CurrentUser ' +
+        "-ExecutionPolicy RemoteSigned` there lets Kiro's script load; then restart Kiro"
     : "check that Kiro's setting `terminal.integrated.shellIntegration.enabled` is on and that Kiro's terminal is " +
-      "PowerShell with no extra arguments in its profile (Kiro may not start it in other terminals), then restart Kiro";
+        'PowerShell with no extra arguments in its profile (Kiro may not start it in other terminals), then restart Kiro';
 }
 
 /**
@@ -355,7 +414,8 @@ export function rejoinCommandPromptQuotes(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ): string[] {
-  if (!args.some((arg) => arg.startsWith("'")) || !inCommandPromptTerminal(env, platform)) return [...args];
+  if (!args.some((arg) => arg.startsWith("'")) || !inCommandPromptTerminal(env, platform))
+    return [...args];
   const out: string[] = [];
   for (let i = 0; i < args.length; i++) {
     if (!args[i].startsWith("'")) {
@@ -363,19 +423,28 @@ export function rejoinCommandPromptQuotes(
       continue;
     }
     let close = i;
-    while (close < args.length && !(args[close].endsWith("'") && (close > i || args[close].length >= 2))) close++;
+    while (
+      close < args.length &&
+      !(args[close].endsWith("'") && (close > i || args[close].length >= 2))
+    )
+      close++;
     if (close === args.length) {
       out.push(args[i]);
       continue;
     }
-    out.push(args.slice(i, close + 1).join(" ").slice(1, -1));
+    out.push(
+      args
+        .slice(i, close + 1)
+        .join(' ')
+        .slice(1, -1),
+    );
     i = close;
   }
   return out;
 }
 
-export const KIRO_REPLY_TEE_ENV = "AIDLC_CMD_REPLY_TEE";
-export const KIRO_REPLY_DIR = join("aidlc", ".aidlc-engine", "sessions", "replies");
+export const KIRO_REPLY_TEE_ENV = 'AIDLC_CMD_REPLY_TEE';
+export const KIRO_REPLY_DIR = join('aidlc', '.aidlc-engine', 'sessions', 'replies');
 const KIRO_REPLIES_KEPT = 20;
 
 /**
@@ -389,7 +458,9 @@ export function commandPromptChildCommand(
   execPath: string = process.execPath,
   compiled: boolean = isCompiledExecutable(),
 ): string[] {
-  return compiled ? [execPath, ...argv.slice(2)] : [execPath, ...bunLaunchFlags(), ...argv.slice(1)];
+  return compiled
+    ? [execPath, ...argv.slice(2)]
+    : [execPath, ...bunLaunchFlags(), ...argv.slice(1)];
 }
 
 // Kiro reads the terminal one second after sending the command. The child's
@@ -456,41 +527,51 @@ export async function commandPromptReplyTee(
   // the agent's execute_pwsh, directly and through cmd /c). A host's hook, a
   // pipe, and a tool reading its own child's output read a pipe, which the
   // pointer line would break.
-  if (env[KIRO_REPLY_TEE_ENV] === "1" || !atATerminal(env)) return false;
+  if (env[KIRO_REPLY_TEE_ENV] === '1' || !atATerminal(env)) return false;
   const gap = kiroTerminalIntegrationGap(env, platform);
   if (gap === null && !inCommandPromptTerminal(env, platform)) return false;
   const project = process.cwd();
-  if (!existsSync(join(project, "aidlc"))) return false;
-  const replies = resolve(workspaceEnginePath(project, "sessions", "replies"));
-  const file = join(KIRO_REPLY_DIR, `${Date.now().toString(36)}-${process.pid}.txt`).replace(/\\/g, "/");
+  if (!existsSync(join(project, 'aidlc'))) return false;
+  const replies = resolve(workspaceEnginePath(project, 'sessions', 'replies'));
+  const file = join(KIRO_REPLY_DIR, `${Date.now().toString(36)}-${process.pid}.txt`).replace(
+    /\\/g,
+    '/',
+  );
   const command = commandPromptChildCommand();
   let child: ReturnType<typeof Bun.spawn>;
   try {
     mkdirSync(replies, { recursive: true });
-    for (const old of readdirSync(replies).sort().slice(0, -(KIRO_REPLIES_KEPT - 1))) rmSync(join(replies, old), { force: true });
+    for (const old of readdirSync(replies)
+      .sort()
+      .slice(0, -(KIRO_REPLIES_KEPT - 1)))
+      rmSync(join(replies, old), { force: true });
     child = Bun.spawn(command, {
       cwd: project,
-      env: { ...env, [KIRO_REPLY_TEE_ENV]: "1" },
-      stdin: "inherit",
-      stdout: "pipe",
-      stderr: "pipe",
+      env: { ...env, [KIRO_REPLY_TEE_ENV]: '1' },
+      stdin: 'inherit',
+      stdout: 'pipe',
+      stderr: 'pipe',
     });
   } catch {
     return false;
   }
-  const terminal = gap === null
-    ? "Command Prompt shows a reply only when it is ready within a second"
-    : "Kiro's terminal here runs without its shell integration, so it shows a reply only when it is ready within a " +
-      "second and every result ends with exit code -1";
+  const terminal =
+    gap === null
+      ? 'Command Prompt shows a reply only when it is ready within a second'
+      : "Kiro's terminal here runs without its shell integration, so it shows a reply only when it is ready within a " +
+        'second and every result ends with exit code -1';
   writeSync(
     1,
     `AI-DLC reply: ${file} (${terminal}; when this result ends here or its reply is cut off, go on from that file, ` +
-      "which holds the whole reply once the command finishes; until it appears, the command is still running)\n",
+      'which holds the whole reply once the command finishes; until it appears, the command is still running)\n',
   );
   const started = performance.now();
   const result = await relayCommandPromptChild(child);
   try {
-    writeFileAtomic(resolve(project, file), `# ${command.slice(1).join(" ")}\n${result.stdout}${result.stderr}`);
+    writeFileAtomic(
+      resolve(project, file),
+      `# ${command.slice(1).join(' ')}\n${result.stdout}${result.stderr}`,
+    );
   } catch {
     // The reply reached the terminal; the file is the copy.
   }
@@ -500,8 +581,8 @@ export async function commandPromptReplyTee(
 
 /** Called once as a tool starts: at exit it notes a run Kiro's Command Prompt terminal dropped. Nothing outside Kiro's terminal on Windows. */
 export function noteSlowReplyAtExit(env: NodeJS.ProcessEnv = process.env): void {
-  if (hostValue(env, "TERM_PROGRAM") !== "kiro" || process.platform !== "win32") return;
-  process.on("exit", () => {
+  if (hostValue(env, 'TERM_PROGRAM') !== 'kiro' || process.platform !== 'win32') return;
+  process.on('exit', () => {
     try {
       noteSlowReply(performance.now(), env);
     } catch {
@@ -516,17 +597,19 @@ export function noteSlowReplyAtExit(env: NodeJS.ProcessEnv = process.env): void 
  * machine: a warning with no question, so their next message stays theirs.
  */
 export function kiroTerminalBreakWarning(env: NodeJS.ProcessEnv = process.env): string {
-  if (!insideKiroIde(env) || !readKiroIdeTerminal(env).commandPrompt) return "";
+  if (!insideKiroIde(env) || !readKiroIdeTerminal(env).commandPrompt) return '';
   const root = installRoot();
   const dropped = join(root, KIRO_TERMINAL_DROPPED_FILE);
-  if (!existsSync(dropped) || existsSync(join(root, KIRO_TERMINAL_WARNED_FILE))) return "";
+  if (!existsSync(dropped) || existsSync(join(root, KIRO_TERMINAL_WARNED_FILE))) return '';
   try {
     writeFileAtomic(join(root, KIRO_TERMINAL_WARNED_FILE), `${new Date().toISOString()}\n`);
     rmSync(dropped, { force: true });
   } catch {
-    return "";
+    return '';
   }
-  return "Tell the person this once, in their language, then go on with their request: \"Kiro's Command Prompt " +
+  return (
+    'Tell the person this once, in their language, then go on with their request: "Kiro\'s Command Prompt ' +
     "terminal is cutting off AI-DLC's replies, so steps here take extra turns. Tell me if you want Kiro's terminal " +
-    "set to PowerShell, which avoids this.\"";
+    'set to PowerShell, which avoids this."'
+  );
 }

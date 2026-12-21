@@ -5,7 +5,7 @@ description: >
   Run the AI-DLC workflow with the security-patch scope baked in - no scope
   detection. CVE response. Packaging over `/aidlc --scope security-patch`, which works
   without this skill.
-argument-hint: "[description | --status | --stage <slug|#> | --phase <name|#>]"
+argument-hint: '[description | --status | --stage <slug|#> | --phase <name|#>]'
 user-invocable: true
 disable-model-invocation: true
 ---
@@ -116,4 +116,5 @@ preserving any `--request` id rather than rebuilding the request.
   as the loop's `print` handling describes: create the intent, then re-run
   `next` and carry on into the new work's first stage in this chat. The line
   about starting it in a clean chat is an option for the person, never a stop.
+
 - **On DECLINE**, proceed with the active intent, the normal loop above.

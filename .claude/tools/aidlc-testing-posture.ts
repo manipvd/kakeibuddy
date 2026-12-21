@@ -7,14 +7,14 @@
 // approved plan + unit test instructions. Both the dispatch guard and autonomous
 // swarm referee consume the same contract.
 
-import { projectDirFlag, settleClaudeTurnsFirst } from "./aidlc-claude-turn-pending.ts";
-import { gitCommonDirOf, gitSubmoduleNames, isWindowsDeviceName } from "./aidlc-git.ts";
-import { markdownBlocks, withoutCommentBlocks } from "./aidlc-markdown.ts";
-import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from "./aidlc-runtime-budget.ts";
-import { spawnSync } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { projectDirFlag, settleClaudeTurnsFirst } from './aidlc-claude-turn-pending.ts';
+import { gitCommonDirOf, gitSubmoduleNames, isWindowsDeviceName } from './aidlc-git.ts';
+import { markdownBlocks, withoutCommentBlocks } from './aidlc-markdown.ts';
+import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from './aidlc-runtime-budget.ts';
+import { spawnSync } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import {
   type AcceptedChange,
   authorityFor,
@@ -191,25 +191,44 @@ import {
   resolveProjectFlag,
   readWorkspaceSourceSnapshot,
   recordedSourceListingUnderCurrentBoundary,
-} from "./aidlc-lib.ts";
-import { swarmSourceChanged, swarmSourceUnchangedInStage, withoutGitIgnored } from "./aidlc-swarm-source.ts";
-import { leadRuleFiles } from "./aidlc-unit-teams.ts";
-import { CHECK_GLOSS } from "./aidlc-guard-fences.ts";
-import { withoutLearnedDate } from "./aidlc-learned-date.ts";
-import { noReplySince, personTurnStands, proveMessage, requestMessageStep } from "./aidlc-message-store.ts";
-import { aidlcHookRegistrations, readJsonFile } from "./aidlc-distribution.ts";
+} from './aidlc-lib.ts';
 import {
-  aidlcToolInvocation, entrySkillInvocation, quoteCommandArgument, runtimeHarnessDir, runtimeHarnessName, swarmUnitTestCommand,
+  swarmSourceChanged,
+  swarmSourceUnchangedInStage,
+  withoutGitIgnored,
+} from './aidlc-swarm-source.ts';
+import { leadRuleFiles } from './aidlc-unit-teams.ts';
+import { CHECK_GLOSS } from './aidlc-guard-fences.ts';
+import { withoutLearnedDate } from './aidlc-learned-date.ts';
+import {
+  noReplySince,
+  personTurnStands,
+  proveMessage,
+  requestMessageStep,
+} from './aidlc-message-store.ts';
+import { aidlcHookRegistrations, readJsonFile } from './aidlc-distribution.ts';
+import {
+  aidlcToolInvocation,
+  entrySkillInvocation,
+  quoteCommandArgument,
+  runtimeHarnessDir,
+  runtimeHarnessName,
+  swarmUnitTestCommand,
   syncFolderClause,
-} from "./aidlc-runtime-paths.ts";
+} from './aidlc-runtime-paths.ts';
 import {
-  APPROVAL_GATE_CHOICES, exactOptionPick, isNonAnswer, isOneOfChoices, pickerOffersChoices, protectedQuestionPick,
-} from "./aidlc-reply-reader.ts";
+  APPROVAL_GATE_CHOICES,
+  exactOptionPick,
+  isNonAnswer,
+  isOneOfChoices,
+  pickerOffersChoices,
+  protectedQuestionPick,
+} from './aidlc-reply-reader.ts';
 
-export type TestingMethodology = "tdd" | "bdd" | "atdd" | "test-after" | "custom";
-export type TestStrategy = "minimal" | "standard" | "comprehensive";
-export type ProjectType = "greenfield" | "brownfield";
-export type MemoryLayer = "org" | "team" | "project";
+export type TestingMethodology = 'tdd' | 'bdd' | 'atdd' | 'test-after' | 'custom';
+export type TestStrategy = 'minimal' | 'standard' | 'comprehensive';
+export type ProjectType = 'greenfield' | 'brownfield';
+export type MemoryLayer = 'org' | 'team' | 'project';
 
 export interface TestingPostureSections {
   org?: string;
@@ -235,7 +254,7 @@ export interface TestObligations {
 export interface TestingPostureContractBody {
   version: 1;
   methodology: TestingMethodology;
-  source: MemoryLayer | "fallback";
+  source: MemoryLayer | 'fallback';
   ordering: string;
   scope: string;
   test_strategy: TestStrategy;
@@ -284,8 +303,7 @@ export interface CodeGenerationTarget {
  * directive, not the one it replaces, names the plan(s) being asked about.
  */
 export type CodeGenerationIssuance =
-  | { kind: "run-stage"; unit?: string }
-  | { kind: "invoke-swarm"; units: string[] };
+  { kind: 'run-stage'; unit?: string } | { kind: 'invoke-swarm'; units: string[] };
 
 export interface CodeGenerationAuthority extends CodeGenerationTarget {
   targetId: string;
@@ -321,11 +339,10 @@ export interface PlanApprovalQuestionEvidence {
 // accepts, records the change once, tells the human once, and re-baselines the
 // recorded source so the same change is not reported at every later check.
 
-const CODE_GENERATION_STAGE = "code-generation";
+const CODE_GENERATION_STAGE = 'code-generation';
 
 /** Conductor-only: the command path that reopens approval. Never the human sentence. */
-export const PLAN_SOURCE_DRIFT_REMEDY =
-  "Re-run the fingerprint command and re-present the plan.";
+export const PLAN_SOURCE_DRIFT_REMEDY = 'Re-run the fingerprint command and re-present the plan.';
 
 // The break-glass exit. It is always the LAST remedy listed, it is never
 // proposed or initiated by the conductor, and it is recorded only on the
@@ -336,8 +353,8 @@ export const PLAN_APPROVAL_BREAK_GLASS_REMEDY =
   "and it is recorded as their approval with no check of the project's files.";
 export const PLAN_APPROVAL_OVERRIDE_HUMAN_ONLY =
   "Building the plan anyway needs the person's own reply after they were shown why the plan cannot be " +
-  "checked, and there is none. Show them what next says, end the turn, and record this only if they then " +
-  "ask to build it anyway.";
+  'checked, and there is none. Show them what next says, end the turn, and record this only if they then ' +
+  'ask to build it anyway.';
 
 export class PlanApprovalSourceDriftError extends Error {
   readonly remedy = PLAN_SOURCE_DRIFT_REMEDY;
@@ -345,7 +362,7 @@ export class PlanApprovalSourceDriftError extends Error {
   readonly unbound: boolean;
   constructor(message: string, unbound = false) {
     super(message);
-    this.name = "PlanApprovalSourceDriftError";
+    this.name = 'PlanApprovalSourceDriftError';
     this.unbound = unbound;
   }
 }
@@ -353,8 +370,8 @@ export class PlanApprovalSourceDriftError extends Error {
 // A source boundary that cannot be bound is not drift: nothing moved, the walk
 // failed. The refusal names that, and its remedies are ordered: repair the
 // boundary first (an ordinary re-fingerprint then works), break glass last.
-export const PLAN_APPROVAL_SOURCE_UNBINDABLE_CODE = "PLAN_APPROVAL_SOURCE_UNBINDABLE";
-export const BREAK_GLASS_REMEDY_OP = "break-glass-override";
+export const PLAN_APPROVAL_SOURCE_UNBINDABLE_CODE = 'PLAN_APPROVAL_SOURCE_UNBINDABLE';
+export const BREAK_GLASS_REMEDY_OP = 'break-glass-override';
 
 export interface PlanApprovalRemedy {
   op: GuardRemedyOp | typeof BREAK_GLASS_REMEDY_OP;
@@ -364,14 +381,14 @@ export interface PlanApprovalRemedy {
 }
 
 export const PLAN_APPROVAL_REPAIR_SOURCE_BOUNDARY_REMEDY =
-  "Repair the source boundary: add the offending path to the exclude list in " +
-  ".aidlc-source-paths.json, declare real source under an excluded directory in its " +
-  "paths list, or remove the broken symlink; then run next.";
+  'Repair the source boundary: add the offending path to the exclude list in ' +
+  '.aidlc-source-paths.json, declare real source under an excluded directory in its ' +
+  'paths list, or remove the broken symlink; then run next.';
 
 export function planApprovalUnbindableRemedies(): PlanApprovalRemedy[] {
   return [
     {
-      op: "repair-source-boundary",
+      op: 'repair-source-boundary',
       action: PLAN_APPROVAL_REPAIR_SOURCE_BOUNDARY_REMEDY,
       requiresHuman: false,
       executableNow: true,
@@ -388,15 +405,15 @@ export function planApprovalUnbindableRemedies(): PlanApprovalRemedy[] {
 export class PlanApprovalUnbindableError extends Error {
   readonly code = PLAN_APPROVAL_SOURCE_UNBINDABLE_CODE;
   readonly remedies: PlanApprovalRemedy[];
-  constructor(blocked: "presented" | "recorded") {
+  constructor(blocked: 'presented' | 'recorded') {
     const remedies = planApprovalUnbindableRemedies();
     super(
       `Plan Approval cannot be ${blocked}: the workspace source cannot be bound${workspaceSourceFailureSuffix()}, so ` +
-        `${blocked === "presented" ? "no challenge was minted" : "no receipt was written"}. ` +
-        "Remedies, in order: " +
-        remedies.map((remedy, index) => `(${index + 1}) ${remedy.action}`).join(" "),
+        `${blocked === 'presented' ? 'no challenge was minted' : 'no receipt was written'}. ` +
+        'Remedies, in order: ' +
+        remedies.map((remedy, index) => `(${index + 1}) ${remedy.action}`).join(' '),
     );
-    this.name = "PlanApprovalUnbindableError";
+    this.name = 'PlanApprovalUnbindableError';
     this.remedies = remedies;
   }
 }
@@ -409,9 +426,9 @@ function describeSourceDrift(paths: string[] | null, unbound = false): string {
     return `The workspace source cannot be bound${workspaceSourceFailureSuffix()}, so the source this plan was approved against cannot be checked.`;
   }
   if (paths === null || paths.length === 0) {
-    return "Source files changed since this plan was approved.";
+    return 'Source files changed since this plan was approved.';
   }
-  const count = paths.length === 1 ? "1 file" : `${paths.length} files`;
+  const count = paths.length === 1 ? '1 file' : `${paths.length} files`;
   return `${count} changed since this plan was approved: ${renderChangedPaths(paths)}.`;
 }
 
@@ -426,7 +443,7 @@ export function planSourceDriftStrictMessage(paths: string[] | null, unbound = f
 export function planSourceDriftRelaxedNotice(paths: string[] | null, unbound = false): string {
   return (
     `${describeSourceDrift(paths, unbound)} Carrying on. ` +
-    "Do you want me to go over the plan with you again?"
+    'Do you want me to go over the plan with you again?'
   );
 }
 
@@ -436,7 +453,7 @@ export function planSourceDriftRelaxedNotice(paths: string[] | null, unbound = f
  * moved. The line comes as the build starts, so it offers nothing to do first.
  */
 export function planSourceMovedNotice(paths: string[] | null, unit: string | null): string {
-  return `${describeSourceDrift(paths)} Building ${unit ?? "the code"} now.`;
+  return `${describeSourceDrift(paths)} Building ${unit ?? 'the code'} now.`;
 }
 
 /**
@@ -465,10 +482,15 @@ function judgePlanSourceDrift(
   approved: PlanApprovalRuntimeReceipt | null = null,
 ): { accepted: AcceptedChange } | { refusal: PlanApprovalSourceDriftError } {
   const afterApproval = approved !== null;
-  const start = approved !== null && current !== null ? approvedSourceListing(projectDir, approved, current) : null;
+  const start =
+    approved !== null && current !== null
+      ? approvedSourceListing(projectDir, approved, current)
+      : null;
   const paths = !afterApproval
     ? workspaceSourceChangedPaths(projectDir, CODE_GENERATION_STAGE, recorded, current)
-    : start === null || current === null ? null : sourceChangedOutsideAidlc(projectDir, start, current.listing);
+    : start === null || current === null
+      ? null
+      : sourceChangedOutsideAidlc(projectDir, start, current.listing);
   const unbound = current === null;
   const resolution = trace ? governedChangeControl(projectDir) : resolveChangeControl(projectDir);
   // Once the human approved the plan, source that moved elsewhere is never a
@@ -479,12 +501,17 @@ function judgePlanSourceDrift(
   // decision and answer of the legacy picker path) a strict policy still
   // refuses, so nothing written during the approval window rides on it.
   const moved = afterApproval && !unbound;
-  if (resolution.value === "strict" && !loweredFence && !moved) {
-    return { refusal: new PlanApprovalSourceDriftError(planSourceDriftStrictMessage(paths, unbound), unbound) };
+  if (resolution.value === 'strict' && !loweredFence && !moved) {
+    return {
+      refusal: new PlanApprovalSourceDriftError(
+        planSourceDriftStrictMessage(paths, unbound),
+        unbound,
+      ),
+    };
   }
   return {
     accepted: {
-      checkpoint: "plan-approval",
+      checkpoint: 'plan-approval',
       stage: CODE_GENERATION_STAGE,
       unit,
       changed: paths,
@@ -492,9 +519,9 @@ function judgePlanSourceDrift(
       current: current?.fingerprint ?? UNBINDABLE_FINGERPRINT,
       notice: moved
         ? planSourceMovedNotice(paths, unit)
-        : loweredFence && resolution.value === "strict"
-          ? `${describeSourceDrift(paths, unbound)} Carrying on, since the plan approval check (${CHECK_GLOSS["plan-approval"]}) ` +
-            "is off for this work. Do you want me to go over the plan with you again?"
+        : loweredFence && resolution.value === 'strict'
+          ? `${describeSourceDrift(paths, unbound)} Carrying on, since the plan approval check (${CHECK_GLOSS['plan-approval']}) ` +
+            'is off for this work. Do you want me to go over the plan with you again?'
           : planSourceDriftRelaxedNotice(paths, unbound),
     },
   };
@@ -512,24 +539,38 @@ function onlyAidlcFilesMovedSinceApproval(
   receipt: PlanApprovalRuntimeReceipt,
   current: WorkspaceSourceState,
 ): boolean {
-  const moved = workspaceSourceChangedPaths(projectDir, CODE_GENERATION_STAGE, receipt.certifiedSourceSha256, current);
-  const start = moved !== null && moved.length > 0 ? approvedSourceListing(projectDir, receipt, current) : null;
-  if (start !== null && sourceChangedOutsideAidlc(projectDir, start, current.listing).length === 0) return true;
+  const moved = workspaceSourceChangedPaths(
+    projectDir,
+    CODE_GENERATION_STAGE,
+    receipt.certifiedSourceSha256,
+    current,
+  );
+  const start =
+    moved !== null && moved.length > 0 ? approvedSourceListing(projectDir, receipt, current) : null;
+  if (start !== null && sourceChangedOutsideAidlc(projectDir, start, current.listing).length === 0)
+    return true;
   if (!underSwarmDirective(projectDir)) return false;
   if (start !== null) return swarmSourceChanged(projectDir, start, current.listing).length === 0;
   if (moved !== null) return false;
   const since = swarmSourceUnchangedInStage(projectDir, CODE_GENERATION_STAGE, current);
-  if (since.state !== "unchanged" || since.since === null) return since.state === "unchanged";
+  if (since.state !== 'unchanged' || since.since === null) return since.state === 'unchanged';
   const approval = approvalRowOf(readAuditShardEvents(projectDir), receipt);
   return approval !== undefined && attemptEventDefinitelyBefore(since.since, approval);
 }
 
 // The row that recorded the approval (or the skipped one) of the plan a receipt names.
-function approvalRowOf(rows: readonly AuditShardEvent[], receipt: PlanApprovalRuntimeReceipt): AuditShardEvent | undefined {
-  return sortAttemptEvents(rows.filter((row) =>
-    (row.event === "PLAN_APPROVAL_RECORDED" || row.event === "PLAN_APPROVAL_SKIPPED") &&
-    auditBlockField(row.block, "Plan Target") === receipt.targetId &&
-    auditBlockField(row.block, "Approval Fingerprint") === receipt.fingerprint)).at(-1);
+function approvalRowOf(
+  rows: readonly AuditShardEvent[],
+  receipt: PlanApprovalRuntimeReceipt,
+): AuditShardEvent | undefined {
+  return sortAttemptEvents(
+    rows.filter(
+      (row) =>
+        (row.event === 'PLAN_APPROVAL_RECORDED' || row.event === 'PLAN_APPROVAL_SKIPPED') &&
+        auditBlockField(row.block, 'Plan Target') === receipt.targetId &&
+        auditBlockField(row.block, 'Approval Fingerprint') === receipt.fingerprint,
+    ),
+  ).at(-1);
 }
 
 // The listing kept for the source the person approved, under the current
@@ -541,28 +582,38 @@ function approvedSourceListing(
   receipt: PlanApprovalRuntimeReceipt,
   current: WorkspaceSourceState,
 ): WorkspaceSourceListing | null {
-  const recorded = readWorkspaceSourceSnapshot(projectDir, CODE_GENERATION_STAGE, receipt.certifiedSourceSha256);
+  const recorded = readWorkspaceSourceSnapshot(
+    projectDir,
+    CODE_GENERATION_STAGE,
+    receipt.certifiedSourceSha256,
+  );
   if (recorded === null) return null;
   const rows = readAuditShardEvents(projectDir);
   const joined = withRepoBaselineAdditions(
-    projectDir, CODE_GENERATION_STAGE, { state: "ready", listing: recorded }, rows, approvalRowOf(rows, receipt) ?? null,
+    projectDir,
+    CODE_GENERATION_STAGE,
+    { state: 'ready', listing: recorded },
+    rows,
+    approvalRowOf(rows, receipt) ?? null,
   );
-  return recordedSourceListingUnderCurrentBoundary(joined.state === "ready" ? joined.listing : recorded, current.listing);
+  return recordedSourceListingUnderCurrentBoundary(
+    joined.state === 'ready' ? joined.listing : recorded,
+    current.listing,
+  );
 }
 
 /** Keep the listing behind the current fingerprint so a later drift can name paths. */
-function keepWorkspaceSourceSnapshot(
-  projectDir: string,
-  state: WorkspaceSourceState | null,
-): void {
+function keepWorkspaceSourceSnapshot(projectDir: string, state: WorkspaceSourceState | null): void {
   if (state !== null) writeWorkspaceSourceSnapshot(projectDir, CODE_GENERATION_STAGE, state);
 }
 
 // Only an agent that started the build without `next` meets this: `next`
 // says how to go on, building anyway included, so that is the step named.
 function generationSourceUnavailableMessage(): string {
-  return `Code Generation cannot start because the workspace source cannot be bound${workspaceSourceFailureSuffix()}. ` +
-    "Repair the source boundary, then run next; the earlier approval and plan-approval setting are unchanged.";
+  return (
+    `Code Generation cannot start because the workspace source cannot be bound${workspaceSourceFailureSuffix()}. ` +
+    'Repair the source boundary, then run next; the earlier approval and plan-approval setting are unchanged.'
+  );
 }
 
 /**
@@ -579,7 +630,7 @@ export function codeGenerationBuildsWithoutSource(
 ): boolean {
   if (planApprovalSkipped) return true;
   try {
-    return codeGenerationPlanApprovalFence(projectDir, target).decision === "stand-aside";
+    return codeGenerationPlanApprovalFence(projectDir, target).decision === 'stand-aside';
   } catch {
     return false;
   }
@@ -593,7 +644,7 @@ export function buildWithoutSourceNotice(): string {
 // Used only before the challenge is minted: after that the prompt hash binds
 // the file bytes and the receipt's certified source is the baseline instead.
 function upsertPlannedSourceTag(questions: string, fingerprint: string): string {
-  const eol = questions.includes("\r\n") ? "\r\n" : "\n";
+  const eol = questions.includes('\r\n') ? '\r\n' : '\n';
   const raw = questions.split(/\r?\n/);
   const visible = visibleMarkdownLines(questions);
   for (let index = visible.length - 1; index >= 0; index--) {
@@ -602,7 +653,7 @@ function upsertPlannedSourceTag(questions: string, fingerprint: string): string 
       return raw.join(eol);
     }
   }
-  throw new Error("Plan Approval questions file has no [Planned Source]: tag to re-baseline");
+  throw new Error('Plan Approval questions file has no [Planned Source]: tag to re-baseline');
 }
 
 interface ClassifiedPosture {
@@ -611,19 +662,18 @@ interface ClassifiedPosture {
   components: TestingMethodology[];
 }
 
-export const TESTING_HEADING = "## Testing Posture";
+export const TESTING_HEADING = '## Testing Posture';
 const TESTABLE_LAYERS = [
-  "Data model / database behavior",
-  "Repository / data access",
-  "Business logic",
-  "API / endpoint",
-  "Frontend behavior",
+  'Data model / database behavior',
+  'Repository / data access',
+  'Business logic',
+  'API / endpoint',
+  'Frontend behavior',
 ];
-const CONTRACT_HEADING = "## Testing Contract";
+const CONTRACT_HEADING = '## Testing Contract';
 const CONTRACT_BLOCK_RE = /```json[ \t]*\r?\n([\s\S]*?)\r?\n```/i;
-export const PLAN_APPROVAL_CHECKPOINT = "Code Generation Plan Approval";
-const CONTRACT_MARKER_RE =
-  /^[ \t]*AIDLC-TESTING-CONTRACT[ \t]*:[ \t]*(sha256:[0-9a-f]{64})[ \t]*$/;
+export const PLAN_APPROVAL_CHECKPOINT = 'Code Generation Plan Approval';
+const CONTRACT_MARKER_RE = /^[ \t]*AIDLC-TESTING-CONTRACT[ \t]*:[ \t]*(sha256:[0-9a-f]{64})[ \t]*$/;
 const MARKDOWN_HEADING_RE = /^(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$/;
 const ANSWER_TAG_RE = /^\[Answer\]:[ \t]*(.*)$/;
 // The recorded fingerprint tag. `sha256:v3:<hex>` is the current content-bound
@@ -639,7 +689,7 @@ const FINGERPRINT_TAG_RE =
 // conductor can always execute.
 const PLANNED_SOURCE_TAG_RE =
   /^\[Planned Source\]:[ \t]*([0-9a-f]{40}|[0-9a-f]{64}|unbindable)?[ \t]*$/;
-export const APPROVAL_FINGERPRINT_PREFIX = "sha256:v3:";
+export const APPROVAL_FINGERPRINT_PREFIX = 'sha256:v3:';
 
 export function approvalFingerprintIsCurrentFormat(tag: string | null): boolean {
   return tag?.startsWith(APPROVAL_FINGERPRINT_PREFIX) === true;
@@ -666,16 +716,18 @@ export function recordedApprovalFingerprint(questions: string): string | null {
  * this line's.
  */
 export function planApprovalAnswerLabel(answer: string): string {
-  return answer.trim().replace(/^[A-Za-z][.)][ \t]*/, "").replace(/^["']|["']$/g, "").trim();
+  return answer
+    .trim()
+    .replace(/^[A-Za-z][.)][ \t]*/, '')
+    .replace(/^["']|["']$/g, '')
+    .trim();
 }
-const QUESTION_PREFIX_RE =
-  /^(?:(?:q(?:uestion)?[ \t]*)?\d+[ \t]*[:.)-][ \t]*)/i;
-const NUMBERED_QUESTION_HEADING_RE =
-  /^(?:q(?:uestion)?[ \t]*)?\d+[ \t]*[.:)-]?[ \t]*$/i;
+const QUESTION_PREFIX_RE = /^(?:(?:q(?:uestion)?[ \t]*)?\d+[ \t]*[:.)-][ \t]*)/i;
+const NUMBERED_QUESTION_HEADING_RE = /^(?:q(?:uestion)?[ \t]*)?\d+[ \t]*[.:)-]?[ \t]*$/i;
 
 function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalize);
-  if (value !== null && typeof value === "object") {
+  if (value !== null && typeof value === 'object') {
     const record = value as Record<string, unknown>;
     return Object.fromEntries(
       Object.keys(record)
@@ -687,7 +739,7 @@ function canonicalize(value: unknown): unknown {
 }
 
 function sha256(value: string): string {
-  return `sha256:${createHash("sha256").update(value, "utf-8").digest("hex")}`;
+  return `sha256:${createHash('sha256').update(value, 'utf-8').digest('hex')}`;
 }
 
 function hashObject(value: unknown): string {
@@ -695,53 +747,33 @@ function hashObject(value: unknown): string {
 }
 
 function normalizeMethodology(value: string): TestingMethodology | null {
-  const normalized = value
-    .toLowerCase()
-    .replace(/[`*_]/g, "")
-    .trim();
-  if (/\b(custom|mixed)\b/.test(normalized)) return "custom";
-  if (
-    /\batdd\b|acceptance[- ]test[- ]driven|acceptance tests? (?:first|before)/.test(
-      normalized,
-    )
-  ) {
-    return "atdd";
+  const normalized = value.toLowerCase().replace(/[`*_]/g, '').trim();
+  if (/\b(custom|mixed)\b/.test(normalized)) return 'custom';
+  if (/\batdd\b|acceptance[- ]test[- ]driven|acceptance tests? (?:first|before)/.test(normalized)) {
+    return 'atdd';
+  }
+  if (/\bbdd\b|behaviou?r[- ]driven|(?:behaviou?r )?scenarios? (?:first|before)/.test(normalized)) {
+    return 'bdd';
+  }
+  if (/\btdd\b|test[- ]driven|(?:unit )?tests? (?:first|before implementation)/.test(normalized)) {
+    return 'tdd';
   }
   if (
-    /\bbdd\b|behaviou?r[- ]driven|(?:behaviou?r )?scenarios? (?:first|before)/.test(
-      normalized,
-    )
+    /\btest[- ]after\b|tests? after implementation|implementation[- ]first|classic/.test(normalized)
   ) {
-    return "bdd";
-  }
-  if (
-    /\btdd\b|test[- ]driven|(?:unit )?tests? (?:first|before implementation)/.test(
-      normalized,
-    )
-  ) {
-    return "tdd";
-  }
-  if (
-    /\btest[- ]after\b|tests? after implementation|implementation[- ]first|classic/.test(
-      normalized,
-    )
-  ) {
-    return "test-after";
+    return 'test-after';
   }
   return null;
 }
 
 function structuredMethodology(value: string): TestingMethodology {
-  const normalized = withoutLearnedDate(value)
-    .toLowerCase()
-    .replace(/[`*_]/g, "")
-    .trim();
+  const normalized = withoutLearnedDate(value).toLowerCase().replace(/[`*_]/g, '').trim();
   if (
-    normalized === "tdd" ||
-    normalized === "bdd" ||
-    normalized === "atdd" ||
-    normalized === "test-after" ||
-    normalized === "custom"
+    normalized === 'tdd' ||
+    normalized === 'bdd' ||
+    normalized === 'atdd' ||
+    normalized === 'test-after' ||
+    normalized === 'custom'
   ) {
     return normalized;
   }
@@ -764,10 +796,11 @@ const METHODOLOGY_NAME = /(?<![\w-])(tdd|bdd|atdd|test[- ]after|custom)(?![\w-])
 // becomes that value, and the reasons move to a `Methodology evidence` line,
 // which the renderer does not read. `problem` says what to fix when the field
 // cannot be read even so; nothing is rewritten then.
-export function promotableTestingPosture(
-  section: string,
-): { section: string; problem: string | null } {
-  const value = structuredField(classifiablePostureText(section), "Methodology");
+export function promotableTestingPosture(section: string): {
+  section: string;
+  problem: string | null;
+} {
+  const value = structuredField(classifiablePostureText(section), 'Methodology');
   if (value === null) return { section, problem: null };
   try {
     structuredMethodology(value);
@@ -779,15 +812,15 @@ export function promotableTestingPosture(
     section,
     problem:
       `The Testing Posture Methodology "${value}" is not one of tdd, bdd, atdd, test-after, custom. ` +
-      "Write the Methodology line as one of those values and nothing else (custom for a mix of them, " +
+      'Write the Methodology line as one of those values and nothing else (custom for a mix of them, ' +
       'with the order in the Ordering line), and put the reasons in a separate "Methodology evidence" line.',
   };
   const lead = value.trim().match(METHODOLOGY_WITH_REASONS);
-  const span = structuredFieldSpan(section, "Methodology");
+  const span = structuredFieldSpan(section, 'Methodology');
   if (!lead || !span || span.value !== value) return unreadable;
   const named = lead[1].toLowerCase();
   for (const other of lead[2].matchAll(METHODOLOGY_NAME)) {
-    if (other[1].toLowerCase().replace(" ", "-") !== named) return unreadable;
+    if (other[1].toLowerCase().replace(' ', '-') !== named) return unreadable;
   }
   const lines = section.split(/\r?\n/);
   const head = lines[span.start].match(/^(.*?Methodology(?:\*\*)?[ \t]*:)/i);
@@ -800,7 +833,7 @@ export function promotableTestingPosture(
     field.push(`${head[1].replace(/Methodology/i, (word) => `${word} evidence`)} ${reasons}`);
   }
   lines.splice(span.start, span.end - span.start, ...field);
-  const reduced = lines.join("\n");
+  const reduced = lines.join('\n');
   try {
     classifyPosture(reduced);
   } catch {
@@ -811,50 +844,42 @@ export function promotableTestingPosture(
 
 function defaultOrdering(methodology: TestingMethodology): string {
   switch (methodology) {
-    case "tdd":
-      return "For each testable layer: Red, then Green, then Refactor.";
-    case "bdd":
-      return "Define executable behavior scenarios before implementing each observable feature slice.";
-    case "atdd":
-      return "Write executable acceptance tests before implementing the complete feature across its required layers.";
-    case "test-after":
+    case 'tdd':
+      return 'For each testable layer: Red, then Green, then Refactor.';
+    case 'bdd':
+      return 'Define executable behavior scenarios before implementing each observable feature slice.';
+    case 'atdd':
+      return 'Write executable acceptance tests before implementing the complete feature across its required layers.';
+    case 'test-after':
       return "Implement each testable layer, then write and run that layer's tests.";
-    case "custom":
-      return "Preserve the explicitly affirmed custom ordering without converting it to another methodology.";
+    case 'custom':
+      return 'Preserve the explicitly affirmed custom ordering without converting it to another methodology.';
   }
 }
 
-type MarkdownFence = { marker: "`" | "~"; length: number };
+type MarkdownFence = { marker: '`' | '~'; length: number };
 
 function isEscaped(line: string, offset: number): boolean {
   let backslashes = 0;
-  for (let index = offset - 1; index >= 0 && line[index] === "\\"; index--) {
+  for (let index = offset - 1; index >= 0 && line[index] === '\\'; index--) {
     backslashes++;
   }
   return backslashes % 2 === 1;
 }
 
 /** The end of the first run of exactly `ticks` backticks at or after `from`, or -1. */
-function matchingTickRunEnd(
-  line: string,
-  from: number,
-  ticks: number,
-): number {
+function matchingTickRunEnd(line: string, from: number, ticks: number): number {
   for (let cursor = from; cursor < line.length; cursor++) {
-    if (line[cursor] !== "`" || isEscaped(line, cursor)) continue;
+    if (line[cursor] !== '`' || isEscaped(line, cursor)) continue;
     let end = cursor + 1;
-    while (line[end] === "`") end++;
+    while (line[end] === '`') end++;
     if (end - cursor === ticks) return end;
     cursor = end - 1;
   }
   return -1;
 }
 
-function hasMatchingTickRun(
-  line: string,
-  from: number,
-  ticks: number,
-): boolean {
+function hasMatchingTickRun(line: string, from: number, ticks: number): boolean {
   return matchingTickRunEnd(line, from, ticks) >= 0;
 }
 
@@ -862,27 +887,21 @@ function stripHtmlCommentsFromLine(
   rawLine: string,
   state: { inComment: boolean; inlineCodeTicks: number },
 ): string {
-  let line = "";
+  let line = '';
   let cursor = 0;
   while (cursor < rawLine.length) {
     if (state.inComment) {
-      const end = rawLine.indexOf("-->", cursor);
+      const end = rawLine.indexOf('-->', cursor);
       if (end < 0) break;
       state.inComment = false;
       cursor = end + 3;
       continue;
     }
-    if (
-      rawLine[cursor] === "`" &&
-      (state.inlineCodeTicks > 0 || !isEscaped(rawLine, cursor))
-    ) {
+    if (rawLine[cursor] === '`' && (state.inlineCodeTicks > 0 || !isEscaped(rawLine, cursor))) {
       let end = cursor + 1;
-      while (rawLine[end] === "`") end++;
+      while (rawLine[end] === '`') end++;
       const ticks = end - cursor;
-      if (
-        state.inlineCodeTicks === 0 &&
-        hasMatchingTickRun(rawLine, end, ticks)
-      ) {
+      if (state.inlineCodeTicks === 0 && hasMatchingTickRun(rawLine, end, ticks)) {
         state.inlineCodeTicks = ticks;
       } else if (state.inlineCodeTicks === ticks) state.inlineCodeTicks = 0;
       line += rawLine.slice(cursor, end);
@@ -892,7 +911,7 @@ function stripHtmlCommentsFromLine(
     if (
       state.inlineCodeTicks === 0 &&
       !isEscaped(rawLine, cursor) &&
-      rawLine.startsWith("<!--", cursor)
+      rawLine.startsWith('<!--', cursor)
     ) {
       state.inComment = true;
       cursor += 4;
@@ -906,10 +925,10 @@ function stripHtmlCommentsFromLine(
 
 function fenceOpening(line: string): MarkdownFence | null {
   const opening = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-  if (opening?.[1][0] === "`" && opening[2].includes("`")) return null;
+  if (opening?.[1][0] === '`' && opening[2].includes('`')) return null;
   return opening
     ? {
-        marker: opening[1][0] as "`" | "~",
+        marker: opening[1][0] as '`' | '~',
         length: opening[1].length,
       }
     : null;
@@ -919,16 +938,19 @@ function closesFence(line: string, fence: MarkdownFence): boolean {
   const closing = /^ {0,3}([`~]+)[ \t]*$/.exec(line);
   return Boolean(
     closing &&
-      closing[1][0] === fence.marker &&
-      Array.from(closing[1]).every((marker) => marker === fence.marker) &&
-      closing[1].length >= fence.length,
+    closing[1][0] === fence.marker &&
+    Array.from(closing[1]).every((marker) => marker === fence.marker) &&
+    closing[1].length >= fence.length,
   );
 }
 
 // Remove only rendered HTML comments. Fenced Markdown remains visible content,
 // including literal <!-- tokens inside a fence.
 function markdownWithoutHtmlComments(body: string): string {
-  const lines = body.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").split("\n");
+  const lines = body
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n/g, '\n')
+    .split('\n');
   const state = { inComment: false, inlineCodeTicks: 0 };
   let fence: MarkdownFence | null = null;
   return lines
@@ -939,10 +961,10 @@ function markdownWithoutHtmlComments(body: string): string {
       }
       const startedInComment = state.inComment;
       const line = stripHtmlCommentsFromLine(rawLine, state);
-      const commentStart = rawLine.indexOf("<!--");
+      const commentStart = rawLine.indexOf('<!--');
       const structuralPrefix =
         startedInComment || (line !== rawLine && commentStart < 0)
-          ? ""
+          ? ''
           : commentStart < 0
             ? rawLine
             : rawLine.slice(0, commentStart);
@@ -954,20 +976,21 @@ function markdownWithoutHtmlComments(body: string): string {
       fence = opening;
       return opening ? rawLine : line;
     })
-    .join("\n");
+    .join('\n');
 }
 
 function structuralMarkdownLines(body: string): string[] {
-  const rawLines = body.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").split("\n");
-  const visibleLines = markdownWithoutHtmlComments(body).split("\n");
+  const rawLines = body
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n/g, '\n')
+    .split('\n');
+  const visibleLines = markdownWithoutHtmlComments(body).split('\n');
   return visibleLines.map((line, index) => {
     const rawLine = rawLines[index];
     if (line === rawLine) return line;
-    const opening = rawLine.indexOf("<!--");
-    const closing = rawLine.indexOf("-->");
-    return opening >= 0 && (closing < 0 || opening < closing)
-      ? rawLine.slice(0, opening)
-      : "";
+    const opening = rawLine.indexOf('<!--');
+    const closing = rawLine.indexOf('-->');
+    return opening >= 0 && (closing < 0 || opening < closing) ? rawLine.slice(0, opening) : '';
   });
 }
 
@@ -982,24 +1005,25 @@ function visiblePostureText(section: string): string {
 // whose bytes stay as written. A comment inside a line is handed to the agent,
 // so it is bound; `shown` cuts it, for the notes a person reads.
 function postureAsHanded(section: string): { handed: string; shown: string } {
-  const text = withoutCommentBlocks(section.replace(/\r\n?/g, "\n"));
+  const text = withoutCommentBlocks(section.replace(/\r\n?/g, '\n'));
   const blocks = markdownBlocks(text).lines;
   const handed: string[] = [];
   const shown: string[] = [];
-  text.split("\n").forEach((line, index) => {
+  text.split('\n').forEach((line, index) => {
     const block = blocks[index];
-    if (block.kind === "blank") {
-      if (handed.length > 0 && handed.at(-1) !== "") {
-        handed.push("");
-        shown.push("");
+    if (block.kind === 'blank') {
+      if (handed.length > 0 && handed.at(-1) !== '') {
+        handed.push('');
+        shown.push('');
       }
       return;
     }
-    const asWritten = block.kind === "codeFenced" || block.kind === "codeIndented" || block.kind === "htmlFlow";
-    let visible = "";
+    const asWritten =
+      block.kind === 'codeFenced' || block.kind === 'codeIndented' || block.kind === 'htmlFlow';
+    let visible = '';
     let cursor = 0;
     for (const span of block.invisible) {
-      if (span.kind !== "htmlComment") continue;
+      if (span.kind !== 'htmlComment') continue;
       visible += line.slice(cursor, span.start);
       cursor = span.end;
     }
@@ -1007,15 +1031,15 @@ function postureAsHanded(section: string): { handed: string; shown: string } {
     handed.push(asWritten ? line : line.trimEnd());
     shown.push(asWritten ? visible : visible.trimEnd());
   });
-  while (handed.at(-1) === "") {
+  while (handed.at(-1) === '') {
     handed.pop();
     shown.pop();
   }
-  return { handed: handed.join("\n"), shown: shown.join("\n") };
+  return { handed: handed.join('\n'), shown: shown.join('\n') };
 }
 
 function classifiablePostureText(section: string): string {
-  const lines = markdownWithoutHtmlComments(section).split("\n");
+  const lines = markdownWithoutHtmlComments(section).split('\n');
   const structuralLines = structuralMarkdownLines(section);
   let fence: MarkdownFence | null = null;
   return lines
@@ -1023,16 +1047,16 @@ function classifiablePostureText(section: string): string {
       const structuralLine = structuralLines[index];
       if (fence) {
         if (closesFence(structuralLine, fence)) fence = null;
-        return "";
+        return '';
       }
       const opening = fenceOpening(structuralLine);
       if (opening) {
         fence = opening;
-        return "";
+        return '';
       }
       return line;
     })
-    .join("\n")
+    .join('\n')
     .trim();
 }
 
@@ -1041,7 +1065,10 @@ function classifiablePostureText(section: string): string {
 // contract reading hashes them as they are, and postureAsHanded reads its own
 // form from them.
 function extractTestingPostureSection(content: string): string {
-  const rawLines = content.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").split("\n");
+  const rawLines = content
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n/g, '\n')
+    .split('\n');
   const visibleLines = structuralMarkdownLines(content);
   let fence: MarkdownFence | null = null;
   let bodyStart = -1;
@@ -1068,33 +1095,31 @@ function extractTestingPostureSection(content: string): string {
     }
   }
 
-  return bodyStart < 0 ? "" : rawLines.slice(bodyStart, bodyEnd).join("\n");
+  return bodyStart < 0 ? '' : rawLines.slice(bodyStart, bodyEnd).join('\n');
 }
 
 function classifyPosture(section: string): ClassifiedPosture | null {
   const body = classifiablePostureText(section);
   if (!body) return null;
 
-  const structuredMethod = structuredField(body, "Methodology");
-  const structuredOrdering = structuredField(body, "Ordering");
-  const structured = structuredMethod
-    ? structuredMethodology(structuredMethod)
-    : null;
-  const scan = `${structuredMethod ?? ""}\n${structuredOrdering ?? body}`.toLowerCase();
+  const structuredMethod = structuredField(body, 'Methodology');
+  const structuredOrdering = structuredField(body, 'Ordering');
+  const structured = structuredMethod ? structuredMethodology(structuredMethod) : null;
+  const scan = `${structuredMethod ?? ''}\n${structuredOrdering ?? body}`.toLowerCase();
   const components = new Set<TestingMethodology>();
-  for (const methodology of ["tdd", "bdd", "atdd", "test-after"] as const) {
+  for (const methodology of ['tdd', 'bdd', 'atdd', 'test-after'] as const) {
     const detected = normalizeMethodology(
-      methodology === "test-after"
-        ? scan.match(
+      methodology === 'test-after'
+        ? (scan.match(
             /test[- ]after|tests? after implementation|implementation[- ]first|classic/,
-          )?.[0] ?? ""
-        : scan.match(
-            methodology === "tdd"
+          )?.[0] ?? '')
+        : (scan.match(
+            methodology === 'tdd'
               ? /\btdd\b|test[- ]driven/
-              : methodology === "bdd"
+              : methodology === 'bdd'
                 ? /\bbdd\b|behaviou?r[- ]driven/
                 : /\batdd\b|acceptance[- ]test[- ]driven/,
-          )?.[0] ?? "",
+          )?.[0] ?? ''),
     );
     if (detected) components.add(detected);
   }
@@ -1105,40 +1130,26 @@ function classifyPosture(section: string): ClassifiedPosture | null {
       /\b(?:tests?|scenarios?)\b[^.\n]{0,80}\bbefore\b[^.\n]{0,40}\bimplement(?:ation|ing)?\b/i.test(
         ordering,
       )) &&
-    (/\btests?\b[^.\n]{0,80}\bafter\b[^.\n]{0,40}\bimplement(?:ation|ing)?\b/i.test(
-      ordering,
-    ) ||
-      /\brefactor(?:ing)?\b[^.\n]{0,80}\bafter\b[^.\n]{0,40}\bgreen\b/i.test(
-        ordering,
-      ) ||
-      /\btests?\b[^.\n]{0,80}\bfollow\b[^.\n]{0,40}\bimplement(?:ation|ing)?\b/i.test(
-        ordering,
-      ));
+    (/\btests?\b[^.\n]{0,80}\bafter\b[^.\n]{0,40}\bimplement(?:ation|ing)?\b/i.test(ordering) ||
+      /\brefactor(?:ing)?\b[^.\n]{0,80}\bafter\b[^.\n]{0,40}\bgreen\b/i.test(ordering) ||
+      /\btests?\b[^.\n]{0,80}\bfollow\b[^.\n]{0,40}\bimplement(?:ation|ing)?\b/i.test(ordering));
   const customSignal =
     /\b(?:custom|mixed)[ -](?:ordering|cadence|posture|methodology)\b|\b(?:ordering|cadence|posture|methodology)[ -](?:custom|mixed)\b/i.test(
       body,
     );
-  if (
-    structured === null &&
-    components.size > 1 &&
-    !customSignal &&
-    !mixedOrdering
-  ) {
+  if (structured === null && components.size > 1 && !customSignal && !mixedOrdering) {
     return null;
   }
   const methodology =
-    structured ??
-    (customSignal || mixedOrdering
-      ? "custom"
-      : Array.from(components)[0] ?? null);
+    structured ?? (customSignal || mixedOrdering ? 'custom' : (Array.from(components)[0] ?? null));
   if (methodology === null) return null;
 
-  if (methodology !== "custom") components.add(methodology);
+  if (methodology !== 'custom') components.add(methodology);
   return {
     methodology,
     ordering:
       structuredOrdering ??
-      (methodology === "custom" ? body.replace(/\s+/g, " ").trim() : defaultOrdering(methodology)),
+      (methodology === 'custom' ? body.replace(/\s+/g, ' ').trim() : defaultOrdering(methodology)),
     components: Array.from(components),
   };
 }
@@ -1148,67 +1159,52 @@ function compatibleSpecialization(
   narrower: ClassifiedPosture,
 ): boolean {
   if (broader.methodology === narrower.methodology) return true;
-  return (
-    narrower.methodology === "custom" &&
-    narrower.components.includes(broader.methodology)
-  );
+  return narrower.methodology === 'custom' && narrower.components.includes(broader.methodology);
 }
 
 function normalizeStrategy(value: string): TestStrategy {
   const normalized = value.trim().toLowerCase();
-  if (
-    normalized === "minimal" ||
-    normalized === "standard" ||
-    normalized === "comprehensive"
-  ) {
+  if (normalized === 'minimal' || normalized === 'standard' || normalized === 'comprehensive') {
     return normalized;
   }
-  return "standard";
+  return 'standard';
 }
 
 function normalizeProjectType(value: string): ProjectType {
-  return value.trim().toLowerCase() === "brownfield"
-    ? "brownfield"
-    : "greenfield";
+  return value.trim().toLowerCase() === 'brownfield' ? 'brownfield' : 'greenfield';
 }
 
-export function combineTestObligations(
-  scope: string,
-  strategy: TestStrategy,
-): TestObligations {
+export function combineTestObligations(scope: string, strategy: TestStrategy): TestObligations {
   const strategyVolume: Record<TestStrategy, string[]> = {
     minimal: [
-      "One verifiable test per requirement at the narrowest effective level.",
-      "At least one happy-path unit test per component.",
-      "Unit tests are the default; a bugfix/security scope floor may require an integration or E2E regression when that is the narrowest level that reproduces the defect.",
+      'One verifiable test per requirement at the narrowest effective level.',
+      'At least one happy-path unit test per component.',
+      'Unit tests are the default; a bugfix/security scope floor may require an integration or E2E regression when that is the narrowest level that reproduces the defect.',
     ],
     standard: [
-      "Five to eight tests per component.",
-      "Unit tests plus integration tests for key boundaries.",
-      "Add E2E, performance, or security tests when requirements demand them.",
+      'Five to eight tests per component.',
+      'Unit tests plus integration tests for key boundaries.',
+      'Add E2E, performance, or security tests when requirements demand them.',
     ],
     comprehensive: [
-      "Ten to fifteen tests per component.",
-      "Unit, integration, and E2E tests.",
-      "Add performance and security tests when NFRs demand them.",
+      'Ten to fifteen tests per component.',
+      'Unit, integration, and E2E tests.',
+      'Add performance and security tests when NFRs demand them.',
     ],
   };
   const normalizedScope = scope.trim().toLowerCase();
   let scopeFloor: string[];
-  if (["mvp", "enterprise", "feature", "infra"].includes(normalizedScope)) {
+  if (['mvp', 'enterprise', 'feature', 'infra'].includes(normalizedScope)) {
+    scopeFloor = ['Meet an 80% line-coverage floor.', 'Run the selected tests in CI before merge.'];
+  } else if (['bugfix', 'security-patch'].includes(normalizedScope)) {
     scopeFloor = [
-      "Meet an 80% line-coverage floor.",
-      "Run the selected tests in CI before merge.",
-    ];
-  } else if (["bugfix", "security-patch"].includes(normalizedScope)) {
-    scopeFloor = [
-      "Include a targeted regression for the bug or vulnerability.",
-      "Keep the existing test suite green.",
+      'Include a targeted regression for the bug or vulnerability.',
+      'Keep the existing test suite green.',
     ];
   } else {
     scopeFloor = [
-      "Keep the existing test suite green.",
-      "This scope adds no extra new-test floor beyond the selected test strategy.",
+      'Keep the existing test suite green.',
+      'This scope adds no extra new-test floor beyond the selected test strategy.',
     ];
   }
   return {
@@ -1216,7 +1212,7 @@ export function combineTestObligations(
     strategy_volume: strategyVolume[strategy],
     scope_floor: scopeFloor,
     combination_rule:
-      "Apply every selected-strategy obligation and every scope-floor obligation; neither replaces the other, and a targeted scope regression may add the narrowest necessary test type beyond the strategy default.",
+      'Apply every selected-strategy obligation and every scope-floor obligation; neither replaces the other, and a targeted scope regression may add the narrowest necessary test type beyond the strategy default.',
   };
 }
 
@@ -1226,15 +1222,12 @@ export function buildPlanProfile(
   projectType: ProjectType,
 ): PlanProfile {
   const runnerStep =
-    projectType === "greenfield"
-      ? "Bootstrap the minimal test runner/configuration and record the exact unit-scoped command."
-      : "Verify the existing test runner/configuration and record the exact unit-scoped command.";
-  const steps = [
-    "Project structure and production configuration skeleton.",
-    runnerStep,
-  ];
+    projectType === 'greenfield'
+      ? 'Bootstrap the minimal test runner/configuration and record the exact unit-scoped command.'
+      : 'Verify the existing test runner/configuration and record the exact unit-scoped command.';
+  const steps = ['Project structure and production configuration skeleton.', runnerStep];
 
-  if (methodology === "tdd") {
+  if (methodology === 'tdd') {
     for (const layer of TESTABLE_LAYERS) {
       steps.push(
         `${layer} - Red: write the failing tests and record the failing command output.`,
@@ -1242,24 +1235,24 @@ export function buildPlanProfile(
         `${layer} - Refactor: improve the implementation while tests stay green.`,
       );
     }
-  } else if (methodology === "bdd") {
+  } else if (methodology === 'bdd') {
     steps.push(
-      "Behavior scenarios - define executable examples for the observable feature slice before implementation.",
-      "Feature slice - implement the required data, repository, business, API, and frontend layers.",
-      "Behavior scenarios - run the scenarios until they pass.",
-      "Feature slice - refactor while the scenarios stay green.",
+      'Behavior scenarios - define executable examples for the observable feature slice before implementation.',
+      'Feature slice - implement the required data, repository, business, API, and frontend layers.',
+      'Behavior scenarios - run the scenarios until they pass.',
+      'Feature slice - refactor while the scenarios stay green.',
     );
-  } else if (methodology === "atdd") {
+  } else if (methodology === 'atdd') {
     steps.push(
-      "Acceptance Red - write executable acceptance tests for the complete feature before implementation, run them, and record the failing command output.",
-      "Feature implementation - implement the required layers against the acceptance contract.",
-      "Acceptance Green - run the acceptance tests until they pass.",
-      "Feature Refactor - improve the cross-layer implementation while acceptance stays green.",
+      'Acceptance Red - write executable acceptance tests for the complete feature before implementation, run them, and record the failing command output.',
+      'Feature implementation - implement the required layers against the acceptance contract.',
+      'Acceptance Green - run the acceptance tests until they pass.',
+      'Feature Refactor - improve the cross-layer implementation while acceptance stays green.',
     );
-  } else if (methodology === "custom") {
+  } else if (methodology === 'custom') {
     steps.push(
       `Custom ordering - ${ordering}`,
-      "Implementation and tests - preserve that exact ordering; do not convert it to layer-local TDD.",
+      'Implementation and tests - preserve that exact ordering; do not convert it to layer-local TDD.',
     );
   } else {
     for (const layer of TESTABLE_LAYERS) {
@@ -1270,10 +1263,7 @@ export function buildPlanProfile(
     }
   }
 
-  steps.push(
-    "Environment/build configuration.",
-    "Documentation and traceability.",
-  );
+  steps.push('Environment/build configuration.', 'Documentation and traceability.');
   return {
     methodology,
     runner_step: runnerStep,
@@ -1296,12 +1286,12 @@ export function resolveTestingPostureFromSections(
     testStrategy: TestStrategy;
     projectType: ProjectType;
   },
-  read: "as-handed" | "raw" = "as-handed",
+  read: 'as-handed' | 'raw' = 'as-handed',
 ): TestingPostureContract {
   const classified = {
-    org: classifyPosture(sections.org ?? ""),
-    team: classifyPosture(sections.team ?? ""),
-    project: classifyPosture(sections.project ?? ""),
+    org: classifyPosture(sections.org ?? ''),
+    team: classifyPosture(sections.team ?? ''),
+    project: classifyPosture(sections.project ?? ''),
   };
 
   if (
@@ -1312,28 +1302,27 @@ export function resolveTestingPostureFromSections(
     throw new Error(
       `Testing Posture conflict: project methodology "${classified.project.methodology}" ` +
         `contradicts team methodology "${classified.team.methodology}". Revise the narrower rule; ` +
-        "strict-additive memory does not permit runtime override.",
+        'strict-additive memory does not permit runtime override.',
     );
   }
 
-  const selected =
-    classified.project
-      ? { layer: "project" as const, value: classified.project }
-      : classified.team
-        ? { layer: "team" as const, value: classified.team }
-        : classified.org
-          ? { layer: "org" as const, value: classified.org }
-          : {
-              layer: "fallback" as const,
-              value: {
-                methodology: "test-after" as const,
-                ordering: defaultOrdering("test-after"),
-                components: ["test-after" as const],
-              },
-            };
-  const layers = (["org", "team", "project"] as const).map((layer) => {
-    const section = sections[layer] ?? "";
-    if (read === "raw") return { layer, bound: section, shown: visiblePostureText(section) };
+  const selected = classified.project
+    ? { layer: 'project' as const, value: classified.project }
+    : classified.team
+      ? { layer: 'team' as const, value: classified.team }
+      : classified.org
+        ? { layer: 'org' as const, value: classified.org }
+        : {
+            layer: 'fallback' as const,
+            value: {
+              methodology: 'test-after' as const,
+              ordering: defaultOrdering('test-after'),
+              components: ['test-after' as const],
+            },
+          };
+  const layers = (['org', 'team', 'project'] as const).map((layer) => {
+    const section = sections[layer] ?? '';
+    if (read === 'raw') return { layer, bound: section, shown: visiblePostureText(section) };
     const { handed, shown } = postureAsHanded(section);
     return { layer, bound: handed, shown };
   });
@@ -1385,19 +1374,19 @@ export function setTestingPostureRoute(isolatedTestStrategy: string | null): voi
 
 export function resolveTestingPosture(
   projectDir: string,
-  read: "as-handed" | "raw" = "as-handed",
+  read: 'as-handed' | 'raw' = 'as-handed',
 ): TestingPostureContract {
   const space = resolveWorkflowSelection(projectDir).space;
-  const memoryDir = join(projectDir, "aidlc", "spaces", space, "memory");
+  const memoryDir = join(projectDir, 'aidlc', 'spaces', space, 'memory');
   const sections: TestingPostureSections = {};
-  for (const layer of ["org", "team", "project"] as const) {
+  for (const layer of ['org', 'team', 'project'] as const) {
     const file = join(memoryDir, `${layer}.md`);
     if (!existsSync(file)) continue;
-    sections[layer] = extractTestingPostureSection(readFileSync(file, "utf-8"));
+    sections[layer] = extractTestingPostureSection(readFileSync(file, 'utf-8'));
   }
-  let state = "";
+  let state = '';
   try {
-    state = readFileSync(stateFilePath(projectDir), "utf-8");
+    state = readFileSync(stateFilePath(projectDir), 'utf-8');
   } catch {
     // Pre-creation and focused tests use deterministic defaults.
   }
@@ -1407,22 +1396,34 @@ export function resolveTestingPosture(
   // template's notes say none: a team's own default space keeps them).
   for (const lead of leadRuleFiles(projectDir, state)) {
     // By its file name: the lead's memory file, or the plan's rules/ copy of it.
-    const layer = (["team", "project"] as const).find((name) => lead.path.slice(lead.path.lastIndexOf("/") + 1) === `${name}.md`);
-    if (layer === undefined || visiblePostureText(sections[layer] ?? "") !== "" || lead.text === null) continue;
+    const layer = (['team', 'project'] as const).find(
+      (name) => lead.path.slice(lead.path.lastIndexOf('/') + 1) === `${name}.md`,
+    );
+    if (
+      layer === undefined ||
+      visiblePostureText(sections[layer] ?? '') !== '' ||
+      lead.text === null
+    )
+      continue;
     sections[layer] = extractTestingPostureSection(lead.text);
   }
-  return resolveTestingPostureFromSections(sections, {
-    scope: (getField(state, "Scope") ?? "feature").trim().toLowerCase(),
-    // An isolated Code Generation run builds to its own test strategy; the
-    // workflow's contract and plan approval keep reading the workflow's.
-    testStrategy: normalizeStrategy(
-      (routedIsolatedTestStrategy !== undefined
-        ? routedIsolatedTestStrategy.value
-        : isolatedCodeGenerationTestStrategy(projectDir)) ??
-        getField(state, "Test Strategy") ?? "standard",
-    ),
-    projectType: normalizeProjectType(getField(state, "Project Type") ?? "greenfield"),
-  }, read);
+  return resolveTestingPostureFromSections(
+    sections,
+    {
+      scope: (getField(state, 'Scope') ?? 'feature').trim().toLowerCase(),
+      // An isolated Code Generation run builds to its own test strategy; the
+      // workflow's contract and plan approval keep reading the workflow's.
+      testStrategy: normalizeStrategy(
+        (routedIsolatedTestStrategy !== undefined
+          ? routedIsolatedTestStrategy.value
+          : isolatedCodeGenerationTestStrategy(projectDir)) ??
+          getField(state, 'Test Strategy') ??
+          'standard',
+      ),
+      projectType: normalizeProjectType(getField(state, 'Project Type') ?? 'greenfield'),
+    },
+    read,
+  );
 }
 
 export function renderTestingContract(contract: TestingPostureContract): string {
@@ -1445,8 +1446,8 @@ export function replaceTestingContractSection(
   contract: TestingPostureContract,
   keep = false,
 ): string | null {
-  const crlf = plan.includes("\r\n");
-  const lines = plan.replace(/\r\n/g, "\n").split("\n");
+  const crlf = plan.includes('\r\n');
+  const lines = plan.replace(/\r\n/g, '\n').split('\n');
   let start = -1;
   let end = lines.length;
   let inFence = false;
@@ -1467,16 +1468,21 @@ export function replaceTestingContractSection(
     }
   }
   if (start < 0) return null;
-  const before = lines.slice(0, start).join("\n").replace(/\n+$/, "");
-  const after = lines.slice(end).join("\n").replace(/^\n+/, "").replace(/\n+$/, "");
+  const before = lines.slice(0, start).join('\n').replace(/\n+$/, '');
+  const after = lines.slice(end).join('\n').replace(/^\n+/, '').replace(/\n+$/, '');
   // `keep`, after the person's own edit: the words they wrote in the section
   // stay, after the block; only the block is the engine's.
   const kept = keep
-    ? lines.slice(start + 1, end).join("\n").replace(CONTRACT_BLOCK_RE, "").replace(/\n{3,}/g, "\n\n").trim()
-    : "";
-  const rendered = `${renderTestingContract(contract).replace(/\n+$/, "")}${kept ? `\n\n${kept}` : ""}`;
-  const text = `${before}${before ? "\n\n" : ""}${rendered}\n${after ? `\n${after}\n` : ""}`;
-  return crlf ? text.replace(/\n/g, "\r\n") : text;
+    ? lines
+        .slice(start + 1, end)
+        .join('\n')
+        .replace(CONTRACT_BLOCK_RE, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim()
+    : '';
+  const rendered = `${renderTestingContract(contract).replace(/\n+$/, '')}${kept ? `\n\n${kept}` : ''}`;
+  const text = `${before}${before ? '\n\n' : ''}${rendered}\n${after ? `\n${after}\n` : ''}`;
+  return crlf ? text.replace(/\n/g, '\r\n') : text;
 }
 
 // A heading or a plan step: lines the plan owns, never written over.
@@ -1491,18 +1497,31 @@ const PLAN_OWN_LINE_RE = /^[ \t]*(?:#{1,6}[ \t]|(?:[-*+]|\d+[.)])[ \t]+\[[ xX-]\
  * section on over the plan's own lines), nor a plan that did not read as UTF-8
  * text (a UTF-16 or ANSI file), which writing back would garble.
  */
-export function planWithTestingContract(plan: string, contract: TestingPostureContract, keep = false): string | null {
-  if (plan.includes("\uFFFD") || plan.includes("\u0000") || PLAN_OWN_LINE_RE.test(rawMarkdownSection(plan, CONTRACT_HEADING))) {
+export function planWithTestingContract(
+  plan: string,
+  contract: TestingPostureContract,
+  keep = false,
+): string | null {
+  if (
+    plan.includes('\uFFFD') ||
+    plan.includes('\u0000') ||
+    PLAN_OWN_LINE_RE.test(rawMarkdownSection(plan, CONTRACT_HEADING))
+  ) {
     return null;
   }
-  const written = replaceTestingContractSection(plan, contract, keep) ??
+  const written =
+    replaceTestingContractSection(plan, contract, keep) ??
     replaceTestingContractSection(`${plan}\n\n${CONTRACT_HEADING}\n`, contract);
   const read = written === null ? null : readTestingContract(written);
-  return read !== null && "contract" in read && read.contract.contract_sha256 === contract.contract_sha256 ? written : null;
+  return read !== null &&
+    'contract' in read &&
+    read.contract.contract_sha256 === contract.contract_sha256
+    ? written
+    : null;
 }
 
 function rawMarkdownSection(content: string, heading: string): string {
-  const lines = content.replace(/\r\n/g, "\n").split("\n");
+  const lines = content.replace(/\r\n/g, '\n').split('\n');
   const body: string[] = [];
   let found = false;
   let inFence = false;
@@ -1519,10 +1538,10 @@ function rawMarkdownSection(content: string, heading: string): string {
     if (found && !inFence && /^## [^\n]*$/.test(line)) break;
     if (found) body.push(line);
   }
-  return found ? body.join("\n") : "";
+  return found ? body.join('\n') : '';
 }
 
-export type TestingContractDefect = "missing" | "invalid-json" | "mismatch";
+export type TestingContractDefect = 'missing' | 'invalid-json' | 'mismatch';
 
 /**
  * The embedded contract, or which of the three failures stopped it. Each needs
@@ -1534,28 +1553,28 @@ export function readTestingContract(
 ): { contract: TestingPostureContract } | { defect: TestingContractDefect; detail?: string } {
   const section = rawMarkdownSection(plan, CONTRACT_HEADING);
   const match = section.match(CONTRACT_BLOCK_RE);
-  if (!match) return { defect: "missing" };
+  if (!match) return { defect: 'missing' };
   let parsed: TestingPostureContract;
   try {
     parsed = JSON.parse(match[1]) as TestingPostureContract;
   } catch (error) {
-    return { defect: "invalid-json", detail: errorMessage(error) };
+    return { defect: 'invalid-json', detail: errorMessage(error) };
   }
   if (
     parsed === null ||
-    typeof parsed !== "object" ||
+    typeof parsed !== 'object' ||
     parsed.version !== 1 ||
-    !/^sha256:[0-9a-f]{64}$/.test(parsed.contract_sha256 ?? "")
+    !/^sha256:[0-9a-f]{64}$/.test(parsed.contract_sha256 ?? '')
   ) {
-    return { defect: "mismatch" };
+    return { defect: 'mismatch' };
   }
   const { contract_sha256: recorded, ...body } = parsed;
-  return hashObject(body) === recorded ? { contract: parsed } : { defect: "mismatch" };
+  return hashObject(body) === recorded ? { contract: parsed } : { defect: 'mismatch' };
 }
 
 export function parseTestingContract(plan: string): TestingPostureContract | null {
   const read = readTestingContract(plan);
-  return "contract" in read ? read.contract : null;
+  return 'contract' in read ? read.contract : null;
 }
 
 /**
@@ -1565,33 +1584,37 @@ export function parseTestingContract(plan: string): TestingPostureContract | nul
  */
 export function testingContractDefectMessage(
   defect: TestingContractDefect,
-  then = "re-run the fingerprint command",
+  then = 're-run the fingerprint command',
 ): string {
-  const render = `\`${aidlcToolInvocation("testing-posture")} render\``;
+  const render = `\`${aidlcToolInvocation('testing-posture')} render\``;
   const heading = `\`${CONTRACT_HEADING}\``;
   const replace =
     `Run ${render}, replace the whole ${heading} section with its output, then ${then}. ` +
-    "Edit AIDLC artifacts with your file-editing tool, not a shell command that rewrites the file " +
-    "(for example PowerShell Set-Content or Out-File), which can re-encode its characters.";
+    'Edit AIDLC artifacts with your file-editing tool, not a shell command that rewrites the file ' +
+    '(for example PowerShell Set-Content or Out-File), which can re-encode its characters.';
   switch (defect) {
-    case "missing":
-      return `code-generation-plan.md has no \`\`\`json block under a ${heading} heading. ` +
-        `Run ${render}, paste its complete output into the plan unchanged, then ${then}.`;
-    case "invalid-json":
+    case 'missing':
+      return (
+        `code-generation-plan.md has no \`\`\`json block under a ${heading} heading. ` +
+        `Run ${render}, paste its complete output into the plan unchanged, then ${then}.`
+      );
+    case 'invalid-json':
       // The parser's own message can quote the plan's text, so it stays out:
       // the repair is the same whatever the parser saw.
       return `the ${heading} block in code-generation-plan.md is not valid JSON. ${replace}`;
-    case "mismatch":
-      return `the ${heading} block in code-generation-plan.md changed after it was rendered, ` +
-        "so its contract_sha256 no longer matches its content. Do not edit the contract or recompute the hash by hand. " +
-        replace;
+    case 'mismatch':
+      return (
+        `the ${heading} block in code-generation-plan.md changed after it was rendered, ` +
+        'so its contract_sha256 no longer matches its content. Do not edit the contract or recompute the hash by hand. ' +
+        replace
+      );
   }
 }
 
 // The embedded contract's problem in words, or null when it reads cleanly.
 function testingContractDefectReason(plan: string): string | null {
   const read = readTestingContract(plan);
-  return "defect" in read ? testingContractDefectMessage(read.defect) : null;
+  return 'defect' in read ? testingContractDefectMessage(read.defect) : null;
 }
 
 /**
@@ -1607,38 +1630,56 @@ export function testingContractCurrent(
 ): boolean {
   if (embedded === null) return false;
   if (embedded.contract_sha256 === current.contract_sha256) return true;
-  return embedded.contract_sha256 === resolveTestingPosture(projectDir, "raw").contract_sha256;
+  return embedded.contract_sha256 === resolveTestingPosture(projectDir, 'raw').contract_sha256;
 }
 
 /** Hash validity alone does not make a contract executable. */
 export function usableTestingContract(contract: TestingPostureContract | null): boolean {
   if (!contract) return false;
   const strings = (value: unknown): value is string[] =>
-    Array.isArray(value) && value.every((entry) => typeof entry === "string");
+    Array.isArray(value) && value.every((entry) => typeof entry === 'string');
   const nonblank = (value: unknown): value is string =>
-    typeof value === "string" && value.trim().length > 0;
+    typeof value === 'string' && value.trim().length > 0;
   const profile = contract.plan_profile;
   const obligations = contract.obligations;
-  return ["tdd", "bdd", "atdd", "test-after", "custom"].includes(contract.methodology) &&
-    ["org", "team", "project", "fallback"].includes(contract.source) &&
-    nonblank(contract.ordering) && nonblank(contract.scope) &&
-    ["minimal", "standard", "comprehensive"].includes(contract.test_strategy) &&
-    ["greenfield", "brownfield"].includes(contract.project_type) &&
-    /^sha256:[0-9a-f]{64}$/.test(contract.input_sha256 ?? "") &&
+  return (
+    ['tdd', 'bdd', 'atdd', 'test-after', 'custom'].includes(contract.methodology) &&
+    ['org', 'team', 'project', 'fallback'].includes(contract.source) &&
+    nonblank(contract.ordering) &&
+    nonblank(contract.scope) &&
+    ['minimal', 'standard', 'comprehensive'].includes(contract.test_strategy) &&
+    ['greenfield', 'brownfield'].includes(contract.project_type) &&
+    /^sha256:[0-9a-f]{64}$/.test(contract.input_sha256 ?? '') &&
     Array.isArray(contract.applicable_notes) &&
-    contract.applicable_notes.every((note) => typeof note === "object" && note !== null &&
-      ["org", "team", "project"].includes(note.layer) && typeof note.text === "string") &&
-    obligations !== undefined && obligations !== null &&
+    contract.applicable_notes.every(
+      (note) =>
+        typeof note === 'object' &&
+        note !== null &&
+        ['org', 'team', 'project'].includes(note.layer) &&
+        typeof note.text === 'string',
+    ) &&
+    obligations !== undefined &&
+    obligations !== null &&
     obligations.strategy === contract.test_strategy &&
-    strings(obligations.strategy_volume) && obligations.strategy_volume.length > 0 &&
+    strings(obligations.strategy_volume) &&
+    obligations.strategy_volume.length > 0 &&
     obligations.strategy_volume.every(nonblank) &&
-    strings(obligations.scope_floor) && obligations.scope_floor.length > 0 &&
+    strings(obligations.scope_floor) &&
+    obligations.scope_floor.length > 0 &&
     obligations.scope_floor.every(nonblank) &&
     nonblank(obligations.combination_rule) &&
-    profile !== undefined && profile !== null && profile.methodology === contract.methodology &&
-    profile.runner_ready_before_first_test === true && nonblank(profile.runner_step) &&
-    strings(profile.testable_layers) && profile.testable_layers.length > 0 && profile.testable_layers.every(nonblank) &&
-    strings(profile.steps) && profile.steps.length > 0 && profile.steps.every(nonblank);
+    profile !== undefined &&
+    profile !== null &&
+    profile.methodology === contract.methodology &&
+    profile.runner_ready_before_first_test === true &&
+    nonblank(profile.runner_step) &&
+    strings(profile.testable_layers) &&
+    profile.testable_layers.length > 0 &&
+    profile.testable_layers.every(nonblank) &&
+    strings(profile.steps) &&
+    profile.steps.length > 0 &&
+    profile.steps.every(nonblank)
+  );
 }
 
 // --- The Plan Approval content projection -------------------------------------
@@ -1701,9 +1742,9 @@ const PLAN_STEP_LABEL_RE = /^(?:\S+[ \t]+)?\S*\d$/;
 function resetTaskBoxes(line: string): string {
   const spans: Array<[number, number]> = [];
   for (let cursor = 0; cursor < line.length; cursor++) {
-    if (line[cursor] !== "`" || isEscaped(line, cursor)) continue;
+    if (line[cursor] !== '`' || isEscaped(line, cursor)) continue;
     let end = cursor + 1;
-    while (line[end] === "`") end++;
+    while (line[end] === '`') end++;
     const close = matchingTickRunEnd(line, end, end - cursor);
     if (close < 0) {
       cursor = end - 1;
@@ -1714,25 +1755,26 @@ function resetTaskBoxes(line: string): string {
   }
   for (const { 0: box, index: at } of line.matchAll(PLAN_TASK_BOX_RE)) {
     if (isEscaped(line, at) || spans.some(([from, to]) => at >= from && at < to)) continue;
-    const label = line.slice(0, at)
-      .replace(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/, "")
-      .replace(/[#>*_|]/g, " ")
-      .replace(/[ \t.:)-]+$/, "")
+    const label = line
+      .slice(0, at)
+      .replace(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/, '')
+      .replace(/[#>*_|]/g, ' ')
+      .replace(/[ \t.:)-]+$/, '')
       .trim();
-    if (box === "[ ]" || (label !== "" && !PLAN_STEP_LABEL_RE.test(label))) return line;
+    if (box === '[ ]' || (label !== '' && !PLAN_STEP_LABEL_RE.test(label))) return line;
     return `${line.slice(0, at)}[ ]${line.slice(at + box.length)}`;
   }
   return line;
 }
 
 export function projectPlanApprovalContent(text: string): string {
-  const retained = contentBeforeTerminalReviewAppendix(text.replace(/^\uFEFF/, ""));
+  const retained = contentBeforeTerminalReviewAppendix(text.replace(/^\uFEFF/, ''));
   const projected: string[] = [];
   let fence: MarkdownFence | null = null;
   let inComment = false;
   let previousBlank = false;
-  for (const rawLine of retained.replace(/\r\n?/g, "\n").split("\n")) {
-    const line = rawLine.replace(/[ \t]+$/, "");
+  for (const rawLine of retained.replace(/\r\n?/g, '\n').split('\n')) {
+    const line = rawLine.replace(/[ \t]+$/, '');
     if (fence) {
       // Verbatim inside a fence: a whitespace-only line in a diff or a Python block
       // is content, not an editor artifact, and two fences differing only there
@@ -1745,7 +1787,7 @@ export function projectPlanApprovalContent(text: string): string {
     if (inComment) {
       projected.push(line);
       previousBlank = false;
-      if (line.includes("-->")) inComment = false;
+      if (line.includes('-->')) inComment = false;
       continue;
     }
     const opening = fenceOpening(line);
@@ -1755,7 +1797,7 @@ export function projectPlanApprovalContent(text: string): string {
       previousBlank = false;
       continue;
     }
-    if (/^ {0,3}<!--/.test(line) && !line.includes("-->")) {
+    if (/^ {0,3}<!--/.test(line) && !line.includes('-->')) {
       inComment = true;
       projected.push(line);
       previousBlank = false;
@@ -1766,10 +1808,10 @@ export function projectPlanApprovalContent(text: string): string {
     previousBlank = blank;
     projected.push(resetTaskBoxes(line));
   }
-  while (projected.length > 0 && projected[projected.length - 1] === "") {
+  while (projected.length > 0 && projected[projected.length - 1] === '') {
     projected.pop();
   }
-  return projected.join("\n");
+  return projected.join('\n');
 }
 
 // The unit-test instructions as the fingerprint binds them and as the worker
@@ -1778,7 +1820,7 @@ export function projectPlanApprovalContent(text: string): string {
 // dropped: a change retires the content binding. A lowered plan-approval fence
 // can permit execution of the changed content without claiming it was approved.
 export function projectInstructionsContent(text: string): string {
-  return text.replace(/\r\n?/g, "\n");
+  return text.replace(/\r\n?/g, '\n');
 }
 
 // The value recorded as `[Approval Fingerprint]:`. It binds CONTENT (the
@@ -1791,7 +1833,7 @@ export function approvalFingerprint(
   plan: string,
   instructions: string,
   contractHash: string,
-  authority: Pick<CodeGenerationAuthority, "targetId" | "intentId" | "runFloor">,
+  authority: Pick<CodeGenerationAuthority, 'targetId' | 'intentId' | 'runFloor'>,
 ): string {
   const digest = hashObject({
     plan: projectPlanApprovalContent(plan),
@@ -1801,7 +1843,7 @@ export function approvalFingerprint(
     intent: authority.intentId,
     run_floor: authority.runFloor,
   });
-  return `${APPROVAL_FINGERPRINT_PREFIX}${digest.slice("sha256:".length)}`;
+  return `${APPROVAL_FINGERPRINT_PREFIX}${digest.slice('sha256:'.length)}`;
 }
 
 // Whether the plan and instructions are still what the person sent back with a
@@ -1819,7 +1861,8 @@ export function planAsSentBack(
   receipt: PlanApprovalRuntimeReceipt,
   closed: string,
 ): boolean {
-  const at = (runFloor: string): string => approvalFingerprint(plan, instructions, contractHash, { ...receipt, runFloor });
+  const at = (runFloor: string): string =>
+    approvalFingerprint(plan, instructions, contractHash, { ...receipt, runFloor });
   return closed !== receipt.runFloor && receipt.startedFingerprint !== undefined
     ? at(closed) === receipt.startedFingerprint
     : at(receipt.runFloor) === (receipt.startedFingerprint ?? receipt.fingerprint);
@@ -1839,10 +1882,12 @@ export function attemptRejectionClosed(
   const at = ordered.indexOf(rejection);
   if (state === null || at < 0) return null;
   return latestMainWorkflowStageRunFloorForProject(
-    projectDir, CODE_GENERATION_STAGE,
-    getField(state, "Construction Iteration")?.trim() === "unit-major" ||
-      getField(state, "Construction Checkpoints") === "enabled",
-    unit ?? undefined, ordered.slice(0, at),
+    projectDir,
+    CODE_GENERATION_STAGE,
+    getField(state, 'Construction Iteration')?.trim() === 'unit-major' ||
+      getField(state, 'Construction Checkpoints') === 'enabled',
+    unit ?? undefined,
+    ordered.slice(0, at),
   );
 }
 
@@ -1885,10 +1930,10 @@ export function planReviewAppendix(plan: string): string {
  * flipped between the brief command and the dispatch, never reads as a cut brief.
  */
 export const WORKER_BRIEF_SECTIONS: ReadonlyArray<ReadonlyArray<string>> = [
-  ["## Files and commands"],
-  ["## The plan file"],
-  ["## Approved plan", "## Current plan (plan-approval fence off)"],
-  ["## Approved unit-test instructions", "## Current unit-test instructions"],
+  ['## Files and commands'],
+  ['## The plan file'],
+  ['## Approved plan', '## Current plan (plan-approval fence off)'],
+  ['## Approved unit-test instructions', '## Current unit-test instructions'],
 ];
 
 // The state when `unit` is one of the open parallel batch's Units, else null.
@@ -1896,12 +1941,12 @@ function openSwarmBatchState(projectDir: string, unit: string | null): string | 
   if (!unit) return null;
   let state: string;
   try {
-    state = readFileSync(stateFilePath(projectDir), "utf-8");
+    state = readFileSync(stateFilePath(projectDir), 'utf-8');
   } catch {
     return null;
   }
   const marker = readActiveDirectiveMarker(projectDir, state);
-  return marker?.kind === "invoke-swarm" && marker.units?.includes(unit) ? state : null;
+  return marker?.kind === 'invoke-swarm' && marker.units?.includes(unit) ? state : null;
 }
 
 // A Unit of a parallel batch is built in its own worktree while its worker may
@@ -1911,16 +1956,21 @@ function openSwarmBatchState(projectDir: string, unit: string | null): string | 
 // brief before prepare and hands it on at fan-out, so a brief taken before the
 // worktree exists names the one prepare makes for this Unit's Bolt.
 function swarmWorktreeLine(projectDir: string, unit: string | null): string {
-  if (!unit || openSwarmBatchState(projectDir, unit) === null) return "";
+  if (!unit || openSwarmBatchState(projectDir, unit) === null) return '';
   let worktree: string;
   try {
-    worktree = resolve(resolveBoltIdentity(projectDir, boltSlugForUnit(unit), resolveWorkflowSelection(projectDir)).dir);
+    worktree = resolve(
+      resolveBoltIdentity(projectDir, boltSlugForUnit(unit), resolveWorkflowSelection(projectDir))
+        .dir,
+    );
   } catch {
-    return "";
+    return '';
   }
   const records = join(worktree, relative(projectDir, codeGenerationRecordDir(projectDir, unit)));
-  return `\nYour worktree is \`${toPosix(worktree)}\`: write this Unit's code there, and its records ` +
-    `(code-summary.md, source-manifest.json, traceability.json) in \`${toPosix(records)}\`.\n`;
+  return (
+    `\nYour worktree is \`${toPosix(worktree)}\`: write this Unit's code there, and its records ` +
+    `(code-summary.md, source-manifest.json, traceability.json) in \`${toPosix(records)}\`.\n`
+  );
 }
 
 // A Unit of a parallel batch runs the tests the person approved through AI-DLC's
@@ -1929,11 +1979,13 @@ function swarmWorktreeLine(projectDir: string, unit: string | null): string {
 function swarmUnitTestsLine(projectDir: string, unit: string | null): string {
   const state = openSwarmBatchState(projectDir, unit);
   const approved = state === null ? null : authorizedVerificationCommand(projectDir, state);
-  if (!unit || !approved) return "";
-  return `\nTo run the tests the person approved (\`${approved.label}\`), run \`${swarmUnitTestCommand(unit)}\` ` +
+  if (!unit || !approved) return '';
+  return (
+    `\nTo run the tests the person approved (\`${approved.label}\`), run \`${swarmUnitTestCommand(unit)}\` ` +
     `as a command of its own from the project's main folder \`${resolve(projectDir)}\`, not from your worktree and ` +
-    "with no `cd` before it: it runs them in your worktree and shows their output, and its JSON line says " +
-    "`\"converged\":true` when they pass.\n";
+    'with no `cd` before it: it runs them in your worktree and shows their output, and its JSON line says ' +
+    '`"converged":true` when they pass.\n'
+  );
 }
 
 // The brief as the worker is handed it, assembled with no record written: a
@@ -1942,19 +1994,25 @@ function swarmUnitTestsLine(projectDir: string, unit: string | null): string {
 export function assembleWorkerBrief(
   projectDir: string,
   target: CodeGenerationTarget,
-): WorkerBrief & { continuation: CodeGenerationContinuation | null; skipped: boolean; resume: CodeGenerationResume | null } {
+): WorkerBrief & {
+  continuation: CodeGenerationContinuation | null;
+  skipped: boolean;
+  resume: CodeGenerationResume | null;
+} {
   refuseWhileRulesArrive(projectDir);
   // Under Guard Policy off a build step set aside since it was issued is still
   // the step: its target and the approval for it decide, as when it was current.
   const issued = setAsideBuildUnderOff(projectDir) ?? undefined;
   const approval = evaluateCodeGenerationApproval(projectDir, target, issued);
   const continuation = approval.ok ? null : codeGenerationContinuation(projectDir, target, issued);
-  if ((!approval.ok && !continuation) ||
-    (!continuation && (approval.contractHash === null || approval.approvalFingerprint === null))) {
+  if (
+    (!approval.ok && !continuation) ||
+    (!continuation && (approval.contractHash === null || approval.approvalFingerprint === null))
+  ) {
     throw new Error(
       `Cannot assemble a worker brief for ${
-        target.unit ? `unit "${target.unit}"` : "the stage-level target"
-      }: ${approval.reason || "Plan Approval is not current"}`,
+        target.unit ? `unit "${target.unit}"` : 'the stage-level target'
+      }: ${approval.reason || 'Plan Approval is not current'}`,
     );
   }
   // Read the two files once, then prove THESE bytes are the approved ones by
@@ -1962,40 +2020,41 @@ export function assembleWorkerBrief(
   // file that changed between the evaluation and this read cannot pass, so the
   // brief is never assembled from bytes the approval did not cover.
   const stageDir = codeGenerationRecordDir(projectDir, target.unit);
-  const plan = continuation?.artifacts.plan ?? readFileSync(join(stageDir, "code-generation-plan.md"), "utf-8");
-  const instructions = continuation?.artifacts.instructions ??
-    readFileSync(join(stageDir, "unit-test-instructions.md"), "utf-8");
-  const authority = continuation?.authority ?? resolveCodeGenerationAuthority(projectDir, target, issued);
+  const plan =
+    continuation?.artifacts.plan ??
+    readFileSync(join(stageDir, 'code-generation-plan.md'), 'utf-8');
+  const instructions =
+    continuation?.artifacts.instructions ??
+    readFileSync(join(stageDir, 'unit-test-instructions.md'), 'utf-8');
+  const authority =
+    continuation?.authority ?? resolveCodeGenerationAuthority(projectDir, target, issued);
   const contractHash = continuation?.artifacts.contractHash ?? approval.contractHash!;
-  const snapshotFingerprint = approvalFingerprint(
-    plan,
-    instructions,
-    contractHash,
-    authority,
-  );
+  const snapshotFingerprint = approvalFingerprint(plan, instructions, contractHash, authority);
   if (!continuation && snapshotFingerprint !== approval.approvalFingerprint) {
     throw new Error(
-      "Cannot assemble a worker brief: the plan or instructions changed while the brief " +
-        "was being assembled. Re-run the fingerprint command, re-present the plan, and approve again.",
+      'Cannot assemble a worker brief: the plan or instructions changed while the brief ' +
+        'was being assembled. Re-run the fingerprint command, re-present the plan, and approve again.',
     );
   }
   const projectedPlan = projectPlanApprovalContent(plan);
-  const marker = target.unit
-    ? `AIDLC-UNIT: ${target.unit}`
-    : "AIDLC-STAGE: code-generation";
-  const resume = codeGenerationResume(projectDir, target, { plan, content: snapshotFingerprint, issued });
+  const marker = target.unit ? `AIDLC-UNIT: ${target.unit}` : 'AIDLC-STAGE: code-generation';
+  const resume = codeGenerationResume(projectDir, target, {
+    plan,
+    content: snapshotFingerprint,
+    issued,
+  });
   // The worker's ticks are what a pick-up reads, so it is told where the plan
   // file is and that ticking is its one change to it.
-  const planFile = toPosix(relative(projectDir, join(stageDir, "code-generation-plan.md")));
+  const planFile = toPosix(relative(projectDir, join(stageDir, 'code-generation-plan.md')));
   const [[files], [planFileSection], planHeadings, instructionHeadings] = WORKER_BRIEF_SECTIONS;
   const brief =
     `${marker}\n` +
     `AIDLC-TESTING-CONTRACT: ${contractHash}\n` +
-    (resume ? progressSection(resume) : "") +
+    (resume ? progressSection(resume) : '') +
     `\n${files}\n\n${FILE_TOOLS_RULE}\n${swarmWorktreeLine(projectDir, target.unit)}` +
     swarmUnitTestsLine(projectDir, target.unit) +
     `\n${planFileSection}\n\nTick each step's box in \`${planFile}\` as you finish the step. ` +
-    "That is the only change you make to that file.\n" +
+    'That is the only change you make to that file.\n' +
     `\n${continuation ? planHeadings[1] : planHeadings[0]}\n\n` +
     `${projectedPlan}\n` +
     `\n${continuation ? instructionHeadings[1] : instructionHeadings[0]}\n\n` +
@@ -2004,24 +2063,28 @@ export function assembleWorkerBrief(
     unit: approval.unit,
     contractHash,
     brief,
-    appendixStripped: planReviewAppendix(plan.replace(/^\uFEFF/, "")).length > 0,
+    appendixStripped: planReviewAppendix(plan.replace(/^\uFEFF/, '')).length > 0,
     continuation,
     skipped: approval.skipped === true,
     resume,
   };
 }
 
-export function workerBrief(
-  projectDir: string,
-  target: CodeGenerationTarget,
-): WorkerBrief {
-  const { continuation, skipped: _skipped, resume: _resume, ...assembled } = assembleWorkerBrief(projectDir, target);
+export function workerBrief(projectDir: string, target: CodeGenerationTarget): WorkerBrief {
+  const {
+    continuation,
+    skipped: _skipped,
+    resume: _resume,
+    ...assembled
+  } = assembleWorkerBrief(projectDir, target);
   if (continuation) recordContinuedStaleContract(projectDir, continuation);
   return {
     ...assembled,
-    ...(continuation ? {
-      changeNotices: recordCodeGenerationContinuation(projectDir, continuation, "brief"),
-    } : {}),
+    ...(continuation
+      ? {
+          changeNotices: recordCodeGenerationContinuation(projectDir, continuation, 'brief'),
+        }
+      : {}),
   };
 }
 
@@ -2042,7 +2105,7 @@ export function workerBrief(
 // every tool: a starting developer cannot be paired with its Unit on Claude
 // Code. The step note, the guard and the delivery hook all read these.
 
-export const BRIEF_REWRITE_HARNESSES: ReadonlySet<string> = new Set(["copilot", "opencode"]);
+export const BRIEF_REWRITE_HARNESSES: ReadonlySet<string> = new Set(['copilot', 'opencode']);
 
 /**
  * Whether the developer's start hands it the brief on this install by the
@@ -2054,9 +2117,15 @@ export const BRIEF_REWRITE_HARNESSES: ReadonlySet<string> = new Set(["copilot", 
  */
 export function briefHandedAtStart(projectDir: string): boolean {
   try {
-    if (runtimeHarnessName(projectDir) !== "claude") return false;
-    const settings = readJsonFile(join(projectDir, runtimeHarnessDir(projectDir), "settings.json")) as { hooks?: unknown };
-    const registered = aidlcHookRegistrations(settings.hooks, new Set(["deliver-stage-rules"]), projectDir);
+    if (runtimeHarnessName(projectDir) !== 'claude') return false;
+    const settings = readJsonFile(
+      join(projectDir, runtimeHarnessDir(projectDir), 'settings.json'),
+    ) as { hooks?: unknown };
+    const registered = aidlcHookRegistrations(
+      settings.hooks,
+      new Set(['deliver-stage-rules']),
+      projectDir,
+    );
     return Array.isArray(registered.SubagentStart) && registered.SubagentStart.length > 0;
   } catch {
     return false;
@@ -2075,32 +2144,40 @@ export function briefHandedAtStart(projectDir: string): boolean {
  */
 export function briefHandedByTool(projectDir: string): boolean {
   if (hooksNeverRanHere(projectDir)) return false;
-  return briefHandedAtStart(projectDir) || (BRIEF_REWRITE_HARNESSES.has(runtimeHarnessName(projectDir)) &&
-    resolveProjectFlag(CEREMONY_ENV.plan_approval, process.env, projectDir) !== "1");
+  return (
+    briefHandedAtStart(projectDir) ||
+    (BRIEF_REWRITE_HARNESSES.has(runtimeHarnessName(projectDir)) &&
+      resolveProjectFlag(CEREMONY_ENV.plan_approval, process.env, projectDir) !== '1')
+  );
 }
 
 /** The sentence the rewrite's copy of the brief opens with. */
 export function briefOpening(current: boolean): string {
   return current
-    ? "This is the plan and its test instructions this build follows; build from this, not from a summary of it."
-    : "This is the plan and its test instructions as the person approved them; build from this, not from a summary of it.";
+    ? 'This is the plan and its test instructions this build follows; build from this, not from a summary of it.'
+    : 'This is the plan and its test instructions as the person approved them; build from this, not from a summary of it.';
 }
 
 /** What the developer is told when the tool could not hand it the plan. */
 export const BRIEF_NOT_HANDED =
   "AI-DLC could not hand you this build's plan and its test instructions. Write no code: end your turn and say so, " +
-  "so the conductor runs its next step and starts you again.";
+  'so the conductor runs its next step and starts you again.';
 
 /** The one Code Generation target the step on record builds, when it builds exactly one; else null. */
-export function handedBriefTarget(projectDir: string, prompt: string | null = null): CodeGenerationTarget | null {
+export function handedBriefTarget(
+  projectDir: string,
+  prompt: string | null = null,
+): CodeGenerationTarget | null {
   try {
     // With no work selected, an isolated run's: the empty state its step binds.
     const state = runStateContent(projectDir);
     if (state === null) return null;
     const marker = readActiveDirectiveMarker(projectDir, state);
-    const issued = (marker?.version === 2 && marker.stage === CODE_GENERATION_STAGE
-      ? codeGenerationIssuance(marker) : null) ?? setAsideBuildUnderOff(projectDir, marker);
-    if (issued?.kind !== "run-stage") return null;
+    const issued =
+      (marker?.version === 2 && marker.stage === CODE_GENERATION_STAGE
+        ? codeGenerationIssuance(marker)
+        : null) ?? setAsideBuildUnderOff(projectDir, marker);
+    if (issued?.kind !== 'run-stage') return null;
     const target: CodeGenerationTarget = { unit: issued.unit?.trim() || null };
     if (prompt !== null) {
       // A message that names a target names this one, or the tool hands nothing.
@@ -2108,7 +2185,8 @@ export function handedBriefTarget(projectDir: string, prompt: string | null = nu
       const stages = promptStageMarkers(prompt);
       if (units.length + stages.length > 1) return null;
       if (units.length === 1 && units[0] !== target.unit) return null;
-      if (stages.length === 1 && (stages[0] !== CODE_GENERATION_STAGE || target.unit !== null)) return null;
+      if (stages.length === 1 && (stages[0] !== CODE_GENERATION_STAGE || target.unit !== null))
+        return null;
     }
     return target;
   } catch {
@@ -2127,20 +2205,24 @@ export function handedBriefTarget(projectDir: string, prompt: string | null = nu
  * is done. Null when the brief itself could not be made: the files no longer
  * hold what the approval covers.
  */
-export function briefPointer(projectDir: string, target: CodeGenerationTarget): { head: string; progress: string } | null {
+export function briefPointer(
+  projectDir: string,
+  target: CodeGenerationTarget,
+): { head: string; progress: string } | null {
   try {
     const assembled = assembleWorkerBrief(projectDir, target);
     const folder = toPosix(relative(projectDir, codeGenerationRecordDir(projectDir, target.unit)));
     return {
-      head: "Read your plan `code-generation-plan.md` and its test instructions `unit-test-instructions.md`, in " +
+      head:
+        'Read your plan `code-generation-plan.md` and its test instructions `unit-test-instructions.md`, in ' +
         `\`${folder}/\`, whole with your file-read tool before you write any file, and build from them, not from a ` +
         "summary of them. Tick each step's box in the plan file as you finish the step: that is the only change you " +
-        "make to that file.\n" +
+        'make to that file.\n' +
         (assembled.appendixStripped
           ? "The plan file's closing `## Review` section is an earlier review's notes: build none of it.\n"
-          : "") +
+          : '') +
         `\n${FILE_TOOLS_RULE}\n`,
-      progress: assembled.resume ? progressSection(assembled.resume, false) : "",
+      progress: assembled.resume ? progressSection(assembled.resume, false) : '',
     };
   } catch {
     return null;
@@ -2152,7 +2234,10 @@ export function briefPointer(projectDir: string, target: CodeGenerationTarget): 
  * the brief) and the brief alone, to tell a message that already carries it;
  * null when it cannot be made.
  */
-export function handedBrief(projectDir: string, target: CodeGenerationTarget): { text: string; brief: string } | null {
+export function handedBrief(
+  projectDir: string,
+  target: CodeGenerationTarget,
+): { text: string; brief: string } | null {
   try {
     const assembled = assembleWorkerBrief(projectDir, target);
     return {
@@ -2182,12 +2267,25 @@ export function keepApprovedPlanCopy(
   // The copy only serves the change line and the way back: a copy that cannot
   // be kept never stands between the person and their approval.
   try {
-    const plan = readFileSync(join(authority.stageDir, "code-generation-plan.md"), "utf-8");
-    const instructions = readFileSync(join(authority.stageDir, "unit-test-instructions.md"), "utf-8");
+    const plan = readFileSync(join(authority.stageDir, 'code-generation-plan.md'), 'utf-8');
+    const instructions = readFileSync(
+      join(authority.stageDir, 'unit-test-instructions.md'),
+      'utf-8',
+    );
     const read = readTestingContract(plan);
-    if (!("contract" in read)) return;
-    if (approvalFingerprint(plan, instructions, read.contract.contract_sha256, authority) !== fingerprint) return;
-    writeApprovedPlanCopy(projectDir, authority, { version: 1, fingerprint, plan, instructions, questions });
+    if (!('contract' in read)) return;
+    if (
+      approvalFingerprint(plan, instructions, read.contract.contract_sha256, authority) !==
+      fingerprint
+    )
+      return;
+    writeApprovedPlanCopy(projectDir, authority, {
+      version: 1,
+      fingerprint,
+      plan,
+      instructions,
+      questions,
+    });
   } catch {
     // Nothing to name later; the approval stands.
   }
@@ -2197,14 +2295,14 @@ export function keepApprovedPlanCopy(
 // line asks; when it is asked about again, the plan question follows the line,
 // so the way back is offered beside that question instead of asking a second
 // one. Their reply is the agent's to read; restore needs their word.
-const APPROVED_PLAN_UNDO_QUESTION = "Do you want me to go back to the plan you approved?";
-const APPROVED_PLAN_UNDO_OFFER = "I can also go back to the plan you approved.";
+const APPROVED_PLAN_UNDO_QUESTION = 'Do you want me to go back to the plan you approved?';
+const APPROVED_PLAN_UNDO_OFFER = 'I can also go back to the plan you approved.';
 // Once the build has started there is nothing to go back to before it: the
 // code is being written from the plan as it is now. So the line says that and
 // offers the thing that is still true, building the approved plan instead.
 const APPROVED_PLAN_REBUILD_QUESTION =
-  "I am building it as it is now. Do you want me to build the plan you approved instead?";
-const APPROVED_PLAN_REBUILD_OFFER = "I can also build the plan you approved instead.";
+  'I am building it as it is now. Do you want me to build the plan you approved instead?';
+const APPROVED_PLAN_REBUILD_OFFER = 'I can also build the plan you approved instead.';
 
 function quotedStep(text: string): string {
   return `"${text.length > 80 ? `${text.slice(0, 77).trimEnd()}...` : text}"`;
@@ -2212,27 +2310,35 @@ function quotedStep(text: string): string {
 
 /** What changed between the approved plan's steps and the plan's steps now, in the person's words. */
 function changedSteps(before: string[], after: string[]): string {
-  const at = Array.from({ length: Math.max(before.length, after.length) }, (_, index) => index)
-    .find((index) => before[index] !== after[index]);
+  const at = Array.from(
+    { length: Math.max(before.length, after.length) },
+    (_, index) => index,
+  ).find((index) => before[index] !== after[index]);
   if (at === undefined) return "the plan's text changed";
-  const same = (a: string[], b: string[]) => a.length === b.length && a.every((text, index) => text === b[index]);
+  const same = (a: string[], b: string[]) =>
+    a.length === b.length && a.every((text, index) => text === b[index]);
   if (after.length === before.length + 1 && same(after.slice(at + 1), before.slice(at))) {
     return `step ${at + 1} ${quotedStep(after[at])} was added`;
   }
   if (before.length === after.length + 1 && same(before.slice(at + 1), after.slice(at))) {
     return `step ${at + 1} ${quotedStep(before[at])} was removed`;
   }
-  const what = at < after.length && at < before.length
-    ? `step ${at + 1} now says ${quotedStep(after[at])} instead of ${quotedStep(before[at])}`
-    : at < after.length
-      ? `step ${at + 1} ${quotedStep(after[at])} was added`
-      : `step ${at + 1} ${quotedStep(before[at])} was removed`;
-  const others = Array.from({ length: Math.max(before.length, after.length) }, (_, index) => index)
-    .filter((index) => index > at && before[index] !== after[index]).length;
-  return others > 0 ? `${what}, and ${others} more ${others === 1 ? "step" : "steps"} changed` : what;
+  const what =
+    at < after.length && at < before.length
+      ? `step ${at + 1} now says ${quotedStep(after[at])} instead of ${quotedStep(before[at])}`
+      : at < after.length
+        ? `step ${at + 1} ${quotedStep(after[at])} was added`
+        : `step ${at + 1} ${quotedStep(before[at])} was removed`;
+  const others = Array.from(
+    { length: Math.max(before.length, after.length) },
+    (_, index) => index,
+  ).filter((index) => index > at && before[index] !== after[index]).length;
+  return others > 0
+    ? `${what}, and ${others} more ${others === 1 ? 'step' : 'steps'} changed`
+    : what;
 }
 
-const lf = (text: string) => text.replace(/\r\n/g, "\n");
+const lf = (text: string) => text.replace(/\r\n/g, '\n');
 
 /**
  * What changed since the approval, in the change line's words, or null when
@@ -2248,9 +2354,15 @@ function approvedPlanChange(
   const planChanged = projectPlanApprovalContent(plan) !== projectPlanApprovalContent(copy.plan);
   const instructionsChanged = lf(instructions) !== lf(copy.instructions);
   if (!planChanged && !instructionsChanged) return null;
-  if (!planChanged) return { plan: false, what: "the test instructions changed" };
-  const steps = changedSteps(planSteps(copy.plan).map((step) => step.text), planSteps(plan).map((step) => step.text));
-  return { plan: true, what: `${steps}${instructionsChanged ? ", and the test instructions changed too" : ""}` };
+  if (!planChanged) return { plan: false, what: 'the test instructions changed' };
+  const steps = changedSteps(
+    planSteps(copy.plan).map((step) => step.text),
+    planSteps(plan).map((step) => step.text),
+  );
+  return {
+    plan: true,
+    what: `${steps}${instructionsChanged ? ', and the test instructions changed too' : ''}`,
+  };
 }
 
 export function approvedPlanChangeText(
@@ -2263,9 +2375,13 @@ export function approvedPlanChangeText(
   const change = approvedPlanChange(copy, plan, instructions);
   if (change === null) return null;
   const wayBack = built
-    ? planAsked ? APPROVED_PLAN_REBUILD_OFFER : APPROVED_PLAN_REBUILD_QUESTION
-    : planAsked ? APPROVED_PLAN_UNDO_OFFER : APPROVED_PLAN_UNDO_QUESTION;
-  const when = built ? "after the build started" : "before the build";
+    ? planAsked
+      ? APPROVED_PLAN_REBUILD_OFFER
+      : APPROVED_PLAN_REBUILD_QUESTION
+    : planAsked
+      ? APPROVED_PLAN_UNDO_OFFER
+      : APPROVED_PLAN_UNDO_QUESTION;
+  const when = built ? 'after the build started' : 'before the build';
   if (!change.plan) return `Your approved test instructions changed ${when}. ${wayBack}`;
   return `Your approved plan changed ${when}: ${change.what}. ${wayBack}`;
 }
@@ -2285,10 +2401,12 @@ function approvedCopyForAttempt(
   const copy = readApprovedPlanCopy(projectDir, authority);
   if (copy === null) return null;
   const receipt = readPlanApprovalReceipt(projectDir, {
-    targetId: authority.targetId, runFloor: authority.runFloor, fingerprint: copy.fingerprint,
+    targetId: authority.targetId,
+    runFloor: authority.runFloor,
+    fingerprint: copy.fingerprint,
   });
-  if (receipt?.choice !== "Approve Plan") return null;
-  return { copy, built: receipt.status === "generation" };
+  if (receipt?.choice !== 'Approve Plan') return null;
+  return { copy, built: receipt.status === 'generation' };
 }
 
 function approvedCopyChangedFiles(
@@ -2302,10 +2420,14 @@ function approvedCopyChangedFiles(
   if (copy === null || copy.fingerprint !== recordedFingerprint) return [];
   const changed: string[] = [];
   if (projectPlanApprovalContent(plan) !== projectPlanApprovalContent(copy.plan)) {
-    changed.push(toPosix(relative(projectDir, join(authority.stageDir, "code-generation-plan.md"))));
+    changed.push(
+      toPosix(relative(projectDir, join(authority.stageDir, 'code-generation-plan.md'))),
+    );
   }
-  if (instructions.replace(/\r\n/g, "\n") !== copy.instructions.replace(/\r\n/g, "\n")) {
-    changed.push(toPosix(relative(projectDir, join(authority.stageDir, "unit-test-instructions.md"))));
+  if (instructions.replace(/\r\n/g, '\n') !== copy.instructions.replace(/\r\n/g, '\n')) {
+    changed.push(
+      toPosix(relative(projectDir, join(authority.stageDir, 'unit-test-instructions.md'))),
+    );
   }
   return changed;
 }
@@ -2334,8 +2456,8 @@ export function approvedPlanChangeLine(
     if (approved === null || (approved.built && !afterBuild)) return null;
     return approvedPlanChangeText(
       approved.copy,
-      readFileSync(join(authority.stageDir, "code-generation-plan.md"), "utf-8"),
-      readFileSync(join(authority.stageDir, "unit-test-instructions.md"), "utf-8"),
+      readFileSync(join(authority.stageDir, 'code-generation-plan.md'), 'utf-8'),
+      readFileSync(join(authority.stageDir, 'unit-test-instructions.md'), 'utf-8'),
       planAsked,
       approved.built,
     );
@@ -2356,25 +2478,36 @@ export function approvedPlanChangeLine(
  * strict. The record file is named only while it is still that approval's
  * (the copy is replaced at every approval, so it is never "the first").
  */
-export function approvedPlanChangeReviewLine(projectDir: string, target: CodeGenerationTarget): string | null {
+export function approvedPlanChangeReviewLine(
+  projectDir: string,
+  target: CodeGenerationTarget,
+): string | null {
   try {
     const authority = resolveCodeGenerationAuthority(projectDir, target);
     const approved = approvedCopyForAttempt(projectDir, authority);
     if (approved === null) return null;
     const change = approvedPlanChange(
       approved.copy,
-      readFileSync(join(authority.stageDir, "code-generation-plan.md"), "utf-8"),
-      readFileSync(join(authority.stageDir, "unit-test-instructions.md"), "utf-8"),
+      readFileSync(join(authority.stageDir, 'code-generation-plan.md'), 'utf-8'),
+      readFileSync(join(authority.stageDir, 'unit-test-instructions.md'), 'utf-8'),
     );
-    if (change === null || codeGenerationPlanApprovalFence(projectDir, target).decision !== "stand-aside") return null;
-    const questionsPath = join(authority.stageDir, "code-generation-questions.md");
-    const record = existsSync(questionsPath) && lf(readFileSync(questionsPath, "utf-8")) === lf(approved.copy.questions)
-      ? `: \`${toPosix(relative(projectDir, questionsPath))}\` is the record of that approval, with the summary of the ` +
-        "plan as they approved it."
-      : ".";
-    return `The person approved this code plan, and what they approved changed after that: ${change.what}. ` +
-      `The ${fenceCheckName("plan-approval")} check is off for this piece of work, so they were not asked again, ` +
-      `and their earlier approval stays the record${record}`;
+    if (
+      change === null ||
+      codeGenerationPlanApprovalFence(projectDir, target).decision !== 'stand-aside'
+    )
+      return null;
+    const questionsPath = join(authority.stageDir, 'code-generation-questions.md');
+    const record =
+      existsSync(questionsPath) &&
+      lf(readFileSync(questionsPath, 'utf-8')) === lf(approved.copy.questions)
+        ? `: \`${toPosix(relative(projectDir, questionsPath))}\` is the record of that approval, with the summary of the ` +
+          'plan as they approved it.'
+        : '.';
+    return (
+      `The person approved this code plan, and what they approved changed after that: ${change.what}. ` +
+      `The ${fenceCheckName('plan-approval')} check is off for this piece of work, so they were not asked again, ` +
+      `and their earlier approval stays the record${record}`
+    );
   } catch {
     return null;
   }
@@ -2387,44 +2520,60 @@ export function approvedPlanChangeReviewLine(projectDir: string, target: CodeGen
  * form: "approve, and go back" in one message): the agent going back on its
  * own would undo an edit that may be the person's.
  */
-export function restoreApprovedPlan(projectDir: string, target: CodeGenerationTarget, message?: string): string {
+export function restoreApprovedPlan(
+  projectDir: string,
+  target: CodeGenerationTarget,
+  message?: string,
+): string {
   if (message !== undefined) {
-    const proof = proveMessage(projectDir, message, "request", { request: true });
-    if ("refusal" in proof) throw new Error(proof.refusal);
-  } else if (!personTurnStands(projectDir, "plain", { requests: true })) {
-    throw new Error(requestMessageStep(
-      projectDir,
-      "The person has not said to go back to the plan they approved. Ask them \"" + APPROVED_PLAN_UNDO_QUESTION +
-        "\" and run this again only after they say yes.",
-    ));
+    const proof = proveMessage(projectDir, message, 'request', { request: true });
+    if ('refusal' in proof) throw new Error(proof.refusal);
+  } else if (!personTurnStands(projectDir, 'plain', { requests: true })) {
+    throw new Error(
+      requestMessageStep(
+        projectDir,
+        'The person has not said to go back to the plan they approved. Ask them "' +
+          APPROVED_PLAN_UNDO_QUESTION +
+          '" and run this again only after they say yes.',
+      ),
+    );
   }
   const authority = resolveCodeGenerationAuthority(projectDir, target);
   const copy = readApprovedPlanCopy(projectDir, authority);
-  const receipt = copy === null ? null : readPlanApprovalReceipt(projectDir, {
-    targetId: authority.targetId, runFloor: authority.runFloor, fingerprint: copy.fingerprint,
-  });
-  if (copy === null || receipt?.choice !== "Approve Plan") {
+  const receipt =
+    copy === null
+      ? null
+      : readPlanApprovalReceipt(projectDir, {
+          targetId: authority.targetId,
+          runFloor: authority.runFloor,
+          fingerprint: copy.fingerprint,
+        });
+  if (copy === null || receipt?.choice !== 'Approve Plan') {
     throw new Error(
-      `There is no approved plan to go back to for ${authority.unit === null ? "this code" : authority.unit}. ` +
-        "Show the person the plan as it is now.",
+      `There is no approved plan to go back to for ${authority.unit === null ? 'this code' : authority.unit}. ` +
+        'Show the person the plan as it is now.',
     );
   }
   // Once the build has started the code on disk came from the plan being
   // replaced, so going back means building that step again. The line says so,
   // and the `next` after this restore issues that build.
-  const built = receipt.status === "generation";
+  const built = receipt.status === 'generation';
   withActiveDirectiveLock(projectDir, () => {
     for (const [name, content] of [
-      ["code-generation-plan.md", copy.plan],
-      ["unit-test-instructions.md", copy.instructions],
-      ["code-generation-questions.md", copy.questions],
+      ['code-generation-plan.md', copy.plan],
+      ['unit-test-instructions.md', copy.instructions],
+      ['code-generation-questions.md', copy.questions],
     ] as const) {
-      writeRecordFileNoFollow(projectDir, relative(projectDir, join(authority.stageDir, name)), content);
+      writeRecordFileNoFollow(
+        projectDir,
+        relative(projectDir, join(authority.stageDir, name)),
+        content,
+      );
     }
   });
   return built
-    ? "Back to the plan you approved. I am building it again from that plan."
-    : "Back to the plan you approved.";
+    ? 'Back to the plan you approved. I am building it again from that plan.'
+    : 'Back to the plan you approved.';
 }
 
 // --- Picking up an interrupted build ----------------------------------------------
@@ -2494,7 +2643,7 @@ export interface CodeGenerationResume {
    *  name. With `unmarked` neither says: the build wrote code, the plan ticks
    *  nothing, and no step names a file the engine can check, so which steps are
    *  done is the worker's to mark and `ticked` is empty. */
-  from: "ticks" | "files" | "unmarked";
+  from: 'ticks' | 'files' | 'unmarked';
   /** Done steps naming files that are not in the project: a fact for the worker to judge. */
   missing: Array<{ step: number; paths: string[] }>;
   /** The first step not done, or null when every step is done. */
@@ -2512,10 +2661,11 @@ const NAMED_FILE_RE =
 function namedPaths(text: string): string[] {
   const paths: string[] = [];
   for (const [, span] of text.matchAll(/`([^`\n]+)`/g)) {
-    const path = span.trim().replace(/\\/g, "/").replace(/^\.\//, "");
-    if (!/^[\w.@/-]+$/.test(path) || path.startsWith("/") || path.split("/").includes("..")) continue;
-    const named = path.includes("/")
-      ? path.endsWith("/") || /\.[A-Za-z]\w*$/.test(path.slice(path.lastIndexOf("/") + 1))
+    const path = span.trim().replace(/\\/g, '/').replace(/^\.\//, '');
+    if (!/^[\w.@/-]+$/.test(path) || path.startsWith('/') || path.split('/').includes('..'))
+      continue;
+    const named = path.includes('/')
+      ? path.endsWith('/') || /\.[A-Za-z]\w*$/.test(path.slice(path.lastIndexOf('/') + 1))
       : NAMED_FILE_RE.test(path);
     if (named) paths.push(path);
   }
@@ -2528,13 +2678,13 @@ function namedPaths(text: string): string[] {
  * under a step, belongs to that step.
  */
 export function planSteps(plan: string): PlanStep[] {
-  const body = contentBeforeTerminalReviewAppendix(plan.replace(/^\uFEFF/, ""));
+  const body = contentBeforeTerminalReviewAppendix(plan.replace(/^\uFEFF/, ''));
   const steps: PlanStep[] = [];
   let open = -1;
   let heading: string | undefined;
   for (const line of visibleMarkdownLines(body, { preserveIndentedCode: true })) {
     if (line.trim().length === 0) continue;
-    const indent = (/^[ \t]*/.exec(line)?.[0] ?? "").replace(/\t/g, "    ").length;
+    const indent = (/^[ \t]*/.exec(line)?.[0] ?? '').replace(/\t/g, '    ').length;
     if (open >= 0 && indent > open) {
       steps[steps.length - 1].paths.push(...namedPaths(line));
       continue;
@@ -2554,7 +2704,7 @@ export function planSteps(plan: string): PlanStep[] {
     const text = line.slice(task[0].length).trim();
     steps.push({
       text,
-      ticked: task[1] === "x" || task[1] === "X",
+      ticked: task[1] === 'x' || task[1] === 'X',
       paths: namedPaths(text),
       ...(heading !== undefined ? { heading } : {}),
     });
@@ -2585,28 +2735,38 @@ export function codeGenerationResume(
   known: { plan?: string; content?: string; issued?: CodeGenerationIssuance } = {},
 ): CodeGenerationResume | null {
   try {
-    const state = readFileSync(stateFilePath(projectDir), "utf-8");
+    const state = readFileSync(stateFilePath(projectDir), 'utf-8');
     // While `next` issues a run-stage, that directive, not the one on disk
     // (a pause, an error, a question), says which build this is.
     const kind = known.issued?.kind ?? readActiveDirectiveMarker(projectDir, state)?.kind;
-    if (kind === "invoke-swarm") return null;
+    if (kind === 'invoke-swarm') return null;
     const authority = resolveCodeGenerationAuthority(projectDir, target, known.issued);
-    const questionsPath = join(authority.stageDir, "code-generation-questions.md");
+    const questionsPath = join(authority.stageDir, 'code-generation-questions.md');
     const fingerprint = existsSync(questionsPath)
-      ? questionsFileApprovalFingerprint(readFileSync(questionsPath, "utf-8")) : null;
-    const receipt = fingerprint
-      ? readPlanApprovalReceipt(projectDir, { targetId: authority.targetId, runFloor: authority.runFloor, fingerprint })
+      ? questionsFileApprovalFingerprint(readFileSync(questionsPath, 'utf-8'))
       : null;
-    if (receipt?.status !== "generation" || receipt.delegation !== undefined) return null;
-    const plan = known.plan ?? readFileSync(join(authority.stageDir, "code-generation-plan.md"), "utf-8");
-    const content = known.content ?? buildContentFingerprint(
-      plan, readFileSync(join(authority.stageDir, "unit-test-instructions.md"), "utf-8"), authority,
-    );
+    const receipt = fingerprint
+      ? readPlanApprovalReceipt(projectDir, {
+          targetId: authority.targetId,
+          runFloor: authority.runFloor,
+          fingerprint,
+        })
+      : null;
+    if (receipt?.status !== 'generation' || receipt.delegation !== undefined) return null;
+    const plan =
+      known.plan ?? readFileSync(join(authority.stageDir, 'code-generation-plan.md'), 'utf-8');
+    const content =
+      known.content ??
+      buildContentFingerprint(
+        plan,
+        readFileSync(join(authority.stageDir, 'unit-test-instructions.md'), 'utf-8'),
+        authority,
+      );
     if (content !== (receipt.startedFingerprint ?? fingerprint)) return null;
     const steps = planSteps(plan);
-    let ticked = steps.flatMap((step, index) => step.ticked ? [index + 1] : []);
+    let ticked = steps.flatMap((step, index) => (step.ticked ? [index + 1] : []));
     let next: number | null = steps.findIndex((step) => !step.ticked) + 1 || null;
-    let from: CodeGenerationResume["from"] = "ticks";
+    let from: CodeGenerationResume['from'] = 'ticks';
     if (ticked.length === 0) {
       const run = stepsWithWrittenFiles(projectDir, receipt.certifiedSourceSha256, steps);
       // Nothing changed since the build started: it has not got anywhere, so
@@ -2619,24 +2779,32 @@ export function codeGenerationResume(
         // so the engine says only that none is marked.
         if (steps.length === 0) return null;
         next = 1;
-        from = "unmarked";
+        from = 'unmarked';
       } else {
         ticked = Array.from({ length: run.written }, (_, index) => index + 1);
         next = run.written < steps.length ? run.written + 1 : null;
-        from = "files";
+        from = 'files';
       }
     }
     // A multi-repo intent's plan may name paths inside a repository, and a step
     // may name one of this stage's own record files. A bare file name (no
     // folder) is in the project when a file of that name is anywhere in it.
-    const roots = [projectDir, ...intentRepos(projectDir).map((repo) => repoDir(projectDir, repo)), authority.stageDir];
+    const roots = [
+      projectDir,
+      ...intentRepos(projectDir).map((repo) => repoDir(projectDir, repo)),
+      authority.stageDir,
+    ];
     let names: Set<string> | null = null;
     const anywhere = (name: string): boolean => {
-      names ??= new Set(renderSourcePathKeys(workspaceSourceState(projectDir)?.listing.keys() ?? []).map((path) => basename(path)));
+      names ??= new Set(
+        renderSourcePathKeys(workspaceSourceState(projectDir)?.listing.keys() ?? []).map((path) =>
+          basename(path),
+        ),
+      );
       return names.has(name);
     };
     const present = (path: string): boolean =>
-      roots.some((root) => existsSync(join(root, path))) || (!path.includes("/") && anywhere(path));
+      roots.some((root) => existsSync(join(root, path))) || (!path.includes('/') && anywhere(path));
     const missing = ticked.flatMap((step) => {
       const paths = steps[step - 1].paths.filter((path) => !present(path));
       return paths.length > 0 ? [{ step, paths }] : [];
@@ -2652,9 +2820,15 @@ export function codeGenerationResume(
  * the plan embeds: the content a build is on, approved or not. Null when either
  * is empty or the plan embeds no contract.
  */
-function buildContentFingerprint(plan: string, instructions: string, authority: CodeGenerationAuthority): string | null {
+function buildContentFingerprint(
+  plan: string,
+  instructions: string,
+  authority: CodeGenerationAuthority,
+): string | null {
   const contract = plan.trim().length > 0 ? parseTestingContract(plan)?.contract_sha256 : undefined;
-  return contract && instructions.trim().length > 0 ? approvalFingerprint(plan, instructions, contract, authority) : null;
+  return contract && instructions.trim().length > 0
+    ? approvalFingerprint(plan, instructions, contract, authority)
+    : null;
 }
 
 /**
@@ -2675,16 +2849,27 @@ function stepsWithWrittenFiles(
   steps: PlanStep[],
 ): { written: number; changed: boolean } {
   const current = workspaceSourceState(projectDir);
-  const changed = workspaceSourceChangedPaths(projectDir, CODE_GENERATION_STAGE, startedSource, current);
+  const changed = workspaceSourceChangedPaths(
+    projectDir,
+    CODE_GENERATION_STAGE,
+    startedSource,
+    current,
+  );
   if (changed === null || changed.length === 0) return { written: 0, changed: false };
   const names = new Set(changed.map((path) => basename(path)));
-  const wrote = (path: string): boolean => path.endsWith("/")
-    ? changed.some((file) => file.startsWith(path) || file.includes(`/${path}`))
-    : path.includes("/")
-      ? changed.some((file) => file === path || file.endsWith(`/${path}`))
-      : names.has(path);
+  const wrote = (path: string): boolean =>
+    path.endsWith('/')
+      ? changed.some((file) => file.startsWith(path) || file.includes(`/${path}`))
+      : path.includes('/')
+        ? changed.some((file) => file === path || file.endsWith(`/${path}`))
+        : names.has(path);
   let written = 0;
-  while (written < steps.length && steps[written].paths.length > 0 && steps[written].paths.every(wrote)) written++;
+  while (
+    written < steps.length &&
+    steps[written].paths.length > 0 &&
+    steps[written].paths.every(wrote)
+  )
+    written++;
   return { written, changed: true };
 }
 
@@ -2700,7 +2885,7 @@ function stepsWithWrittenFiles(
  * returned unchanged.
  */
 export function resetPlanTaskMarkers(plan: string): string {
-  const bom = plan.startsWith("\uFEFF") ? "\uFEFF" : "";
+  const bom = plan.startsWith('\uFEFF') ? '\uFEFF' : '';
   const text = plan.slice(bom.length);
   const body = contentBeforeTerminalReviewAppendix(text);
   const visible = visibleMarkdownLines(body, { preserveIndentedCode: true });
@@ -2712,7 +2897,7 @@ export function resetPlanTaskMarkers(plan: string): string {
       if (raw === undefined || (whole && raw !== line) || resetTaskBoxes(line) === line) return;
       parts[index * 2] = resetTaskBoxes(raw);
     });
-    const reset = `${bom}${parts.join("")}${text.slice(body.length)}`;
+    const reset = `${bom}${parts.join('')}${text.slice(body.length)}`;
     return projectPlanApprovalContent(reset) === projectPlanApprovalContent(plan) ? reset : null;
   };
   return cleared(false) ?? cleared(true) ?? plan;
@@ -2720,8 +2905,8 @@ export function resetPlanTaskMarkers(plan: string): string {
 
 function underSwarmDirective(projectDir: string): boolean {
   try {
-    const state = readFileSync(stateFilePath(projectDir), "utf-8");
-    return readActiveDirectiveMarker(projectDir, state)?.kind === "invoke-swarm";
+    const state = readFileSync(stateFilePath(projectDir), 'utf-8');
+    return readActiveDirectiveMarker(projectDir, state)?.kind === 'invoke-swarm';
   } catch {
     return false;
   }
@@ -2736,11 +2921,11 @@ function underSwarmDirective(projectDir: string): boolean {
  * alone and never fails the start.
  */
 export function clearPlanFileTicks(projectDir: string, stageDir: string): void {
-  const path = join(stageDir, "code-generation-plan.md");
+  const path = join(stageDir, 'code-generation-plan.md');
   if (!existsSync(path)) return;
-  const raw = readRegularFileNoFollowOrThrow(path, "code-generation-plan.md");
-  const plan = raw.toString("utf-8");
-  const roundTrips = Buffer.from(plan, "utf-8").equals(raw);
+  const raw = readRegularFileNoFollowOrThrow(path, 'code-generation-plan.md');
+  const plan = raw.toString('utf-8');
+  const roundTrips = Buffer.from(plan, 'utf-8').equals(raw);
   const reset = roundTrips ? resetPlanTaskMarkers(plan) : plan;
   if (reset !== plan) {
     writeRecordFileNoFollow(projectDir, relative(projectDir, path), reset);
@@ -2748,8 +2933,8 @@ export function clearPlanFileTicks(projectDir: string, stageDir: string): void {
   }
   if (planSteps(plan).some((step) => step.ticked)) {
     throw new Error(
-      "The old step ticks in code-generation-plan.md could not be cleared for this fresh build. " +
-        "Untick its steps, or retry the step.",
+      'The old step ticks in code-generation-plan.md could not be cleared for this fresh build. ' +
+        'Untick its steps, or retry the step.',
     );
   }
 }
@@ -2763,7 +2948,7 @@ function stepRanges(numbers: number[]): string {
     ranges.push(end > start ? `${numbers[start]}-${numbers[end]}` : `${numbers[start]}`);
     start = end + 1;
   }
-  return ranges.join(", ");
+  return ranges.join(', ');
 }
 
 // Before the approved plan, so the worker reads where it stands first. The
@@ -2773,66 +2958,73 @@ function stepRanges(numbers: number[]): string {
 // context that points at the plan file carries no such copy.
 function progressSection(resume: CodeGenerationResume, besideApprovedCopy = true): string {
   const total = resume.steps.length;
-  const lines = ["", "## Progress before the interruption", ""];
+  const lines = ['', '## Progress before the interruption', ''];
   const unticked = besideApprovedCopy
-    ? " (the approved plan below shows none ticked, because ticks are not part of the approval)"
-    : "";
+    ? ' (the approved plan below shows none ticked, because ticks are not part of the approval)'
+    : '';
   // The build wrote code and marked nothing: no step is claimed done, so there
   // is no file to check for one and no step to continue at that the engine can
   // name. The worker reads the plan against the project and marks what it did.
-  if (resume.from === "unmarked") {
+  if (resume.from === 'unmarked') {
     lines.push(
       `This plan's build already wrote code, and the plan file ticks none of its ${total} steps${unticked}. ` +
-        "Check each step against the files in the project, tick the box of each one that is done, " +
-        "and carry on from the first that is not.",
-      "",
+        'Check each step against the files in the project, tick the box of each one that is done, ' +
+        'and carry on from the first that is not.',
+      '',
     );
-    return `${lines.join("\n")}\n`;
+    return `${lines.join('\n')}\n`;
   }
-  if (resume.from === "files") {
+  if (resume.from === 'files') {
     lines.push(
       `This plan's build stopped part way. The plan file ticks none of its ${total} steps, but the files ` +
-        `${resume.next === null ? "every step names" : `steps ${stepRanges(resume.ticked)} name`} changed since the build started:`,
-      "",
+        `${resume.next === null ? 'every step names' : `steps ${stepRanges(resume.ticked)} name`} changed since the build started:`,
+      '',
       ...resume.ticked.map((step) => `${step}. ${resume.steps[step - 1].text}`),
-      "",
-      "Check each of those steps and tick the box of each one that is done.",
+      '',
+      'Check each of those steps and tick the box of each one that is done.',
     );
   } else if (resume.next === null) {
-    lines.push(`This plan's build stopped part way. All ${total} steps are ticked in the plan file${unticked}.`, "");
+    lines.push(
+      `This plan's build stopped part way. All ${total} steps are ticked in the plan file${unticked}.`,
+      '',
+    );
   } else {
     lines.push(
       `This plan's build stopped part way. The plan file ticks ${resume.ticked.length} of its ${total} steps${unticked}:`,
-      "",
+      '',
       ...resume.ticked.map((step) => `${step}. ${resume.steps[step - 1].text}`),
-      "",
+      '',
     );
   }
   // The plan runs in order: a done step before the resume point is looked at
   // first, one after it when the worker reaches it. A named file that is not in
   // the project is a fact; the worker reads the step and decides.
   const names = (paths: string[]): string =>
-    `names ${paths.map((path) => `\`${path}\``).join(", ")}, which ${paths.length === 1 ? "is" : "are"} not in the project`;
-  const it = (paths: string[]): string => paths.length === 1 ? "that file" : "those files";
+    `names ${paths.map((path) => `\`${path}\``).join(', ')}, which ${paths.length === 1 ? 'is' : 'are'} not in the project`;
+  const it = (paths: string[]): string => (paths.length === 1 ? 'that file' : 'those files');
   const before = resume.missing.filter(({ step }) => resume.next === null || step < resume.next);
   const after = resume.missing.filter(({ step }) => resume.next !== null && step > resume.next);
   for (const { step, paths } of before) {
-    lines.push(`Step ${step} ${names(paths)}: redo step ${step} first if it should have made ${it(paths)}.`);
+    lines.push(
+      `Step ${step} ${names(paths)}: redo step ${step} first if it should have made ${it(paths)}.`,
+    );
   }
   if (resume.next !== null) {
     lines.push(
-      `${before.length > 0 ? "Then continue" : "Continue"} at step ${resume.next} of ${total}: ` +
+      `${before.length > 0 ? 'Then continue' : 'Continue'} at step ${resume.next} of ${total}: ` +
         `"${resume.steps[resume.next - 1].text}".`,
     );
   }
   for (const { step, paths } of after) {
-    lines.push(`Step ${step} is ticked and ${names(paths)}: when you reach it, redo it if it should have made ${it(paths)}.`);
+    lines.push(
+      `Step ${step} is ticked and ${names(paths)}: when you reach it, redo it if it should have made ${it(paths)}.`,
+    );
   }
   lines.push(
-    "Before you skip any other ticked step, check that the files it names exist; redo any ticked step whose files are missing." +
-      (resume.next === null ? " Nothing else in the plan is left to build." : ""),
+    'Before you skip any other ticked step, check that the files it names exist; redo any ticked step whose files are missing.' +
+      (resume.next === null ? ' Nothing else in the plan is left to build.' : ''),
   );
-  return `${lines.join("\n")}\n`;
+  return `${lines.join('\n')}\n`;
 }
 
 /**
@@ -2848,21 +3040,21 @@ export function codeGenerationResumeNarration(
 ): string | null {
   const resume = codeGenerationResume(projectDir, { unit }, issued ? { issued } : {});
   if (resume === null) return null;
-  const whose = unit === null ? "the code" : `${unit}'s code`;
+  const whose = unit === null ? 'the code' : `${unit}'s code`;
   const total = resume.steps.length;
-  const written = resume.from === "files";
+  const written = resume.from === 'files';
   // A plan grouped under "Step N" headings counts its tasks, and names the
   // heading the next one sits under, so every number matches the plan file.
   const grouped = stepHeadings(resume.steps) !== null;
-  const item = grouped ? "task" : "step";
-  if (resume.from === "unmarked") {
+  const item = grouped ? 'task' : 'step';
+  if (resume.from === 'unmarked') {
     return `Picking up ${whose}: the plan marks none of its ${total} ${item}s done, checking what is built.`;
   }
   if (resume.next === null) {
-    return `Picking up ${whose}: all ${total} ${item}s ${written ? "wrote their files, checking them" : "are done, checking their files"}.`;
+    return `Picking up ${whose}: all ${total} ${item}s ${written ? 'wrote their files, checking them' : 'are done, checking their files'}.`;
   }
-  const where = grouped ? `, in ${resume.steps[resume.next - 1].heading}` : "";
-  const done = `${grouped ? "tasks " : ""}${stepRanges(resume.ticked)} ${written ? "wrote their files" : "done"}`;
+  const where = grouped ? `, in ${resume.steps[resume.next - 1].heading}` : '';
+  const done = `${grouped ? 'tasks ' : ''}${stepRanges(resume.ticked)} ${written ? 'wrote their files' : 'done'}`;
   return `Picking up ${whose} at ${item} ${resume.next} of ${total}${where} (${done}).`;
 }
 
@@ -2870,24 +3062,38 @@ export function codeGenerationResumeNarration(
  * The line the person hears as an approved build starts, counted from the plan
  * file the way the pick-up line counts it, or null when the plan has no steps.
  */
-export function codeGenerationStartNarration(projectDir: string, unit: string | null): string | null {
+export function codeGenerationStartNarration(
+  projectDir: string,
+  unit: string | null,
+): string | null {
   try {
-    const steps = planSteps(readFileSync(join(codeGenerationRecordDir(projectDir, unit), "code-generation-plan.md"), "utf-8"));
+    const steps = planSteps(
+      readFileSync(
+        join(codeGenerationRecordDir(projectDir, unit), 'code-generation-plan.md'),
+        'utf-8',
+      ),
+    );
     if (steps.length === 0) return null;
     const headings = stepHeadings(steps);
-    const count = headings !== null
-      ? `the ${steps.length} tasks in ${headings.length} plan steps`
-      : `${steps.length} plan ${steps.length === 1 ? "step" : "steps"}`;
-    return `Generating ${unit === null ? "code" : `${unit}'s code`} for ${count}. ` +
-      "This may take several minutes depending on project complexity. I'll show a summary when complete.";
+    const count =
+      headings !== null
+        ? `the ${steps.length} tasks in ${headings.length} plan steps`
+        : `${steps.length} plan ${steps.length === 1 ? 'step' : 'steps'}`;
+    return (
+      `Generating ${unit === null ? 'code' : `${unit}'s code`} for ${count}. ` +
+      "This may take several minutes depending on project complexity. I'll show a summary when complete."
+    );
   } catch {
     return null;
   }
 }
 
 function isPlanApprovalLabel(value: string): boolean {
-  let normalized = value.trim().replace(/[?:][ \t]*$/, "").trim();
-  for (const marker of ["**", "__", "*", "_"]) {
+  let normalized = value
+    .trim()
+    .replace(/[?:][ \t]*$/, '')
+    .trim();
+  for (const marker of ['**', '__', '*', '_']) {
     if (
       normalized.startsWith(marker) &&
       normalized.endsWith(marker) &&
@@ -2897,7 +3103,7 @@ function isPlanApprovalLabel(value: string): boolean {
       break;
     }
   }
-  return normalized.toLowerCase() === "plan approval";
+  return normalized.toLowerCase() === 'plan approval';
 }
 
 function latestPlanApproval(body: string): {
@@ -2961,7 +3167,7 @@ function latestPlanApproval(body: string): {
     if (heading) {
       const depth = heading[1].length;
       const headingText = heading[2].trim();
-      if (isPlanApprovalLabel(headingText.replace(QUESTION_PREFIX_RE, ""))) {
+      if (isPlanApprovalLabel(headingText.replace(QUESTION_PREFIX_RE, ''))) {
         openPlanApproval(depth);
         continue;
       }
@@ -3000,14 +3206,22 @@ function latestPlanApproval(body: string): {
     if (fingerprint && !(inSubsection && latestFingerprint !== null)) {
       latestFingerprint = fingerprint[1] ?? null;
       latestFingerprintLine = index;
-    } else if (!fingerprint && malformedFingerprintLine === null && /^\[Approval Fingerprint\]:/.test(line)) {
+    } else if (
+      !fingerprint &&
+      malformedFingerprintLine === null &&
+      /^\[Approval Fingerprint\]:/.test(line)
+    ) {
       malformedFingerprintLine = index;
     }
     const plannedSource = line.match(PLANNED_SOURCE_TAG_RE);
     if (plannedSource && !(inSubsection && latestPlannedSource !== null)) {
       latestPlannedSource = plannedSource[1] ?? null;
       latestPlannedSourceLine = index;
-    } else if (!plannedSource && malformedPlannedSourceLine === null && /^\[Planned Source\]:/.test(line)) {
+    } else if (
+      !plannedSource &&
+      malformedPlannedSourceLine === null &&
+      /^\[Planned Source\]:/.test(line)
+    ) {
       malformedPlannedSourceLine = index;
     }
   }
@@ -3026,11 +3240,7 @@ function latestPlanApproval(body: string): {
 
 export function questionsFileHasPendingPlanApproval(body: string): boolean {
   const latest = latestPlanApproval(body);
-  return (
-    latest.found &&
-    latest.answer !== null &&
-    /^_*$/.test(latest.answer)
-  );
+  return latest.found && latest.answer !== null && /^_*$/.test(latest.answer);
 }
 
 export function questionsFileApprovalFingerprint(body: string): string | null {
@@ -3054,16 +3264,22 @@ export function questionsFilePlanApprovalAnswer(body: string): string | null {
  * before that section's `[Answer]:`. Throws when the section has no `[Answer]:`
  * or the result does not read back as these values.
  */
-export function withPlanApprovalTags(body: string, fingerprint: string, plannedSource: string): string {
+export function withPlanApprovalTags(
+  body: string,
+  fingerprint: string,
+  plannedSource: string,
+): string {
   const latest = latestPlanApproval(body);
   if (!latest.found || latest.answerLine === null) {
-    throw new Error("code-generation-questions.md has no Plan Approval section with an [Answer]: line to tag");
+    throw new Error(
+      'code-generation-questions.md has no Plan Approval section with an [Answer]: line to tag',
+    );
   }
   // The lines as the reader counts them (a lone CR ends a line too), each
   // kept with its own line end; an added tag takes the answer line's.
   const lines = body.split(/\r\n|\r|\n/);
   const ends = body.match(/\r\n|\r|\n/g) ?? [];
-  const eol = ends[latest.answerLine] ?? ends[latest.answerLine - 1] ?? "\n";
+  const eol = ends[latest.answerLine] ?? ends[latest.answerLine - 1] ?? '\n';
   const missing: string[] = [];
   const fingerprintTag = `[Approval Fingerprint]: ${fingerprint}`;
   const plannedSourceTag = `[Planned Source]: ${plannedSource}`;
@@ -3075,10 +3291,12 @@ export function withPlanApprovalTags(body: string, fingerprint: string, plannedS
   else lines[plannedSourceLine] = plannedSourceTag;
   lines.splice(latest.answerLine, 0, ...missing);
   ends.splice(latest.answerLine, 0, ...missing.map(() => eol));
-  const written = lines.map((line, index) => line + (ends[index] ?? "")).join("");
+  const written = lines.map((line, index) => line + (ends[index] ?? '')).join('');
   const read = latestPlanApproval(written);
   if (read.fingerprint !== fingerprint || read.plannedSource !== plannedSource) {
-    throw new Error("the Plan Approval tags written to code-generation-questions.md do not read back");
+    throw new Error(
+      'the Plan Approval tags written to code-generation-questions.md do not read back',
+    );
   }
   return written;
 }
@@ -3090,21 +3308,21 @@ export function withPlanApprovalTags(body: string, fingerprint: string, plannedS
  * not read as Plan Approval at all.
  */
 export function planApprovalSectionSkeleton(
-  fingerprint = "sha256:v3:<hex>",
-  plannedSource = "<hex or the word unbindable>",
+  fingerprint = 'sha256:v3:<hex>',
+  plannedSource = '<hex or the word unbindable>',
 ): string {
   return [
-    "## Plan Approval",
-    "",
+    '## Plan Approval',
+    '',
     `[Approval Fingerprint]: ${fingerprint}`,
     `[Planned Source]: ${plannedSource}`,
-    "",
-    "- \"Approve Plan\": proceed to code generation",
-    "- \"Request Changes\": revise the plan",
-    "",
-    "[Answer]:",
-    "",
-  ].join("\n");
+    '',
+    '- "Approve Plan": proceed to code generation',
+    '- "Request Changes": revise the plan',
+    '',
+    '[Answer]:',
+    '',
+  ].join('\n');
 }
 
 /**
@@ -3115,15 +3333,19 @@ export function planApprovalSectionSkeleton(
  */
 function missingPlanApprovalFingerprintReason(questions: string): string {
   if (!latestPlanApproval(questions).found) {
-    return "code-generation-questions.md has no Plan Approval section, so no [Approval Fingerprint]: tag is read from it. " +
-      "The tags count only under a heading whose text is exactly `Plan Approval` (`## Plan Approval`; " +
-      "`## Q1: Plan Approval` also works). The --decision text is the question asked, not the heading. " +
-      "Retitle the section `## Plan Approval`, keep both tag lines the fingerprint command printed directly under it, " +
-      "then re-run the decision command and re-present the plan.";
+    return (
+      'code-generation-questions.md has no Plan Approval section, so no [Approval Fingerprint]: tag is read from it. ' +
+      'The tags count only under a heading whose text is exactly `Plan Approval` (`## Plan Approval`; ' +
+      '`## Q1: Plan Approval` also works). The --decision text is the question asked, not the heading. ' +
+      'Retitle the section `## Plan Approval`, keep both tag lines the fingerprint command printed directly under it, ' +
+      'then re-run the decision command and re-present the plan.'
+    );
   }
-  return "the Plan Approval section in code-generation-questions.md has no well-formed [Approval Fingerprint]: line " +
-    "before the next heading at the same or a higher level. Re-run the fingerprint command, write both lines it prints directly under the " +
-    "`## Plan Approval` heading, then re-run the decision command and re-present the plan.";
+  return (
+    'the Plan Approval section in code-generation-questions.md has no well-formed [Approval Fingerprint]: line ' +
+    'before the next heading at the same or a higher level. Re-run the fingerprint command, write both lines it prints directly under the ' +
+    '`## Plan Approval` heading, then re-run the decision command and re-present the plan.'
+  );
 }
 
 export function promptTestingContractMarkers(text: string): string[] {
@@ -3147,7 +3369,7 @@ export function promptUnitMarkers(text: string): string[] {
   const units = new Set<string>();
   for (const line of text.split(/\r?\n/)) {
     const marker = line.match(UNIT_MARKER_RE);
-    const unit = marker?.[1].trim() ?? "";
+    const unit = marker?.[1].trim() ?? '';
     if (unit.length > 0) units.add(unit);
   }
   return Array.from(units);
@@ -3157,7 +3379,7 @@ export function promptStageMarkers(text: string): string[] {
   const stages = new Set<string>();
   for (const line of text.split(/\r?\n/)) {
     const marker = line.match(STAGE_MARKER_RE);
-    const stage = marker?.[1].trim() ?? "";
+    const stage = marker?.[1].trim() ?? '';
     if (stage.length > 0) stages.add(normalizeStageName(stage));
   }
   return Array.from(stages);
@@ -3173,7 +3395,7 @@ function normalizeCodeGenerationTarget(target: CodeGenerationTarget): CodeGenera
 
 export function codeGenerationTargetId(target: CodeGenerationTarget): string {
   const normalized = normalizeCodeGenerationTarget(target);
-  return normalized.unit === null ? "stage:code-generation" : `unit:${normalized.unit}`;
+  return normalized.unit === null ? 'stage:code-generation' : `unit:${normalized.unit}`;
 }
 
 export function resolveCodeGenerationAuthority(
@@ -3186,7 +3408,7 @@ export function resolveCodeGenerationAuthority(
 
 // The Code Generation directive the active one is, or stands in for.
 function activeCodeGenerationDirective(marker: ActiveDirectiveMarker): CodeGenerationIssuance {
-  if (marker.stage !== "code-generation") {
+  if (marker.stage !== 'code-generation') {
     throw new Error(
       `Code Generation approval authority does not match active directive stage "${marker.stage}"`,
     );
@@ -3194,20 +3416,20 @@ function activeCodeGenerationDirective(marker: ActiveDirectiveMarker): CodeGener
   // While the engine is asking for Plan Approval, the question is the active
   // directive. It names the same targets the run-stage (one Unit, or none) or
   // invoke-swarm (a group) it stands in for, so it carries the same authority.
-  const planApprovalAsk = marker.kind === "ask" && marker.ask_type === PLAN_APPROVAL_ASK_TYPE;
+  const planApprovalAsk = marker.kind === 'ask' && marker.ask_type === PLAN_APPROVAL_ASK_TYPE;
   // A run-stage whose rules do not fit one message is issued as load-steering
   // parts first, on a marker naming the same stage and Unit. Each part is that
   // run-stage on its way, so an approval never depends on how many parts the
   // rules needed.
-  const runStage = marker.kind === "run-stage" || marker.kind === "load-steering";
-  if (!runStage && marker.kind !== "invoke-swarm" && !planApprovalAsk) {
+  const runStage = marker.kind === 'run-stage' || marker.kind === 'load-steering';
+  if (!runStage && marker.kind !== 'invoke-swarm' && !planApprovalAsk) {
     throw new Error(
       `Code Generation approval authority requires a run-stage or invoke-swarm directive, got "${marker.kind}"`,
     );
   }
   return runStage || (planApprovalAsk && (marker.unit !== undefined || !marker.units?.length))
-    ? { kind: "run-stage", ...(marker.unit !== undefined ? { unit: marker.unit } : {}) }
-    : { kind: "invoke-swarm", units: marker.units ?? [] };
+    ? { kind: 'run-stage', ...(marker.unit !== undefined ? { unit: marker.unit } : {}) }
+    : { kind: 'invoke-swarm', units: marker.units ?? [] };
 }
 
 /**
@@ -3225,8 +3447,10 @@ export function codeGenerationIssuance(
     return activeCodeGenerationDirective(marker);
   } catch {
     if (!setAside || marker.stage !== CODE_GENERATION_STAGE) return null;
-    if (marker.unit !== undefined) return { kind: "run-stage", unit: marker.unit };
-    return marker.units?.length ? { kind: "invoke-swarm", units: marker.units } : { kind: "run-stage" };
+    if (marker.unit !== undefined) return { kind: 'run-stage', unit: marker.unit };
+    return marker.units?.length
+      ? { kind: 'invoke-swarm', units: marker.units }
+      : { kind: 'run-stage' };
   }
 }
 
@@ -3248,8 +3472,10 @@ export function codeGenerationStepOnRecord(
   stateContent: string,
   marker: ActiveDirectiveMarker | null,
 ): boolean {
-  if (!codeGenerationIsTheStep(marker?.stage ?? "", getField(stateContent, "Current Stage") ?? "")) return false;
-  const doneStep = marker?.kind === "notice" || (marker?.kind === "ask" && marker.ask_type === "team-handover");
+  if (!codeGenerationIsTheStep(marker?.stage ?? '', getField(stateContent, 'Current Stage') ?? ''))
+    return false;
+  const doneStep =
+    marker?.kind === 'notice' || (marker?.kind === 'ask' && marker.ask_type === 'team-handover');
   if (marker?.version !== 2 || !doneStep || !marker.unit) return true;
   try {
     return readApplicableTeamUnitScopeStamp(projectDir, stateContent)?.unit !== marker.unit;
@@ -3264,7 +3490,7 @@ export function codeGenerationStepOnRecord(
  * shell the plan-approval guard cannot read.
  */
 export const AS_ITS_OWN_COMMAND =
-  "exactly as written, as a command of its own (no `cd` before it, no pipe or second command after it)";
+  'exactly as written, as a command of its own (no `cd` before it, no pipe or second command after it)';
 
 /**
  * How every AI-DLC agent does file work and runs AI-DLC's commands. The one
@@ -3278,22 +3504,22 @@ export const AS_ITS_OWN_COMMAND =
  * (Codex), as one plain command.
  */
 export const FILE_TOOLS_RULE =
-  "Write and edit files yourself with your file tools, never through the shell (no heredoc, no `echo`, " +
-  "`printf`, or `python3` writing a file, no `sed -i`, no `mkdir`; the file-write tool creates any " +
-  "missing folder). A command the person asks for, or one the plan names (a package install, a build, " +
-  "a scaffolder, a migration, a formatter, a code generator, even a `mkdir`), still runs as written. " +
+  'Write and edit files yourself with your file tools, never through the shell (no heredoc, no `echo`, ' +
+  '`printf`, or `python3` writing a file, no `sed -i`, no `mkdir`; the file-write tool creates any ' +
+  'missing folder). A command the person asks for, or one the plan names (a package install, a build, ' +
+  'a scaffolder, a migration, a formatter, a code generator, even a `mkdir`), still runs as written. ' +
   "Do not stash, reset, check out over, restore or clean the person's working tree, and do not install " +
-  "what the plan does not name: for a before-and-after comparison, run the check on the unchanged tree " +
-  "before you edit. " +
+  'what the plan does not name: for a before-and-after comparison, run the check on the unchanged tree ' +
+  'before you edit. ' +
   "Every file you make on your own, a scratch file, a helper script, a command's output, stays inside the " +
   "project (nothing in /tmp or any folder outside it), and a command's output is read from the tool result, " +
-  "never sent to a file; a file the person asks for, or one the plan names, goes where they say. " +
-  "Quote a pattern meant for the program, not the shell " +
+  'never sent to a file; a file the person asks for, or one the plan names, goes where they say. ' +
+  'Quote a pattern meant for the program, not the shell ' +
   "(`--include='*.ts'`), and never start an argument with `=`: zsh, the macOS default shell, stops on both. " +
-  "Read, list, and search (your own knowledge files included) with your file tools where you have them; where the shell " +
-  "is your only way to read, use one plain read command (no `cd` before it, no pipe or second command " +
+  'Read, list, and search (your own knowledge files included) with your file tools where you have them; where the shell ' +
+  'is your only way to read, use one plain read command (no `cd` before it, no pipe or second command ' +
   `after it). Run every AI-DLC command ${AS_ITS_OWN_COMMAND}, keeping its path as written (never a full path): ` +
-  "a shell line can stop and ask the person to approve it.";
+  'a shell line can stop and ask the person to approve it.';
 
 // A rules part's receipt as the engine mints it: 8 base64url characters
 // (`steeringReceipt` in aidlc-orchestrate.ts).
@@ -3313,29 +3539,38 @@ export function codeGenerationRulesArrivingReason(
   marker: ActiveDirectiveMarker | null,
   projectDir?: string,
 ): string | null {
-  if (marker?.version !== 2 || marker.stage !== CODE_GENERATION_STAGE || marker.kind !== "load-steering") {
+  if (
+    marker?.version !== 2 ||
+    marker.stage !== CODE_GENERATION_STAGE ||
+    marker.kind !== 'load-steering'
+  ) {
     return null;
   }
-  const engine = aidlcToolInvocation("orchestrate");
+  const engine = aidlcToolInvocation('orchestrate');
   // With the project known, the fresh `next` is the step's own: an isolated
   // run's parts are started again by that run's `next` (stepNextCommand).
   const next = projectDir === undefined ? `${engine} next` : stepNextCommand(projectDir, marker);
-  const loaded = `The Code Generation rules are still arriving (part ${marker.part} of ${marker.parts} has been loaded). ` +
+  const loaded =
+    `The Code Generation rules are still arriving (part ${marker.part} of ${marker.parts} has been loaded). ` +
     `Run each command named here ${AS_ITS_OWN_COMMAND}.`;
-  const after = "follow each part until the Code Generation step itself arrives; nothing is built or handed to a worker before then.";
+  const after =
+    'follow each part until the Code Generation step itself arrives; nothing is built or handed to a worker before then.';
   // Only a receipt in the engine's own shape is put in a command; anything
   // else on the marker gets the fresh `next`, which is always safe to run.
   const receipt = marker.continue_token;
   return receipt !== undefined && PART_RECEIPT_RE.test(receipt)
     ? `${loaded} Run \`${engine} continue ${receipt}\` and ${after} ` +
-      `If you do not have the earlier parts, run \`${next}\` instead.`
+        `If you do not have the earlier parts, run \`${next}\` instead.`
     : `${loaded} Run \`${next}\` and ${after}`;
 }
 
 function refuseWhileRulesArrive(projectDir: string): void {
   let marker: ActiveDirectiveMarker | null;
   try {
-    marker = readActiveDirectiveMarker(projectDir, readFileSync(stateFilePath(projectDir), "utf-8"));
+    marker = readActiveDirectiveMarker(
+      projectDir,
+      readFileSync(stateFilePath(projectDir), 'utf-8'),
+    );
   } catch {
     return;
   }
@@ -3349,10 +3584,18 @@ function refuseWhileRulesArrive(projectDir: string): void {
 // stage, or with none a fresh one for this work. Its revision and epochs are
 // provenance, which nothing an approval binds reads.
 function unpublishedStepBase(projectDir: string, state: string): ActiveDirectiveMarker {
-  return readIssuedDirectiveMarker(projectDir, null) ?? {
-    version: 2, revision: 0, intent_uuid: activeIntentUuid(projectDir), state_sha256: stateDigest(state),
-    stage: CODE_GENERATION_STAGE, kind: "run-stage", owner_epoch: 0, context_epoch: 0,
-  };
+  return (
+    readIssuedDirectiveMarker(projectDir, null) ?? {
+      version: 2,
+      revision: 0,
+      intent_uuid: activeIntentUuid(projectDir),
+      state_sha256: stateDigest(state),
+      stage: CODE_GENERATION_STAGE,
+      kind: 'run-stage',
+      owner_epoch: 0,
+      context_epoch: 0,
+    }
+  );
 }
 
 /**
@@ -3362,8 +3605,11 @@ function unpublishedStepBase(projectDir: string, state: string): ActiveDirective
  * blanking matches a CRLF line, which `.` would stop short of).
  */
 export function planApprovalPromptSha256(questions: string): string {
-  const prompt = questions.replace(/\r\n/g, "\n").replace(/^\[Answer\]:[ \t]*.*$/gm, "[Answer]:").trimEnd();
-  return createHash("sha256").update(`${prompt}\n`, "utf-8").digest("hex");
+  const prompt = questions
+    .replace(/\r\n/g, '\n')
+    .replace(/^\[Answer\]:[ \t]*.*$/gm, '[Answer]:')
+    .trimEnd();
+  return createHash('sha256').update(`${prompt}\n`, 'utf-8').digest('hex');
 }
 
 function codeGenerationAuthority(
@@ -3376,7 +3622,7 @@ function codeGenerationAuthority(
   // With no work selected, an isolated run's: the empty state its step binds.
   const state = runStateContent(projectDir);
   if (state === null) {
-    throw new Error("Code Generation approval authority requires an active workflow state");
+    throw new Error('Code Generation approval authority requires an active workflow state');
   }
   // While `next` asks about the step it is about to issue, a state write since
   // the engine's last step (a Construction setting, the walking-skeleton
@@ -3384,19 +3630,26 @@ function codeGenerationAuthority(
   // person's approval: it binds the plan, the Unit and the attempt, below. On a
   // checkout where no Code Generation step was issued for this work (a clone),
   // it is read on the marker its publication builds on (unpublishedStepBase).
-  const marker = readActiveDirectiveMarker(projectDir, state) ??
-    (issued ? readIssuedDirectiveMarker(projectDir) ?? unpublishedStepBase(projectDir, state) : null);
+  const marker =
+    readActiveDirectiveMarker(projectDir, state) ??
+    (issued
+      ? (readIssuedDirectiveMarker(projectDir) ?? unpublishedStepBase(projectDir, state))
+      : null);
   if (marker?.version !== 2) {
     throw new Error(
-      "Code Generation approval authority is unavailable because the active directive is missing, stale, or legacy; run a fresh `next`",
+      'Code Generation approval authority is unavailable because the active directive is missing, stale, or legacy; run a fresh `next`',
     );
   }
   // Only batch validation supplies this proof, after validating the original
   // group against the live lifecycle. It permits reading completed peers that
   // a pending-only directive no longer dispatches, without widening dispatch.
-  if (batchPeers && (hashObject(marker) !== batchPeers.markerSha256 ||
-    target.unit === null || !batchPeers.units.includes(target.unit))) {
-    throw new Error("Plan Approval batch directive changed while checking its members");
+  if (
+    batchPeers &&
+    (hashObject(marker) !== batchPeers.markerSha256 ||
+      target.unit === null ||
+      !batchPeers.units.includes(target.unit))
+  ) {
+    throw new Error('Plan Approval batch directive changed while checking its members');
   }
   // `next` asks whether a plan is approved while it routes the directive it is
   // about to issue, before publishing it. The active directive is then whatever
@@ -3406,31 +3659,40 @@ function codeGenerationAuthority(
   const scope = issued ?? activeCodeGenerationDirective(marker);
 
   if (target.unit === null) {
-    if (scope.kind !== "run-stage" || scope.unit !== undefined) {
+    if (scope.kind !== 'run-stage' || scope.unit !== undefined) {
       throw new Error(
-        "Stage-level Code Generation approval requires a zero-Unit run-stage directive",
+        'Stage-level Code Generation approval requires a zero-Unit run-stage directive',
       );
     }
-  } else if (scope.kind === "run-stage") {
+  } else if (scope.kind === 'run-stage') {
     if (scope.unit !== target.unit && !batchPeers) {
       // A settled swarm emits one run-stage target for the whole batch. Its
       // other members still need their parent authority during delegation and
       // checkpoint review; only a committed, current group can select them.
-      const questions = join(codeGenerationRecordDir(projectDir, target.unit), "code-generation-questions.md");
+      const questions = join(
+        codeGenerationRecordDir(projectDir, target.unit),
+        'code-generation-questions.md',
+      );
       const fingerprint = existsSync(questions)
-        ? questionsFileApprovalFingerprint(readFileSync(questions, "utf-8")) : null;
+        ? questionsFileApprovalFingerprint(readFileSync(questions, 'utf-8'))
+        : null;
       const runFloor = latestMainWorkflowStageRunFloorForProject(
-        projectDir, CODE_GENERATION_STAGE,
-        getField(state, "Construction Iteration")?.trim() === "unit-major" ||
-          getField(state, "Construction Checkpoints") === "enabled",
+        projectDir,
+        CODE_GENERATION_STAGE,
+        getField(state, 'Construction Iteration')?.trim() === 'unit-major' ||
+          getField(state, 'Construction Checkpoints') === 'enabled',
         target.unit,
       );
-      const receipt = fingerprint ? readPlanApprovalReceipt(projectDir, {
-        targetId: codeGenerationTargetId(target), runFloor, fingerprint,
-      }) : null;
+      const receipt = fingerprint
+        ? readPlanApprovalReceipt(projectDir, {
+            targetId: codeGenerationTargetId(target),
+            runFloor,
+            fingerprint,
+          })
+        : null;
       if (!receipt?.batch?.members.some((member) => member.unit === target.unit)) {
         throw new Error(
-          `Code Generation approval target unit "${target.unit}" does not match active directive unit "${scope.unit ?? "(none)"}"`,
+          `Code Generation approval target unit "${target.unit}" does not match active directive unit "${scope.unit ?? '(none)'}"`,
         );
       }
       assertPlanApprovalBatchLifecycle(projectDir, receipt);
@@ -3438,7 +3700,7 @@ function codeGenerationAuthority(
   } else {
     const dag = resolveBoltDag(projectDir);
     if (
-      dag.state !== "ok" ||
+      dag.state !== 'ok' ||
       !dag.units.includes(target.unit) ||
       (!scope.units.includes(target.unit) && !batchPeers)
     ) {
@@ -3453,25 +3715,24 @@ function codeGenerationAuthority(
     marker.active_attempt?.result_revision ??
     marker.revision;
   if (!Number.isInteger(issuanceRevision)) {
-    throw new Error("Code Generation active directive has no stable issuance revision");
+    throw new Error('Code Generation active directive has no stable issuance revision');
   }
   const markerRevision = Number(issuanceRevision);
   const targetId = codeGenerationTargetId(target);
   const delegated = delegatedWorktreeIntent(projectDir);
   if (delegated && marker.intent_uuid !== delegated.intentUuid) {
-    throw new Error("Code Generation directive does not match the delegated parent intent");
+    throw new Error('Code Generation directive does not match the delegated parent intent');
   }
-  const intentId = marker.intent_uuid ?? "bare-space";
-  const sourceFloor =
-    marker.code_generation_source_sha256 ?? UNBINDABLE_FINGERPRINT;
+  const intentId = marker.intent_uuid ?? 'bare-space';
+  const sourceFloor = marker.code_generation_source_sha256 ?? UNBINDABLE_FINGERPRINT;
   // Pass the target Unit: a GATE_REJECTED row for one Unit carries that Unit, and
   // without it a rejected per-Unit gate moved no Unit's approval floor in team
   // mode while moving it in solo.
   const runFloor = latestMainWorkflowStageRunFloorForProject(
     projectDir,
-    "code-generation",
-    getField(state, "Construction Iteration")?.trim() === "unit-major" ||
-      getField(state, "Construction Checkpoints") === "enabled",
+    'code-generation',
+    getField(state, 'Construction Iteration')?.trim() === 'unit-major' ||
+      getField(state, 'Construction Checkpoints') === 'enabled',
     target.unit ?? undefined,
   );
   const directiveEpoch = hashObject({
@@ -3501,15 +3762,12 @@ function codeGenerationAuthority(
   };
 }
 
-export function codeGenerationRecordDir(
-  projectDir: string,
-  unit: string | null,
-): string {
-  const root = join(docsRoot(projectDir), "construction");
-  const normalizedUnit = unit?.trim() ?? "";
+export function codeGenerationRecordDir(projectDir: string, unit: string | null): string {
+  const root = join(docsRoot(projectDir), 'construction');
+  const normalizedUnit = unit?.trim() ?? '';
   return normalizedUnit.length > 0
-    ? join(root, normalizedUnit, "code-generation")
-    : join(root, "code-generation");
+    ? join(root, normalizedUnit, 'code-generation')
+    : join(root, 'code-generation');
 }
 
 // The answers on record to the plan question for this target, oldest first: an
@@ -3518,10 +3776,13 @@ export function codeGenerationRecordDir(
 // fingerprint). The committed record, so every clone reads the same.
 function planAnswersOnRecord(projectDir: string, targetId: string): AuditShardEvent[] {
   return readAuditShardEvents(projectDir)
-    .filter((row) =>
-      (row.event === "PLAN_APPROVAL_RECORDED" || row.event === "PLAN_APPROVAL_SKIPPED" ||
-        row.event === "QUESTION_ANSWERED") &&
-      auditBlockField(row.block, "Plan Target") === targetId)
+    .filter(
+      (row) =>
+        (row.event === 'PLAN_APPROVAL_RECORDED' ||
+          row.event === 'PLAN_APPROVAL_SKIPPED' ||
+          row.event === 'QUESTION_ANSWERED') &&
+        auditBlockField(row.block, 'Plan Target') === targetId,
+    )
     .sort((a, b) => {
       if (a.timestamp !== b.timestamp) return a.timestamp < b.timestamp ? -1 : 1;
       if (a.shardIndex !== b.shardIndex) return a.shardIndex - b.shardIndex;
@@ -3533,9 +3794,9 @@ function planAnswersOnRecord(projectDir: string, targetId: string): AuditShardEv
 // an approval, or plan approval off building it without asking.
 function planApprovedOnRecord(projectDir: string, targetId: string, fingerprint: string): boolean {
   const last = planAnswersOnRecord(projectDir, targetId)
-    .filter((row) => auditBlockField(row.block, "Approval Fingerprint") === fingerprint)
+    .filter((row) => auditBlockField(row.block, 'Approval Fingerprint') === fingerprint)
     .at(-1);
-  return last !== undefined && last.event !== "QUESTION_ANSWERED";
+  return last !== undefined && last.event !== 'QUESTION_ANSWERED';
 }
 
 /**
@@ -3556,20 +3817,29 @@ function committedPlanApproval(
 ): PlanApprovalRuntimeReceipt | null {
   if (delegatedWorktreeIntent(projectDir) || key.targetId !== authority.targetId) return null;
   const row = planAnswersOnRecord(projectDir, key.targetId).at(-1);
-  if (row?.event !== "PLAN_APPROVAL_RECORDED") return null;
+  if (row?.event !== 'PLAN_APPROVAL_RECORDED') return null;
   const field = (name: string) => auditBlockField(row.block, name);
-  const intentId = field("Intent");
-  const questionsFile = field("Questions File");
-  const promptSha256 = field("Prompt SHA-256");
-  const session = field("Session");
+  const intentId = field('Intent');
+  const questionsFile = field('Questions File');
+  const promptSha256 = field('Prompt SHA-256');
+  const session = field('Session');
   if (
-    field("Details") !== "Approve Plan" || field("Override") !== null || field("Batch") !== null ||
-    field("Run floor") !== key.runFloor || field("Approval Fingerprint") !== key.fingerprint ||
-    !intentId || !questionsFile || !promptSha256 || !session
-  ) return null;
-  const questionsPath = join(authority.stageDir, "code-generation-questions.md");
-  const planned = (existsSync(questionsPath) ? questionsFilePlannedSource(readFileSync(questionsPath, "utf-8")) : null) ??
-    UNBINDABLE_FINGERPRINT;
+    field('Details') !== 'Approve Plan' ||
+    field('Override') !== null ||
+    field('Batch') !== null ||
+    field('Run floor') !== key.runFloor ||
+    field('Approval Fingerprint') !== key.fingerprint ||
+    !intentId ||
+    !questionsFile ||
+    !promptSha256 ||
+    !session
+  )
+    return null;
+  const questionsPath = join(authority.stageDir, 'code-generation-questions.md');
+  const planned =
+    (existsSync(questionsPath)
+      ? questionsFilePlannedSource(readFileSync(questionsPath, 'utf-8'))
+      : null) ?? UNBINDABLE_FINGERPRINT;
   return {
     version: 1,
     targetId: key.targetId,
@@ -3583,11 +3853,11 @@ function committedPlanApproval(
     markerRevision: authority.markerRevision,
     plannedSourceSha256: planned,
     session,
-    challengeId: createHash("sha256").update(row.block, "utf-8").digest("hex").slice(0, 32),
-    choice: "Approve Plan",
-    questionsSha256: field("Questions SHA-256") ?? "",
+    challengeId: createHash('sha256').update(row.block, 'utf-8').digest('hex').slice(0, 32),
+    choice: 'Approve Plan',
+    questionsSha256: field('Questions SHA-256') ?? '',
     certifiedSourceSha256: planned,
-    status: "approved",
+    status: 'approved',
   };
 }
 
@@ -3610,7 +3880,9 @@ function planApprovalReceiptFor(
 // on its own, usually), a plan built without asking stands on its record alone.
 let planApprovalOffFor: ((projectDir: string) => boolean) | null = null;
 
-export function readPlanApprovalSettingWith(planApprovalOff: (projectDir: string) => boolean): void {
+export function readPlanApprovalSettingWith(
+  planApprovalOff: (projectDir: string) => boolean,
+): void {
   planApprovalOffFor = planApprovalOff;
 }
 
@@ -3626,11 +3898,14 @@ function skipNoLongerStands(
   authority: CodeGenerationAuthority,
   receipt: PlanApprovalRuntimeReceipt | null,
 ): boolean {
-  if (receipt?.skipped === undefined || receipt.status === "generation") return false;
+  if (receipt?.skipped === undefined || receipt.status === 'generation') return false;
   try {
     if (planApprovalOffFor !== null && !planApprovalOffFor(projectDir)) return true;
-    const path = join(authority.stageDir, "code-generation-questions.md");
-    return !existsSync(path) || planApprovalPromptSha256(readFileSync(path, "utf-8")) !== receipt.promptSha256;
+    const path = join(authority.stageDir, 'code-generation-questions.md');
+    return (
+      !existsSync(path) ||
+      planApprovalPromptSha256(readFileSync(path, 'utf-8')) !== receipt.promptSha256
+    );
   } catch {
     return true;
   }
@@ -3641,10 +3916,10 @@ function skipNoLongerStands(
  * build that already ran to be reported complete (`completion`). They differ in
  * one thing only, the Testing Contract the approval is checked against.
  */
-export type CodeGenerationApprovalUse = "build" | "completion";
+export type CodeGenerationApprovalUse = 'build' | 'completion';
 
 /** The review row field that keeps the Testing Contract in force when a Code Generation verdict was recorded. */
-export const REVIEW_TESTING_CONTRACT_FIELD = "Testing Contract";
+export const REVIEW_TESTING_CONTRACT_FIELD = 'Testing Contract';
 
 /**
  * The Testing Contract in force for a Code Generation review being recorded:
@@ -3653,11 +3928,16 @@ export const REVIEW_TESTING_CONTRACT_FIELD = "Testing Contract";
  * update names the contract reviewedUnderContract compares; null when the
  * posture cannot be read, so the row carries no boundary.
  */
-export function reviewedTestingContract(projectDir: string, unit: string | null = null): string | null {
+export function reviewedTestingContract(
+  projectDir: string,
+  unit: string | null = null,
+): string | null {
   try {
     const current = resolveTestingPosture(projectDir);
-    const planPath = join(codeGenerationRecordDir(projectDir, unit), "code-generation-plan.md");
-    const embedded = existsSync(planPath) ? parseTestingContract(readFileSync(planPath, "utf-8")) : null;
+    const planPath = join(codeGenerationRecordDir(projectDir, unit), 'code-generation-plan.md');
+    const embedded = existsSync(planPath)
+      ? parseTestingContract(readFileSync(planPath, 'utf-8'))
+      : null;
     return embedded !== null && testingContractCurrent(projectDir, embedded, current)
       ? embedded.contract_sha256
       : current.contract_sha256;
@@ -3681,20 +3961,23 @@ export function reviewClassOnRecord(
   stateContent: string,
   node: ReturnType<typeof loadStageGraph>[number],
   unit: string | null,
-): "adversarial" | "advisory" | null {
+): 'adversarial' | 'advisory' | null {
   if (!node.reviewer) return null;
-  const ref = latestReviewRecordRefs(projectDir, node).get(unit ?? "");
+  const ref = latestReviewRecordRefs(projectDir, node).get(unit ?? '');
   if (ref === undefined) return null;
   const attempt = reviewAttemptWindow(projectDir, stateContent, node);
-  const completion = attempt.events.slice(attempt.floorIdx + 1).findLast((event) =>
-    event.event === "REVIEW_COMPLETED" &&
-    (ref !== null
-      ? event.block === ref.completion
-      : auditBlockField(event.block, "Stage") === node.slug &&
-        auditBlockField(event.block, "Reviewer") === node.reviewer &&
-        (auditBlockField(event.block, "Unit") ?? "") === (unit ?? "") &&
-        auditBlockField(event.block, "Workflow") === null)
-  );
+  const completion = attempt.events
+    .slice(attempt.floorIdx + 1)
+    .findLast(
+      (event) =>
+        event.event === 'REVIEW_COMPLETED' &&
+        (ref !== null
+          ? event.block === ref.completion
+          : auditBlockField(event.block, 'Stage') === node.slug &&
+            auditBlockField(event.block, 'Reviewer') === node.reviewer &&
+            (auditBlockField(event.block, 'Unit') ?? '') === (unit ?? '') &&
+            auditBlockField(event.block, 'Workflow') === null),
+    );
   if (!completion) return null;
   return reviewClassAtReview(node, stateContent, attempt.allEvents, completion.block);
 }
@@ -3703,24 +3986,29 @@ export function reviewClassOnRecord(
 // still proves one ran, so a class that reads `none` there is the stage's
 // declared one.
 function reviewClassAtReview(
-  node: { review_class?: "adversarial" | "advisory" },
+  node: { review_class?: 'adversarial' | 'advisory' },
   stateContent: string,
   allEvents: AuditShardEvent[],
   completionBlock: string,
-): "adversarial" | "advisory" {
+): 'adversarial' | 'advisory' {
   let reviewState = stateContent;
   for (const event of sortAttemptEvents(allEvents).reverse()) {
     if (event.block === completionBlock) break;
-    if (event.event === "REVIEW_CLASS_CHANGED") {
-      const old = auditBlockField(event.block, "Old Override");
-      if (old !== null) reviewState = setField(reviewState, "Review Override", old === "none set" ? "" : old);
-    } else if (event.event === "SCOPE_CHANGED") {
-      const old = auditBlockField(event.block, "Old Scope");
-      if (old !== null) reviewState = setField(reviewState, "Scope", old);
+    if (event.event === 'REVIEW_CLASS_CHANGED') {
+      const old = auditBlockField(event.block, 'Old Override');
+      if (old !== null)
+        reviewState = setField(reviewState, 'Review Override', old === 'none set' ? '' : old);
+    } else if (event.event === 'SCOPE_CHANGED') {
+      const old = auditBlockField(event.block, 'Old Scope');
+      if (old !== null) reviewState = setField(reviewState, 'Scope', old);
     }
   }
-  const reviewClass = resolveReviewClass(node.review_class, getField(reviewState, "Scope") ?? "", reviewState);
-  return reviewClass === "none" ? node.review_class ?? "adversarial" : reviewClass;
+  const reviewClass = resolveReviewClass(
+    node.review_class,
+    getField(reviewState, 'Scope') ?? '',
+    reviewState,
+  );
+  return reviewClass === 'none' ? (node.review_class ?? 'adversarial') : reviewClass;
 }
 
 /**
@@ -3732,20 +4020,28 @@ function reviewClassAtReview(
  * waiting. Whether the source still matches is the completion's own check.
  * An isolated run reads as the main workflow's receipts never cover it.
  */
-function reviewedUnderContract(projectDir: string, authority: CodeGenerationAuthority, contractHash: string): boolean {
+function reviewedUnderContract(
+  projectDir: string,
+  authority: CodeGenerationAuthority,
+  contractHash: string,
+): boolean {
   try {
     const node = loadStageGraph().find((stage) => stage.slug === CODE_GENERATION_STAGE);
-    if (!node?.reviewer || singleStageAttemptIsOpen(projectDir, CODE_GENERATION_STAGE)) return false;
-    const state = readFileSync(stateFilePath(projectDir), "utf-8");
+    if (!node?.reviewer || singleStageAttemptIsOpen(projectDir, CODE_GENERATION_STAGE))
+      return false;
+    const state = readFileSync(stateFilePath(projectDir), 'utf-8');
     const unit = authority.unit;
     const reviewClass = reviewClassOnRecord(projectDir, state, node, unit);
     if (reviewClass === null) return false;
     const fresh = freshReviewReceipts(projectDir, state, node, { reviewClass });
-    const covered = unit === null
-      ? fresh.stageVerdict !== null && !fresh.stageStale
-      : fresh.unitVerdicts.has(unit) && !fresh.unitStale.has(unit);
-    const block = covered ? fresh.verdictBlocks?.get(unit ?? "") : undefined;
-    return block !== undefined && auditBlockField(block, REVIEW_TESTING_CONTRACT_FIELD) === contractHash;
+    const covered =
+      unit === null
+        ? fresh.stageVerdict !== null && !fresh.stageStale
+        : fresh.unitVerdicts.has(unit) && !fresh.unitStale.has(unit);
+    const block = covered ? fresh.verdictBlocks?.get(unit ?? '') : undefined;
+    return (
+      block !== undefined && auditBlockField(block, REVIEW_TESTING_CONTRACT_FIELD) === contractHash
+    );
   } catch {
     return false;
   }
@@ -3755,7 +4051,7 @@ function codeGenerationApprovalArtifacts(
   projectDir: string,
   authority: CodeGenerationAuthority,
   contractProjectDir = projectDir,
-  use: CodeGenerationApprovalUse = "build",
+  use: CodeGenerationApprovalUse = 'build',
 ): {
   plan: string;
   instructions: string;
@@ -3771,16 +4067,12 @@ function codeGenerationApprovalArtifacts(
   recordedFingerprint: string | null;
   questionsPath: string;
 } {
-  const planPath = join(authority.stageDir, "code-generation-plan.md");
-  const instructionsPath = join(authority.stageDir, "unit-test-instructions.md");
-  const questionsPath = join(authority.stageDir, "code-generation-questions.md");
-  const plan = existsSync(planPath) ? readFileSync(planPath, "utf-8") : "";
-  const instructions = existsSync(instructionsPath)
-    ? readFileSync(instructionsPath, "utf-8")
-    : "";
-  const questions = existsSync(questionsPath)
-    ? readFileSync(questionsPath, "utf-8")
-    : "";
+  const planPath = join(authority.stageDir, 'code-generation-plan.md');
+  const instructionsPath = join(authority.stageDir, 'unit-test-instructions.md');
+  const questionsPath = join(authority.stageDir, 'code-generation-questions.md');
+  const plan = existsSync(planPath) ? readFileSync(planPath, 'utf-8') : '';
+  const instructions = existsSync(instructionsPath) ? readFileSync(instructionsPath, 'utf-8') : '';
+  const questions = existsSync(questionsPath) ? readFileSync(questionsPath, 'utf-8') : '';
   const planExists = plan.trim().length > 0;
   const instructionsExist = instructions.trim().length > 0;
   const recordedFingerprint = questionsFileApprovalFingerprint(questions);
@@ -3790,27 +4082,37 @@ function codeGenerationApprovalArtifacts(
   // approval whose receipt went missing or whose attempt moved on still reads
   // as approved and is checked as one. The label on the file's `[Answer]:`
   // line, the person's own words included, decides nothing.
-  const receipt = recordedFingerprint === null ? null : readPlanApprovalReceipt(projectDir, {
-    targetId: authority.targetId, runFloor: authority.runFloor, fingerprint: recordedFingerprint,
-  });
-  const approvedAnswer = recordedFingerprint !== null && !skipNoLongerStands(projectDir, authority, receipt) &&
-    (receipt?.choice === "Approve Plan" || planApprovedOnRecord(projectDir, authority.targetId, recordedFingerprint));
+  const receipt =
+    recordedFingerprint === null
+      ? null
+      : readPlanApprovalReceipt(projectDir, {
+          targetId: authority.targetId,
+          runFloor: authority.runFloor,
+          fingerprint: recordedFingerprint,
+        });
+  const approvedAnswer =
+    recordedFingerprint !== null &&
+    !skipNoLongerStands(projectDir, authority, receipt) &&
+    (receipt?.choice === 'Approve Plan' ||
+      planApprovedOnRecord(projectDir, authority.targetId, recordedFingerprint));
   const embedded = planExists ? parseTestingContract(plan) : null;
   const contractHash = embedded?.contract_sha256 ?? null;
   const contractValid = planExists && testingContractCurrent(contractProjectDir, embedded);
   // A delegated approval (validateWorktreeDelegation) reads the parent's
   // contract while the review rows here are the worker checkout's, so the
   // exception is not read for it; handleReview records none in a swarm worker.
-  const builtUnderPlanContract = use === "completion" && !contractValid && embedded !== null &&
-    contractProjectDir === projectDir && reviewedUnderContract(projectDir, authority, embedded.contract_sha256);
+  const builtUnderPlanContract =
+    use === 'completion' &&
+    !contractValid &&
+    embedded !== null &&
+    contractProjectDir === projectDir &&
+    reviewedUnderContract(projectDir, authority, embedded.contract_sha256);
   const expectedFingerprint =
-    planExists && instructionsExist && embedded !== null && (contractValid || builtUnderPlanContract)
-      ? approvalFingerprint(
-          plan,
-          instructions,
-          embedded.contract_sha256,
-          authority,
-        )
+    planExists &&
+    instructionsExist &&
+    embedded !== null &&
+    (contractValid || builtUnderPlanContract)
+      ? approvalFingerprint(plan, instructions, embedded.contract_sha256, authority)
       : null;
   return {
     plan,
@@ -3896,23 +4198,45 @@ function approvalFromTheirChangeRequest(
   const floor = /^GATE_REJECTED:(.+)#\d+$/.exec(authority.runFloor);
   if (floor === null) return null;
   const rows = readAuditShardEvents(projectDir);
-  const rejection = rejectionAtRunFloor(rows, "code-generation", authority.unit ?? undefined, authority.runFloor);
+  const rejection = rejectionAtRunFloor(
+    rows,
+    'code-generation',
+    authority.unit ?? undefined,
+    authority.runFloor,
+  );
   if (rejection === undefined) return null;
   if (rejectionIsFreshAttempt(rejection.block)) return null;
   const closed = attemptRejectionClosed(projectDir, rows, rejection, authority.unit);
-  const plan = readFileSync(join(authority.stageDir, "code-generation-plan.md"), "utf-8");
-  const instructions = readFileSync(join(authority.stageDir, "unit-test-instructions.md"), "utf-8");
+  const plan = readFileSync(join(authority.stageDir, 'code-generation-plan.md'), 'utf-8');
+  const instructions = readFileSync(join(authority.stageDir, 'unit-test-instructions.md'), 'utf-8');
   const contract = parseTestingContract(plan);
   if (contract === null) return null;
-  return stalePlanApprovalReceiptsForTarget(
-    projectDir, identity.intentId, identity.targetId, authority.runFloor,
-  ).find((receipt) =>
-    receipt.choice === "Approve Plan" &&
-    receipt.skipped === undefined && receipt.session !== "engine" &&
-    runtimeIdentityMatches(receipt, { ...identity, runFloor: receipt.runFloor, promptSha256: receipt.promptSha256 }) &&
-    // The same judgement the revision route makes.
-    !planAsSentBack(plan, instructions, contract.contract_sha256, receipt, closed ?? receipt.runFloor)
-  ) ?? null;
+  return (
+    stalePlanApprovalReceiptsForTarget(
+      projectDir,
+      identity.intentId,
+      identity.targetId,
+      authority.runFloor,
+    ).find(
+      (receipt) =>
+        receipt.choice === 'Approve Plan' &&
+        receipt.skipped === undefined &&
+        receipt.session !== 'engine' &&
+        runtimeIdentityMatches(receipt, {
+          ...identity,
+          runFloor: receipt.runFloor,
+          promptSha256: receipt.promptSha256,
+        }) &&
+        // The same judgement the revision route makes.
+        !planAsSentBack(
+          plan,
+          instructions,
+          contract.contract_sha256,
+          receipt,
+          closed ?? receipt.runFloor,
+        ),
+    ) ?? null
+  );
 }
 
 function earlierPlanApproval(
@@ -3926,8 +4250,8 @@ function earlierPlanApproval(
   carried?: true;
 } | null {
   const authority = resolveCodeGenerationAuthority(projectDir, target, issued);
-  const questionsPath = join(authority.stageDir, "code-generation-questions.md");
-  const questions = readFileSync(questionsPath, "utf-8");
+  const questionsPath = join(authority.stageDir, 'code-generation-questions.md');
+  const questions = readFileSync(questionsPath, 'utf-8');
   const fingerprint = questionsFileApprovalFingerprint(questions);
   if (!fingerprint || !approvalFingerprintIsCurrentFormat(fingerprint)) return null;
   const promptSha256 = planApprovalPromptSha256(questions);
@@ -3946,13 +4270,17 @@ function earlierPlanApproval(
   // or the one on record standing in for it: committedPlanApproval).
   const standing = receipt ?? approvalFromTheirChangeRequest(projectDir, authority, identity);
   if (
-    standing?.choice !== "Approve Plan" ||
+    standing?.choice !== 'Approve Plan' ||
     !runtimeIdentityMatches(standing, {
-      ...identity, runFloor: standing.runFloor, promptSha256: standing.promptSha256,
+      ...identity,
+      runFloor: standing.runFloor,
+      promptSha256: standing.promptSha256,
     })
-  ) return null;
+  )
+    return null;
   const violation = readPlanApprovalViolation(projectDir);
-  if (violation?.version === 1 && violation.markerRevision === authority.markerRevision) return null;
+  if (violation?.version === 1 && violation.markerRevision === authority.markerRevision)
+    return null;
   return {
     authority,
     receipt: standing,
@@ -3967,14 +4295,21 @@ function continuationMaterial(
   projectDir: string,
   earlier: NonNullable<ReturnType<typeof earlierPlanApproval>>,
   contractProject: string,
-): { artifacts: ReturnType<typeof codeGenerationApprovalArtifacts>; sourceChange?: AcceptedChange } | null {
+): {
+  artifacts: ReturnType<typeof codeGenerationApprovalArtifacts>;
+  sourceChange?: AcceptedChange;
+} | null {
   const { authority, receipt } = earlier;
   if (receipt.batch) assertPlanApprovalBatchLifecycle(contractProject, receipt);
   const artifacts = codeGenerationApprovalArtifacts(projectDir, authority, contractProject);
-  if (!artifacts.planExists || !artifacts.instructionsExist ||
-    !usableTestingContract(parseTestingContract(artifacts.plan))) return null;
+  if (
+    !artifacts.planExists ||
+    !artifacts.instructionsExist ||
+    !usableTestingContract(parseTestingContract(artifacts.plan))
+  )
+    return null;
   let sourceChange: AcceptedChange | undefined;
-  if (receipt.status !== "generation" && receipt.override === undefined) {
+  if (receipt.status !== 'generation' && receipt.override === undefined) {
     // The fence is lowered here, so a project whose files cannot all be read
     // builds without the comparison (generation start says so in one line).
     const current = workspaceSourceState(projectDir);
@@ -3984,9 +4319,15 @@ function continuationMaterial(
       !onlyAidlcFilesMovedSinceApproval(projectDir, receipt, current)
     ) {
       const judged = judgePlanSourceDrift(
-        projectDir, authority.unit, receipt.certifiedSourceSha256, current, false, true, receipt,
+        projectDir,
+        authority.unit,
+        receipt.certifiedSourceSha256,
+        current,
+        false,
+        true,
+        receipt,
       );
-      if ("refusal" in judged) return null;
+      if ('refusal' in judged) return null;
       sourceChange = judged.accepted;
     }
   }
@@ -3998,7 +4339,8 @@ function continuationContractProject(
   earlier: NonNullable<ReturnType<typeof earlierPlanApproval>>,
 ): string {
   return earlier.receipt.delegation
-    ? worktreeDelegationParent(projectDir, earlier.authority, earlier.receipt) : projectDir;
+    ? worktreeDelegationParent(projectDir, earlier.authority, earlier.receipt)
+    : projectDir;
 }
 
 function codeGenerationContinuation(
@@ -4012,14 +4354,19 @@ function codeGenerationContinuation(
     const { authority, receipt } = earlier;
     const contractProject = continuationContractProject(projectDir, earlier);
     const fence = {
-      ...decideFence(contractProject, "plan-approval"),
+      ...decideFence(contractProject, 'plan-approval'),
       authority: authorityFor(projectDir),
     };
-    if (fence.decision !== "stand-aside") return null;
+    if (fence.decision !== 'stand-aside') return null;
     const material = continuationMaterial(projectDir, earlier, contractProject);
     if (material === null) return null;
     return {
-      authority, receipt, fence, contractProject, ...material, ...(earlier.carried ? { carried: true as const } : {}),
+      authority,
+      receipt,
+      fence,
+      contractProject,
+      ...material,
+      ...(earlier.carried ? { carried: true as const } : {}),
     };
   } catch {
     return null;
@@ -4032,20 +4379,26 @@ export function codeGenerationPlanApprovalFence(
   target: CodeGenerationTarget,
   options: Parameters<typeof decideFence>[2] = {},
 ): ReturnType<typeof decideFence> {
-  if (!existsSync(join(projectDir, ".aidlc", "worktree-meta.json"))) {
-    return decideFence(projectDir, "plan-approval", options);
+  if (!existsSync(join(projectDir, '.aidlc', 'worktree-meta.json'))) {
+    return decideFence(projectDir, 'plan-approval', options);
   }
   const authority = resolveCodeGenerationAuthority(projectDir, target);
-  const path = join(authority.stageDir, "code-generation-questions.md");
+  const path = join(authority.stageDir, 'code-generation-questions.md');
   const fingerprint = existsSync(path)
-    ? questionsFileApprovalFingerprint(readFileSync(path, "utf-8")) : null;
-  const receipt = fingerprint ? readPlanApprovalReceipt(projectDir, {
-    targetId: authority.targetId, runFloor: authority.runFloor, fingerprint,
-  }) : null;
+    ? questionsFileApprovalFingerprint(readFileSync(path, 'utf-8'))
+    : null;
+  const receipt = fingerprint
+    ? readPlanApprovalReceipt(projectDir, {
+        targetId: authority.targetId,
+        runFloor: authority.runFloor,
+        fingerprint,
+      })
+    : null;
   const policyProject = receipt?.delegation
-    ? worktreeDelegationParent(projectDir, authority, receipt) : projectDir;
+    ? worktreeDelegationParent(projectDir, authority, receipt)
+    : projectDir;
   return {
-    ...decideFence(policyProject, "plan-approval", options),
+    ...decideFence(policyProject, 'plan-approval', options),
     authority: authorityFor(projectDir, options),
   };
 }
@@ -4057,24 +4410,32 @@ export function codeGenerationExecutionAllowed(
   issued?: CodeGenerationIssuance,
 ): boolean {
   const current = approval ?? evaluateCodeGenerationApproval(projectDir, target, issued);
-  return !current.executionFailure &&
-    (current.ok || codeGenerationContinuation(projectDir, target, issued) !== null);
+  return (
+    !current.executionFailure &&
+    (current.ok || codeGenerationContinuation(projectDir, target, issued) !== null)
+  );
 }
 
 // Whether the workflow is parked where it stands. A park the workflow has
 // since moved past is stale and holds nothing.
 export function parkedWhereItStands(stateContent: string): boolean {
-  const parkedAt = (getField(stateContent, "Parked At Stage") ?? "").trim();
-  return (getField(stateContent, "Parked") ?? "").trim().length > 0 && parkedAt.length > 0 &&
-    parkedAt === (getField(stateContent, "Current Stage") ?? "").trim();
+  const parkedAt = (getField(stateContent, 'Parked At Stage') ?? '').trim();
+  return (
+    (getField(stateContent, 'Parked') ?? '').trim().length > 0 &&
+    parkedAt.length > 0 &&
+    parkedAt === (getField(stateContent, 'Current Stage') ?? '').trim()
+  );
 }
 
 /** Code Generation is the current stage and its gate is open, waiting for the person's answer. */
 export function codeGenerationGateHeld(state: string): boolean {
-  return (getField(state, "Current Stage") ?? "").trim().toLowerCase().replace(/\s+/g, "-") === CODE_GENERATION_STAGE &&
+  return (
+    (getField(state, 'Current Stage') ?? '').trim().toLowerCase().replace(/\s+/g, '-') ===
+      CODE_GENERATION_STAGE &&
     parseCheckboxes(state).some(
-      (entry) => entry.slug === CODE_GENERATION_STAGE && entry.state === "awaiting-approval",
-    );
+      (entry) => entry.slug === CODE_GENERATION_STAGE && entry.state === 'awaiting-approval',
+    )
+  );
 }
 
 /**
@@ -4091,21 +4452,30 @@ export function codeGenerationGateHeld(state: string): boolean {
 export function setAsideBuildUnderOff(
   projectDir: string,
   marker?: ActiveDirectiveMarker | null,
-): Extract<CodeGenerationIssuance, { kind: "run-stage" }> | null {
+): Extract<CodeGenerationIssuance, { kind: 'run-stage' }> | null {
   try {
-    const state = () => readFileSync(stateFilePath(projectDir), "utf-8");
+    const state = () => readFileSync(stateFilePath(projectDir), 'utf-8');
     const current = marker === undefined ? readActiveDirectiveMarker(projectDir, state()) : marker;
     const held = current === null && codeGenerationGateHeld(state());
     const step = held ? readIssuedDirectiveMarker(projectDir) : current;
     if (
-      step?.version !== 2 || step.stage !== CODE_GENERATION_STAGE || step.ask_type !== undefined ||
-      (held ? step.kind !== "run-stage" : step.kind !== "error" || step.out_of_date?.kind !== "run-stage")
-    ) return null;
+      step?.version !== 2 ||
+      step.stage !== CODE_GENERATION_STAGE ||
+      step.ask_type !== undefined ||
+      (held
+        ? step.kind !== 'run-stage'
+        : step.kind !== 'error' || step.out_of_date?.kind !== 'run-stage')
+    )
+      return null;
     const issued = codeGenerationIssuance(step, true);
-    if (issued?.kind !== "run-stage") return null;
+    if (issued?.kind !== 'run-stage') return null;
     const target = { unit: issued.unit?.trim() || null };
     const fence = codeGenerationPlanApprovalFence(projectDir, target);
-    if (fence.decision !== "stand-aside" || !(fence.policy === "off" || (held && fence.policy === "relaxed"))) return null;
+    if (
+      fence.decision !== 'stand-aside' ||
+      !(fence.policy === 'off' || (held && fence.policy === 'relaxed'))
+    )
+      return null;
     return codeGenerationExecutionAllowed(projectDir, target, undefined, issued) ? issued : null;
   } catch {
     return null;
@@ -4122,23 +4492,42 @@ export function setAsideBuildUnderOff(
  * may be an update and not the person. A ledger that cannot take the row never
  * stops the build.
  */
-function recordContinuedStaleContract(projectDir: string, continuation: CodeGenerationContinuation): void {
+function recordContinuedStaleContract(
+  projectDir: string,
+  continuation: CodeGenerationContinuation,
+): void {
   const { artifacts, receipt } = continuation;
-  if (continuation.fence.policy !== "off" || artifacts.contractValid || artifacts.contractHash === null) return;
-  if (approvalFingerprint(artifacts.plan, artifacts.instructions, artifacts.contractHash, receipt) !== receipt.fingerprint) return;
+  if (
+    continuation.fence.policy !== 'off' ||
+    artifacts.contractValid ||
+    artifacts.contractHash === null
+  )
+    return;
+  if (
+    approvalFingerprint(artifacts.plan, artifacts.instructions, artifacts.contractHash, receipt) !==
+    receipt.fingerprint
+  )
+    return;
   try {
     const current = resolveTestingPosture(continuation.contractProject).contract_sha256;
-    recordAcceptedChanges(projectDir, [{
-      checkpoint: "plan-approval",
-      stage: CODE_GENERATION_STAGE,
-      unit: continuation.authority.unit,
-      changed: null,
-      recorded: artifacts.contractHash,
-      current,
-      notice: "The Testing Contract changed after the plan was approved; the build follows the plan as approved.",
-    }]);
+    recordAcceptedChanges(projectDir, [
+      {
+        checkpoint: 'plan-approval',
+        stage: CODE_GENERATION_STAGE,
+        unit: continuation.authority.unit,
+        changed: null,
+        recorded: artifacts.contractHash,
+        current,
+        notice:
+          'The Testing Contract changed after the plan was approved; the build follows the plan as approved.',
+      },
+    ]);
   } catch (error) {
-    recordHookDrop(projectDir, "testing-posture", `CHANGE_ACCEPTED row not recorded: ${errorMessage(error)}`);
+    recordHookDrop(
+      projectDir,
+      'testing-posture',
+      `CHANGE_ACCEPTED row not recorded: ${errorMessage(error)}`,
+    );
   }
 }
 
@@ -4152,11 +4541,15 @@ function recordContinuedStaleContract(projectDir: string, continuation: CodeGene
  * marker, which the gate's opening retires. A judgement that throws counts as
  * no wait, so the completion's own checks decide.
  */
-export function codeGenerationPlanWaits(projectDir: string, units: ReadonlyArray<string | null>): boolean {
+export function codeGenerationPlanWaits(
+  projectDir: string,
+  units: ReadonlyArray<string | null>,
+): boolean {
   return units.some((unit) => {
     try {
-      const issued: CodeGenerationIssuance = unit === null ? { kind: "run-stage" } : { kind: "run-stage", unit };
-      const approval = evaluateCodeGenerationApproval(projectDir, { unit }, issued, "completion");
+      const issued: CodeGenerationIssuance =
+        unit === null ? { kind: 'run-stage' } : { kind: 'run-stage', unit };
+      const approval = evaluateCodeGenerationApproval(projectDir, { unit }, issued, 'completion');
       return !codeGenerationExecutionAllowed(projectDir, { unit }, approval, issued);
     } catch {
       return false;
@@ -4172,12 +4565,19 @@ export function codeGenerationPlanWaits(projectDir: string, units: ReadonlyArray
  * depends on the person not having asked to see the plan again
  * (codeGenerationBuildFinishes).
  */
-export function codeGenerationFinishedUnderPlanContract(projectDir: string, unit: string | null): boolean {
+export function codeGenerationFinishedUnderPlanContract(
+  projectDir: string,
+  unit: string | null,
+): boolean {
   try {
-    const issued: CodeGenerationIssuance = unit === null ? { kind: "run-stage" } : { kind: "run-stage", unit };
-    const approval = evaluateCodeGenerationApproval(projectDir, { unit }, issued, "completion");
-    return approval.ok && !approval.contractValid &&
-      codeGenerationExecutionAllowed(projectDir, { unit }, approval, issued);
+    const issued: CodeGenerationIssuance =
+      unit === null ? { kind: 'run-stage' } : { kind: 'run-stage', unit };
+    const approval = evaluateCodeGenerationApproval(projectDir, { unit }, issued, 'completion');
+    return (
+      approval.ok &&
+      !approval.contractValid &&
+      codeGenerationExecutionAllowed(projectDir, { unit }, approval, issued)
+    );
   } catch {
     return false;
   }
@@ -4190,8 +4590,10 @@ export function codeGenerationFinishedUnderPlanContract(projectDir: string, unit
  * that is not a scope name is not put in a command.
  */
 export function isolatedCodeGenerationNext(scope: string | null): string {
-  return `${aidlcToolInvocation("orchestrate")} next --stage code-generation --single` +
-    (scope !== null && isScopeName(scope) ? ` --scope ${scopeArg(scope)}` : "");
+  return (
+    `${aidlcToolInvocation('orchestrate')} next --stage code-generation --single` +
+    (scope !== null && isScopeName(scope) ? ` --scope ${scopeArg(scope)}` : '')
+  );
 }
 
 /**
@@ -4200,8 +4602,11 @@ export function isolatedCodeGenerationNext(scope: string | null): string {
  * attempt is open, else the bare `next`. An audit that cannot be read keeps the
  * bare `next`.
  */
-export function stepNextCommand(projectDir: string, step: { single?: boolean; stage?: string } | null): string {
-  const workflow = `${aidlcToolInvocation("orchestrate")} next`;
+export function stepNextCommand(
+  projectDir: string,
+  step: { single?: boolean; stage?: string } | null,
+): string {
+  const workflow = `${aidlcToolInvocation('orchestrate')} next`;
   if (step?.single !== true || step.stage !== CODE_GENERATION_STAGE) return workflow;
   try {
     if (!singleStageAttemptIsOpen(projectDir, CODE_GENERATION_STAGE)) return workflow;
@@ -4215,10 +4620,18 @@ export function stepNextCommand(projectDir: string, step: { single?: boolean; st
  * The step a completion gets while its plan waits: the plan's question is
  * `next`'s, and an isolated run's is its own (isolatedCodeGenerationNext).
  */
-export function codeGenerationPlanWaitsStep(isolated?: { scope: string }, reviewAsked = false): string {
-  const next = isolated === undefined ? `${aidlcToolInvocation("orchestrate")} next` : isolatedCodeGenerationNext(isolated.scope);
+export function codeGenerationPlanWaitsStep(
+  isolated?: { scope: string },
+  reviewAsked = false,
+): string {
+  const next =
+    isolated === undefined
+      ? `${aidlcToolInvocation('orchestrate')} next`
+      : isolatedCodeGenerationNext(isolated.scope);
   // An approved plan the person asked to see again is not "not approved".
-  const why = reviewAsked ? "The person asked to see the code plan again" : "The code plan is not approved yet";
+  const why = reviewAsked
+    ? 'The person asked to see the code plan again'
+    : 'The code plan is not approved yet';
   return `${why}: run \`${next}\` and follow the step it prints.`;
 }
 
@@ -4235,10 +4648,14 @@ function recordCodeGenerationContinuation(
   // the offer to build the approved plan instead reach them through the
   // directive's own change notice, not through the fence's account.
   const changed = approvedPlanChangeLine(
-    projectDir, { unit: continuation.authority.unit }, undefined, false, /* afterBuild */ false,
+    projectDir,
+    { unit: continuation.authority.unit },
+    undefined,
+    false,
+    /* afterBuild */ false,
   );
   const recorded = recordGuardStoodAside(projectDir, {
-    fence: "plan-approval",
+    fence: 'plan-approval',
     authority: continuation.fence.authority,
     stage: CODE_GENERATION_STAGE,
     tool: `testing-posture ${operation}`,
@@ -4248,10 +4665,18 @@ function recordCodeGenerationContinuation(
   // approval evidence: a ledger that cannot take it never stops the person's
   // build. The line says it was not recorded, and the doctor lists the miss.
   if (!recorded) {
-    recordHookDrop(projectDir, "testing-posture", `GUARD_STOOD_ASIDE row not recorded (audit ledger busy or not writable): ${detail}`);
+    recordHookDrop(
+      projectDir,
+      'testing-posture',
+      `GUARD_STOOD_ASIDE row not recorded (audit ledger busy or not writable): ${detail}`,
+    );
   }
   const line = guardStoodAsideLine(
-    "plan-approval", continuation.fence.source, detail, recorded, continuation.receipt.skipped !== undefined,
+    'plan-approval',
+    continuation.fence.source,
+    detail,
+    recorded,
+    continuation.receipt.skipped !== undefined,
   );
   // Under Guard Policy off the row is the whole account: the stand-aside line
   // is not said.
@@ -4285,9 +4710,7 @@ export interface LegacyPlanApprovalGuardState {
  * decision. After one is recorded, drift is refused with a remedy the conductor
  * can always execute (re-present the plan), never with "revert the workspace".
  */
-export function legacyPlanApprovalGuardState(
-  projectDir: string,
-): LegacyPlanApprovalGuardState {
+export function legacyPlanApprovalGuardState(projectDir: string): LegacyPlanApprovalGuardState {
   const inactive: LegacyPlanApprovalGuardState = {
     active: false,
     approved: false,
@@ -4300,22 +4723,22 @@ export function legacyPlanApprovalGuardState(
   try {
     const statePath = stateFilePath(projectDir);
     if (!existsSync(statePath)) return inactive;
-    const state = readFileSync(statePath, "utf-8");
+    const state = readFileSync(statePath, 'utf-8');
     const marker = readActiveDirectiveMarker(projectDir, state);
     if (
       marker?.version !== 2 ||
-      marker.stage !== "code-generation" ||
-      (marker.kind !== "run-stage" && marker.kind !== "invoke-swarm")
+      marker.stage !== 'code-generation' ||
+      (marker.kind !== 'run-stage' && marker.kind !== 'invoke-swarm')
     ) {
       return inactive;
     }
     let target: CodeGenerationTarget;
-    if (marker.kind === "run-stage") {
+    if (marker.kind === 'run-stage') {
       target = { unit: marker.unit?.trim() || null };
     } else {
       const units = marker.units ?? [];
       if (units.length === 0) {
-        throw new Error("active swarm directive carries no authoritative units");
+        throw new Error('active swarm directive carries no authoritative units');
       }
       const pending = units.find(
         (unit) => !evaluateCodeGenerationApproval(projectDir, { unit }).ok,
@@ -4325,8 +4748,7 @@ export function legacyPlanApprovalGuardState(
     const authority = resolveCodeGenerationAuthority(projectDir, target);
     const violation = readPlanApprovalViolation(projectDir);
     const violated =
-      violation?.version === 1 &&
-      violation.markerRevision === authority.markerRevision;
+      violation?.version === 1 && violation.markerRevision === authority.markerRevision;
     const approval = evaluateCodeGenerationApproval(projectDir, target);
     const artifacts = codeGenerationApprovalArtifacts(projectDir, authority);
     const plannedSource = questionsFilePlannedSource(artifacts.questions);
@@ -4359,10 +4781,8 @@ export function legacyPlanApprovalGuardState(
     }
     const promptSha256 = planApprovalPromptSha256(artifacts.questions);
     const session = latestLedgerSession(projectDir);
-    const challenge =
-      session === null ? null : readPlanApprovalChallenge(projectDir, session);
-    const response =
-      session === null ? null : readPlanApprovalResponse(projectDir, session);
+    const challenge = session === null ? null : readPlanApprovalChallenge(projectDir, session);
+    const response = session === null ? null : readPlanApprovalResponse(projectDir, session);
     const challengeMatches =
       challenge !== null &&
       runtimeIdentityMatches(challenge, {
@@ -4374,9 +4794,7 @@ export function legacyPlanApprovalGuardState(
         promptSha256,
       });
     const humanAfterDecision =
-      challengeMatches &&
-      response !== null &&
-      response.challengeId === challenge.challengeId;
+      challengeMatches && response !== null && response.challengeId === challenge.challengeId;
     return {
       active: true,
       approved: false,
@@ -4399,9 +4817,7 @@ export function legacyPlanApprovalGuardState(
   }
 }
 
-function runtimeIdentity(
-  evidence: PlanApprovalQuestionEvidence,
-): PlanApprovalRuntimeIdentity {
+function runtimeIdentity(evidence: PlanApprovalQuestionEvidence): PlanApprovalRuntimeIdentity {
   return {
     targetId: evidence.authority.targetId,
     intentId: evidence.authority.intentId,
@@ -4416,9 +4832,7 @@ function runtimeIdentity(
 // directive that happened to be issued when the human answered; the legacy Kiro
 // IDE window handshake still reads the revision off a challenge, and both help a
 // human reading the store understand where a receipt came from.
-function runtimeProvenance(
-  evidence: PlanApprovalQuestionEvidence,
-): PlanApprovalRuntimeProvenance {
+function runtimeProvenance(evidence: PlanApprovalQuestionEvidence): PlanApprovalRuntimeProvenance {
   return {
     directiveEpoch: evidence.authority.directiveEpoch,
     sourceFloor: evidence.authority.sourceFloor,
@@ -4442,8 +4856,8 @@ function runtimeIdentityMatches(
 }
 
 export const PLAN_APPROVAL_BATCH_FALLBACK =
-  "Use decision/answer --stage code-generation --checkpoint plan-approval " +
-  "--unit <unit> --questions-file <path> separately for each unit.";
+  'Use decision/answer --stage code-generation --checkpoint plan-approval ' +
+  '--unit <unit> --questions-file <path> separately for each unit.';
 
 interface PlanApprovalBatchSelection {
   batch: string;
@@ -4460,81 +4874,149 @@ interface BoundPlanApprovalBatch extends PlanApprovalRuntimeBatch {
   };
 }
 
-function planApprovalBatchContext(projectDir: string, units: string[], sourceSha256: string): BoundPlanApprovalBatch["context"] {
+function planApprovalBatchContext(
+  projectDir: string,
+  units: string[],
+  sourceSha256: string,
+): BoundPlanApprovalBatch['context'] {
   const dag = resolveBoltDag(projectDir);
-  const batch = dag.state === "ok"
-    ? dag.batches.findIndex((members) => units.every((unit) => members.includes(unit))) + 1 : 0;
-  if (!batch || dag.state !== "ok") throw new Error("Plan Approval group must belong to one authoritative DAG batch");
+  const batch =
+    dag.state === 'ok'
+      ? dag.batches.findIndex((members) => units.every((unit) => members.includes(unit))) + 1
+      : 0;
+  if (!batch || dag.state !== 'ok')
+    throw new Error('Plan Approval group must belong to one authoritative DAG batch');
   const unreadable: string[] = [];
   const rows = readAuditShardEvents(projectDir, undefined, undefined, unreadable);
-  const workflows = maximalAttemptEvents(rows.filter((row) => row.event === "WORKFLOW_STARTED" &&
-    !auditBlockField(row.block, "Workflow")?.startsWith("single-stage:")));
-  const stageFloor = latestMainWorkflowStageRunFloorForProject(
-    projectDir, CODE_GENERATION_STAGE, false, undefined, rows,
+  const workflows = maximalAttemptEvents(
+    rows.filter(
+      (row) =>
+        row.event === 'WORKFLOW_STARTED' &&
+        !auditBlockField(row.block, 'Workflow')?.startsWith('single-stage:'),
+    ),
   );
-  if (unreadable.length || workflows.length > 1 || stageFloor.startsWith("AMBIGUOUS:")) {
-    throw new Error("Plan Approval batch attempt evidence is unreadable or ambiguous");
+  const stageFloor = latestMainWorkflowStageRunFloorForProject(
+    projectDir,
+    CODE_GENERATION_STAGE,
+    false,
+    undefined,
+    rows,
+  );
+  if (unreadable.length || workflows.length > 1 || stageFloor.startsWith('AMBIGUOUS:')) {
+    throw new Error('Plan Approval batch attempt evidence is unreadable or ambiguous');
   }
   return {
-    batch, dagBatches: dag.batches, stageFloor,
+    batch,
+    dagBatches: dag.batches,
+    stageFloor,
     workflowSha256: workflows[0] ? hashObject(workflows[0].block) : null,
     sourceSha256,
   };
 }
 
-function assertPlanApprovalBatchLifecycle(projectDir: string, receipt: PlanApprovalRuntimeReceipt): ActiveDirectiveMarker {
+function assertPlanApprovalBatchLifecycle(
+  projectDir: string,
+  receipt: PlanApprovalRuntimeReceipt,
+): ActiveDirectiveMarker {
   const batch = receipt.batch as BoundPlanApprovalBatch;
-  if (!batch?.context || !planApprovalBatchCommitted(projectDir, receipt) ||
-    hashObject({ name: batch.name, members: batch.members, context: batch.context }) !== batch.bindingSha256) {
-    throw new Error("Plan Approval batch receipt transaction or attempt binding is not current; re-present every plan");
+  if (
+    !batch?.context ||
+    !planApprovalBatchCommitted(projectDir, receipt) ||
+    hashObject({ name: batch.name, members: batch.members, context: batch.context }) !==
+      batch.bindingSha256
+  ) {
+    throw new Error(
+      'Plan Approval batch receipt transaction or attempt binding is not current; re-present every plan',
+    );
   }
   const units = batch.members.map((member) => member.unit);
-  if (hashObject(planApprovalBatchContext(projectDir, units, batch.context.sourceSha256)) !== hashObject(batch.context)) {
-    throw new Error("Plan Approval batch DAG or attempt changed; re-present every plan");
+  if (
+    hashObject(planApprovalBatchContext(projectDir, units, batch.context.sourceSha256)) !==
+    hashObject(batch.context)
+  ) {
+    throw new Error('Plan Approval batch DAG or attempt changed; re-present every plan');
   }
-  const marker = readActiveDirectiveMarker(projectDir, readFileSync(stateFilePath(projectDir), "utf-8"));
-  if (marker?.version !== 2 || marker.stage !== CODE_GENERATION_STAGE ||
-    !units.length || new Set(units).size !== units.length ||
-    !marker.units?.length || new Set(marker.units).size !== marker.units.length ||
-    !marker.units.every((unit) => units.includes(unit))) {
-    throw new Error("Plan Approval batch no longer matches the emitted unit set; re-present every plan");
+  const marker = readActiveDirectiveMarker(
+    projectDir,
+    readFileSync(stateFilePath(projectDir), 'utf-8'),
+  );
+  if (
+    marker?.version !== 2 ||
+    marker.stage !== CODE_GENERATION_STAGE ||
+    !units.length ||
+    new Set(units).size !== units.length ||
+    !marker.units?.length ||
+    new Set(marker.units).size !== marker.units.length ||
+    !marker.units.every((unit) => units.includes(unit))
+  ) {
+    throw new Error(
+      'Plan Approval batch no longer matches the emitted unit set; re-present every plan',
+    );
   }
   const entireGroup = marker.units.length === units.length;
-  if (marker.kind === "invoke-swarm" && entireGroup) return marker;
+  if (marker.kind === 'invoke-swarm' && entireGroup) return marker;
   // Marker units survive the engine's checkpoint/completion publication. They
   // alone are not authority: prove the same batch actually ran and converged.
-  if (marker.kind !== "invoke-swarm" &&
-    (marker.kind !== "run-stage" || !marker.unit || !units.includes(marker.unit))) {
-    throw new Error("Plan Approval batch has no supported lifecycle successor");
+  if (
+    marker.kind !== 'invoke-swarm' &&
+    (marker.kind !== 'run-stage' || !marker.unit || !units.includes(marker.unit))
+  ) {
+    throw new Error('Plan Approval batch has no supported lifecycle successor');
   }
   const unreadable: string[] = [];
-  const rows = readAuditShardEvents(projectDir, undefined, undefined, unreadable).filter((row) =>
-    auditBlockField(row.block, "Stage") === CODE_GENERATION_STAGE &&
-    auditBlockField(row.block, "Run floor") === batch.context.stageFloor &&
-    !auditBlockField(row.block, "Workflow")?.startsWith("single-stage:"),
+  const rows = readAuditShardEvents(projectDir, undefined, undefined, unreadable).filter(
+    (row) =>
+      auditBlockField(row.block, 'Stage') === CODE_GENERATION_STAGE &&
+      auditBlockField(row.block, 'Run floor') === batch.context.stageFloor &&
+      !auditBlockField(row.block, 'Workflow')?.startsWith('single-stage:'),
   );
-  const starts = rows.filter((row) => row.event === "SWARM_STARTED" &&
-    auditBlockField(row.block, "Batch number") === String(batch.context.batch));
+  const starts = rows.filter(
+    (row) =>
+      row.event === 'SWARM_STARTED' &&
+      auditBlockField(row.block, 'Batch number') === String(batch.context.batch),
+  );
   const converged = swarmConvergedUnits(projectDir, CODE_GENERATION_STAGE);
-  const completed = new Set(units.filter((unit) => {
-    // Prepare stamps only successfully created worktrees. A retry can start
-    // another subset of the same approved group, so select each member's
-    // latest unambiguous start instead of requiring one whole-group row.
-    const memberStarts = maximalAttemptEvents(starts.filter((row) =>
-      auditBlockField(row.block, "Unit names")?.split(",").map((name) => name.trim()).includes(unit)));
-    const start = memberStarts.length === 1 ? memberStarts[0] : null;
-    const startedUnits = start
-      ? auditBlockField(start.block, "Unit names")?.split(",").map((name) => name.trim()) : undefined;
-    const completions = maximalAttemptEvents(rows.filter((row) => row.event === "SWARM_UNIT_CONVERGED" &&
-      auditBlockField(row.block, "Unit name") === unit));
-    return start !== null && startedUnits !== undefined && startedUnits.length > 0 &&
-      new Set(startedUnits).size === startedUnits.length && startedUnits.every((name) => units.includes(name)) &&
-      completions.length === 1 && converged.has(unit) &&
-      auditBlockField(completions[0].block, "Batch number") === String(batch.context.batch) &&
-      attemptEventDefinitelyBefore(start, completions[0]);
-  }));
+  const completed = new Set(
+    units.filter((unit) => {
+      // Prepare stamps only successfully created worktrees. A retry can start
+      // another subset of the same approved group, so select each member's
+      // latest unambiguous start instead of requiring one whole-group row.
+      const memberStarts = maximalAttemptEvents(
+        starts.filter((row) =>
+          auditBlockField(row.block, 'Unit names')
+            ?.split(',')
+            .map((name) => name.trim())
+            .includes(unit),
+        ),
+      );
+      const start = memberStarts.length === 1 ? memberStarts[0] : null;
+      const startedUnits = start
+        ? auditBlockField(start.block, 'Unit names')
+            ?.split(',')
+            .map((name) => name.trim())
+        : undefined;
+      const completions = maximalAttemptEvents(
+        rows.filter(
+          (row) =>
+            row.event === 'SWARM_UNIT_CONVERGED' &&
+            auditBlockField(row.block, 'Unit name') === unit,
+        ),
+      );
+      return (
+        start !== null &&
+        startedUnits !== undefined &&
+        startedUnits.length > 0 &&
+        new Set(startedUnits).size === startedUnits.length &&
+        startedUnits.every((name) => units.includes(name)) &&
+        completions.length === 1 &&
+        converged.has(unit) &&
+        auditBlockField(completions[0].block, 'Batch number') === String(batch.context.batch) &&
+        attemptEventDefinitelyBefore(start, completions[0])
+      );
+    }),
+  );
   if (unreadable.length) {
-    throw new Error("Plan Approval batch successor audit evidence is unreadable");
+    throw new Error('Plan Approval batch successor audit evidence is unreadable');
   }
   if (!entireGroup) {
     // An engine resume omits only members whose native source has landed in
@@ -4542,103 +5024,150 @@ function assertPlanApprovalBatchLifecycle(projectDir: string, receipt: PlanAppro
     // subset cannot narrow the original protected approval.
     const merged = currentSwarmSourceMergeChain(projectDir, CODE_GENERATION_STAGE);
     const omitted = units.filter((unit) => !marker.units!.includes(unit));
-    if (merged.state !== "ready" ||
+    if (
+      merged.state !== 'ready' ||
       !omitted.every((unit) => completed.has(unit) && merged.units.has(unit)) ||
-      (marker.kind === "invoke-swarm" && marker.units.some((unit) => converged.has(unit)))) {
-      throw new Error("Plan Approval batch pending subset requires current native convergence and source landing for every omitted member");
+      (marker.kind === 'invoke-swarm' && marker.units.some((unit) => converged.has(unit)))
+    ) {
+      throw new Error(
+        'Plan Approval batch pending subset requires current native convergence and source landing for every omitted member',
+      );
     }
   }
-  if (marker.kind === "run-stage" && completed.size !== units.length) {
-    throw new Error("Plan Approval batch successor requires current, unambiguous swarm start and convergence evidence");
+  if (marker.kind === 'run-stage' && completed.size !== units.length) {
+    throw new Error(
+      'Plan Approval batch successor requires current, unambiguous swarm start and convergence evidence',
+    );
   }
   return marker;
 }
 
 function planApprovalBatchSelection(projectDir: string, file: string): PlanApprovalBatchSelection {
   const record = recordDir(projectDir);
-  if (record === null) throw new Error("Cannot resolve the active intent record.");
+  if (record === null) throw new Error('Cannot resolve the active intent record.');
   const path = recordFileTargetOrThrow(record, recordRelativeFileName(projectDir, record, file));
-  const contents = agentFileText(readRegularFileNoFollowOrThrow(path, "Plan Approval batch manifest", 64 * 1024));
+  const contents = agentFileText(
+    readRegularFileNoFollowOrThrow(path, 'Plan Approval batch manifest', 64 * 1024),
+  );
   let value: unknown;
   try {
     value = JSON.parse(contents);
   } catch {
-    throw new Error("Plan Approval batch manifest is not valid JSON");
+    throw new Error('Plan Approval batch manifest is not valid JSON');
   }
   if (
-    !value || typeof value !== "object" ||
-    !("batch" in value) || typeof value.batch !== "string" ||
-    !value.batch.trim() || value.batch !== value.batch.trim() || /[\r\n]/.test(value.batch) ||
-    !("units" in value) || !Array.isArray(value.units) || value.units.length === 0
+    !value ||
+    typeof value !== 'object' ||
+    !('batch' in value) ||
+    typeof value.batch !== 'string' ||
+    !value.batch.trim() ||
+    value.batch !== value.batch.trim() ||
+    /[\r\n]/.test(value.batch) ||
+    !('units' in value) ||
+    !Array.isArray(value.units) ||
+    value.units.length === 0
   ) {
-    throw new Error('Plan Approval batch manifest requires {"batch":"<name>","units":[{"unit":"<slug>","questionsFile":"<path>"}]}');
+    throw new Error(
+      'Plan Approval batch manifest requires {"batch":"<name>","units":[{"unit":"<slug>","questionsFile":"<path>"}]}',
+    );
   }
-  const units = value.units.map((entry: unknown) => {
-    if (
-      !entry || typeof entry !== "object" ||
-      !("unit" in entry) || typeof entry.unit !== "string" ||
-      entry.unit !== entry.unit.trim() || validateUnitName(entry.unit) ||
-      !("questionsFile" in entry) || typeof entry.questionsFile !== "string" || !entry.questionsFile.trim()
-    ) throw new Error("Plan Approval batch members require a valid unit and questionsFile");
-    return { unit: entry.unit, questionsFile: entry.questionsFile };
-  }).sort((a, b) => a.unit < b.unit ? -1 : a.unit > b.unit ? 1 : 0);
+  const units = value.units
+    .map((entry: unknown) => {
+      if (
+        !entry ||
+        typeof entry !== 'object' ||
+        !('unit' in entry) ||
+        typeof entry.unit !== 'string' ||
+        entry.unit !== entry.unit.trim() ||
+        validateUnitName(entry.unit) ||
+        !('questionsFile' in entry) ||
+        typeof entry.questionsFile !== 'string' ||
+        !entry.questionsFile.trim()
+      )
+        throw new Error('Plan Approval batch members require a valid unit and questionsFile');
+      return { unit: entry.unit, questionsFile: entry.questionsFile };
+    })
+    .sort((a, b) => (a.unit < b.unit ? -1 : a.unit > b.unit ? 1 : 0));
   if (new Set(units.map((entry) => entry.unit)).size !== units.length) {
-    throw new Error("Plan Approval batch contains duplicate units");
+    throw new Error('Plan Approval batch contains duplicate units');
   }
   return { batch: value.batch, units };
 }
 
 function assertLivePlanApprovalBatch(projectDir: string, units: string[]): void {
-  const marker = readActiveDirectiveMarker(projectDir, readFileSync(stateFilePath(projectDir), "utf-8"));
+  const marker = readActiveDirectiveMarker(
+    projectDir,
+    readFileSync(stateFilePath(projectDir), 'utf-8'),
+  );
   if (
-    marker?.version !== 2 || marker.stage !== "code-generation" ||
-    marker.kind !== "invoke-swarm" || !marker.units?.length ||
+    marker?.version !== 2 ||
+    marker.stage !== 'code-generation' ||
+    marker.kind !== 'invoke-swarm' ||
+    !marker.units?.length ||
     new Set(marker.units).size !== marker.units.length ||
-    units.length !== marker.units.length || new Set(units).size !== units.length ||
+    units.length !== marker.units.length ||
+    new Set(units).size !== units.length ||
     !units.every((unit) => marker.units!.includes(unit))
   ) {
-    throw new Error(`Plan Approval batch must contain exactly the live emitted Code Generation swarm units. ${PLAN_APPROVAL_BATCH_FALLBACK}`);
+    throw new Error(
+      `Plan Approval batch must contain exactly the live emitted Code Generation swarm units. ${PLAN_APPROVAL_BATCH_FALLBACK}`,
+    );
   }
   // This also proves each emitted unit still belongs to the authoritative DAG.
   for (const unit of units) resolveCodeGenerationAuthority(projectDir, { unit });
 }
 
-function planApprovalBatchMember(
-  evidence: PlanApprovalQuestionEvidence,
-): PlanApprovalBatchMember {
-  const digest = (name: string, project: (content: string) => string): string => createHash("sha256")
-    .update(project(readRegularFileNoFollowOrThrow(
-      join(evidence.authority.stageDir, name), "Plan Approval batch artifact",
-    ).toString("utf-8")))
-    .digest("hex");
+function planApprovalBatchMember(evidence: PlanApprovalQuestionEvidence): PlanApprovalBatchMember {
+  const digest = (name: string, project: (content: string) => string): string =>
+    createHash('sha256')
+      .update(
+        project(
+          readRegularFileNoFollowOrThrow(
+            join(evidence.authority.stageDir, name),
+            'Plan Approval batch artifact',
+          ).toString('utf-8'),
+        ),
+      )
+      .digest('hex');
   return {
     ...runtimeIdentity(evidence),
     unit: evidence.authority.unit!,
     // Group and individual approval bind the same executable content. Progress
     // ticks and a terminal review appendix survive native record merge-back;
     // semantic edits still change the group, and instructions retain all text.
-    planSha256: digest("code-generation-plan.md", projectPlanApprovalContent),
-    instructionsSha256: digest("unit-test-instructions.md", projectInstructionsContent),
+    planSha256: digest('code-generation-plan.md', projectPlanApprovalContent),
+    instructionsSha256: digest('unit-test-instructions.md', projectInstructionsContent),
   };
 }
 
 function planApprovalBatchEvidence(
   projectDir: string,
   selection: PlanApprovalBatchSelection,
-  choice: "" | "Approve Plan" | "Request Changes",
+  choice: '' | 'Approve Plan' | 'Request Changes',
 ): { batch: PlanApprovalRuntimeBatch; evidence: PlanApprovalQuestionEvidence[] } {
-  assertLivePlanApprovalBatch(projectDir, selection.units.map((entry) => entry.unit));
+  assertLivePlanApprovalBatch(
+    projectDir,
+    selection.units.map((entry) => entry.unit),
+  );
   const evidence = selection.units.map((entry) =>
     codeGenerationPlanApprovalQuestionEvidence(
-      projectDir, { unit: entry.unit }, entry.questionsFile, choice, { batch: true },
-    )
+      projectDir,
+      { unit: entry.unit },
+      entry.questionsFile,
+      choice,
+      { batch: true },
+    ),
   );
   const members = evidence.map(planApprovalBatchMember);
   const context = planApprovalBatchContext(
-    projectDir, selection.units.map((entry) => entry.unit), evidence[0].plannedSourceSha256,
+    projectDir,
+    selection.units.map((entry) => entry.unit),
+    evidence[0].plannedSourceSha256,
   );
   const batch: BoundPlanApprovalBatch = {
-    name: selection.batch, members, context,
+    name: selection.batch,
+    members,
+    context,
     bindingSha256: hashObject({ name: selection.batch, members, context }),
   };
   return {
@@ -4648,13 +5177,15 @@ function planApprovalBatchEvidence(
 }
 
 function assertBatchSession(projectDir: string, session: string): void {
-  if (!session.trim()) throw new Error("Plan Approval batch requires a nonblank session");
+  if (!session.trim()) throw new Error('Plan Approval batch requires a nonblank session');
   if (
     readPlanApprovalLegacyOffer(projectDir, session) ||
     readPlanApprovalLegacyWindow(projectDir, session) ||
     readPlanApprovalChallenge(projectDir, session)?.hashedOptionLabels
   ) {
-    throw new Error(`Grouped Plan Approval does not support legacy protected-choice mediation. ${PLAN_APPROVAL_BATCH_FALLBACK}`);
+    throw new Error(
+      `Grouped Plan Approval does not support legacy protected-choice mediation. ${PLAN_APPROVAL_BATCH_FALLBACK}`,
+    );
   }
 }
 
@@ -4667,9 +5198,11 @@ export function recordPlanApprovalBatchChallenge(
   return withActiveDirectiveLock(projectDir, () => {
     assertBatchSession(projectDir, session);
     const { batch, evidence } = planApprovalBatchEvidence(
-      projectDir, planApprovalBatchSelection(projectDir, batchFile), "",
+      projectDir,
+      planApprovalBatchSelection(projectDir, batchFile),
+      '',
     );
-    const options: [string, string] = ["Approve Plans", "Request Changes"];
+    const options: [string, string] = ['Approve Plans', 'Request Changes'];
     const challenge: PlanApprovalRuntimeChallenge = {
       version: 1,
       ...runtimeIdentity(evidence[0]),
@@ -4695,7 +5228,7 @@ export function recordPlanApprovalBatchReceipts(
   projectDir: string,
   batchFile: string,
   session: string,
-  choice: "Approve Plan" | "Request Changes",
+  choice: 'Approve Plan' | 'Request Changes',
   record: (batch: PlanApprovalRuntimeBatch, evidence: PlanApprovalQuestionEvidence[]) => void,
 ): PlanApprovalRuntimeReceipt[] {
   return withActiveDirectiveLock(projectDir, () => {
@@ -4705,21 +5238,28 @@ export function recordPlanApprovalBatchReceipts(
     const challenge = readPlanApprovalChallenge(projectDir, session);
     const response = readPlanApprovalResponse(projectDir, session);
     if (
-      !challenge?.batch || challenge.batch.bindingSha256 !== batch.bindingSha256 ||
-      !response || response.challengeId !== challenge.challengeId ||
+      !challenge?.batch ||
+      challenge.batch.bindingSha256 !== batch.bindingSha256 ||
+      !response ||
+      response.challengeId !== challenge.challengeId ||
       (response.choice !== undefined && response.choice !== choice)
     ) {
       throw new Error(
         "Plan Approval batch requires the person's reply to this prompt, in this session, for exactly these plans" +
           offeredChoiceNextStep(challenge, response, choice, {
-            batch: true, samePlan: challenge?.batch?.bindingSha256 === batch.bindingSha256,
+            batch: true,
+            samePlan: challenge?.batch?.bindingSha256 === batch.bindingSha256,
           }),
       );
     }
     const source = workspaceSourceState(projectDir);
-    if (source === null) throw new PlanApprovalUnbindableError("recorded");
-    if (evidence.some((entry) => !sameWorkspaceSource(entry.plannedSourceSha256, source.fingerprint))) {
-      throw new Error("Plan Approval batch source changed; re-fingerprint and re-present every plan");
+    if (source === null) throw new PlanApprovalUnbindableError('recorded');
+    if (
+      evidence.some((entry) => !sameWorkspaceSource(entry.plannedSourceSha256, source.fingerprint))
+    ) {
+      throw new Error(
+        'Plan Approval batch source changed; re-fingerprint and re-present every plan',
+      );
     }
     keepWorkspaceSourceSnapshot(projectDir, source);
     // Read every plan and the live set again before minting any authority.
@@ -4727,48 +5267,67 @@ export function recordPlanApprovalBatchReceipts(
     if (
       verified.batch.bindingSha256 !== batch.bindingSha256 ||
       workspaceSourceFingerprint(projectDir) !== source.fingerprint
-    ) throw new Error("Plan Approval batch changed during certification; re-present every plan");
-    const receipts: PlanApprovalRuntimeReceipt[] = choice === "Request Changes" ? [] : evidence.map((entry) => ({
-      version: 1,
-      ...runtimeIdentity(entry),
-      ...runtimeProvenance(entry),
-      session,
-      batch,
-      challengeId: challenge.challengeId,
-      choice: "Approve Plan",
-      questionsSha256: entry.questionsSha256,
-      certifiedSourceSha256: source.fingerprint,
-      status: "approved",
-    }));
+    )
+      throw new Error('Plan Approval batch changed during certification; re-present every plan');
+    const receipts: PlanApprovalRuntimeReceipt[] =
+      choice === 'Request Changes'
+        ? []
+        : evidence.map((entry) => ({
+            version: 1,
+            ...runtimeIdentity(entry),
+            ...runtimeProvenance(entry),
+            session,
+            batch,
+            challengeId: challenge.challengeId,
+            choice: 'Approve Plan',
+            questionsSha256: entry.questionsSha256,
+            certifiedSourceSha256: source.fingerprint,
+            status: 'approved',
+          }));
     commitPlanApprovalBatch(projectDir, challenge, receipts, () => record(batch, evidence));
     return receipts;
   });
 }
 
 function assertPlanApprovalBatchCurrent(
-  projectDir: string, receipt: PlanApprovalRuntimeReceipt, use: CodeGenerationApprovalUse = "build",
+  projectDir: string,
+  receipt: PlanApprovalRuntimeReceipt,
+  use: CodeGenerationApprovalUse = 'build',
 ): void {
   const batch = receipt.batch as BoundPlanApprovalBatch;
   const marker = assertPlanApprovalBatchLifecycle(projectDir, receipt);
-  const batchPeers = { units: batch.members.map((member) => member.unit), markerSha256: hashObject(marker) };
+  const batchPeers = {
+    units: batch.members.map((member) => member.unit),
+    markerSha256: hashObject(marker),
+  };
   const members = batch.members.map((member) => {
     const evidence = planApprovalQuestionEvidence(
-      projectDir, codeGenerationAuthority(projectDir, { unit: member.unit }, batchPeers),
-      member.questionsFile, "Approve Plan", { breakGlass: true, use },
+      projectDir,
+      codeGenerationAuthority(projectDir, { unit: member.unit }, batchPeers),
+      member.questionsFile,
+      'Approve Plan',
+      { breakGlass: true, use },
     );
     const current = planApprovalBatchMember(evidence);
     const peer = readPlanApprovalReceipt(projectDir, current);
     if (
-      !peer || !runtimeIdentityMatches(peer, current) ||
+      !peer ||
+      !runtimeIdentityMatches(peer, current) ||
       peer.batch?.bindingSha256 !== batch.bindingSha256 ||
-      peer.challengeId !== receipt.challengeId || peer.session !== receipt.session ||
-      peer.choice !== "Approve Plan" || peer.override || peer.delegation ||
+      peer.challengeId !== receipt.challengeId ||
+      peer.session !== receipt.session ||
+      peer.choice !== 'Approve Plan' ||
+      peer.override ||
+      peer.delegation ||
       peer.plannedSourceSha256 !== batch.context.sourceSha256
-    ) throw new Error("Plan Approval batch has no complete set of matching protected receipts; re-present every plan");
+    )
+      throw new Error(
+        'Plan Approval batch has no complete set of matching protected receipts; re-present every plan',
+      );
     return current;
   });
   if (hashObject({ name: batch.name, members, context: batch.context }) !== batch.bindingSha256) {
-    throw new Error("A reviewed Plan Approval batch member changed; re-present every plan");
+    throw new Error('A reviewed Plan Approval batch member changed; re-present every plan');
   }
 }
 
@@ -4776,14 +5335,14 @@ export function recordPlanApprovalChallenge(
   projectDir: string,
   evidence: PlanApprovalQuestionEvidence,
   session: string,
-  options: [string, string] = ["Approve Plan", "Request Changes"],
+  options: [string, string] = ['Approve Plan', 'Request Changes'],
   requireExactOptionLabels = false,
   hashOptionLabels = false,
   useLegacyDirectiveOffer = false,
   promptText?: string,
 ): PlanApprovalRuntimeChallenge {
   if (!session.trim()) {
-    throw new Error("Plan Approval challenge requires a nonblank session");
+    throw new Error('Plan Approval challenge requires a nonblank session');
   }
   const identity = runtimeIdentity(evidence);
   const provenance = runtimeProvenance(evidence);
@@ -4792,36 +5351,30 @@ export function recordPlanApprovalChallenge(
     readPlanApprovalChallenge(projectDir, session)
   ) {
     throw new Error(
-      "a protected legacy Plan Approval challenge is already pending for this session",
+      'a protected legacy Plan Approval challenge is already pending for this session',
     );
   }
   const createChallenge = (): PlanApprovalRuntimeChallenge => {
-    const offer = useLegacyDirectiveOffer
-      ? readPlanApprovalLegacyOffer(projectDir, session)
-      : null;
+    const offer = useLegacyDirectiveOffer ? readPlanApprovalLegacyOffer(projectDir, session) : null;
     if (
       useLegacyDirectiveOffer &&
-      (
-        !offer ||
+      (!offer ||
         offer.intentId !== identity.intentId ||
         offer.markerRevision !== provenance.markerRevision ||
-        !offer.allowedUnits.some((unit) => unit === evidence.authority.unit)
-      )
+        !offer.allowedUnits.some((unit) => unit === evidence.authority.unit))
     ) {
       throw new Error(
-        "legacy Plan Approval requires protected choices from the invoking Code Generation directive",
+        'legacy Plan Approval requires protected choices from the invoking Code Generation directive',
       );
     }
     const effectiveHashedOptions = hashOptionLabels || useLegacyDirectiveOffer;
     const storedOptions: [string, string] = offer
       ? offer.options
       : hashOptionLabels
-      ? options.map((option) =>
-        createHash("sha256")
-          .update(option.trim().toLowerCase(), "utf-8")
-          .digest("hex")
-      ) as [string, string]
-      : options;
+        ? (options.map((option) =>
+            createHash('sha256').update(option.trim().toLowerCase(), 'utf-8').digest('hex'),
+          ) as [string, string])
+        : options;
     const challenge: PlanApprovalRuntimeChallenge = {
       version: 1,
       ...identity,
@@ -4842,7 +5395,7 @@ export function recordPlanApprovalChallenge(
       requireExactOptionLabels,
       hashedOptionLabels: effectiveHashedOptions,
       ...(promptText
-        ? { promptDigest: createHash("sha256").update(promptText.trim(), "utf-8").digest("hex") }
+        ? { promptDigest: createHash('sha256').update(promptText.trim(), 'utf-8').digest('hex') }
         : {}),
     };
     writePlanApprovalChallenge(projectDir, challenge);
@@ -4860,24 +5413,32 @@ export function recordPlanApprovalChallenge(
 function offeredChoiceNextStep(
   challenge: PlanApprovalRuntimeChallenge | null,
   response: PlanApprovalRuntimeResponse | null,
-  choice: "Approve Plan" | "Request Changes",
+  choice: 'Approve Plan' | 'Request Changes',
   expected: { batch: boolean; samePlan: boolean },
 ): string {
   if (challenge && Boolean(challenge.batch) !== expected.batch) {
     return expected.batch
-      ? ". The pending Plan Approval question is for a single plan, not this batch: present the batch question with `decision --batch-file` first."
-      : ". The pending Plan Approval question is for a batch of plans: record it with `answer --batch-file`.";
+      ? '. The pending Plan Approval question is for a single plan, not this batch: present the batch question with `decision --batch-file` first.'
+      : '. The pending Plan Approval question is for a batch of plans: record it with `answer --batch-file`.';
   }
   if (challenge && !expected.samePlan) {
-    return ". The pending question was presented for a different plan or attempt: re-run the fingerprint " +
-      "command, record a fresh decision, and ask again.";
+    return (
+      '. The pending question was presented for a different plan or attempt: re-run the fingerprint ' +
+      'command, record a fresh decision, and ask again.'
+    );
   }
-  if (challenge && response?.challengeId === challenge.challengeId && response.choice !== undefined &&
-    response.choice !== choice) {
+  if (
+    challenge &&
+    response?.challengeId === challenge.challengeId &&
+    response.choice !== undefined &&
+    response.choice !== choice
+  ) {
     return `. The person picked "${response.choice}" for this question; record that choice instead, or ask them.`;
   }
-  return ". The person has not replied to this question yet: end the turn, wait for their reply, then " +
-    "record the choice they made.";
+  return (
+    '. The person has not replied to this question yet: end the turn, wait for their reply, then ' +
+    'record the choice they made.'
+  );
 }
 
 // The question a picker reply arrived under, as the harness reported it.
@@ -4888,7 +5449,7 @@ export interface PlanApprovalPickerQuestion {
   severalPicks: boolean;
   // A box that asked several questions: each one read as a box asking it
   // alone would be, with the reply the person gave it (null when left blank).
-  questions?: Array<Omit<PlanApprovalPickerQuestion, "questions"> & { reply: string | null }>;
+  questions?: Array<Omit<PlanApprovalPickerQuestion, 'questions'> & { reply: string | null }>;
 }
 
 // A picker reply answers the plan only when it was the recorded question,
@@ -4902,11 +5463,15 @@ function pickerAsksPlanApproval(
   // A challenge recorded before prompt digests existed pairs on labels alone.
   if (
     challenge.promptDigest !== undefined &&
-    createHash("sha256").update(picker.question.trim(), "utf-8").digest("hex") !== challenge.promptDigest
-  ) return false;
+    createHash('sha256').update(picker.question.trim(), 'utf-8').digest('hex') !==
+      challenge.promptDigest
+  )
+    return false;
   // In the recorded order: a reply of "1", "A", or "the first one" names the
   // first option shown, which must be Approve Plan.
-  const offered = (picker.options ?? []).map((label) => stripRecommendedDecorator(label).toLowerCase());
+  const offered = (picker.options ?? []).map((label) =>
+    stripRecommendedDecorator(label).toLowerCase(),
+  );
   const recorded = challenge.options.map((label) => label.toLowerCase());
   return offered.length === 2 && offered[0] === recorded[0] && offered[1] === recorded[1];
 }
@@ -4922,51 +5487,69 @@ export function recordPlanApprovalHumanResponse(
   picker?: PlanApprovalPickerQuestion,
 ): PlanApprovalHumanResponseResult {
   return withAuditLock(projectDir, () => {
-  // The hook keeps that the person replied to this question and their exact
-  // words; the conductor reads them and records the choice they made. A picker
-  // reply counts only when the picker asked this question.
-  const challenge = readPlanApprovalChallenge(projectDir, session);
-  const text = responseText.trim();
-  if (challenge && text && !isNonAnswer(text) && !(picker && !pickerAsksPlanApproval(challenge, picker))) {
-    const previous = readPlanApprovalResponse(projectDir, session);
-    const earlier = previous?.challengeId === challenge.challengeId ? previous.words : undefined;
-    const words = (earlier ? `${earlier}\n${text}` : text).slice(-PROTECTED_RESPONSE_WORDS_MAX_CHARS);
-    // Legacy nonce labels are a capability the engine minted for the chat that
-    // shows them: a window with no question box sends the person's pick as the
-    // label's text, and only its hash gives this question a reply (another chat
-    // of the same window shares its session). Anywhere else a pick in a
-    // question box that asked this question is the host's own structure, and a
-    // typed reply, grouped approval included, is the conductor's to read.
-    const pick = challenge.hashedOptionLabels
-      ? challenge.options.indexOf(
-        createHash("sha256").update(stripRecommendedDecorator(text).toLowerCase(), "utf-8").digest("hex"),
-      )
-      : picker === undefined ? null : exactOptionPick(text, challenge.options);
-    if (!challenge.hashedOptionLabels || (pick !== null && pick >= 0)) {
-      writePlanApprovalResponse(projectDir, {
-        version: 1,
-        session,
-        challengeId: challenge.challengeId,
-        ...(pick === 0 ? { choice: "Approve Plan" as const } : pick === 1 ? { choice: "Request Changes" as const } : {}),
-        responseSha256: createHash("sha256").update(words, "utf-8").digest("hex"),
-        words,
-      });
+    // The hook keeps that the person replied to this question and their exact
+    // words; the conductor reads them and records the choice they made. A picker
+    // reply counts only when the picker asked this question.
+    const challenge = readPlanApprovalChallenge(projectDir, session);
+    const text = responseText.trim();
+    if (
+      challenge &&
+      text &&
+      !isNonAnswer(text) &&
+      !(picker && !pickerAsksPlanApproval(challenge, picker))
+    ) {
+      const previous = readPlanApprovalResponse(projectDir, session);
+      const earlier = previous?.challengeId === challenge.challengeId ? previous.words : undefined;
+      const words = (earlier ? `${earlier}\n${text}` : text).slice(
+        -PROTECTED_RESPONSE_WORDS_MAX_CHARS,
+      );
+      // Legacy nonce labels are a capability the engine minted for the chat that
+      // shows them: a window with no question box sends the person's pick as the
+      // label's text, and only its hash gives this question a reply (another chat
+      // of the same window shares its session). Anywhere else a pick in a
+      // question box that asked this question is the host's own structure, and a
+      // typed reply, grouped approval included, is the conductor's to read.
+      const pick = challenge.hashedOptionLabels
+        ? challenge.options.indexOf(
+            createHash('sha256')
+              .update(stripRecommendedDecorator(text).toLowerCase(), 'utf-8')
+              .digest('hex'),
+          )
+        : picker === undefined
+          ? null
+          : exactOptionPick(text, challenge.options);
+      if (!challenge.hashedOptionLabels || (pick !== null && pick >= 0)) {
+        writePlanApprovalResponse(projectDir, {
+          version: 1,
+          session,
+          challengeId: challenge.challengeId,
+          ...(pick === 0
+            ? { choice: 'Approve Plan' as const }
+            : pick === 1
+              ? { choice: 'Request Changes' as const }
+              : {}),
+          responseSha256: createHash('sha256').update(words, 'utf-8').digest('hex'),
+          words,
+        });
+        return { recorded: true };
+      }
+    }
+    // The legacy recovery question's one choice, picked in a question box; a
+    // typed yes is the conductor's to read and record
+    // (recordPlanApprovalLegacyRecoveryAnswer).
+    const recovery = readPlanApprovalLegacyRecoveryChallenge(projectDir, session);
+    if (
+      recovery &&
+      text &&
+      picker !== undefined &&
+      picker.severalPicks !== true &&
+      pickerOffersChoices(picker.options ?? [], [LEGACY_PLAN_APPROVAL_RECOVERY_CHOICE]) &&
+      exactOptionPick(text, [LEGACY_PLAN_APPROVAL_RECOVERY_CHOICE]) === 0
+    ) {
+      writeLegacyRecoveryChoice(projectDir, session, recovery.challengeId);
       return { recorded: true };
     }
-  }
-  // The legacy recovery question's one choice, picked in a question box; a
-  // typed yes is the conductor's to read and record
-  // (recordPlanApprovalLegacyRecoveryAnswer).
-  const recovery = readPlanApprovalLegacyRecoveryChallenge(projectDir, session);
-  if (
-    recovery && text && picker !== undefined && picker.severalPicks !== true &&
-    pickerOffersChoices(picker.options ?? [], [LEGACY_PLAN_APPROVAL_RECOVERY_CHOICE]) &&
-    exactOptionPick(text, [LEGACY_PLAN_APPROVAL_RECOVERY_CHOICE]) === 0
-  ) {
-    writeLegacyRecoveryChoice(projectDir, session, recovery.challengeId);
-    return { recorded: true };
-  }
-  return { recorded: false };
+    return { recorded: false };
   });
 }
 
@@ -4975,7 +5558,9 @@ function writeLegacyRecoveryChoice(projectDir: string, session: string, challeng
     version: 1,
     session,
     challengeId,
-    responseSha256: createHash("sha256").update(LEGACY_PLAN_APPROVAL_RECOVERY_CHOICE, "utf-8").digest("hex"),
+    responseSha256: createHash('sha256')
+      .update(LEGACY_PLAN_APPROVAL_RECOVERY_CHOICE, 'utf-8')
+      .digest('hex'),
   });
 }
 
@@ -4992,18 +5577,18 @@ function writeLegacyRecoveryChoice(projectDir: string, session: string, challeng
 export function recordPlanApprovalLegacyRecoveryAnswer(
   projectDir: string,
   session: string,
-): "recorded" | "no-question" | "no-reply" {
+): 'recorded' | 'no-question' | 'no-reply' {
   return withAuditLock(projectDir, () => {
     const recovery = readPlanApprovalLegacyRecoveryChallenge(projectDir, session);
-    if (recovery === null) return "no-question";
-    let since = recovery.createdAt ?? stageReplyFloorTime(projectDir, "code-generation");
+    if (recovery === null) return 'no-question';
+    let since = recovery.createdAt ?? stageReplyFloorTime(projectDir, 'code-generation');
     if (since === null) {
       since = isoTimestamp();
       writePlanApprovalLegacyRecoveryChallenge(projectDir, { ...recovery, createdAt: since });
     }
-    if (noReplySince(projectDir, session, since)) return "no-reply";
+    if (noReplySince(projectDir, session, since)) return 'no-reply';
     writeLegacyRecoveryChoice(projectDir, session, recovery.challengeId);
-    return "recorded";
+    return 'recorded';
   });
 }
 
@@ -5014,11 +5599,16 @@ export function recordPlanApprovalLegacyRecoveryAnswer(
 // question; a picker offering a different set, even under the recorded text,
 // answers some other question.
 function pickerAsksProtectedQuestion(
-  question: ProtectedQuestion, questionText: string, picker: PlanApprovalPickerQuestion | undefined, picked: string,
+  question: ProtectedQuestion,
+  questionText: string,
+  picker: PlanApprovalPickerQuestion | undefined,
+  picked: string,
 ): boolean {
   if (picker?.severalPicks) return false;
-  if (picker?.options?.length && !pickerOffersChoices(picker.options, APPROVAL_GATE_CHOICES)) return false;
-  if (createHash("sha256").update(questionText, "utf-8").digest("hex") === question.promptDigest) return true;
+  if (picker?.options?.length && !pickerOffersChoices(picker.options, APPROVAL_GATE_CHOICES))
+    return false;
+  if (createHash('sha256').update(questionText, 'utf-8').digest('hex') === question.promptDigest)
+    return true;
   if (!picker?.options?.length) return false;
   return isOneOfChoices(picked, APPROVAL_GATE_CHOICES);
 }
@@ -5030,38 +5620,67 @@ function pickerAsksProtectedQuestion(
 // with it and its answer needs no second reply. Only the newest question
 // asked in any chat moves, while nothing has answered it: a reply never pairs
 // with an older question, nor with one when another was asked after it.
-function protectedQuestionFromAnotherChat(projectDir: string, session: string): ProtectedQuestion | null {
-  if (existsSync(join(projectDir, planApprovalChallengeRelativePath(projectDir, session)))) return null;
+function protectedQuestionFromAnotherChat(
+  projectDir: string,
+  session: string,
+): ProtectedQuestion | null {
+  if (existsSync(join(projectDir, planApprovalChallengeRelativePath(projectDir, session))))
+    return null;
   const elsewhere = protectedQuestionsElsewhere(projectDir, session);
   if (elsewhere.length === 0) return null;
-  const rows = sortAttemptEvents(readAuditShardEvents(projectDir).filter((row) => DECISION_PAIRING_EVENTS.has(row.event)));
-  const at = rows.findLastIndex((row) => row.event === "DECISION_RECORDED");
+  const rows = sortAttemptEvents(
+    readAuditShardEvents(projectDir).filter((row) => DECISION_PAIRING_EVENTS.has(row.event)),
+  );
+  const at = rows.findLastIndex((row) => row.event === 'DECISION_RECORDED');
   if (at === -1) return null;
   const asked = rows[at].block;
   const field = (name: string): string | null => auditBlockField(asked, name);
-  if (rows.slice(at + 1).some((row) =>
-    auditBlockField(row.block, "Stage") === field("Stage") && decisionAnsweredBy(asked, row.event, row.block))) {
+  if (
+    rows
+      .slice(at + 1)
+      .some(
+        (row) =>
+          auditBlockField(row.block, 'Stage') === field('Stage') &&
+          decisionAnsweredBy(asked, row.event, row.block),
+      )
+  ) {
     return null;
   }
   const askedAbout = ({ kind, target }: ProtectedQuestion): boolean => {
-    switch (field("Checkpoint")) {
-      case "Construction Unit Approval":
-        return kind === "checkpoint-approval" && target.fingerprint === field("Fingerprint") && target.kind === "unit" &&
-          target.unit === field("Unit") && target.checkpointKind === field("Kind");
-      case "Swarm Batch Approval":
-        return kind === "checkpoint-approval" && target.fingerprint === field("Fingerprint") && target.kind === "batch" &&
-          String(target.batch) === field("Batch number");
+    switch (field('Checkpoint')) {
+      case 'Construction Unit Approval':
+        return (
+          kind === 'checkpoint-approval' &&
+          target.fingerprint === field('Fingerprint') &&
+          target.kind === 'unit' &&
+          target.unit === field('Unit') &&
+          target.checkpointKind === field('Kind')
+        );
+      case 'Swarm Batch Approval':
+        return (
+          kind === 'checkpoint-approval' &&
+          target.fingerprint === field('Fingerprint') &&
+          target.kind === 'batch' &&
+          String(target.batch) === field('Batch number')
+        );
       case VERIFICATION_COMMAND_CHECKPOINT:
-        return kind === "verification-command" && target.commandSha256 === field("Command SHA-256");
+        return kind === 'verification-command' && target.commandSha256 === field('Command SHA-256');
       case CONSTRUCTION_POLICY_CHECKPOINT:
-        return kind === "construction-policy" && target.field === field("Field") && target.value === field("Value");
+        return (
+          kind === 'construction-policy' &&
+          target.field === field('Field') &&
+          target.value === field('Value')
+        );
       default:
         return false;
     }
   };
   const matching = elsewhere.filter(askedAbout);
-  const question = matching.find((candidate) =>
-    readProtectedResponse(projectDir, candidate.session)?.challengeId === candidate.challengeId) ?? matching[0];
+  const question =
+    matching.find(
+      (candidate) =>
+        readProtectedResponse(projectDir, candidate.session)?.challengeId === candidate.challengeId,
+    ) ?? matching[0];
   return question ? moveProtectedQuestion(projectDir, question, session) : null;
 }
 
@@ -5071,12 +5690,17 @@ function protectedQuestionFromAnotherChat(projectDir: string, session: string): 
 // records the choice the person made. A picker reply counts only when the
 // picker asked this question. Nothing is inferred from the words here.
 export function recordProtectedHumanResponse(
-  projectDir: string, session: string, responseText: string, questionText: string | null,
-  picker?: PlanApprovalPickerQuestion, messageId?: string,
+  projectDir: string,
+  session: string,
+  responseText: string,
+  questionText: string | null,
+  picker?: PlanApprovalPickerQuestion,
+  messageId?: string,
 ): { recorded: boolean } {
   return withAuditLock(projectDir, () => {
     const text = responseText.trim();
-    const question = readProtectedQuestion(projectDir, session) ??
+    const question =
+      readProtectedQuestion(projectDir, session) ??
       (text && !isNonAnswer(text) ? protectedQuestionFromAnotherChat(projectDir, session) : null);
     if (!question) return { recorded: false };
     const picked = question.promptDigest !== undefined && questionText !== null;
@@ -5087,18 +5711,24 @@ export function recordProtectedHumanResponse(
     const previous = readProtectedResponse(projectDir, session);
     const same = previous?.challengeId === question.challengeId;
     const earlier = same ? previous.words : undefined;
-    const words = (earlier ? `${earlier}\n${text}` : text).slice(-PROTECTED_RESPONSE_WORDS_MAX_CHARS);
-    const replies = [...(same ? previous.replies ?? [] : []), { ...(messageId ? { messageId } : {}), words: text }]
-      .slice(-PROTECTED_RESPONSE_REPLIES_MAX);
+    const words = (earlier ? `${earlier}\n${text}` : text).slice(
+      -PROTECTED_RESPONSE_WORDS_MAX_CHARS,
+    );
+    const replies = [
+      ...(same ? (previous.replies ?? []) : []),
+      { ...(messageId ? { messageId } : {}), words: text },
+    ].slice(-PROTECTED_RESPONSE_REPLIES_MAX);
     // A pick in a question box that asked this question (or, with no question
     // text, the one question open) is the host's own structure and is kept as
     // the choice; a typed reply, in any words, is the conductor's to read.
     const pick = picker !== undefined ? protectedQuestionPick(question, text) : null;
     markProtectedQuestionReplied(projectDir, question);
     writeProtectedResponse(projectDir, {
-      version: 1, session, challengeId: question.challengeId,
+      version: 1,
+      session,
+      challengeId: question.challengeId,
       ...(pick === null ? {} : { choice: pick }),
-      responseSha256: createHash("sha256").update(words, "utf-8").digest("hex"),
+      responseSha256: createHash('sha256').update(words, 'utf-8').digest('hex'),
       words,
       at: isoTimestamp(),
       replies,
@@ -5110,7 +5740,7 @@ export function recordProtectedHumanResponse(
 // When the engine first offered building the plan anyway (a refusal that says
 // the project's files cannot be checked), kept in the work's own record. The
 // person's reply after it is what lets the conductor record the override.
-const PLAN_APPROVAL_OVERRIDE_OFFERED = "plan-approval-override-offered.json";
+const PLAN_APPROVAL_OVERRIDE_OFFERED = 'plan-approval-override-offered.json';
 
 /** A command that hands the agent a refusal offering building anyway keeps when it was first shown. */
 export function notePlanApprovalOverrideOffered(projectDir: string): void {
@@ -5123,8 +5753,10 @@ export function clearPlanApprovalOverrideOffered(projectDir: string): void {
 
 /** Whether `error` is a refusal whose remedies offer building the plan anyway. */
 export function offersPlanApprovalOverride(error: unknown): boolean {
-  return error instanceof PlanApprovalUnbindableError ||
-    (error instanceof PlanApprovalSourceDriftError && error.unbound);
+  return (
+    error instanceof PlanApprovalUnbindableError ||
+    (error instanceof PlanApprovalSourceDriftError && error.unbound)
+  );
 }
 
 /**
@@ -5137,11 +5769,13 @@ export function offersPlanApprovalOverride(error: unknown): boolean {
 export function personAskedForPlanApprovalOverride(projectDir: string): boolean {
   const offered = engineAskMark(projectDir, PLAN_APPROVAL_OVERRIDE_OFFERED);
   if (offered === null || !personRepliedAfter(projectDir, offered)) return false;
-  return humanTurnState(projectDir, { replies: true }) === "acted";
+  return humanTurnState(projectDir, { replies: true }) === 'acted';
 }
 
 /** Their latest reply since the offer, for the record: its message, and its words when the host passed any. */
-export function planApprovalOverridePersonReply(projectDir: string): { messageId: string; words: string | null } | null {
+export function planApprovalOverridePersonReply(
+  projectDir: string,
+): { messageId: string; words: string | null } | null {
   const offered = engineAskMark(projectDir, PLAN_APPROVAL_OVERRIDE_OFFERED);
   return offered === null ? null : latestReplyAfter(projectDir, offered);
 }
@@ -5162,17 +5796,19 @@ export interface PlanApprovalReceiptResult {
 // again there; a conversation with no Runtime Session line gets one from a new
 // chat. Harness-neutral: every harness starts a session with the entry skill.
 export function planApprovalSessionRecovery(): string {
-  return "Next: re-run the Plan Approval decision command with that --session value, present the Plan Approval " +
+  return (
+    'Next: re-run the Plan Approval decision command with that --session value, present the Plan Approval ' +
     "question, wait for the human's answer, then run the answer command with the same value. If this conversation " +
-    "shows no `AIDLC Runtime Session:` line, ask the human to start a new chat session and run " +
-    `${entrySkillInvocation()} to re-offer the Plan Approval question.`;
+    'shows no `AIDLC Runtime Session:` line, ask the human to start a new chat session and run ' +
+    `${entrySkillInvocation()} to re-offer the Plan Approval question.`
+  );
 }
 
 export function recordPlanApprovalReceipt(
   projectDir: string,
   evidence: PlanApprovalQuestionEvidence,
   session: string,
-  choice: "Approve Plan" | "Request Changes",
+  choice: 'Approve Plan' | 'Request Changes',
 ): PlanApprovalReceiptResult {
   return withActiveDirectiveLock(projectDir, () =>
     certifyPlanApprovalReceipt(projectDir, evidence, session, choice),
@@ -5186,7 +5822,7 @@ function certifyPlanApprovalReceipt(
   projectDir: string,
   evidence: PlanApprovalQuestionEvidence,
   session: string,
-  choice: "Approve Plan" | "Request Changes",
+  choice: 'Approve Plan' | 'Request Changes',
 ): PlanApprovalReceiptResult {
   const identity = runtimeIdentity(evidence);
   const provenance = runtimeProvenance(evidence);
@@ -5201,9 +5837,13 @@ function certifyPlanApprovalReceipt(
     !runtimeIdentityMatches(challenge, identity)
   ) {
     const samePlan = challenge !== null && runtimeIdentityMatches(challenge, identity);
-    const unanswered = challenge !== null && !challenge.batch && samePlan &&
+    const unanswered =
+      challenge !== null &&
+      !challenge.batch &&
+      samePlan &&
       response?.challengeId !== challenge.challengeId;
-    let refusal = "Plan Approval requires the person's reply to this prompt, in this session" +
+    let refusal =
+      "Plan Approval requires the person's reply to this prompt, in this session" +
       (challenge
         ? offeredChoiceNextStep(challenge, response, choice, { batch: false, samePlan })
         : `; no prompt was recorded for session "${session}".`);
@@ -5212,27 +5852,27 @@ function certifyPlanApprovalReceipt(
     // chat, a placeholder value). Asking again there would never pair.
     if (!challenge || unanswered) {
       if (unanswered) {
-        refusal += " An answer is recorded only in the session it arrives from; if the human already chose " +
+        refusal +=
+          ' An answer is recorded only in the session it arrives from; if the human already chose ' +
           `an option, "${session}" may not be this conversation's session.`;
       }
       refusal += ` ${runtimeSessionHint(projectDir)} ${planApprovalSessionRecovery()}`;
     }
     throw new Error(refusal);
   }
-  const receiptBarrier =
-    process.env.AIDLC_TEST_PLAN_APPROVAL_RECEIPT_BARRIER?.trim();
+  const receiptBarrier = process.env.AIDLC_TEST_PLAN_APPROVAL_RECEIPT_BARRIER?.trim();
   if (receiptBarrier) {
-    writeFileSync(`${receiptBarrier}.snapshotted`, "snapshotted\n", "utf-8");
+    writeFileSync(`${receiptBarrier}.snapshotted`, 'snapshotted\n', 'utf-8');
     const waitCell = new Int32Array(new SharedArrayBuffer(4));
     const deadline = Date.now() + DEFAULT_SUBPROCESS_TIMEOUT_MS;
     while (!existsSync(`${receiptBarrier}.release`)) {
       if (Date.now() >= deadline) {
-        throw new Error("timed out waiting at Plan Approval receipt barrier");
+        throw new Error('timed out waiting at Plan Approval receipt barrier');
       }
       Atomics.wait(waitCell, 0, 0, 10);
     }
   }
-  if (choice === "Request Changes") {
+  if (choice === 'Request Changes') {
     // Requesting changes withdraws the decision, so it clears BOTH halves: the
     // challenge AND any receipt for this exact identity. Without the second
     // clear, identical content could be re-approved by rewriting the answer tag,
@@ -5253,7 +5893,7 @@ function certifyPlanApprovalReceipt(
   const stateBefore = workspaceSourceState(projectDir);
   const sourceBefore = stateBefore?.fingerprint ?? null;
   if (sourceBefore === null) {
-    throw new PlanApprovalUnbindableError("recorded");
+    throw new PlanApprovalUnbindableError('recorded');
   }
   const changeNotices: string[] = [];
   if (!sameWorkspaceSource(evidence.plannedSourceSha256, sourceBefore)) {
@@ -5264,14 +5904,14 @@ function certifyPlanApprovalReceipt(
       stateBefore,
       true,
     );
-    if ("refusal" in judged) throw judged.refusal;
+    if ('refusal' in judged) throw judged.refusal;
     changeNotices.push(...recordAcceptedChanges(projectDir, [judged.accepted]));
   }
   const sourceAfter = workspaceSourceFingerprint(projectDir);
   if (sourceAfter === null || sourceAfter !== sourceBefore) {
     throw new Error(
-      "Plan Approval source changed during receipt certification. " +
-        "Re-run the fingerprint command and re-present the plan.",
+      'Plan Approval source changed during receipt certification. ' +
+        'Re-run the fingerprint command and re-present the plan.',
     );
   }
   const receipt: PlanApprovalRuntimeReceipt = {
@@ -5280,13 +5920,18 @@ function certifyPlanApprovalReceipt(
     ...provenance,
     session,
     challengeId: challenge.challengeId,
-    choice: "Approve Plan",
+    choice: 'Approve Plan',
     questionsSha256: evidence.questionsSha256,
     certifiedSourceSha256: sourceBefore,
-    status: "approved",
+    status: 'approved',
   };
   writePlanApprovalReceipt(projectDir, receipt);
-  keepApprovedPlanCopy(projectDir, evidence.authority, evidence.fingerprint, readFileSync(evidence.questionsPath, "utf-8"));
+  keepApprovedPlanCopy(
+    projectDir,
+    evidence.authority,
+    evidence.fingerprint,
+    readFileSync(evidence.questionsPath, 'utf-8'),
+  );
   keepWorkspaceSourceSnapshot(projectDir, stateBefore);
   clearPlanApprovalChallenge(projectDir, session);
   // A normal receipt ends any offer to build it anyway: that run needed no
@@ -5314,7 +5959,7 @@ export interface PlanApprovalOverrideReceiptResult {
 export class PlanApprovalOverrideHumanOnlyError extends Error {
   constructor(message = PLAN_APPROVAL_OVERRIDE_HUMAN_ONLY) {
     super(message);
-    this.name = "PlanApprovalOverrideHumanOnlyError";
+    this.name = 'PlanApprovalOverrideHumanOnlyError';
   }
 }
 
@@ -5345,7 +5990,7 @@ export function recordPlanApprovalOverrideReceipt(
     }
     const failedChecks: string[] = [];
     try {
-      const normal = certifyPlanApprovalReceipt(projectDir, evidence, session, "Approve Plan");
+      const normal = certifyPlanApprovalReceipt(projectDir, evidence, session, 'Approve Plan');
       if (normal.receipt !== null) {
         return {
           receipt: normal.receipt,
@@ -5354,7 +5999,7 @@ export function recordPlanApprovalOverrideReceipt(
           changeNotices: normal.changeNotices,
         };
       }
-      failedChecks.push("the normal receipt path recorded nothing");
+      failedChecks.push('the normal receipt path recorded nothing');
     } catch (error) {
       failedChecks.push(error instanceof Error ? error.message : String(error));
     }
@@ -5369,11 +6014,11 @@ export function recordPlanApprovalOverrideReceipt(
       ...identity,
       ...runtimeProvenance(evidence),
       session,
-      challengeId: challenge?.challengeId ?? "",
-      choice: "Approve Plan",
+      challengeId: challenge?.challengeId ?? '',
+      choice: 'Approve Plan',
       questionsSha256: evidence.questionsSha256,
       certifiedSourceSha256: current?.fingerprint ?? UNBINDABLE_FINGERPRINT,
-      status: "approved",
+      status: 'approved',
       override: { reason, failedChecks: [...failedChecks] },
     };
     recordOverride(failedChecks);
@@ -5409,24 +6054,27 @@ export function codeGenerationPlanApprovalQuestionEvidence(
   projectDir: string,
   target: CodeGenerationTarget,
   suppliedQuestionsFile: string,
-  expectedAnswer: "" | "Approve Plan" | "Request Changes",
+  expectedAnswer: '' | 'Approve Plan' | 'Request Changes',
   options: PlanApprovalEvidenceOptions = {},
 ): PlanApprovalQuestionEvidence {
   const authority = resolveCodeGenerationAuthority(projectDir, target);
-  return planApprovalQuestionEvidence(projectDir, authority, suppliedQuestionsFile, expectedAnswer, options);
+  return planApprovalQuestionEvidence(
+    projectDir,
+    authority,
+    suppliedQuestionsFile,
+    expectedAnswer,
+    options,
+  );
 }
 
 function planApprovalQuestionEvidence(
   projectDir: string,
   authority: CodeGenerationAuthority,
   suppliedQuestionsFile: string,
-  expectedAnswer: "" | "Approve Plan" | "Request Changes",
+  expectedAnswer: '' | 'Approve Plan' | 'Request Changes',
   options: PlanApprovalEvidenceOptions,
 ): PlanApprovalQuestionEvidence {
-  const expectedPath = resolve(
-    authority.stageDir,
-    "code-generation-questions.md",
-  );
+  const expectedPath = resolve(authority.stageDir, 'code-generation-questions.md');
   const suppliedPath = isAbsolute(suppliedQuestionsFile)
     ? resolve(suppliedQuestionsFile)
     : resolve(projectDir, suppliedQuestionsFile);
@@ -5437,14 +6085,19 @@ function planApprovalQuestionEvidence(
   }
   const artifacts = codeGenerationApprovalArtifacts(projectDir, authority, projectDir, options.use);
   if (!artifacts.planExists || !artifacts.instructionsExist) {
-    throw new Error("Plan Approval requires non-empty plan and unit-test instructions");
+    throw new Error('Plan Approval requires non-empty plan and unit-test instructions');
   }
-  if ((!artifacts.contractValid && !artifacts.builtUnderPlanContract) || artifacts.expectedFingerprint === null) {
+  if (
+    (!artifacts.contractValid && !artifacts.builtUnderPlanContract) ||
+    artifacts.expectedFingerprint === null
+  ) {
     throw new Error(
-      `Plan Approval requires the current Testing Contract: ${testingContractDefectReason(artifacts.plan) ??
-        "the embedded contract is stale because memory, scope, test strategy, project type, or the installed AIDLC version changed. " +
-          `Run \`${aidlcToolInvocation("testing-posture")} render\`, replace the whole \`${CONTRACT_HEADING}\` section ` +
-          "with its output, then re-run the fingerprint command."}`,
+      `Plan Approval requires the current Testing Contract: ${
+        testingContractDefectReason(artifacts.plan) ??
+        'the embedded contract is stale because memory, scope, test strategy, project type, or the installed AIDLC version changed. ' +
+          `Run \`${aidlcToolInvocation('testing-posture')} render\`, replace the whole \`${CONTRACT_HEADING}\` section ` +
+          'with its output, then re-run the fingerprint command.'
+      }`,
     );
   }
   if (artifacts.recordedFingerprint !== artifacts.expectedFingerprint) {
@@ -5459,23 +6112,32 @@ function planApprovalQuestionEvidence(
       artifacts.recordedFingerprint === null
         ? `Plan Approval found no recorded fingerprint: ${missingPlanApprovalFingerprintReason(artifacts.questions)}`
         : !approvalFingerprintIsCurrentFormat(artifacts.recordedFingerprint)
-        ? "The recorded Plan Approval fingerprint was written under an earlier format. " +
-            "Re-run the fingerprint command, re-present the plan, and approve again."
-        : "Plan Approval fingerprint does not match the active intent, target, stage attempt, plan, instructions, and Testing Contract. " +
-            (changed.length > 0 ? `Files that differ from the approved copy: ${renderChangedPaths(changed)}. ` : "") +
+          ? 'The recorded Plan Approval fingerprint was written under an earlier format. ' +
+            'Re-run the fingerprint command, re-present the plan, and approve again.'
+          : 'Plan Approval fingerprint does not match the active intent, target, stage attempt, plan, instructions, and Testing Contract. ' +
+            (changed.length > 0
+              ? `Files that differ from the approved copy: ${renderChangedPaths(changed)}. `
+              : '') +
             syncFolderClause(projectDir) +
-            "Re-run the fingerprint command, re-present the plan, and approve again.",
+            'Re-run the fingerprint command, re-present the plan, and approve again.',
     );
   }
   const latest = latestPlanApproval(artifacts.questions);
   // A blank is read exactly; a choice is read by its label (the recorder's
   // option letter is not the answer, see planApprovalAnswerLabel).
-  const answered = latest.answer === null
-    ? null
-    : expectedAnswer === "" ? latest.answer : planApprovalAnswerLabel(latest.answer);
-  if (!latest.found || answered === null || answered.toLowerCase() !== expectedAnswer.toLowerCase()) {
+  const answered =
+    latest.answer === null
+      ? null
+      : expectedAnswer === ''
+        ? latest.answer
+        : planApprovalAnswerLabel(latest.answer);
+  if (
+    !latest.found ||
+    answered === null ||
+    answered.toLowerCase() !== expectedAnswer.toLowerCase()
+  ) {
     throw new Error(
-      `Plan Approval questions file must contain exactly [Answer]: ${expectedAnswer || "(blank)"}`,
+      `Plan Approval questions file must contain exactly [Answer]: ${expectedAnswer || '(blank)'}`,
     );
   }
   // The source the plan was written against, recorded by the fingerprint command.
@@ -5486,8 +6148,8 @@ function planApprovalQuestionEvidence(
   const plannedSource = latest.plannedSource ?? UNBINDABLE_FINGERPRINT;
   if (latest.plannedSource === null && !options.breakGlass) {
     throw new Error(
-      "Plan Approval requires a [Planned Source]: tag in the Plan Approval section. " +
-        "Re-run the fingerprint command, record both tags it prints, and re-present the plan.",
+      'Plan Approval requires a [Planned Source]: tag in the Plan Approval section. ' +
+        'Re-run the fingerprint command, record both tags it prints, and re-present the plan.',
     );
   }
   // A workspace that cannot be bound now is refused before anything is minted:
@@ -5499,17 +6161,25 @@ function planApprovalQuestionEvidence(
   const currentState = options.breakGlass ? null : workspaceSourceState(projectDir);
   const currentSource = currentState?.fingerprint ?? null;
   if (!options.breakGlass && currentSource === null) {
-    throw new PlanApprovalUnbindableError(expectedAnswer === "" ? "presented" : "recorded");
+    throw new PlanApprovalUnbindableError(expectedAnswer === '' ? 'presented' : 'recorded');
   }
   let questions = artifacts.questions;
   let boundSource = plannedSource;
   const changeNotices: string[] = [];
   if (!options.breakGlass && !sameWorkspaceSource(plannedSource, currentSource)) {
     if (options.batch) {
-      throw new Error(`Plan Approval batch source changed; re-fingerprint and re-present every plan. ${PLAN_APPROVAL_BATCH_FALLBACK}`);
+      throw new Error(
+        `Plan Approval batch source changed; re-fingerprint and re-present every plan. ${PLAN_APPROVAL_BATCH_FALLBACK}`,
+      );
     }
-    const judged = judgePlanSourceDrift(projectDir, authority.unit, plannedSource, currentState, true);
-    if ("refusal" in judged) throw judged.refusal;
+    const judged = judgePlanSourceDrift(
+      projectDir,
+      authority.unit,
+      plannedSource,
+      currentState,
+      true,
+    );
+    if ('refusal' in judged) throw judged.refusal;
     // The row is written BEFORE anything is re-baselined: a ledger that cannot
     // take it refuses here, with the drift still visible to the next attempt.
     changeNotices.push(...recordAcceptedChanges(projectDir, [judged.accepted]));
@@ -5519,9 +6189,9 @@ function planApprovalQuestionEvidence(
     // answer the prompt hash already binds these bytes; the receipt certifies
     // the current source instead, and that certified value is the baseline
     // every later check compares against.
-    if (expectedAnswer === "" && currentSource !== null) {
+    if (expectedAnswer === '' && currentSource !== null) {
       questions = upsertPlannedSourceTag(questions, currentSource);
-      writeFileSync(suppliedPath, questions, "utf-8");
+      writeFileSync(suppliedPath, questions, 'utf-8');
       keepWorkspaceSourceSnapshot(projectDir, currentState);
       boundSource = currentSource;
     }
@@ -5531,9 +6201,7 @@ function planApprovalQuestionEvidence(
     fingerprint: artifacts.expectedFingerprint,
     questionsPath: suppliedPath,
     questionsRelativePath: toPosix(relative(projectDir, suppliedPath)),
-    questionsSha256: createHash("sha256")
-      .update(questions, "utf-8")
-      .digest("hex"),
+    questionsSha256: createHash('sha256').update(questions, 'utf-8').digest('hex'),
     promptSha256: planApprovalPromptSha256(questions),
     plannedSourceSha256: boundSource,
     changeNotices,
@@ -5541,22 +6209,31 @@ function planApprovalQuestionEvidence(
 }
 
 function worktreeApprovalGit(cwd: string, args: string[]): string {
-  const result = spawnSync("git", args, { cwd, encoding: "utf-8", timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS });
+  const result = spawnSync('git', args, {
+    cwd,
+    encoding: 'utf-8',
+    timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS,
+  });
   if (result.status !== 0) {
-    throw new Error(`Worktree approval Git operation refused: ${result.stderr.trim() || args.join(" ")}`);
+    throw new Error(
+      `Worktree approval Git operation refused: ${result.stderr.trim() || args.join(' ')}`,
+    );
   }
   return result.stdout.trim();
 }
 
 function worktreeApprovalCommonDir(cwd: string): string {
   const dirs = gitCommonDirOf(cwd);
-  if (!dirs.ok) throw new Error(`Worktree approval Git operation refused: ${dirs.stderr || "rev-parse --git-common-dir"}`);
+  if (!dirs.ok)
+    throw new Error(
+      `Worktree approval Git operation refused: ${dirs.stderr || 'rev-parse --git-common-dir'}`,
+    );
   return dirs.common;
 }
 
 function approvalPathKey(path: string): string {
-  const canonical = realpathSync(path).replaceAll("\\", "/");
-  return process.platform === "win32" ? canonical.toLowerCase() : canonical;
+  const canonical = realpathSync(path).replaceAll('\\', '/');
+  return process.platform === 'win32' ? canonical.toLowerCase() : canonical;
 }
 
 function approvalWorktreeProvenance(parentDir: string, childDir: string, unit: string) {
@@ -5569,64 +6246,97 @@ function approvalWorktreeProvenance(parentDir: string, childDir: string, unit: s
     throw new Error("Approval delegation requires the parent's canonical Unit worktree.");
   }
   assertNoSymlinkInChainOrThrow(parent, relative(parent, childDir));
-  const metaPath = join(child, ".aidlc", "worktree-meta.json");
+  const metaPath = join(child, '.aidlc', 'worktree-meta.json');
   assertNoSymlinkInChainOrThrow(child, relative(child, metaPath));
-  const meta = JSON.parse(readRegularFileNoFollowOrThrow(metaPath, "worktree approval provenance").toString("utf-8"));
-  if (!meta || typeof meta !== "object" || meta.version !== 1 ||
-    meta.boltSlug !== slug || meta.swarmUnit !== unit || meta.swarmStage !== CODE_GENERATION_STAGE ||
-    typeof meta.baseCommit !== "string" || !/^[0-9a-f]{40,64}$/.test(meta.baseCommit) ||
-    typeof meta.swarmBatch !== "string" || !/^[1-9][0-9]*$/.test(meta.swarmBatch) ||
+  const meta = JSON.parse(
+    readRegularFileNoFollowOrThrow(metaPath, 'worktree approval provenance').toString('utf-8'),
+  );
+  if (
+    !meta ||
+    typeof meta !== 'object' ||
+    meta.version !== 1 ||
+    meta.boltSlug !== slug ||
+    meta.swarmUnit !== unit ||
+    meta.swarmStage !== CODE_GENERATION_STAGE ||
+    typeof meta.baseCommit !== 'string' ||
+    !/^[0-9a-f]{40,64}$/.test(meta.baseCommit) ||
+    typeof meta.swarmBatch !== 'string' ||
+    !/^[1-9][0-9]*$/.test(meta.swarmBatch) ||
     meta.intentRecord !== relativeRecordDir(parent) ||
-    (meta.repoSelector !== null && typeof meta.repoSelector !== "string")) {
-    throw new Error("Worktree approval provenance does not match the parent intent and Unit.");
+    (meta.repoSelector !== null && typeof meta.repoSelector !== 'string')
+  ) {
+    throw new Error('Worktree approval provenance does not match the parent intent and Unit.');
   }
   const dag = resolveBoltDag(parent);
-  if (dag.state !== "ok" || !dag.batches[Number(meta.swarmBatch) - 1]?.includes(unit)) {
-    throw new Error("Worktree approval batch does not match the authoritative Unit DAG.");
+  if (dag.state !== 'ok' || !dag.batches[Number(meta.swarmBatch) - 1]?.includes(unit)) {
+    throw new Error('Worktree approval batch does not match the authoritative Unit DAG.');
   }
   const repo = resolveConstructionRepo(parent, meta.repoSelector ?? undefined);
   const unreadable: string[] = [];
-  const creations = maximalAttemptEvents(readAuditShardEvents(parent, undefined, undefined, unreadable).filter(
-    (row) => row.event === "WORKTREE_CREATED" && auditBlockField(row.block, "Bolt slug") === slug,
-  ));
+  const creations = maximalAttemptEvents(
+    readAuditShardEvents(parent, undefined, undefined, unreadable).filter(
+      (row) => row.event === 'WORKTREE_CREATED' && auditBlockField(row.block, 'Bolt slug') === slug,
+    ),
+  );
   const creation = creations.length === 1 ? creations[0] : null;
-  if (unreadable.length || !creation) throw new Error("Worktree creation authority is unavailable or ambiguous.");
+  if (unreadable.length || !creation)
+    throw new Error('Worktree creation authority is unavailable or ambiguous.');
   const common = approvalPathKey(worktreeApprovalCommonDir(repo.cwd));
   const childCommon = approvalPathKey(worktreeApprovalCommonDir(child));
-  const commonHash = createHash("sha256").update(common).digest("hex");
-  const recordedPath = auditBlockField(creation.block, "Worktree path");
+  const commonHash = createHash('sha256').update(common).digest('hex');
+  const recordedPath = auditBlockField(creation.block, 'Worktree path');
   const floor = latestMainWorkflowStageRunFloorForProject(parent, CODE_GENERATION_STAGE);
-  if (!recordedPath || approvalPathKey(resolveAuditWorktreePath(parent, recordedPath)) !== approvalPathKey(child) ||
-    approvalPathKey(worktreeApprovalGit(child, ["rev-parse", "--show-toplevel"])) !== approvalPathKey(child) ||
-    worktreeApprovalGit(child, ["symbolic-ref", "--quiet", "HEAD"]) !== `refs/heads/${identity.branch}` ||
-    common !== childCommon || repo.repo !== meta.repoSelector ||
+  if (
+    !recordedPath ||
+    approvalPathKey(resolveAuditWorktreePath(parent, recordedPath)) !== approvalPathKey(child) ||
+    approvalPathKey(worktreeApprovalGit(child, ['rev-parse', '--show-toplevel'])) !==
+      approvalPathKey(child) ||
+    worktreeApprovalGit(child, ['symbolic-ref', '--quiet', 'HEAD']) !==
+      `refs/heads/${identity.branch}` ||
+    common !== childCommon ||
+    repo.repo !== meta.repoSelector ||
     (meta.gitCommonDirHash !== commonHash &&
-      (typeof meta.gitCommonDir !== "string" || approvalPathKey(meta.gitCommonDir) !== common)) ||
+      (typeof meta.gitCommonDir !== 'string' || approvalPathKey(meta.gitCommonDir) !== common)) ||
     meta.swarmFloor !== floor ||
-    auditBlockField(creation.block, "Branch name") !== identity.branch ||
-    auditBlockField(creation.block, "Intent record") !== meta.intentRecord ||
-    auditBlockField(creation.block, "Repo") !== (repo.repo ?? "-") ||
-    auditBlockField(creation.block, "Swarm Unit") !== unit ||
-    auditBlockField(creation.block, "Swarm Batch") !== meta.swarmBatch ||
-    auditBlockField(creation.block, "Swarm Stage") !== meta.swarmStage ||
-    auditBlockField(creation.block, "Swarm Run floor") !== meta.swarmFloor ||
-    auditBlockField(creation.block, "Base commit") !== meta.baseCommit ||
-    auditBlockField(creation.block, "Base Source Listing") !== meta.baseSourceListing) {
-    throw new Error("Worktree approval delegation does not match immutable creation authority or the current attempt.");
+    auditBlockField(creation.block, 'Branch name') !== identity.branch ||
+    auditBlockField(creation.block, 'Intent record') !== meta.intentRecord ||
+    auditBlockField(creation.block, 'Repo') !== (repo.repo ?? '-') ||
+    auditBlockField(creation.block, 'Swarm Unit') !== unit ||
+    auditBlockField(creation.block, 'Swarm Batch') !== meta.swarmBatch ||
+    auditBlockField(creation.block, 'Swarm Stage') !== meta.swarmStage ||
+    auditBlockField(creation.block, 'Swarm Run floor') !== meta.swarmFloor ||
+    auditBlockField(creation.block, 'Base commit') !== meta.baseCommit ||
+    auditBlockField(creation.block, 'Base Source Listing') !== meta.baseSourceListing
+  ) {
+    throw new Error(
+      'Worktree approval delegation does not match immutable creation authority or the current attempt.',
+    );
   }
-  const basePath = join(child, ".aidlc", "base-source-listing.tsv");
+  const basePath = join(child, '.aidlc', 'base-source-listing.tsv');
   assertNoSymlinkInChainOrThrow(child, relative(child, basePath));
-  const base = readRegularFileNoFollowOrThrow(basePath, "worktree base source listing").toString("utf-8");
-  if (`sha256:${sourceListingSha256(base)}` !== meta.baseSourceListing || parseSourceListing(base) === null) {
-    throw new Error("Worktree immutable base source listing is invalid.");
+  const base = readRegularFileNoFollowOrThrow(basePath, 'worktree base source listing').toString(
+    'utf-8',
+  );
+  if (
+    `sha256:${sourceListingSha256(base)}` !== meta.baseSourceListing ||
+    parseSourceListing(base) === null
+  ) {
+    throw new Error('Worktree immutable base source listing is invalid.');
   }
-  worktreeApprovalGit(child, ["cat-file", "-e", `${meta.baseCommit}^{commit}`]);
+  worktreeApprovalGit(child, ['cat-file', '-e', `${meta.baseCommit}^{commit}`]);
   const delegated = delegatedWorktreeIntent(child);
   if (delegated && approvalPathKey(delegated.parent) !== approvalPathKey(parent)) {
-    throw new Error("Worktree intent belongs to a different approval parent");
+    throw new Error('Worktree intent belongs to a different approval parent');
   }
   const intentUuid = delegated?.intentUuid ?? activeIntentUuid(child);
-  return { parent, child, repo, intentUuid, hash: hashObject(creation.block), batch: meta.swarmBatch as string };
+  return {
+    parent,
+    child,
+    repo,
+    intentUuid,
+    hash: hashObject(creation.block),
+    batch: meta.swarmBatch as string,
+  };
 }
 
 // The parent's approval a Unit forks from, read the way generation start reads
@@ -5645,15 +6355,18 @@ function parentWorktreeApproval(parentDir: string, unit: string) {
   }
   const { authority, receipt, continuation } = started;
   if (receipt.delegation || receipt.override) {
-    throw new Error("Worktree execution requires an ordinary protected parent Plan Approval; chained delegation and overrides cannot certify its source.");
+    throw new Error(
+      'Worktree execution requires an ordinary protected parent Plan Approval; chained delegation and overrides cannot certify its source.',
+    );
   }
-  const artifacts = continuation?.artifacts ?? codeGenerationApprovalArtifacts(parentDir, authority);
+  const artifacts =
+    continuation?.artifacts ?? codeGenerationApprovalArtifacts(parentDir, authority);
   const evidence: PlanApprovalQuestionEvidence = {
     authority,
     fingerprint: receipt.fingerprint,
     questionsPath: artifacts.questionsPath,
     questionsRelativePath: receipt.questionsFile,
-    questionsSha256: createHash("sha256").update(artifacts.questions, "utf-8").digest("hex"),
+    questionsSha256: createHash('sha256').update(artifacts.questions, 'utf-8').digest('hex'),
     promptSha256: receipt.promptSha256,
     plannedSourceSha256: questionsFilePlannedSource(artifacts.questions) ?? UNBINDABLE_FINGERPRINT,
     changeNotices: [],
@@ -5666,30 +6379,51 @@ function parentWorktreeApproval(parentDir: string, unit: string) {
  * A missing/invalid approval never prevents the human from discarding work.
  */
 export function captureCodeGenerationDiscardApproval(
-  parentDir: string, childDir: string, unit: string,
+  parentDir: string,
+  childDir: string,
+  unit: string,
 ): Record<string, string> | null {
   try {
     const authority = resolveCodeGenerationAuthority(childDir, { unit });
     const approval = evaluateCodeGenerationApproval(childDir, { unit });
     if (!approval.ok || !approval.approvalFingerprint) return null;
     const receipt = readPlanApprovalReceipt(childDir, {
-      targetId: authority.targetId, runFloor: authority.runFloor, fingerprint: approval.approvalFingerprint,
+      targetId: authority.targetId,
+      runFloor: authority.runFloor,
+      fingerprint: approval.approvalFingerprint,
     });
     const origin = receipt?.delegation;
-    if (!receipt || !origin?.baselineCommit || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(origin.baselineCommit)) return null;
+    if (
+      !receipt ||
+      !origin?.baselineCommit ||
+      !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(origin.baselineCommit)
+    )
+      return null;
     const validatedParent = validateWorktreeDelegation(childDir, authority, receipt);
     if (approvalPathKey(validatedParent) !== approvalPathKey(parentDir)) return null;
     const provenance = approvalWorktreeProvenance(parentDir, childDir, unit);
-    const baseline = readBaselineSourceSnapshot(childDir, CODE_GENERATION_STAGE, origin.baselineSha256);
-    const committed = gitCommitSourceListing(provenance.repo.cwd, origin.baselineCommit, provenance.repo.repo === null);
-    if (!baseline || !committed ||
+    const baseline = readBaselineSourceSnapshot(
+      childDir,
+      CODE_GENERATION_STAGE,
+      origin.baselineSha256,
+    );
+    const committed = gitCommitSourceListing(
+      provenance.repo.cwd,
+      origin.baselineCommit,
+      provenance.repo.repo === null,
+    );
+    if (
+      !baseline ||
+      !committed ||
       serializeSourceListing(baseline) !== serializeSourceListing(committed) ||
-      `sha256:${sourceListingSha256(serializeSourceListing(committed))}` !== origin.baselineSha256) return null;
+      `sha256:${sourceListingSha256(serializeSourceListing(committed))}` !== origin.baselineSha256
+    )
+      return null;
     return {
-      "Approval Source Commit": origin.baselineCommit,
-      "Approval Source Listing": origin.baselineSha256,
-      "Approval Parent Receipt": origin.parentReceiptSha256,
-      "Approval Creation": origin.provenanceSha256,
+      'Approval Source Commit': origin.baselineCommit,
+      'Approval Source Listing': origin.baselineSha256,
+      'Approval Parent Receipt': origin.parentReceiptSha256,
+      'Approval Creation': origin.provenanceSha256,
     };
   } catch {
     return null;
@@ -5705,13 +6439,18 @@ interface DiscardedWorktreeApproval {
 }
 
 function discardedWorktreeApproval(
-  parentDir: string, unit: string, repoCwd: string, repoName: string | null, discardSha256: string,
+  parentDir: string,
+  unit: string,
+  repoCwd: string,
+  repoName: string | null,
+  discardSha256: string,
 ): DiscardedWorktreeApproval | null {
   try {
     if (!/^[0-9a-f]{64}$/.test(discardSha256) || validateUnitName(unit)) return null;
     const parent = realpathSync(parentDir);
     const repo = resolveConstructionRepo(parent, repoName ?? undefined);
-    if (repo.repo !== repoName || approvalPathKey(repo.cwd) !== approvalPathKey(repoCwd)) return null;
+    if (repo.repo !== repoName || approvalPathKey(repo.cwd) !== approvalPathKey(repoCwd))
+      return null;
     const slug = boltSlugForUnit(unit);
     const selection = resolveWorkflowSelection(parent);
     const identity = resolveBoltIdentity(parent, slug, selection);
@@ -5720,13 +6459,13 @@ function discardedWorktreeApproval(
     // Discard has removed the final path component. Resolve the existing
     // parent and reject symlink chains instead of realpath-ing the absent slot.
     const pathKey = (path: string): string => {
-      const key = resolve(path).replaceAll("\\", "/");
-      return process.platform === "win32" ? key.toLowerCase() : key;
+      const key = resolve(path).replaceAll('\\', '/');
+      return process.platform === 'win32' ? key.toLowerCase() : key;
     };
     const slotKey = pathKey(slot);
     const legacySlotKey = pathKey(legacyWorktreePath(parent, slug));
     const namesSlot = (row: AuditShardEvent): boolean => {
-      const recorded = auditBlockField(row.block, "Worktree path");
+      const recorded = auditBlockField(row.block, 'Worktree path');
       if (!recorded) return false;
       const resolved = resolveAuditWorktreePath(parent, recorded);
       assertNoSymlinkInChainOrThrow(parent, relative(parent, resolved));
@@ -5738,40 +6477,53 @@ function discardedWorktreeApproval(
     const unreadable: string[] = [];
     const rows = readAuditShardEvents(parent, undefined, undefined, unreadable);
     if (unreadable.length) return null;
-    const discards = rows.filter((row) => row.event === "WORKTREE_DISCARDED" &&
-      auditBlockField(row.block, "Bolt slug") === slug);
-    const matches = discards.filter((row) =>
-      createHash("sha256").update(row.block, "utf-8").digest("hex") === discardSha256);
+    const discards = rows.filter(
+      (row) =>
+        row.event === 'WORKTREE_DISCARDED' && auditBlockField(row.block, 'Bolt slug') === slug,
+    );
+    const matches = discards.filter(
+      (row) => createHash('sha256').update(row.block, 'utf-8').digest('hex') === discardSha256,
+    );
     const latestDiscards = maximalAttemptEvents(discards);
-    if (matches.length !== 1 || latestDiscards.length !== 1 || latestDiscards[0] !== matches[0]) return null;
+    if (matches.length !== 1 || latestDiscards.length !== 1 || latestDiscards[0] !== matches[0])
+      return null;
     const discard = matches[0];
-    if (!namesSlot(discard) || auditBlockField(discard.block, "Reason") !== "agent-discard") return null;
+    if (!namesSlot(discard) || auditBlockField(discard.block, 'Reason') !== 'agent-discard')
+      return null;
     const approved = parentWorktreeApproval(parent, unit);
-    if (approved.receipt.status !== "generation") return null;
+    if (approved.receipt.status !== 'generation') return null;
     const dag = resolveBoltDag(parent);
     const intentRecord = relativeRecordDir(parent);
     const floor = latestMainWorkflowStageRunFloorForProject(parent, CODE_GENERATION_STAGE);
-    if (dag.state !== "ok" || !intentRecord || floor.startsWith("AMBIGUOUS:")) return null;
+    if (dag.state !== 'ok' || !intentRecord || floor.startsWith('AMBIGUOUS:')) return null;
     const matchesCreation = (row: AuditShardEvent): boolean => {
-      const batch = auditBlockField(row.block, "Swarm Batch");
-      const recordedPath = auditBlockField(row.block, "Worktree path");
-      const branch = recordedPath && pathKey(resolveAuditWorktreePath(parent, recordedPath)) === legacySlotKey
-        ? legacyBoltName(slug)
-        : identity.branch;
-      return namesSlot(row) &&
-        auditBlockField(row.block, "Branch name") === branch &&
-        auditBlockField(row.block, "Intent record") === intentRecord &&
-        auditBlockField(row.block, "Repo") === (repoName ?? "-") &&
-        auditBlockField(row.block, "Swarm Unit") === unit &&
-        auditBlockField(row.block, "Swarm Stage") === CODE_GENERATION_STAGE &&
-        auditBlockField(row.block, "Swarm Run floor") === floor &&
-        batch !== null && /^[1-9][0-9]*$/.test(batch) && !!dag.batches[Number(batch) - 1]?.includes(unit) &&
-        /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(auditBlockField(row.block, "Base commit") ?? "") &&
-        /^sha256:[0-9a-f]{64}$/.test(auditBlockField(row.block, "Base Source Listing") ?? "");
+      const batch = auditBlockField(row.block, 'Swarm Batch');
+      const recordedPath = auditBlockField(row.block, 'Worktree path');
+      const branch =
+        recordedPath && pathKey(resolveAuditWorktreePath(parent, recordedPath)) === legacySlotKey
+          ? legacyBoltName(slug)
+          : identity.branch;
+      return (
+        namesSlot(row) &&
+        auditBlockField(row.block, 'Branch name') === branch &&
+        auditBlockField(row.block, 'Intent record') === intentRecord &&
+        auditBlockField(row.block, 'Repo') === (repoName ?? '-') &&
+        auditBlockField(row.block, 'Swarm Unit') === unit &&
+        auditBlockField(row.block, 'Swarm Stage') === CODE_GENERATION_STAGE &&
+        auditBlockField(row.block, 'Swarm Run floor') === floor &&
+        batch !== null &&
+        /^[1-9][0-9]*$/.test(batch) &&
+        !!dag.batches[Number(batch) - 1]?.includes(unit) &&
+        /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(auditBlockField(row.block, 'Base commit') ?? '') &&
+        /^sha256:[0-9a-f]{64}$/.test(auditBlockField(row.block, 'Base Source Listing') ?? '')
+      );
     };
-    const creations = rows.filter((row) => row.event === "WORKTREE_CREATED" &&
-      auditBlockField(row.block, "Bolt slug") === slug);
-    const beforeDiscard = maximalAttemptEvents(creations.filter((row) => attemptEventDefinitelyBefore(row, discard)));
+    const creations = rows.filter(
+      (row) => row.event === 'WORKTREE_CREATED' && auditBlockField(row.block, 'Bolt slug') === slug,
+    );
+    const beforeDiscard = maximalAttemptEvents(
+      creations.filter((row) => attemptEventDefinitelyBefore(row, discard)),
+    );
     if (beforeDiscard.length !== 1 || !matchesCreation(beforeDiscard[0])) return null;
     const original = beforeDiscard[0];
     // Audit is emitted before teardown. A cleanup retry may follow successful
@@ -5779,22 +6531,36 @@ function discardedWorktreeApproval(
     // the selected discard as the physical boundary, and obtain its source
     // witness only within this same creation's discard interval.
     const approvalFields = [
-      "Approval Source Commit", "Approval Source Listing", "Approval Parent Receipt", "Approval Creation",
+      'Approval Source Commit',
+      'Approval Source Listing',
+      'Approval Parent Receipt',
+      'Approval Creation',
     ];
-    const witnesses = maximalAttemptEvents(discards.filter((row) =>
-      attemptEventDefinitelyBefore(original, row) &&
-      (row === discard || attemptEventDefinitelyBefore(row, discard)) &&
-      namesSlot(row) && auditBlockField(row.block, "Reason") === "agent-discard" &&
-      approvalFields.some((field) => auditBlockField(row.block, field) !== null)));
+    const witnesses = maximalAttemptEvents(
+      discards.filter(
+        (row) =>
+          attemptEventDefinitelyBefore(original, row) &&
+          (row === discard || attemptEventDefinitelyBefore(row, discard)) &&
+          namesSlot(row) &&
+          auditBlockField(row.block, 'Reason') === 'agent-discard' &&
+          approvalFields.some((field) => auditBlockField(row.block, field) !== null),
+      ),
+    );
     if (witnesses.length !== 1) return null;
     const witness = witnesses[0];
-    const commit = auditBlockField(witness.block, "Approval Source Commit");
-    const listingSha256 = auditBlockField(witness.block, "Approval Source Listing");
-    const parentReceiptSha256 = auditBlockField(witness.block, "Approval Parent Receipt");
-    if (!commit || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit) ||
-      !listingSha256 || !/^sha256:[0-9a-f]{64}$/.test(listingSha256) ||
-      auditBlockField(witness.block, "Approval Creation") !== hashObject(original.block) ||
-      !parentReceiptSha256 || parentReceiptSha256 !== hashObject(approved.receipt)) return null;
+    const commit = auditBlockField(witness.block, 'Approval Source Commit');
+    const listingSha256 = auditBlockField(witness.block, 'Approval Source Listing');
+    const parentReceiptSha256 = auditBlockField(witness.block, 'Approval Parent Receipt');
+    if (
+      !commit ||
+      !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit) ||
+      !listingSha256 ||
+      !/^sha256:[0-9a-f]{64}$/.test(listingSha256) ||
+      auditBlockField(witness.block, 'Approval Creation') !== hashObject(original.block) ||
+      !parentReceiptSha256 ||
+      parentReceiptSha256 !== hashObject(approved.receipt)
+    )
+      return null;
     const subsequent = creations.filter((row) => !attemptEventDefinitelyBefore(row, discard));
     const latestCreations = maximalAttemptEvents(creations);
     if (latestCreations.length !== 1) return null;
@@ -5804,14 +6570,24 @@ function discardedWorktreeApproval(
     } else {
       // Bind may see exactly one new native creation. An old discard cannot
       // certify another later recreation, even if its source happens to match.
-      if (subsequent.length !== 1 || latestCreations[0] !== subsequent[0] ||
-        !attemptEventDefinitelyBefore(discard, subsequent[0]) || !matchesCreation(subsequent[0]) ||
-        auditBlockField(subsequent[0].block, "Swarm Batch") !== auditBlockField(original.block, "Swarm Batch") ||
-        auditBlockField(subsequent[0].block, "Base commit") !== commit ||
-        auditBlockField(subsequent[0].block, "Base Source Listing") !== listingSha256) return null;
+      if (
+        subsequent.length !== 1 ||
+        latestCreations[0] !== subsequent[0] ||
+        !attemptEventDefinitelyBefore(discard, subsequent[0]) ||
+        !matchesCreation(subsequent[0]) ||
+        auditBlockField(subsequent[0].block, 'Swarm Batch') !==
+          auditBlockField(original.block, 'Swarm Batch') ||
+        auditBlockField(subsequent[0].block, 'Base commit') !== commit ||
+        auditBlockField(subsequent[0].block, 'Base Source Listing') !== listingSha256
+      )
+        return null;
       const current = approvalWorktreeProvenance(parent, slot, unit);
-      if (current.hash !== hashObject(subsequent[0].block) || current.repo.repo !== repoName ||
-        approvalPathKey(current.repo.cwd) !== approvalPathKey(repoCwd)) return null;
+      if (
+        current.hash !== hashObject(subsequent[0].block) ||
+        current.repo.repo !== repoName ||
+        approvalPathKey(current.repo.cwd) !== approvalPathKey(repoCwd)
+      )
+        return null;
     }
     const committed = gitCommitSourceListing(repo.cwd, commit, repo.repo === null);
     if (!committed) return null;
@@ -5825,9 +6601,15 @@ function discardedWorktreeApproval(
 
 /** Read-only, optional immutable base for a verified explicit-discard recovery. */
 export function codeGenerationDiscardedBase(
-  parentDir: string, unit: string, repoCwd: string, repoName: string | null, discardSha256: string,
+  parentDir: string,
+  unit: string,
+  repoCwd: string,
+  repoName: string | null,
+  discardSha256: string,
 ): string | null {
-  return discardedWorktreeApproval(parentDir, unit, repoCwd, repoName, discardSha256)?.commit ?? null;
+  return (
+    discardedWorktreeApproval(parentDir, unit, repoCwd, repoName, discardSha256)?.commit ?? null
+  );
 }
 
 // The files a Unit's plan names, read where the plan question reads them; null
@@ -5837,7 +6619,7 @@ function unitPlanNamedPaths(parent: string, unit: string): string[] | null {
   try {
     // Typed by its one function, not `typeof import(...)`, which would load the
     // plan question's whole module graph into every program that reads this one.
-    const ask = require("./aidlc-plan-approval-ask.ts") as {
+    const ask = require('./aidlc-plan-approval-ask.ts') as {
       codeGenerationPlanNamedPaths(projectDir: string, unit: string | null): string[] | null;
     };
     return ask.codeGenerationPlanNamedPaths(parent, unit);
@@ -5856,7 +6638,9 @@ function approvedWorktreeSource(
   const parentSource = workspaceSourceState(parent);
   if (discarded) {
     if (!parentSource || hashObject(approved.receipt) !== discarded.parentReceiptSha256) {
-      throw new Error("Discarded worktree Plan Approval changed or current parent source cannot be bound.");
+      throw new Error(
+        'Discarded worktree Plan Approval changed or current parent source cannot be bound.',
+      );
     }
     return { parentSource, expectedBytes: discarded.expectedBytes, theirs: serializeSourceListing };
   }
@@ -5875,19 +6659,23 @@ function approvedWorktreeSource(
   // person's files moved (`cannot-tell`), it goes on, as one checkout does.
   const named = unitPlanNamedPaths(parent, unit);
   const certified = approved.receipt.certifiedSourceSha256;
-  const held = !approved.continuing &&
+  const held =
+    !approved.continuing &&
     approved.receipt.skipped === undefined &&
     !sameWorkspaceSource(certified, parentSource.fingerprint) &&
     !guardPolicyAcceptsChanges(parent);
   const recorded = held ? approvedSourceListing(parent, approved.receipt, parentSource) : null;
-  const changed = recorded === null ? null : swarmSourceChanged(parent, recorded, parentSource.listing);
+  const changed =
+    recorded === null ? null : swarmSourceChanged(parent, recorded, parentSource.listing);
   if (
     held &&
     changed?.length !== 0 &&
-    swarmSourceUnchangedInStage(parent, CODE_GENERATION_STAGE, parentSource).state === "changed" &&
+    swarmSourceUnchangedInStage(parent, CODE_GENERATION_STAGE, parentSource).state === 'changed' &&
     mainCheckoutChangeAllowed(parent, changed, {}, named) === null
   ) {
-    throw new Error("Parent source has changed since Plan Approval or cannot be bound. Re-present and approve the plan against the current parent source.");
+    throw new Error(
+      'Parent source has changed since Plan Approval or cannot be bound. Re-present and approve the plan against the current parent source.',
+    );
   }
   // AI-DLC's own files are no Unit's source: a worktree need not reproduce
   // them, so an update the person took need not be committed first. Nor is
@@ -5899,30 +6687,52 @@ function approvedWorktreeSource(
   // they are.
   const owned = aidlcOwnedSourceKey(parent);
   const asked = mainCheckoutChangeAskedKey(mainCheckoutChangesAsked(parent, {}, named));
-  const theirs = (listing: ReadonlyMap<string, string>): string => serializeSourceListing(
-    new Map([...listing].filter(([key]) =>
-      !owned(`${repo.repo ?? ""}${key}`) && !isLinkTargetListingKey(listing, key) && !asked(`${repo.repo ?? ""}${key}`))),
+  const theirs = (listing: ReadonlyMap<string, string>): string =>
+    serializeSourceListing(
+      new Map(
+        [...listing].filter(
+          ([key]) =>
+            !owned(`${repo.repo ?? ''}${key}`) &&
+            !isLinkTargetListingKey(listing, key) &&
+            !asked(`${repo.repo ?? ''}${key}`),
+        ),
+      ),
+    );
+  const prefix = `${repo.repo ?? ''}\0`;
+  const expected = withoutGitIgnored(
+    repo.cwd,
+    repo.repo === null,
+  )(
+    new Map(
+      [...parentSource.listing]
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, value]) => [key.slice(prefix.length - 1), value]),
+    ),
   );
-  const prefix = `${repo.repo ?? ""}\0`;
-  const expected = withoutGitIgnored(repo.cwd, repo.repo === null)(new Map([...parentSource.listing]
-    .filter(([key]) => key.startsWith(prefix))
-    .map(([key, value]) => [key.slice(prefix.length - 1), value])));
   return { parentSource, expectedBytes: theirs(expected), theirs };
 }
 
 // Commit listings can read an embedded repo's own objects even when Git cannot
 // initialize that repo in a new worktree. Match the initializer's .gitmodules
 // lookup, and only consider gitlinks that carry selected source files.
-function unregisteredWorktreeSourcePaths(repoDir: string, commit: string, source: ReadonlyMap<string, string>): string[] {
+function unregisteredWorktreeSourcePaths(
+  repoDir: string,
+  commit: string,
+  source: ReadonlyMap<string, string>,
+): string[] {
   const sourceKeys = [...source.keys()];
   const missing: string[] = [];
   const walk = (dir: string, oid: string, prefix: string, depth: number): void => {
-    if (depth > 16) throw new Error(`Submodules nest more than 16 levels deep under ${prefix}. Build this Unit serially.`);
+    if (depth > 16)
+      throw new Error(
+        `Submodules nest more than 16 levels deep under ${prefix}. Build this Unit serially.`,
+      );
     const entries = gitTreeLeafEntries(dir, oid);
-    if (entries === null) throw new Error("Selected worktree source cannot be reproduced. Build this Unit serially.");
+    if (entries === null)
+      throw new Error('Selected worktree source cannot be reproduced. Build this Unit serially.');
     const names = gitSubmoduleNames(dir, GIT_PLATFORM_ARGS, oid);
     for (const entry of entries) {
-      if (entry.mode !== "160000") continue;
+      if (entry.mode !== '160000') continue;
       const path = `${prefix}${entry.path}`;
       if (!sourceKeys.some((key) => key.startsWith(`\0${path}/`))) continue;
       if (!names.has(entry.path)) {
@@ -5933,14 +6743,20 @@ function unregisteredWorktreeSourcePaths(repoDir: string, commit: string, source
       if (isGitRepoDir(nested)) walk(nested, entry.oid, `${path}/`, depth + 1);
     }
   };
-  walk(repoDir, commit, "", 1);
+  walk(repoDir, commit, '', 1);
   return missing;
 }
 
-function validateWorktreeSourceSubmodules(repoDir: string, commit: string, source: ReadonlyMap<string, string>): void {
+function validateWorktreeSourceSubmodules(
+  repoDir: string,
+  commit: string,
+  source: ReadonlyMap<string, string>,
+): void {
   const missing = unregisteredWorktreeSourcePaths(repoDir, commit, source);
   if (missing.length > 0) {
-    throw new Error(`Nested repositories ${missing.map((path) => JSON.stringify(path)).join(", ")} have source files but no .gitmodules entry in the Unit's starting commit, so their Unit worktree cannot be prepared. Register them as Git submodules and choose a starting commit with those entries, or build this Unit serially. No child was created and no parent commit was made.`);
+    throw new Error(
+      `Nested repositories ${missing.map((path) => JSON.stringify(path)).join(', ')} have source files but no .gitmodules entry in the Unit's starting commit, so their Unit worktree cannot be prepared. Register them as Git submodules and choose a starting commit with those entries, or build this Unit serially. No child was created and no parent commit was made.`,
+    );
   }
 }
 
@@ -5956,29 +6772,40 @@ function validateWorktreeSourceSubmodules(repoDir: string, commit: string, sourc
  * commits the same record files (a branch that commits its records).
  */
 export function validateCodeGenerationForkApproval(
-  parentDir: string, unit: string, repoCwd: string, repoName: string | null, baseCommit: string,
+  parentDir: string,
+  unit: string,
+  repoCwd: string,
+  repoName: string | null,
+  baseCommit: string,
   discardedSha256?: string,
 ): string {
   const parent = realpathSync(parentDir);
   const approved = parentWorktreeApproval(parent, unit);
   const repo = resolveConstructionRepo(parent, repoName ?? undefined);
   if (repo.repo !== repoName || approvalPathKey(repo.cwd) !== approvalPathKey(repoCwd)) {
-    throw new Error("Selected worktree repository does not match the parent approval source.");
+    throw new Error('Selected worktree repository does not match the parent approval source.');
   }
-  const discarded = discardedSha256 === undefined
-    ? null : discardedWorktreeApproval(parent, unit, repoCwd, repoName, discardedSha256);
+  const discarded =
+    discardedSha256 === undefined
+      ? null
+      : discardedWorktreeApproval(parent, unit, repoCwd, repoName, discardedSha256);
   const { expectedBytes, theirs } = approvedWorktreeSource(parent, unit, approved, repo, discarded);
   const source = parseSourceListing(expectedBytes)!;
   if (discarded) {
-    const base = worktreeApprovalGit(repo.cwd, ["rev-parse", "--verify", "--end-of-options", `${baseCommit}^{commit}`]);
+    const base = worktreeApprovalGit(repo.cwd, [
+      'rev-parse',
+      '--verify',
+      '--end-of-options',
+      `${baseCommit}^{commit}`,
+    ]);
     if (base !== discarded.commit) {
-      throw new Error("Discard recovery must fork from the recorded Approval Source Commit.");
+      throw new Error('Discard recovery must fork from the recorded Approval Source Commit.');
     }
     // Recovery reproduces the recorded approval, even after the parent moved.
     validateWorktreeSourceSubmodules(repo.cwd, base, source);
     return baseCommit;
   }
-  const parentHead = worktreeApprovalGit(repo.cwd, ["rev-parse", "--verify", "HEAD^{commit}"]);
+  const parentHead = worktreeApprovalGit(repo.cwd, ['rev-parse', '--verify', 'HEAD^{commit}']);
   const committed = gitCommitSourceListing(repo.cwd, parentHead, repo.repo === null);
   // A commit that cannot be copied for a Unit says nothing of whether the
   // approved source is committed; one after another needs no copy. Named only
@@ -5986,9 +6813,12 @@ export function validateCodeGenerationForkApproval(
   // named is no file), from the reason the raw tree read recorded.
   if (!committed) {
     const failure = lastWorkspaceSourceFailure();
-    const name = failure?.path?.split("/").pop();
+    const name = failure?.path?.split('/').pop();
     throw new UnitsNotBuiltAtOnceError(
-      process.platform === "win32" && failure?.code === "excluded-path" && name !== undefined && isWindowsDeviceName(name)
+      process.platform === 'win32' &&
+        failure?.code === 'excluded-path' &&
+        name !== undefined &&
+        isWindowsDeviceName(name)
         ? `I can't build these Units at the same time: Git on Windows doesn't allow a file named ${name}, so it can't put ${failure.path} on this computer. I can build them one after another instead. Want me to do that?`
         : "I can't build these Units at the same time, because I couldn't make a separate copy of your code for each of them. I can build them one after another instead. Want me to do that?",
     );
@@ -5998,15 +6828,25 @@ export function validateCodeGenerationForkApproval(
       "I can't build these Units at the same time yet: some changes in your project aren't committed, and each Unit starts from your last commit. Commit them, then tell me to go on.",
     );
   }
-  const base = worktreeApprovalGit(repo.cwd, ["rev-parse", "--verify", "--end-of-options", `${baseCommit}^{commit}`]);
+  const base = worktreeApprovalGit(repo.cwd, [
+    'rev-parse',
+    '--verify',
+    '--end-of-options',
+    `${baseCommit}^{commit}`,
+  ]);
   const baseSource = gitCommitSourceListing(repo.cwd, base, repo.repo === null);
-  if (!baseSource) throw new Error("Selected worktree base source cannot be reproduced. Choose a committed base before prepare.");
+  if (!baseSource)
+    throw new Error(
+      'Selected worktree base source cannot be reproduced. Choose a committed base before prepare.',
+    );
   const baseMatches = theirs(baseSource) === expectedBytes;
   if (!baseMatches) {
     try {
-      worktreeApprovalGit(repo.cwd, ["merge-base", "--is-ancestor", base, parentHead]);
+      worktreeApprovalGit(repo.cwd, ['merge-base', '--is-ancestor', base, parentHead]);
     } catch {
-      throw new Error("Selected worktree base cannot fast-forward to the approved parent source. Choose an ancestor of the approved parent commit before prepare.");
+      throw new Error(
+        'Selected worktree base cannot fast-forward to the approved parent source. Choose an ancestor of the approved parent commit before prepare.',
+      );
     }
   }
   // The older requested base is never initialized when prepare forks at HEAD.
@@ -6019,7 +6859,7 @@ export function validateCodeGenerationForkApproval(
 export class UnitsNotBuiltAtOnceError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = "UnitsNotBuiltAtOnceError";
+    this.name = 'UnitsNotBuiltAtOnceError';
   }
 }
 
@@ -6029,66 +6869,122 @@ export class UnitsNotBuiltAtOnceError extends Error {
 // which in their words (planNotHandedOver); the message stays the refusal the
 // other callers print.
 export class WorktreeHoldsItsOwnWorkError extends Error {
-  readonly holds: "uncommitted" | "diverged";
-  constructor(message: string, holds: "uncommitted" | "diverged") {
+  readonly holds: 'uncommitted' | 'diverged';
+  constructor(message: string, holds: 'uncommitted' | 'diverged') {
     super(message);
-    this.name = "WorktreeHoldsItsOwnWorkError";
+    this.name = 'WorktreeHoldsItsOwnWorkError';
     this.holds = holds;
   }
 }
 
-function worktreeApprovalTransfer(parentDir: string, childDir: string, unit: string, discardedSha256?: string) {
+function worktreeApprovalTransfer(
+  parentDir: string,
+  childDir: string,
+  unit: string,
+  discardedSha256?: string,
+) {
   const provenance = approvalWorktreeProvenance(parentDir, childDir, unit);
   const approved = parentWorktreeApproval(provenance.parent, unit);
-  const discarded = discardedSha256 === undefined ? null : discardedWorktreeApproval(
-    provenance.parent, unit, provenance.repo.cwd, provenance.repo.repo, discardedSha256,
+  const discarded =
+    discardedSha256 === undefined
+      ? null
+      : discardedWorktreeApproval(
+          provenance.parent,
+          unit,
+          provenance.repo.cwd,
+          provenance.repo.repo,
+          discardedSha256,
+        );
+  const { parentSource, expectedBytes, theirs } = approvedWorktreeSource(
+    provenance.parent,
+    unit,
+    approved,
+    provenance.repo,
+    discarded,
   );
-  const { parentSource, expectedBytes, theirs } =
-    approvedWorktreeSource(provenance.parent, unit, approved, provenance.repo, discarded);
   const childSource = workspaceSourceState(provenance.child);
-  if (!childSource) throw new Error("Worktree source cannot be bound. Repair its source boundary before retrying.");
+  if (!childSource)
+    throw new Error('Worktree source cannot be bound. Repair its source boundary before retrying.');
   // A worker's own ignored log is no source either, asked of the Unit's own
   // checkout, where a file it still tracks stays.
   const childLive = discarded
-    ? childSource.listing : withoutGitIgnored(provenance.child, provenance.repo.repo === null)(childSource.listing);
+    ? childSource.listing
+    : withoutGitIgnored(provenance.child, provenance.repo.repo === null)(childSource.listing);
   let syncCommit: string | null = null;
   if (theirs(childLive) !== expectedBytes) {
     if (discarded) {
-      throw new Error("Recreated worktree source differs from the discarded approval's immutable baseline. Nothing was changed.");
+      throw new Error(
+        "Recreated worktree source differs from the discarded approval's immutable baseline. Nothing was changed.",
+      );
     }
-    const childHead = worktreeApprovalGit(provenance.child, ["rev-parse", "HEAD"]);
+    const childHead = worktreeApprovalGit(provenance.child, ['rev-parse', 'HEAD']);
     const base = gitCommitSourceListing(provenance.child, childHead, provenance.repo.repo === null);
     // The commit holds a link, never what it leads to outside the worktree.
-    const live = new Map([...childLive].filter(([key]) => !isLinkTargetListingKey(childSource.listing, key)));
+    const live = new Map(
+      [...childLive].filter(([key]) => !isLinkTargetListingKey(childSource.listing, key)),
+    );
     if (!base || serializeSourceListing(base) !== serializeSourceListing(live)) {
-      throw new WorktreeHoldsItsOwnWorkError("Preserved worktree source differs from the approved parent baseline and contains dirty or untracked source. Nothing was changed. Preserve that work, reconcile/review it on the parent, and obtain fresh Plan Approval before retrying.", "uncommitted");
+      throw new WorktreeHoldsItsOwnWorkError(
+        'Preserved worktree source differs from the approved parent baseline and contains dirty or untracked source. Nothing was changed. Preserve that work, reconcile/review it on the parent, and obtain fresh Plan Approval before retrying.',
+        'uncommitted',
+      );
     }
-    const parentHead = worktreeApprovalGit(provenance.repo.cwd, ["rev-parse", "HEAD"]);
-    const committed = gitCommitSourceListing(provenance.repo.cwd, parentHead, provenance.repo.repo === null);
+    const parentHead = worktreeApprovalGit(provenance.repo.cwd, ['rev-parse', 'HEAD']);
+    const committed = gitCommitSourceListing(
+      provenance.repo.cwd,
+      parentHead,
+      provenance.repo.repo === null,
+    );
     if (!committed || theirs(committed) !== expectedBytes) {
-      throw new Error("Clean worktree needs approved parent source that is not committed. Commit the already-approved parent source, then retry; the worktree was preserved.");
+      throw new Error(
+        'Clean worktree needs approved parent source that is not committed. Commit the already-approved parent source, then retry; the worktree was preserved.',
+      );
     }
     try {
-      worktreeApprovalGit(provenance.child, ["merge-base", "--is-ancestor", childHead, parentHead]);
+      worktreeApprovalGit(provenance.child, ['merge-base', '--is-ancestor', childHead, parentHead]);
     } catch {
-      throw new WorktreeHoldsItsOwnWorkError("Preserved worktree history cannot fast-forward to the approved parent source. Reconcile its branch without discarding work, then retry.", "diverged");
+      throw new WorktreeHoldsItsOwnWorkError(
+        'Preserved worktree history cannot fast-forward to the approved parent source. Reconcile its branch without discarding work, then retry.',
+        'diverged',
+      );
     }
     syncCommit = parentHead;
   }
-  const files = ["code-generation-plan.md", "unit-test-instructions.md", "code-generation-questions.md"].map((name) => {
+  const files = [
+    'code-generation-plan.md',
+    'unit-test-instructions.md',
+    'code-generation-questions.md',
+  ].map((name) => {
     const from = join(approved.evidence.authority.stageDir, name);
     const to = join(provenance.child, dirname(approved.evidence.questionsRelativePath), name);
     assertNoSymlinkInChainOrThrow(provenance.parent, relative(provenance.parent, from));
     assertNoSymlinkInChainOrThrow(provenance.child, relative(provenance.child, to));
-    if (existsSync(to)) readRegularFileNoFollowOrThrow(to, "preserved plan record");
-    return { from, to, name, bytes: readRegularFileNoFollowOrThrow(from, "approved parent plan record") };
+    if (existsSync(to)) readRegularFileNoFollowOrThrow(to, 'preserved plan record');
+    return {
+      from,
+      to,
+      name,
+      bytes: readRegularFileNoFollowOrThrow(from, 'approved parent plan record'),
+    };
   });
-  return { ...provenance, ...approved, parentSource, childSource, expectedBytes, syncCommit, files, discarded };
+  return {
+    ...provenance,
+    ...approved,
+    parentSource,
+    childSource,
+    expectedBytes,
+    syncCommit,
+    files,
+    discarded,
+  };
 }
 
 /** Read-only preflight, including dirty-source refusal before any re-fork. */
 export function validateCodeGenerationWorktreeApproval(
-  parentDir: string, childDir: string, unit: string, discardedSha256?: string,
+  parentDir: string,
+  childDir: string,
+  unit: string,
+  discardedSha256?: string,
 ): void {
   worktreeApprovalTransfer(parentDir, childDir, unit, discardedSha256);
 }
@@ -6098,101 +6994,173 @@ export function validateCodeGenerationWorktreeApproval(
  * intent, attempt, fingerprint, or group binding. Publication is the last write.
  */
 export function bindCodeGenerationWorktreeApproval(
-  parentDir: string, childDir: string, unit: string, discardedSha256?: string,
+  parentDir: string,
+  childDir: string,
+  unit: string,
+  discardedSha256?: string,
 ): void {
   const before = worktreeApprovalTransfer(parentDir, childDir, unit, discardedSha256);
   if (before.syncCommit) {
     // Git refuses diverged histories and overlapping local changes. No reset,
     // stash, clean, new commit, or force option is used.
-    worktreeApprovalGit(before.child, ["merge", "--ff-only", "--no-edit", "--no-overwrite-ignore", before.syncCommit]);
+    worktreeApprovalGit(before.child, [
+      'merge',
+      '--ff-only',
+      '--no-edit',
+      '--no-overwrite-ignore',
+      before.syncCommit,
+    ]);
   }
-  withAuditLock(before.parent, () => withAuditLock(before.child, () => {
-    const current = worktreeApprovalTransfer(before.parent, before.child, unit, discardedSha256);
-    if (current.syncCommit || current.hash !== before.hash ||
-      hashObject(current.receipt) !== hashObject(before.receipt) ||
-      current.expectedBytes !== before.expectedBytes ||
-      hashObject(current.discarded) !== hashObject(before.discarded) ||
-      current.receipt.status !== "generation" ||
-      current.intentUuid !== current.evidence.authority.intentId) {
-      throw new Error("Worktree approval context changed during transfer; no execution receipt was published.");
-    }
-    const childHead = worktreeApprovalGit(current.child, ["rev-parse", "--verify", "HEAD^{commit}"]);
-    const committed = gitCommitSourceListing(current.child, childHead, current.repo.repo === null);
-    // Some preserved, approved source is dirty relative to the child's HEAD.
-    // Such a delegation remains valid but cannot furnish an immutable discard
-    // recovery base; capture will simply return no optional approval fields.
-    // The baseline is the child's own listing, AI-DLC's files included.
-    const baselineCommit = committed &&
-      serializeSourceListing(committed) === serializeSourceListing(current.childSource.listing)
-      ? childHead : undefined;
-    const archive = join(recordDir(current.child)!, ".aidlc-plan-transfers", randomUUID());
-    mkdirSync(archive, { recursive: true });
-    for (const file of current.files) {
-      if (existsSync(file.to)) {
-        writeBufferAtomic(join(archive, file.name), readRegularFileNoFollowOrThrow(file.to, "preserved plan record"));
+  withAuditLock(before.parent, () =>
+    withAuditLock(before.child, () => {
+      const current = worktreeApprovalTransfer(before.parent, before.child, unit, discardedSha256);
+      if (
+        current.syncCommit ||
+        current.hash !== before.hash ||
+        hashObject(current.receipt) !== hashObject(before.receipt) ||
+        current.expectedBytes !== before.expectedBytes ||
+        hashObject(current.discarded) !== hashObject(before.discarded) ||
+        current.receipt.status !== 'generation' ||
+        current.intentUuid !== current.evidence.authority.intentId
+      ) {
+        throw new Error(
+          'Worktree approval context changed during transfer; no execution receipt was published.',
+        );
       }
-      mkdirSync(dirname(file.to), { recursive: true });
-      writeBufferAtomic(file.to, file.bytes);
-    }
-    const baselineSha256 = writeBaselineSourceSnapshot(current.child, CODE_GENERATION_STAGE, current.childSource.listing);
-    const state = readFileSync(stateFilePath(current.child), "utf-8");
-    writeActiveDirectiveMarker(current.child, {
-      kind: "run-stage", stage: CODE_GENERATION_STAGE, unit, state_sha256: stateDigest(state),
-    });
-    const childAuthority = resolveCodeGenerationAuthority(current.child, { unit });
-    const copied = codeGenerationApprovalArtifacts(current.child, childAuthority, current.parent);
-    const finalParent = parentWorktreeApproval(current.parent, unit);
-    if (childAuthority.intentId !== current.receipt.intentId || childAuthority.runFloor !== current.receipt.runFloor ||
-      (copied.expectedFingerprint !== current.receipt.fingerprint &&
-        !(current.continuing && decideFence(current.parent, "plan-approval").decision === "stand-aside")) ||
-      copied.recordedFingerprint !== current.receipt.fingerprint ||
-      hashObject(finalParent.receipt) !== hashObject(current.receipt) ||
-      current.files.some((file) => !readRegularFileNoFollowOrThrow(file.from, "approved parent plan record").equals(file.bytes)) ||
-      (baselineCommit !== undefined &&
-        worktreeApprovalGit(current.child, ["rev-parse", "--verify", "HEAD^{commit}"]) !== baselineCommit) ||
-      workspaceSourceFingerprint(current.parent) !== current.parentSource.fingerprint ||
-      workspaceSourceFingerprint(current.child) !== current.childSource.fingerprint) {
-      throw new Error("Worktree source or attempt changed before approval publication; retry from current Plan Approval.");
-    }
-    writePlanApprovalReceipt(current.child, {
-      ...current.receipt,
-      delegation: {
-        version: 1, parentProjectDir: current.parent, worktreeDir: current.child, unit,
-        provenanceSha256: current.hash, parentReceiptSha256: hashObject(current.receipt), baselineSha256,
-        ...(baselineCommit === undefined ? {} : { baselineCommit }),
-      },
-    });
-  }));
+      const childHead = worktreeApprovalGit(current.child, [
+        'rev-parse',
+        '--verify',
+        'HEAD^{commit}',
+      ]);
+      const committed = gitCommitSourceListing(
+        current.child,
+        childHead,
+        current.repo.repo === null,
+      );
+      // Some preserved, approved source is dirty relative to the child's HEAD.
+      // Such a delegation remains valid but cannot furnish an immutable discard
+      // recovery base; capture will simply return no optional approval fields.
+      // The baseline is the child's own listing, AI-DLC's files included.
+      const baselineCommit =
+        committed &&
+        serializeSourceListing(committed) === serializeSourceListing(current.childSource.listing)
+          ? childHead
+          : undefined;
+      const archive = join(recordDir(current.child)!, '.aidlc-plan-transfers', randomUUID());
+      mkdirSync(archive, { recursive: true });
+      for (const file of current.files) {
+        if (existsSync(file.to)) {
+          writeBufferAtomic(
+            join(archive, file.name),
+            readRegularFileNoFollowOrThrow(file.to, 'preserved plan record'),
+          );
+        }
+        mkdirSync(dirname(file.to), { recursive: true });
+        writeBufferAtomic(file.to, file.bytes);
+      }
+      const baselineSha256 = writeBaselineSourceSnapshot(
+        current.child,
+        CODE_GENERATION_STAGE,
+        current.childSource.listing,
+      );
+      const state = readFileSync(stateFilePath(current.child), 'utf-8');
+      writeActiveDirectiveMarker(current.child, {
+        kind: 'run-stage',
+        stage: CODE_GENERATION_STAGE,
+        unit,
+        state_sha256: stateDigest(state),
+      });
+      const childAuthority = resolveCodeGenerationAuthority(current.child, { unit });
+      const copied = codeGenerationApprovalArtifacts(current.child, childAuthority, current.parent);
+      const finalParent = parentWorktreeApproval(current.parent, unit);
+      if (
+        childAuthority.intentId !== current.receipt.intentId ||
+        childAuthority.runFloor !== current.receipt.runFloor ||
+        (copied.expectedFingerprint !== current.receipt.fingerprint &&
+          !(
+            current.continuing &&
+            decideFence(current.parent, 'plan-approval').decision === 'stand-aside'
+          )) ||
+        copied.recordedFingerprint !== current.receipt.fingerprint ||
+        hashObject(finalParent.receipt) !== hashObject(current.receipt) ||
+        current.files.some(
+          (file) =>
+            !readRegularFileNoFollowOrThrow(file.from, 'approved parent plan record').equals(
+              file.bytes,
+            ),
+        ) ||
+        (baselineCommit !== undefined &&
+          worktreeApprovalGit(current.child, ['rev-parse', '--verify', 'HEAD^{commit}']) !==
+            baselineCommit) ||
+        workspaceSourceFingerprint(current.parent) !== current.parentSource.fingerprint ||
+        workspaceSourceFingerprint(current.child) !== current.childSource.fingerprint
+      ) {
+        throw new Error(
+          'Worktree source or attempt changed before approval publication; retry from current Plan Approval.',
+        );
+      }
+      writePlanApprovalReceipt(current.child, {
+        ...current.receipt,
+        delegation: {
+          version: 1,
+          parentProjectDir: current.parent,
+          worktreeDir: current.child,
+          unit,
+          provenanceSha256: current.hash,
+          parentReceiptSha256: hashObject(current.receipt),
+          baselineSha256,
+          ...(baselineCommit === undefined ? {} : { baselineCommit }),
+        },
+      });
+    }),
+  );
 }
 
 function worktreeDelegationParent(
-  childDir: string, authority: CodeGenerationAuthority, receipt: PlanApprovalRuntimeReceipt,
+  childDir: string,
+  authority: CodeGenerationAuthority,
+  receipt: PlanApprovalRuntimeReceipt,
 ): string {
   const origin = receipt.delegation!;
-  if (origin.version !== 1 || origin.unit !== authority.unit ||
+  if (
+    origin.version !== 1 ||
+    origin.unit !== authority.unit ||
     (origin.baselineCommit !== undefined &&
-      (typeof origin.baselineCommit !== "string" || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(origin.baselineCommit))) ||
-    approvalPathKey(origin.worktreeDir) !== approvalPathKey(childDir)) {
-    throw new Error("Worktree approval delegation has a different execution target.");
+      (typeof origin.baselineCommit !== 'string' ||
+        !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(origin.baselineCommit))) ||
+    approvalPathKey(origin.worktreeDir) !== approvalPathKey(childDir)
+  ) {
+    throw new Error('Worktree approval delegation has a different execution target.');
   }
   const provenance = approvalWorktreeProvenance(origin.parentProjectDir, childDir, origin.unit);
   const parentAuthority = resolveCodeGenerationAuthority(provenance.parent, { unit: origin.unit });
   const parentReceipt = readPlanApprovalReceipt(provenance.parent, receipt);
-  const parentQuestions = readFileSync(join(parentAuthority.stageDir, "code-generation-questions.md"), "utf-8");
+  const parentQuestions = readFileSync(
+    join(parentAuthority.stageDir, 'code-generation-questions.md'),
+    'utf-8',
+  );
   const parentPrompt = planApprovalPromptSha256(parentQuestions);
   const { delegation: _delegation, ...copiedReceipt } = receipt;
   if (questionsFileApprovalFingerprint(parentQuestions) !== receipt.fingerprint) {
     throw new Error(delegatedPlanChangedReason(provenance, origin.unit));
   }
-  if (provenance.hash !== origin.provenanceSha256 ||
-      provenance.intentUuid !== authority.intentId || provenance.intentUuid !== receipt.intentId ||
-    parentAuthority.intentId !== receipt.intentId || parentAuthority.runFloor !== receipt.runFloor ||
-    parentAuthority.targetId !== receipt.targetId || parentPrompt !== receipt.promptSha256 ||
+  if (
+    provenance.hash !== origin.provenanceSha256 ||
+    provenance.intentUuid !== authority.intentId ||
+    provenance.intentUuid !== receipt.intentId ||
+    parentAuthority.intentId !== receipt.intentId ||
+    parentAuthority.runFloor !== receipt.runFloor ||
+    parentAuthority.targetId !== receipt.targetId ||
+    parentPrompt !== receipt.promptSha256 ||
     hashObject(parentReceipt) !== origin.parentReceiptSha256 ||
     hashObject(copiedReceipt) !== hashObject(parentReceipt) ||
-    parentReceipt?.status !== "generation" || receipt.status !== "generation" ||
-    !readBaselineSourceSnapshot(childDir, CODE_GENERATION_STAGE, origin.baselineSha256)) {
-    throw new Error("Protected parent Plan Approval or the delegated worktree baseline is no longer current.");
+    parentReceipt?.status !== 'generation' ||
+    receipt.status !== 'generation' ||
+    !readBaselineSourceSnapshot(childDir, CODE_GENERATION_STAGE, origin.baselineSha256)
+  ) {
+    throw new Error(
+      'Protected parent Plan Approval or the delegated worktree baseline is no longer current.',
+    );
   }
   return provenance.parent;
 }
@@ -6208,53 +7176,78 @@ function worktreeDelegationParent(
 // said as that. Worded as the conductor's: a worker meets it through the
 // plan-approval guard.
 function delegatedPlanChangedReason(
-  provenance: ReturnType<typeof approvalWorktreeProvenance>, unit: string,
+  provenance: ReturnType<typeof approvalWorktreeProvenance>,
+  unit: string,
 ): string {
-  const repo = provenance.repo.repo === null ? "" : ` --repo ${quoteCommandArgument(provenance.repo.repo)}`;
-  const prepare = `\`${aidlcToolInvocation("swarm")} prepare --batch ${provenance.batch} --units ${quoteCommandArgument(unit)}${repo}\``;
+  const repo =
+    provenance.repo.repo === null ? '' : ` --repo ${quoteCommandArgument(provenance.repo.repo)}`;
+  const prepare = `\`${aidlcToolInvocation('swarm')} prepare --batch ${provenance.batch} --units ${quoteCommandArgument(unit)}${repo}\``;
   const folder = `the project's main folder \`${provenance.parent}\``;
   const approval = evaluateCodeGenerationApproval(provenance.parent, { unit });
   if (approval.ok && approval.skipped) {
-    return `The plan for ${unit} changed after its build was prepared, and plan approval is off for this work, so ` +
+    return (
+      `The plan for ${unit} changed after its build was prepared, and plan approval is off for this work, so ` +
       `this build still holds the earlier plan. From ${folder}, the conductor runs ${prepare}, which hands this build ` +
-      "the current plan or says why it cannot yet.";
+      'the current plan or says why it cannot yet.'
+    );
   }
   if (approval.ok) {
-    return `The plan for ${unit} was approved again after its build was prepared, so this build still holds the ` +
+    return (
+      `The plan for ${unit} was approved again after its build was prepared, so this build still holds the ` +
       `earlier plan. From ${folder}, the conductor runs ${prepare}, which hands this build the approved plan or says ` +
-      "why it cannot yet.";
+      'why it cannot yet.'
+    );
   }
-  return `The plan for ${unit} changed after its build was prepared and is not approved yet. From ${folder}, the ` +
-    `conductor runs \`${aidlcToolInvocation("orchestrate")} next\` and follows the step it prints, then ${prepare}, ` +
-    "which hands this build the approved plan or says why it cannot yet.";
+  return (
+    `The plan for ${unit} changed after its build was prepared and is not approved yet. From ${folder}, the ` +
+    `conductor runs \`${aidlcToolInvocation('orchestrate')} next\` and follows the step it prints, then ${prepare}, ` +
+    'which hands this build the approved plan or says why it cannot yet.'
+  );
 }
 
 function validateWorktreeDelegation(
-  childDir: string, authority: CodeGenerationAuthority, receipt: PlanApprovalRuntimeReceipt,
-  use: CodeGenerationApprovalUse = "build",
+  childDir: string,
+  authority: CodeGenerationAuthority,
+  receipt: PlanApprovalRuntimeReceipt,
+  use: CodeGenerationApprovalUse = 'build',
 ): string {
   const parent = worktreeDelegationParent(childDir, authority, receipt);
   const target = { unit: authority.unit };
-  if (!codeGenerationExecutionAllowed(parent, target, evaluateCodeGenerationApproval(parent, target, undefined, use))) {
-    throw new Error("Parent Plan Approval is no longer current and its fence is raised.");
+  if (
+    !codeGenerationExecutionAllowed(
+      parent,
+      target,
+      evaluateCodeGenerationApproval(parent, target, undefined, use),
+    )
+  ) {
+    throw new Error('Parent Plan Approval is no longer current and its fence is raised.');
   }
   return parent;
 }
 
 /** Exact source present at delegation; later worker changes are measured against it. */
-export function readCodeGenerationWorktreeSourceBaseline(childDir: string, unit: string): WorkspaceSourceListing | null {
-  const path = join(codeGenerationRecordDir(childDir, unit), "code-generation-questions.md");
+export function readCodeGenerationWorktreeSourceBaseline(
+  childDir: string,
+  unit: string,
+): WorkspaceSourceListing | null {
+  const path = join(codeGenerationRecordDir(childDir, unit), 'code-generation-questions.md');
   if (!existsSync(path) || !existsSync(stateFilePath(childDir))) return null;
-  const state = readFileSync(stateFilePath(childDir), "utf-8");
-  const questions = readFileSync(path, "utf-8");
+  const state = readFileSync(stateFilePath(childDir), 'utf-8');
+  const questions = readFileSync(path, 'utf-8');
   const fingerprint = questionsFileApprovalFingerprint(questions);
   if (!fingerprint) return null;
   const runFloor = latestMainWorkflowStageRunFloorForProject(
-    childDir, CODE_GENERATION_STAGE,
-    getField(state, "Construction Iteration") === "unit-major" || getField(state, "Construction Checkpoints") === "enabled",
+    childDir,
+    CODE_GENERATION_STAGE,
+    getField(state, 'Construction Iteration') === 'unit-major' ||
+      getField(state, 'Construction Checkpoints') === 'enabled',
     unit,
   );
-  const receipt = readPlanApprovalReceipt(childDir, { targetId: codeGenerationTargetId({ unit }), runFloor, fingerprint });
+  const receipt = readPlanApprovalReceipt(childDir, {
+    targetId: codeGenerationTargetId({ unit }),
+    runFloor,
+    fingerprint,
+  });
   if (!receipt?.delegation) return null;
   const approval = evaluateCodeGenerationApproval(childDir, { unit });
   if (!codeGenerationExecutionAllowed(childDir, { unit }, approval)) {
@@ -6262,20 +7255,24 @@ export function readCodeGenerationWorktreeSourceBaseline(childDir: string, unit:
   }
   const authority = resolveCodeGenerationAuthority(childDir, { unit });
   validateWorktreeDelegation(childDir, authority, receipt);
-  return readBaselineSourceSnapshot(childDir, CODE_GENERATION_STAGE, receipt.delegation.baselineSha256);
+  return readBaselineSourceSnapshot(
+    childDir,
+    CODE_GENERATION_STAGE,
+    receipt.delegation.baselineSha256,
+  );
 }
 
 export function evaluateCodeGenerationApproval(
   projectDir: string,
   target: CodeGenerationTarget,
   issued?: CodeGenerationIssuance,
-  use: CodeGenerationApprovalUse = "build",
+  use: CodeGenerationApprovalUse = 'build',
 ): CodeGenerationApproval {
   let normalizedUnit: string | null = null;
   const empty: CodeGenerationApproval = {
     ok: false,
     unit: null,
-    reason: "",
+    reason: '',
     planExists: false,
     instructionsExist: false,
     approved: false,
@@ -6292,68 +7289,92 @@ export function evaluateCodeGenerationApproval(
     empty.unit = normalizedUnit;
     const authority = resolveCodeGenerationAuthority(projectDir, normalizedTarget, issued);
     empty.directiveEpoch = authority.directiveEpoch;
-    const questionsPath = join(authority.stageDir, "code-generation-questions.md");
+    const questionsPath = join(authority.stageDir, 'code-generation-questions.md');
     const recordedFingerprint = existsSync(questionsPath)
-      ? questionsFileApprovalFingerprint(readFileSync(questionsPath, "utf-8")) : null;
+      ? questionsFileApprovalFingerprint(readFileSync(questionsPath, 'utf-8'))
+      : null;
     const candidate = recordedFingerprint
-      ? planApprovalReceiptFor(projectDir, authority, { targetId: authority.targetId, runFloor: authority.runFloor, fingerprint: recordedFingerprint })
+      ? planApprovalReceiptFor(projectDir, authority, {
+          targetId: authority.targetId,
+          runFloor: authority.runFloor,
+          fingerprint: recordedFingerprint,
+        })
       : null;
     if (candidate?.skipped !== undefined) empty.skipped = true;
     // A worker executes the parent's approved contract, including for a sibling
     // repository that does not carry the workspace's methodology files.
     const contractProject = candidate?.delegation
-      ? validateWorktreeDelegation(projectDir, authority, candidate, use) : projectDir;
+      ? validateWorktreeDelegation(projectDir, authority, candidate, use)
+      : projectDir;
     const artifacts = codeGenerationApprovalArtifacts(projectDir, authority, contractProject, use);
     empty.planExists = artifacts.planExists;
     empty.instructionsExist = artifacts.instructionsExist;
     empty.approved = artifacts.approvedAnswer;
     empty.contractValid = artifacts.contractValid;
     empty.contractHash = artifacts.contractHash;
-    empty.approvalFingerprint = artifacts.expectedFingerprint ??
+    empty.approvalFingerprint =
+      artifacts.expectedFingerprint ??
       (artifacts.planExists && artifacts.instructionsExist && artifacts.contractHash
-        ? approvalFingerprint(artifacts.plan, artifacts.instructions, artifacts.contractHash, authority)
+        ? approvalFingerprint(
+            artifacts.plan,
+            artifacts.instructions,
+            artifacts.contractHash,
+            authority,
+          )
         : null);
     // A lowered fence preserves the earlier approval; it cannot make an
     // unavailable execution baseline publishable. Check that prerequisite
     // independently of content currentness, using the original question identity.
     const recordedIdentity: PlanApprovalRuntimeIdentity | null = artifacts.recordedFingerprint
       ? {
-        targetId: authority.targetId,
-        intentId: authority.intentId,
-        runFloor: authority.runFloor,
-        fingerprint: artifacts.recordedFingerprint,
-        questionsFile: toPosix(relative(projectDir, artifacts.questionsPath)),
-        promptSha256: planApprovalPromptSha256(artifacts.questions),
-      } : null;
-    const currentSource = candidate && recordedIdentity && artifacts.approvedAnswer &&
-      candidate.choice === "Approve Plan" && runtimeIdentityMatches(candidate, recordedIdentity) &&
-      candidate.status !== "generation" && candidate.override === undefined
-      ? workspaceSourceState(projectDir) : undefined;
-    if (currentSource === null && !codeGenerationBuildsWithoutSource(projectDir, target, candidate?.skipped !== undefined)) {
+          targetId: authority.targetId,
+          intentId: authority.intentId,
+          runFloor: authority.runFloor,
+          fingerprint: artifacts.recordedFingerprint,
+          questionsFile: toPosix(relative(projectDir, artifacts.questionsPath)),
+          promptSha256: planApprovalPromptSha256(artifacts.questions),
+        }
+      : null;
+    const currentSource =
+      candidate &&
+      recordedIdentity &&
+      artifacts.approvedAnswer &&
+      candidate.choice === 'Approve Plan' &&
+      runtimeIdentityMatches(candidate, recordedIdentity) &&
+      candidate.status !== 'generation' &&
+      candidate.override === undefined
+        ? workspaceSourceState(projectDir)
+        : undefined;
+    if (
+      currentSource === null &&
+      !codeGenerationBuildsWithoutSource(projectDir, target, candidate?.skipped !== undefined)
+    ) {
       empty.executionFailure = generationSourceUnavailableMessage();
       empty.reason = empty.executionFailure;
       return empty;
     }
     if (!empty.planExists) {
-      empty.reason = "code-generation-plan.md is missing or empty";
+      empty.reason = 'code-generation-plan.md is missing or empty';
       return empty;
     }
     if (!empty.instructionsExist) {
-      empty.reason = "unit-test-instructions.md is missing or empty";
+      empty.reason = 'unit-test-instructions.md is missing or empty';
       return empty;
     }
     if (artifacts.contractHash === null) {
-      empty.reason = testingContractDefectReason(artifacts.plan) ??
-        "code-generation-plan.md has no valid ## Testing Contract JSON block";
+      empty.reason =
+        testingContractDefectReason(artifacts.plan) ??
+        'code-generation-plan.md has no valid ## Testing Contract JSON block';
       return empty;
     }
     if (!usableTestingContract(parseTestingContract(artifacts.plan))) {
-      empty.reason = "The Testing Contract has missing or inconsistent executable fields. Repair its methodology, obligations, and plan profile before continuing.";
+      empty.reason =
+        'The Testing Contract has missing or inconsistent executable fields. Repair its methodology, obligations, and plan profile before continuing.';
       return empty;
     }
     if (!empty.contractValid && !artifacts.builtUnderPlanContract) {
       empty.reason =
-        "the approved Testing Contract is stale because memory, scope, test strategy, project type, or the installed AIDLC version changed";
+        'the approved Testing Contract is stale because memory, scope, test strategy, project type, or the installed AIDLC version changed';
       return empty;
     }
     if (!empty.approved) {
@@ -6362,20 +7383,22 @@ export function evaluateCodeGenerationApproval(
       // person, or with plan approval off for this work it builds without asking.
       // The refusal that prints this reason says which; the reason itself stays
       // true under both, so it never tells the agent the person will be asked.
-      empty.reason = artifacts.questions.trim() && !latestPlanApproval(artifacts.questions).found
-        ? missingPlanApprovalFingerprintReason(artifacts.questions)
-        : "the plan is not approved yet; run next";
+      empty.reason =
+        artifacts.questions.trim() && !latestPlanApproval(artifacts.questions).found
+          ? missingPlanApprovalFingerprintReason(artifacts.questions)
+          : 'the plan is not approved yet; run next';
       return empty;
     }
     empty.fingerprintValid =
       artifacts.expectedFingerprint !== null &&
       artifacts.recordedFingerprint === artifacts.expectedFingerprint;
     if (!empty.fingerprintValid) {
-      empty.reason = artifacts.recordedFingerprint === null
-        ? missingPlanApprovalFingerprintReason(artifacts.questions)
-        : !approvalFingerprintIsCurrentFormat(artifacts.recordedFingerprint)
-          ? "the recorded Plan Approval was written under an earlier format; run next to ask the person to approve the plan again"
-          : "the plan, test instructions, or Testing Contract changed since the person approved them (or the approval is for another target or stage attempt); run next to ask the person again";
+      empty.reason =
+        artifacts.recordedFingerprint === null
+          ? missingPlanApprovalFingerprintReason(artifacts.questions)
+          : !approvalFingerprintIsCurrentFormat(artifacts.recordedFingerprint)
+            ? 'the recorded Plan Approval was written under an earlier format; run next to ask the person to approve the plan again'
+            : 'the plan, test instructions, or Testing Contract changed since the person approved them (or the approval is for another target or stage attempt); run next to ask the person again';
       return empty;
     }
     // The raw questions-file digest is provenance on the audit row, not part of
@@ -6391,18 +7414,16 @@ export function evaluateCodeGenerationApproval(
       promptSha256,
     };
     const violation = readPlanApprovalViolation(projectDir);
-    if (
-      violation?.version === 1 &&
-      violation.markerRevision === authority.markerRevision
-    ) {
+    if (violation?.version === 1 && violation.markerRevision === authority.markerRevision) {
       // The target is a file name from the workspace, so it stays out of the
       // refusal: the way on is the same whatever the file was.
-      empty.reason = "legacy Plan Approval authority was poisoned by an unsupported write target";
+      empty.reason = 'legacy Plan Approval authority was poisoned by an unsupported write target';
       return empty;
     }
     const receipt = planApprovalReceiptFor(projectDir, authority, identity);
     if (receipt?.delegation) {
-      if (hashObject(receipt) !== hashObject(candidate)) throw new Error("Worktree approval changed while reading.");
+      if (hashObject(receipt) !== hashObject(candidate))
+        throw new Error('Worktree approval changed while reading.');
     } else if (receipt?.batch) assertPlanApprovalBatchCurrent(projectDir, receipt, use);
     // Source that moved after the receipt certified it never retires the
     // approval: the approval is about the plan, and generation start records
@@ -6412,7 +7433,7 @@ export function evaluateCodeGenerationApproval(
     // attempt only, so its source is never read here.
     if (
       receipt !== null &&
-      receipt.status !== "generation" &&
+      receipt.status !== 'generation' &&
       receipt.override === undefined &&
       (currentSource ?? workspaceSourceState(projectDir)) === null &&
       !codeGenerationBuildsWithoutSource(projectDir, target, receipt.skipped !== undefined)
@@ -6424,7 +7445,7 @@ export function evaluateCodeGenerationApproval(
     empty.receiptValid =
       receipt !== null &&
       runtimeIdentityMatches(receipt, identity) &&
-      receipt.choice === "Approve Plan";
+      receipt.choice === 'Approve Plan';
     if (!empty.receiptValid) {
       // Distinguish "never approved" from "approved in an attempt that has since
       // ended". The second is the case a redo jump or a rejected gate produces,
@@ -6435,15 +7456,16 @@ export function evaluateCodeGenerationApproval(
         authority.targetId,
         authority.runFloor,
       );
-      empty.reason = stale.length > 0
-        ? "the Plan Approval receipt for this target belongs to an earlier stage attempt; run next to ask the person to approve the plan for the current attempt"
-        : "no current Plan Approval receipt matches this question, target, stage attempt, and plan content; run next to ask the person to approve the plan";
+      empty.reason =
+        stale.length > 0
+          ? 'the Plan Approval receipt for this target belongs to an earlier stage attempt; run next to ask the person to approve the plan for the current attempt'
+          : 'no current Plan Approval receipt matches this question, target, stage attempt, and plan content; run next to ask the person to approve the plan';
       return empty;
     }
     return {
       ...empty,
       ok: true,
-      reason: "approved",
+      reason: 'approved',
       ...(receipt?.override !== undefined ? { override: true as const } : {}),
       ...(receipt?.skipped !== undefined ? { skipped: true as const } : {}),
     };
@@ -6457,15 +7479,20 @@ export function evaluateCodeGenerationApproval(
 }
 
 /** Validate a target while the caller holds both generation authority locks. */
-function prepareCodeGenerationStart(projectDir: string, target: CodeGenerationTarget, issued?: CodeGenerationIssuance) {
+function prepareCodeGenerationStart(
+  projectDir: string,
+  target: CodeGenerationTarget,
+  issued?: CodeGenerationIssuance,
+) {
   refuseWhileRulesArrive(projectDir);
   const approval = evaluateCodeGenerationApproval(projectDir, target, issued);
   if (approval.executionFailure) throw new Error(approval.executionFailure);
   const continuation = approval.ok ? null : codeGenerationContinuation(projectDir, target, issued);
   if ((!approval.ok || !approval.approvalFingerprint) && !continuation) {
-    throw new Error(approval.reason || "Code Generation requires Plan Approval");
+    throw new Error(approval.reason || 'Code Generation requires Plan Approval');
   }
-  const authority = continuation?.authority ?? resolveCodeGenerationAuthority(projectDir, target, issued);
+  const authority =
+    continuation?.authority ?? resolveCodeGenerationAuthority(projectDir, target, issued);
   const receiptKey: PlanApprovalReceiptKey = {
     targetId: authority.targetId,
     // The receipt a continuation builds from is its own: for an approval the
@@ -6477,7 +7504,7 @@ function prepareCodeGenerationStart(projectDir: string, target: CodeGenerationTa
   };
   const receipt = planApprovalReceiptFor(projectDir, authority, receiptKey);
   if (!receipt) {
-    throw new Error("Code Generation has no protected approval receipt");
+    throw new Error('Code Generation has no protected approval receipt');
   }
   return { authority, receipt, continuation };
 }
@@ -6490,8 +7517,10 @@ function publishCodeGenerationStart(
 ): string[] {
   const { authority, receipt, continuation } = prepared;
   if (continuation) recordContinuedStaleContract(projectDir, continuation);
-  const changeNotices: string[] = continuation && options.recordContinuation !== false
-    ? recordCodeGenerationContinuation(projectDir, continuation, "begin") : [];
+  const changeNotices: string[] =
+    continuation && options.recordContinuation !== false
+      ? recordCodeGenerationContinuation(projectDir, continuation, 'begin')
+      : [];
   // A lowered fence building a plan edited after its approval, or revised for
   // the person's change request: the receipt keeps the content the build
   // started on, at the attempt it started in, so an interrupted build in the
@@ -6500,9 +7529,15 @@ function publishCodeGenerationStart(
   // swarm batch, a worktree delegation and a grouped approval as well, so a
   // second Request Changes in a row there is judged against the revision too.
   const started = continuation
-    ? buildContentFingerprint(continuation.artifacts.plan, continuation.artifacts.instructions, authority) : null;
-  const startedOn = started !== null && started !== receipt.fingerprint ? { startedFingerprint: started } : {};
-  if (receipt.status === "generation") {
+    ? buildContentFingerprint(
+        continuation.artifacts.plan,
+        continuation.artifacts.instructions,
+        authority,
+      )
+    : null;
+  const startedOn =
+    started !== null && started !== receipt.fingerprint ? { startedFingerprint: started } : {};
+  if (receipt.status === 'generation') {
     // An approval their change request carried was spent by the build their
     // rejection closed; this build starts on the revision. Not in `originals`:
     // a start that fails leaves nothing to undo (the value is bound to this
@@ -6512,7 +7547,9 @@ function publishCodeGenerationStart(
     // A delegated receipt is the parent's copy in the Unit's worktree and must
     // stay byte-equal to it (worktreeDelegationParent): the parent keeps it.
     if (
-      continuation?.carried && started !== null && started !== receipt.startedFingerprint &&
+      continuation?.carried &&
+      started !== null &&
+      started !== receipt.startedFingerprint &&
       receipt.delegation === undefined
     ) {
       // The receipt as it stands now: the batch start may have marked it
@@ -6529,13 +7566,19 @@ function publishCodeGenerationStart(
     // close, so the generation boundary is published as the receipt stands.
     // This is the one place an override could have been downgraded to
     // "approve again": it is not.
-    writePlanApprovalReceipt(projectDir, { ...receipt, ...startedOn, status: "generation" });
+    writePlanApprovalReceipt(projectDir, { ...receipt, ...startedOn, status: 'generation' });
     return changeNotices;
   }
   const stateBefore = workspaceSourceState(projectDir);
   const sourceBefore = stateBefore?.fingerprint ?? null;
   if (sourceBefore === null) {
-    if (!codeGenerationBuildsWithoutSource(projectDir, { unit: authority.unit }, receipt.skipped !== undefined)) {
+    if (
+      !codeGenerationBuildsWithoutSource(
+        projectDir,
+        { unit: authority.unit },
+        receipt.skipped !== undefined,
+      )
+    ) {
       throw new Error(generationSourceUnavailableMessage());
     }
     // Nothing to compare at the start or after it: the build begins from the
@@ -6544,13 +7587,14 @@ function publishCodeGenerationStart(
       ...receipt,
       ...startedOn,
       certifiedSourceSha256: UNBINDABLE_FINGERPRINT,
-      status: "generation",
+      status: 'generation',
     });
     return [...changeNotices, buildWithoutSourceNotice()];
   }
   const moved = !sameWorkspaceSource(receipt.certifiedSourceSha256, sourceBefore);
   if (
-    moved && stateBefore !== null &&
+    moved &&
+    stateBefore !== null &&
     onlyAidlcFilesMovedSinceApproval(projectDir, receipt, stateBefore)
   ) {
     // Nothing of the person's moved (an AI-DLC update they took, or a repo that
@@ -6573,12 +7617,14 @@ function publishCodeGenerationStart(
       continuation !== null,
       receipt,
     );
-    if ("refusal" in judged) throw judged.refusal;
+    if ('refusal' in judged) throw judged.refusal;
     const recordedNotices = recordAcceptedChanges(projectDir, [judged.accepted]);
     // A previous failed publication may have appended the change row
     // without returning its notice. Until the generation boundary is
     // committed, a successful retry still owes that source-change notice.
-    changeNotices.push(...(recordedNotices.length > 0 ? recordedNotices : [judged.accepted.notice]));
+    changeNotices.push(
+      ...(recordedNotices.length > 0 ? recordedNotices : [judged.accepted.notice]),
+    );
     keepWorkspaceSourceSnapshot(projectDir, stateBefore);
   }
   // Publication is the generation boundary. It sits between two source
@@ -6588,20 +7634,17 @@ function publishCodeGenerationStart(
     ...receipt,
     ...startedOn,
     certifiedSourceSha256: sourceBefore,
-    status: "generation",
+    status: 'generation',
   });
-  const publicationBarrier =
-    process.env.AIDLC_TEST_PLAN_APPROVAL_PUBLICATION_BARRIER?.trim();
+  const publicationBarrier = process.env.AIDLC_TEST_PLAN_APPROVAL_PUBLICATION_BARRIER?.trim();
   const barrierTarget = process.env.AIDLC_TEST_PLAN_APPROVAL_PUBLICATION_TARGET?.trim();
   if (publicationBarrier && (!barrierTarget || barrierTarget === authority.targetId)) {
-    writeFileSync(`${publicationBarrier}.published`, "published\n", "utf-8");
+    writeFileSync(`${publicationBarrier}.published`, 'published\n', 'utf-8');
     const waitCell = new Int32Array(new SharedArrayBuffer(4));
     const deadline = Date.now() + DEFAULT_SUBPROCESS_TIMEOUT_MS;
     while (!existsSync(`${publicationBarrier}.release`)) {
       if (Date.now() >= deadline) {
-        throw new Error(
-          "timed out waiting for the Plan Approval publication test barrier",
-        );
+        throw new Error('timed out waiting for the Plan Approval publication test barrier');
       }
       Atomics.wait(waitCell, 0, 0, 5);
     }
@@ -6609,16 +7652,18 @@ function publishCodeGenerationStart(
   const sourceAfter = workspaceSourceFingerprint(projectDir);
   if (
     (sourceAfter === null || sourceAfter !== sourceBefore) &&
-    !codeGenerationBuildsWithoutSource(projectDir, { unit: authority.unit }, receipt.skipped !== undefined)
+    !codeGenerationBuildsWithoutSource(
+      projectDir,
+      { unit: authority.unit },
+      receipt.skipped !== undefined,
+    )
   ) {
     // Revert the generation boundary rather than delete the approval: the
     // human's decision is still a fact, only the start is not. This is the
     // race window, not the governed drift, so strict asks for the step again.
     // With the plan-approval check lowered a file that moves during the start
     // is the same accepted change as one that moved before it.
-    throw new Error(
-      "Source files changed while code generation was starting. Retry the step.",
-    );
+    throw new Error('Source files changed while code generation was starting. Retry the step.');
   }
   return changeNotices;
 }
@@ -6630,16 +7675,28 @@ export function beginCodeGenerationBatch(
   options: { recordContinuation?: boolean } = {},
   issued?: CodeGenerationIssuance,
 ): string[] {
-  if (targets.length === 0) throw new Error("Code Generation requires an execution target");
+  if (targets.length === 0) throw new Error('Code Generation requires an execution target');
   return withAuditLock(projectDir, () =>
     withActiveDirectiveLock(projectDir, () => {
-      const selected = [...new Map(targets.map((target) => [codeGenerationTargetId(target), target])).values()];
-      const prepared = selected.map((target) => prepareCodeGenerationStart(projectDir, target, issued));
-      const needsSource = prepared.some(({ authority, receipt }) =>
-        receipt.status !== "generation" && receipt.override === undefined &&
-        !codeGenerationBuildsWithoutSource(projectDir, { unit: authority.unit }, receipt.skipped !== undefined));
+      const selected = [
+        ...new Map(targets.map((target) => [codeGenerationTargetId(target), target])).values(),
+      ];
+      const prepared = selected.map((target) =>
+        prepareCodeGenerationStart(projectDir, target, issued),
+      );
+      const needsSource = prepared.some(
+        ({ authority, receipt }) =>
+          receipt.status !== 'generation' &&
+          receipt.override === undefined &&
+          !codeGenerationBuildsWithoutSource(
+            projectDir,
+            { unit: authority.unit },
+            receipt.skipped !== undefined,
+          ),
+      );
       const sourceBefore = needsSource ? workspaceSourceFingerprint(projectDir) : null;
-      if (needsSource && sourceBefore === null) throw new Error(generationSourceUnavailableMessage());
+      if (needsSource && sourceBefore === null)
+        throw new Error(generationSourceUnavailableMessage());
       const originals: PlanApprovalRuntimeReceipt[] = [];
       const notices: string[] = [];
       const swarm = underSwarmDirective(projectDir);
@@ -6663,21 +7720,32 @@ export function beginCodeGenerationBatch(
           // carried receipt stays at `generation`, so the first start in this
           // attempt marks it (`carriedInto`) and later ones keep the ticks the
           // build has made since.
-          const carriedFresh = started.continuation?.carried === true &&
+          const carriedFresh =
+            started.continuation?.carried === true &&
             started.receipt.carriedInto !== started.authority.runFloor;
-          if ((started.receipt.status !== "generation" || carriedFresh) && pickUp) {
+          if ((started.receipt.status !== 'generation' || carriedFresh) && pickUp) {
             clearPlanFileTicks(projectDir, started.authority.stageDir);
           }
           if (carriedFresh) {
-            writePlanApprovalReceipt(projectDir, { ...started.receipt, carriedInto: started.authority.runFloor });
+            writePlanApprovalReceipt(projectDir, {
+              ...started.receipt,
+              carriedInto: started.authority.runFloor,
+            });
           }
           notices.push(...publishCodeGenerationStart(projectDir, started, options, originals));
         }
         if (needsSource && workspaceSourceFingerprint(projectDir) !== sourceBefore) {
-          throw new Error("Source files changed while code generation was starting. Retry the step.");
+          throw new Error(
+            'Source files changed while code generation was starting. Retry the step.',
+          );
         }
         for (const receipt of originals) {
-          collectStalePlanApprovalReceipts(projectDir, receipt.intentId, receipt.targetId, receipt.runFloor);
+          collectStalePlanApprovalReceipts(
+            projectDir,
+            receipt.intentId,
+            receipt.targetId,
+            receipt.runFloor,
+          );
         }
       } catch (error) {
         const failures: string[] = [];
@@ -6689,7 +7757,9 @@ export function beginCodeGenerationBatch(
           }
         }
         if (failures.length > 0) {
-          throw new Error(`${errorMessage(error)} Could not restore generation receipts: ${failures.join("; ")}`);
+          throw new Error(
+            `${errorMessage(error)} Could not restore generation receipts: ${failures.join('; ')}`,
+          );
         }
         throw error;
       }
@@ -6714,16 +7784,16 @@ function flagValue(args: string[], name: string): string | undefined {
 
 function targetFromArgs(
   args: string[],
-  subcommand: "fingerprint" | "verify" | "begin" | "brief" | "restore",
+  subcommand: 'fingerprint' | 'verify' | 'begin' | 'brief' | 'restore',
 ): CodeGenerationTarget {
-  const unitIndex = args.indexOf("--unit");
-  const stageLevel = args.includes("--stage-level");
+  const unitIndex = args.indexOf('--unit');
+  const stageLevel = args.includes('--stage-level');
   if (unitIndex >= 0 && stageLevel) {
     throw new Error(`${subcommand} accepts exactly one of --unit <unit> or --stage-level`);
   }
   if (unitIndex >= 0) {
     const unit = args[unitIndex + 1];
-    if (!unit || unit.startsWith("--") || unit.trim().length === 0) {
+    if (!unit || unit.startsWith('--') || unit.trim().length === 0) {
       throw new Error(`${subcommand} requires a non-blank --unit <unit>`);
     }
     return normalizeCodeGenerationTarget({ unit });
@@ -6734,10 +7804,11 @@ function targetFromArgs(
 
 // The message the agent names with `--message <id>`, the one the person asked in.
 function messageFromArgs(args: string[]): string | undefined {
-  const at = args.lastIndexOf("--message");
+  const at = args.lastIndexOf('--message');
   if (at < 0) return undefined;
   const id = args[at + 1];
-  if (!id || id.startsWith("--")) throw new Error("--message requires the id of the person's message");
+  if (!id || id.startsWith('--'))
+    throw new Error("--message requires the id of the person's message");
   return id;
 }
 
@@ -6747,25 +7818,31 @@ function messageFromArgs(args: string[]): string | undefined {
 function recordedPlanApprovalReply(projectDir: string, session: string): string {
   const challenge = readPlanApprovalChallenge(projectDir, session);
   if (!challenge) {
-    return `AIDLC Plan Approval: no Plan Approval question is pending for session "${session}". ` +
-      runtimeSessionHint(projectDir);
+    return (
+      `AIDLC Plan Approval: no Plan Approval question is pending for session "${session}". ` +
+      runtimeSessionHint(projectDir)
+    );
   }
   const response = readPlanApprovalResponse(projectDir, session);
   if (response?.challengeId === challenge.challengeId) {
-    return "AIDLC Plan Approval: the person replied to this question. Read what they said, do what they " +
-      "asked, and record the choice they made.";
+    return (
+      'AIDLC Plan Approval: the person replied to this question. Read what they said, do what they ' +
+      'asked, and record the choice they made.'
+    );
   }
-  return "AIDLC Plan Approval: the person has not replied to this question yet. End the turn and wait for " +
-    "their reply.";
+  return (
+    'AIDLC Plan Approval: the person has not replied to this question yet. End the turn and wait for ' +
+    'their reply.'
+  );
 }
 
 function replySession(projectDir: string, argv: string[]): string {
-  const explicit = flagValue(argv, "--session")?.trim();
+  const explicit = flagValue(argv, '--session')?.trim();
   if (explicit) return explicit;
   const resolved = resolveInvokingSessionId(projectDir);
   if (resolved) return resolved;
   throw new Error(
-    "reply requires --session <id> from the invoking SessionStart context; it could not be auto-resolved. " +
+    'reply requires --session <id> from the invoking SessionStart context; it could not be auto-resolved. ' +
       runtimeSessionHint(projectDir),
   );
 }
@@ -6773,45 +7850,41 @@ function replySession(projectDir: string, argv: string[]): string {
 export function main(argv: string[]): void {
   // A turn Claude Code started itself is settled before this command reads a turn.
   settleClaudeTurnsFirst(resolveProjectDir(projectDirFlag(argv)));
-  const subcommand = argv.find((arg) => (TESTING_POSTURE_SUBCOMMANDS as readonly string[]).includes(arg));
-  const projectDir = resolveProjectDir(flagValue(argv, "--project-dir"));
+  const subcommand = argv.find((arg) =>
+    (TESTING_POSTURE_SUBCOMMANDS as readonly string[]).includes(arg),
+  );
+  const projectDir = resolveProjectDir(flagValue(argv, '--project-dir'));
   try {
     switch (subcommand) {
-      case "resolve":
+      case 'resolve':
         console.log(JSON.stringify(resolveTestingPosture(projectDir), null, 2));
         return;
-      case "render":
+      case 'render':
         process.stdout.write(renderTestingContract(resolveTestingPosture(projectDir)));
         return;
-      case "fingerprint": {
+      case 'fingerprint': {
         if (planApprovalAskIsOpen(projectDir)) throw new Error(PLAN_APPROVAL_ASKED_BY_ENGINE);
         // Only the retired strict drift question ever emitted --reapprove; an agent
         // repeating it from memory gets the route that works now.
-        if (argv.includes("--reapprove")) {
+        if (argv.includes('--reapprove')) {
           throw new Error(
-            "--reapprove is retired: the engine asks for Plan Approval again when the plan changed. Run next.",
+            '--reapprove is retired: the engine asks for Plan Approval again when the plan changed. Run next.',
           );
         }
-        const target = targetFromArgs(argv, "fingerprint");
+        const target = targetFromArgs(argv, 'fingerprint');
         const authority = resolveCodeGenerationAuthority(projectDir, target);
         const approval = evaluateCodeGenerationApproval(projectDir, target);
         const stageDir = authority.stageDir;
-        const plan = readFileSync(join(stageDir, "code-generation-plan.md"), "utf-8");
-        const instructions = readFileSync(
-          join(stageDir, "unit-test-instructions.md"),
-          "utf-8",
-        );
-        const questionsPath = join(stageDir, "code-generation-questions.md");
-        const questions = existsSync(questionsPath)
-          ? readFileSync(questionsPath, "utf-8")
-          : null;
+        const plan = readFileSync(join(stageDir, 'code-generation-plan.md'), 'utf-8');
+        const instructions = readFileSync(join(stageDir, 'unit-test-instructions.md'), 'utf-8');
+        const questionsPath = join(stageDir, 'code-generation-questions.md');
+        const questions = existsSync(questionsPath) ? readFileSync(questionsPath, 'utf-8') : null;
         // Regenerating changes nothing approved: the same plan in the same
         // attempt prints the fingerprint its approval already binds.
         const embedded = parseTestingContract(plan);
         if (embedded === null || !testingContractCurrent(projectDir, embedded)) {
           throw new Error(
-            approval.reason ||
-              "plan Testing Contract does not match the current effective posture",
+            approval.reason || 'plan Testing Contract does not match the current effective posture',
           );
         }
         // Print the two tag lines the Plan Approval section must carry, ready to
@@ -6834,12 +7907,14 @@ export function main(argv: string[]): void {
         if (questions === null || !latestPlanApproval(questions).found) {
           // Stdout stays the two tag lines; the section they belong in rides on
           // stderr, because a heading carrying the question text is not read.
-          console.error(JSON.stringify({
-            note:
-              "code-generation-questions.md has no Plan Approval section yet. Write the section below into it; " +
-              "keep the heading exactly `## Plan Approval` (the question text is not the heading).",
-            section: planApprovalSectionSkeleton(fingerprint, plannedSource),
-          }));
+          console.error(
+            JSON.stringify({
+              note:
+                'code-generation-questions.md has no Plan Approval section yet. Write the section below into it; ' +
+                'keep the heading exactly `## Plan Approval` (the question text is not the heading).',
+              section: planApprovalSectionSkeleton(fingerprint, plannedSource),
+            }),
+          );
         }
         if (plannedState === null) {
           // The tag stays machine-readable; the reason rides on stderr so the
@@ -6848,54 +7923,65 @@ export function main(argv: string[]): void {
             JSON.stringify({
               note:
                 `the workspace source cannot be bound${workspaceSourceFailureSuffix()}; ` +
-                "a decision on this plan will be refused until the boundary is repaired. " +
+                'a decision on this plan will be refused until the boundary is repaired. ' +
                 PLAN_APPROVAL_REPAIR_SOURCE_BOUNDARY_REMEDY,
             }),
           );
         }
         return;
       }
-      case "verify": {
-        const target = targetFromArgs(argv, "verify");
+      case 'verify': {
+        const target = targetFromArgs(argv, 'verify');
         const result = evaluateCodeGenerationApproval(projectDir, target);
         const continuation = result.ok ? null : codeGenerationContinuation(projectDir, target);
         const executionAllowed = !result.executionFailure && (result.ok || continuation !== null);
-        console.log(JSON.stringify({
-          ...result,
-          execution_allowed: executionAllowed,
-          ...(!result.ok && executionAllowed ? {
-            approval_reason: result.reason,
-            reason: "The plan-approval check is off; continue with the current plan and test instructions without a new approval.",
-          } : {}),
-          ...(continuation?.sourceChange ? { change_notices: [continuation.sourceChange.notice] } : {}),
-        }, null, 2));
+        console.log(
+          JSON.stringify(
+            {
+              ...result,
+              execution_allowed: executionAllowed,
+              ...(!result.ok && executionAllowed
+                ? {
+                    approval_reason: result.reason,
+                    reason:
+                      'The plan-approval check is off; continue with the current plan and test instructions without a new approval.',
+                  }
+                : {}),
+              ...(continuation?.sourceChange
+                ? { change_notices: [continuation.sourceChange.notice] }
+                : {}),
+            },
+            null,
+            2,
+          ),
+        );
         process.exit(executionAllowed ? 0 : 2);
         return;
       }
-      case "begin": {
-        const target = targetFromArgs(argv, "begin");
+      case 'begin': {
+        const target = targetFromArgs(argv, 'begin');
         const changeNotices = beginCodeGeneration(projectDir, target);
         console.log(
           JSON.stringify({
-            status: "generation",
+            status: 'generation',
             target,
             ...(changeNotices.length > 0 ? { change_notices: changeNotices } : {}),
           }),
         );
         return;
       }
-      case "brief": {
+      case 'brief': {
         // The worker brief, verbatim on stdout: the two marker lines, the plan
         // BODY, and the byte-exact instructions. Refuses unless approval is
         // current, so the brief can never precede the authority it carries.
-        const target = targetFromArgs(argv, "brief");
+        const target = targetFromArgs(argv, 'brief');
         const assembled = workerBrief(projectDir, target);
         if (assembled.appendixStripped) {
           console.error(
             JSON.stringify({
               note:
-                "the plan carries a terminal review appendix from an earlier protocol; " +
-                "it is not part of the approved body and was left out of the brief",
+                'the plan carries a terminal review appendix from an earlier protocol; ' +
+                'it is not part of the approved body and was left out of the brief',
             }),
           );
         }
@@ -6905,15 +7991,17 @@ export function main(argv: string[]): void {
         process.stdout.write(assembled.brief);
         return;
       }
-      case "reply":
+      case 'reply':
         console.log(recordedPlanApprovalReply(projectDir, replySession(projectDir, argv)));
         return;
-      case "restore":
-        console.log(restoreApprovedPlan(projectDir, targetFromArgs(argv, "restore"), messageFromArgs(argv)));
+      case 'restore':
+        console.log(
+          restoreApprovedPlan(projectDir, targetFromArgs(argv, 'restore'), messageFromArgs(argv)),
+        );
         return;
       default:
         throw new Error(
-          `Unknown subcommand: ${subcommand ?? "(none)"}. Valid: resolve, render, fingerprint, verify, begin, brief, reply, restore`,
+          `Unknown subcommand: ${subcommand ?? '(none)'}. Valid: resolve, render, fingerprint, verify, begin, brief, reply, restore`,
         );
     }
   } catch (error) {

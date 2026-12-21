@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomUUID } from 'node:crypto';
 import {
   existsSync,
   readFileSync,
@@ -7,9 +7,9 @@ import {
   rmSync,
   rmdirSync,
   writeFileSync,
-} from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
+} from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import {
   activeExecutablePath,
   canonicalPolicyPath,
@@ -18,31 +18,27 @@ import {
   machineTransactionRoot,
   WINDOWS_EXE_COMMAND_ASIDE,
   windowsUninstallFencePath,
-} from "./aidlc-install-paths.ts";
-import {
-  executePlan,
-  transactionState,
-  writeOperation,
-} from "./aidlc-transaction.ts";
-import { assertSafeUninstallRoot, INSTALL_ROOT_ANSWERS } from "./aidlc-uninstall-plan.ts";
-import type { UninstallPlan } from "./aidlc-uninstall-plan.ts";
+} from './aidlc-install-paths.ts';
+import { executePlan, transactionState, writeOperation } from './aidlc-transaction.ts';
+import { assertSafeUninstallRoot, INSTALL_ROOT_ANSWERS } from './aidlc-uninstall-plan.ts';
+import type { UninstallPlan } from './aidlc-uninstall-plan.ts';
 
 export type WindowsUninstallPlan = UninstallPlan;
 
 // Where cleanup stood when it stopped. `removing` means files may already be
 // gone; `finalizing` means only the runnable entry point and control files
 // remain, and that entry point may be gone too, so a reinstall may retry it.
-export type WindowsUninstallProgress = "removing" | "finalizing";
+export type WindowsUninstallProgress = 'removing' | 'finalizing';
 export type WindowsUninstallFailure = {
-  phase: "preflight" | "removal" | "path" | "finalize";
+  phase: 'preflight' | 'removal' | 'path' | 'finalize';
   message: string;
   at: string;
 };
 
 export type WindowsUninstallJournal = {
   schemaVersion: 1;
-  operation: "windows-uninstall-continuation";
-  status: "pending" | "recovering" | "failed";
+  operation: 'windows-uninstall-continuation';
+  status: 'pending' | 'recovering' | 'failed';
   parentPid: number;
   shimPid: number | null;
   installRoot: string;
@@ -53,7 +49,7 @@ export type WindowsUninstallJournal = {
   purge: boolean;
   preserved: string[];
   // Optional only to decode old schema-1 journals; recovery rejects their absence.
-  files?: WindowsUninstallPlan["files"];
+  files?: WindowsUninstallPlan['files'];
   directories?: string[];
   pathRegistration?: WindowsPathRegistration;
   pathCleanup?: { beforeValue: string; completed: boolean };
@@ -100,16 +96,26 @@ if (-not $query::GetTokenInformation($identity.Token, 18, [ref]$value, 4, [ref]$
 `;
 
 export function currentWindowsElevationType(): number {
-  if (process.platform !== "win32") return 3;
+  if (process.platform !== 'win32') return 3;
   try {
     const probe = Bun.spawnSync(
       [
-        "powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand",
-        Buffer.from(TOKEN_ELEVATION_PROBE, "utf16le").toString("base64"),
+        'powershell.exe',
+        '-NoProfile',
+        '-NonInteractive',
+        '-EncodedCommand',
+        Buffer.from(TOKEN_ELEVATION_PROBE, 'utf16le').toString('base64'),
       ],
-      { env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe", windowsHide: true, timeout: 30_000 },
+      {
+        env: process.env,
+        stdin: 'ignore',
+        stdout: 'pipe',
+        stderr: 'pipe',
+        windowsHide: true,
+        timeout: 30_000,
+      },
     );
-    const value = Number(Buffer.from(probe.stdout).toString("utf-8").trim());
+    const value = Number(Buffer.from(probe.stdout).toString('utf-8').trim());
     if (probe.exitCode === 0 && [1, 2, 3].includes(value)) return value;
   } catch {
     // Fall through.
@@ -120,7 +126,7 @@ export function currentWindowsElevationType(): number {
 
 const ELEVATED_UNINSTALL_WARNING =
   "This PowerShell window is running as administrator. AI-DLC doesn't need admin rights to uninstall, " +
-  "and cleaning up as administrator is less safe: another program running as you could interfere with it.";
+  'and cleaning up as administrator is less safe: another program running as you could interfere with it.';
 
 // The worker inherits this window's token, so under UAC it would run elevated
 // from the account's writable temp directory. Warn; the person asked, so it proceeds.
@@ -129,7 +135,7 @@ export function elevatedUninstallWarning(elevationType: number): string | null {
   return `${ELEVATED_UNINSTALL_WARNING} For the safest uninstall, run it from a normal PowerShell window.`;
 }
 
-export type WindowsUninstallContinuationState = "resume" | "running" | "failed";
+export type WindowsUninstallContinuationState = 'resume' | 'running' | 'failed';
 
 export function windowsUninstallContinuationState(
   journal: WindowsUninstallJournal,
@@ -137,21 +143,26 @@ export function windowsUninstallContinuationState(
 ): WindowsUninstallContinuationState {
   const launched = journal.launchedAt === undefined ? Number.NaN : Date.parse(journal.launchedAt);
   if (
-    journal.status === "recovering" && now >= launched &&
+    journal.status === 'recovering' &&
+    now >= launched &&
     now - launched < WINDOWS_UNINSTALL_RUNNING_GRACE_MS
-  ) return "running";
+  )
+    return 'running';
   // A recorded failure is never relaunched by an ordinary command, at any
   // step: a cause that persists would otherwise block every command. Explicit
   // retries (`aidlc uninstall`, or a reinstall when the entry point is gone)
   // resume it.
-  if (journal.status === "failed") return "failed";
-  if ((journal.attempts ?? 0) >= WINDOWS_UNINSTALL_AUTOMATIC_ATTEMPTS) return "failed";
-  return "resume";
+  if (journal.status === 'failed') return 'failed';
+  if ((journal.attempts ?? 0) >= WINDOWS_UNINSTALL_AUTOMATIC_ATTEMPTS) return 'failed';
+  return 'resume';
 }
 
 export function windowsUninstallFinishesAt(journal: WindowsUninstallJournal): number {
-  return Date.parse(journal.launchedAt ?? "") + 1_000 +
-    (journal.files?.length ?? 0) * WINDOWS_UNINSTALL_MS_PER_FILE;
+  return (
+    Date.parse(journal.launchedAt ?? '') +
+    1_000 +
+    (journal.files?.length ?? 0) * WINDOWS_UNINSTALL_MS_PER_FILE
+  );
 }
 
 // What a command meets while the worker runs. Once it is done aidlc is gone,
@@ -159,52 +170,58 @@ export function windowsUninstallFinishesAt(journal: WindowsUninstallJournal): nu
 export function windowsUninstallStillFinishingLine(
   finishesAt: number | undefined,
   now: number,
-  command: "install" | "uninstall" | "other",
+  command: 'install' | 'uninstall' | 'other',
 ): string {
   const left = finishesAt !== undefined && Number.isFinite(finishesAt) ? finishesAt - now : 0;
   const minutes = Math.max(1, Math.ceil(left / 60_000));
-  const wait = minutes === 1 ? "a minute" : `${minutes} minutes`;
-  const finishing = "the last AI-DLC uninstall is still finishing";
-  if (command === "install") return `${finishing}. Nothing was changed; run the installer again in ${wait}.`;
-  if (command === "uninstall") return `${finishing}; it needs nothing more and is done in ${wait}.`;
+  const wait = minutes === 1 ? 'a minute' : `${minutes} minutes`;
+  const finishing = 'the last AI-DLC uninstall is still finishing';
+  if (command === 'install')
+    return `${finishing}. Nothing was changed; run the installer again in ${wait}.`;
+  if (command === 'uninstall') return `${finishing}; it needs nothing more and is done in ${wait}.`;
   return `${finishing}, so this command was not run.`;
 }
 
 export type WindowsPathRegistration = {
   schemaVersion: 1;
-  scope: "user";
+  scope: 'user';
   accountSid: string;
   entry: string;
   previousValue: string | null;
-  previousKind: "String" | "ExpandString" | null;
+  previousKind: 'String' | 'ExpandString' | null;
   registeredValue: string;
 };
 
 function pathRegistrationShape(value: unknown): WindowsPathRegistration {
   const receipt = value as Partial<WindowsPathRegistration> | null;
   if (
-    !receipt || typeof receipt !== "object" || Array.isArray(receipt) ||
-    Object.keys(receipt).sort().join(",") !==
-      "accountSid,entry,previousKind,previousValue,registeredValue,schemaVersion,scope" ||
-    receipt.schemaVersion !== 1 || receipt.scope !== "user" ||
-    typeof receipt.accountSid !== "string" ||
+    !receipt ||
+    typeof receipt !== 'object' ||
+    Array.isArray(receipt) ||
+    Object.keys(receipt).sort().join(',') !==
+      'accountSid,entry,previousKind,previousValue,registeredValue,schemaVersion,scope' ||
+    receipt.schemaVersion !== 1 ||
+    receipt.scope !== 'user' ||
+    typeof receipt.accountSid !== 'string' ||
     !/^S-1-\d+(?:-\d+)+$/.test(receipt.accountSid) ||
-    typeof receipt.entry !== "string" || /[;\r\n\0]/.test(receipt.entry) ||
+    typeof receipt.entry !== 'string' ||
+    /[;\r\n\0]/.test(receipt.entry) ||
     !isAbsolute(receipt.entry) ||
-    (receipt.previousValue !== null && typeof receipt.previousValue !== "string") ||
+    (receipt.previousValue !== null && typeof receipt.previousValue !== 'string') ||
     (receipt.previousValue === null
       ? receipt.previousKind !== null
-      : receipt.previousKind !== "String" && receipt.previousKind !== "ExpandString") ||
-    typeof receipt.registeredValue !== "string"
+      : receipt.previousKind !== 'String' && receipt.previousKind !== 'ExpandString') ||
+    typeof receipt.registeredValue !== 'string'
   ) {
-    throw new Error("invalid Windows PATH registration receipt");
+    throw new Error('invalid Windows PATH registration receipt');
   }
-  const previous = receipt.previousValue ?? "";
-  const registered = !previous || previous.endsWith(";")
-    ? `${previous}${receipt.entry}`
-    : `${previous};${receipt.entry}`;
+  const previous = receipt.previousValue ?? '';
+  const registered =
+    !previous || previous.endsWith(';')
+      ? `${previous}${receipt.entry}`
+      : `${previous};${receipt.entry}`;
   if (receipt.registeredValue !== registered) {
-    throw new Error("invalid Windows PATH registration appended value");
+    throw new Error('invalid Windows PATH registration appended value');
   }
   return receipt as WindowsPathRegistration;
 }
@@ -218,10 +235,9 @@ export function parseWindowsPathRegistration(
   // trailing separators. Prove its target while the install still exists, but
   // keep the literal entry for registry removal.
   if (
-    canonicalPolicyPath(receipt.entry).toLowerCase() !==
-      dirname(canonicalCommandPath).toLowerCase()
+    canonicalPolicyPath(receipt.entry).toLowerCase() !== dirname(canonicalCommandPath).toLowerCase()
   ) {
-    throw new Error("invalid Windows PATH registration command directory");
+    throw new Error('invalid Windows PATH registration command directory');
   }
   return receipt;
 }
@@ -229,29 +245,45 @@ export function parseWindowsPathRegistration(
 function pathRegistrationBinding(journal: WindowsUninstallJournal): string {
   // Stable field order survives PowerShell journal serialization. The trusted
   // continuation retains this proof after removal of the directory/alias.
-  return Buffer.from(JSON.stringify({
-    commandPath: journal.commandPath,
-    registration: journal.pathRegistration ?? null,
-  }, [
-    "commandPath", "registration", "schemaVersion", "scope", "accountSid",
-    "entry", "previousValue", "previousKind", "registeredValue",
-  ]), "utf-8").toString("base64");
+  return Buffer.from(
+    JSON.stringify(
+      {
+        commandPath: journal.commandPath,
+        registration: journal.pathRegistration ?? null,
+      },
+      [
+        'commandPath',
+        'registration',
+        'schemaVersion',
+        'scope',
+        'accountSid',
+        'entry',
+        'previousValue',
+        'previousKind',
+        'registeredValue',
+      ],
+    ),
+    'utf-8',
+  ).toString('base64');
 }
 
 function deletionScopeBinding(journal: WindowsUninstallJournal): string {
-  return Buffer.from(JSON.stringify({
-    installRoot: journal.installRoot,
-    commandPath: journal.commandPath,
-    purge: journal.purge,
-    preserved: journal.preserved,
-    files: journal.files?.map(({ path, expected }) => ({ path, expected })),
-    directories: journal.directories,
-  }), "utf-8").toString("base64");
+  return Buffer.from(
+    JSON.stringify({
+      installRoot: journal.installRoot,
+      commandPath: journal.commandPath,
+      purge: journal.purge,
+      preserved: journal.preserved,
+      files: journal.files?.map(({ path, expected }) => ({ path, expected })),
+      directories: journal.directories,
+    }),
+    'utf-8',
+  ).toString('base64');
 }
 
 export function planPathKey(path: string): string {
   const full = resolve(path);
-  return process.platform === "win32" ? full.toLowerCase() : full;
+  return process.platform === 'win32' ? full.toLowerCase() : full;
 }
 
 function assertDeletionPlan(
@@ -262,24 +294,27 @@ function assertDeletionPlan(
 ): WindowsUninstallPlan {
   const plan = value as Partial<WindowsUninstallPlan> | null;
   if (
-    !plan || !Array.isArray(plan.files) || !Array.isArray(plan.directories) ||
+    !plan ||
+    !Array.isArray(plan.files) ||
+    !Array.isArray(plan.directories) ||
     !Array.isArray(plan.preserved)
-  ) throw new Error("Windows uninstall requires an explicit file plan");
+  )
+    throw new Error('Windows uninstall requires an explicit file plan');
   const rootKey = planPathKey(root);
   // A bin directory may sit outside the root; the only files there are
   // aidlc.cmd, the Git Bash launcher and aidlc.exe beside it, and the replaced
   // aidlc.exe copies renamed aside.
-  const commandKeys = ["aidlc", "aidlc.exe"].map((name) => planPathKey(join(dirname(command), name)));
+  const commandKeys = ['aidlc', 'aidlc.exe'].map((name) =>
+    planPathKey(join(dirname(command), name)),
+  );
   commandKeys.push(planPathKey(command));
   const besideCommand = (path: string): boolean =>
     commandKeys.includes(planPathKey(path)) ||
     (planPathKey(dirname(path)) === planPathKey(dirname(command)) &&
       WINDOWS_EXE_COMMAND_ASIDE.test(basename(path)));
-  const withinRoot = (path: string): boolean =>
-    planPathKey(path).startsWith(`${rootKey}${sep}`);
+  const withinRoot = (path: string): boolean => planPathKey(path).startsWith(`${rootKey}${sep}`);
   const absolutePath = (path: unknown): path is string =>
-    typeof path === "string" && isAbsolute(path) &&
-    !/[\0\r\n]/.test(path);
+    typeof path === 'string' && isAbsolute(path) && !/[\0\r\n]/.test(path);
   const safePath = (path: unknown): path is string =>
     absolutePath(path) &&
     !/(?:^|[\\/])\.git(?:[\\/]|$)/i.test(path) &&
@@ -287,34 +322,43 @@ function assertDeletionPlan(
     planPathKey(path) !== planPathKey(homedir());
   for (const path of plan.preserved) {
     if (!absolutePath(path) || (!withinRoot(path) && !besideCommand(path))) {
-      throw new Error("invalid Windows uninstall preserved path");
+      throw new Error('invalid Windows uninstall preserved path');
     }
   }
   const files = new Set<string>();
   const settings = new Set(INSTALL_ROOT_ANSWERS.map((name) => planPathKey(join(root, name))));
   for (const file of plan.files) {
     if (
-      !file || typeof file !== "object" || Array.isArray(file) ||
-      Object.keys(file).sort().join(",") !== "expected,path" ||
-      !safePath(file.path) || planPathKey(file.path) === rootKey ||
+      !file ||
+      typeof file !== 'object' ||
+      Array.isArray(file) ||
+      Object.keys(file).sort().join(',') !== 'expected,path' ||
+      !safePath(file.path) ||
+      planPathKey(file.path) === rootKey ||
       (!withinRoot(file.path) && !besideCommand(file.path)) ||
-      typeof file.expected !== "string" || !/^sha256:[0-9a-f]{64}$/.test(file.expected) ||
+      typeof file.expected !== 'string' ||
+      !/^sha256:[0-9a-f]{64}$/.test(file.expected) ||
       (!purge && settings.has(planPathKey(file.path))) ||
       files.has(planPathKey(file.path)) ||
-      plan.preserved.some((path) =>
-        planPathKey(file.path) === planPathKey(path) ||
-        planPathKey(file.path).startsWith(`${planPathKey(path)}${sep}`)
+      plan.preserved.some(
+        (path) =>
+          planPathKey(file.path) === planPathKey(path) ||
+          planPathKey(file.path).startsWith(`${planPathKey(path)}${sep}`),
       )
-    ) throw new Error("invalid Windows uninstall file plan");
+    )
+      throw new Error('invalid Windows uninstall file plan');
     files.add(planPathKey(file.path));
   }
   const directories = new Set<string>();
   for (const [index, path] of plan.directories.entries()) {
     if (
-      !safePath(path) || (!withinRoot(path) && planPathKey(path) !== rootKey) ||
+      !safePath(path) ||
+      (!withinRoot(path) && planPathKey(path) !== rootKey) ||
       (planPathKey(path) === rootKey && index !== plan.directories.length - 1) ||
-      directories.has(planPathKey(path)) || files.has(planPathKey(path))
-    ) throw new Error("invalid Windows uninstall directory plan");
+      directories.has(planPathKey(path)) ||
+      files.has(planPathKey(path))
+    )
+      throw new Error('invalid Windows uninstall directory plan');
     directories.add(planPathKey(path));
   }
   return plan as WindowsUninstallPlan;
@@ -693,7 +737,7 @@ function Remove-OwnedUserPath($Journal, [string]$Command, [string]$JournalPath) 
 
 function cleanupWorkingDirectory(cleanupPath: string): string {
   if (!isAbsolute(cleanupPath)) {
-    throw new Error("Windows uninstall cleanup requires an absolute script path");
+    throw new Error('Windows uninstall cleanup requires an absolute script path');
   }
   // A volume/share root cannot be retired with the installation or a project.
   // Derive it from the owned control path, never the caller's working directory.
@@ -701,24 +745,30 @@ function cleanupWorkingDirectory(cleanupPath: string): string {
 }
 
 export function windowsUninstallCleanupScript(journal: WindowsUninstallJournal): string {
-  if ([
-    journal.installRoot, journal.commandPath, journal.pointerPath,
-    journal.cleanupPath, journal.fencePath, ...journal.preserved,
-  ].some((path) => !isAbsolute(path))) {
-    throw new Error("Windows uninstall cleanup requires absolute journal paths");
+  if (
+    [
+      journal.installRoot,
+      journal.commandPath,
+      journal.pointerPath,
+      journal.cleanupPath,
+      journal.fencePath,
+      ...journal.preserved,
+    ].some((path) => !isAbsolute(path))
+  ) {
+    throw new Error('Windows uninstall cleanup requires absolute journal paths');
   }
   assertDeletionPlan(journal, journal.installRoot, journal.commandPath, journal.purge);
   return [
     // The worker runs these bytes from memory after checking their hash, where
     // $PSCommandPath is empty, so its own path arrives as a parameter.
-    "param([string]$JournalPath, [string]$ScriptPath = $PSCommandPath)",
+    'param([string]$JournalPath, [string]$ScriptPath = $PSCommandPath)',
     "$ErrorActionPreference = 'Stop'",
-    "if (-not [IO.Path]::IsPathRooted($JournalPath) -or -not $ScriptPath -or -not [IO.Path]::IsPathRooted($ScriptPath)) { exit 4 }",
+    'if (-not [IO.Path]::IsPathRooted($JournalPath) -or -not $ScriptPath -or -not [IO.Path]::IsPathRooted($ScriptPath)) { exit 4 }',
     // Set both locations: PowerShell's provider location and the native process
     // CWD are distinct. Neither may retain a project after the fence is retired.
     `Set-Location -LiteralPath '${quoted(cleanupWorkingDirectory(journal.cleanupPath))}'`,
     `[Environment]::CurrentDirectory = '${quoted(cleanupWorkingDirectory(journal.cleanupPath))}'`,
-    "$journal = Get-Content -Raw -Encoding UTF8 -LiteralPath $JournalPath | ConvertFrom-Json",
+    '$journal = Get-Content -Raw -Encoding UTF8 -LiteralPath $JournalPath | ConvertFrom-Json',
     "if ($journal.schemaVersion -ne 1 -or $journal.operation -ne 'windows-uninstall-continuation' -or $journal.status -notin @('pending', 'recovering', 'failed')) { exit 4 }",
     `$expectedRoot = [IO.Path]::GetFullPath('${quoted(journal.installRoot)}')`,
     `$expectedCommand = [IO.Path]::GetFullPath('${quoted(journal.commandPath)}')`,
@@ -726,46 +776,46 @@ export function windowsUninstallCleanupScript(journal: WindowsUninstallJournal):
     `$expectedCleanup = [IO.Path]::GetFullPath('${quoted(journal.cleanupPath)}')`,
     `$expectedFence = [IO.Path]::GetFullPath('${quoted(journal.fencePath)}')`,
     `$expectedDeletionScope = '${deletionScopeBinding(journal)}'`,
-    "$deletionScope = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($expectedDeletionScope)) | ConvertFrom-Json",
+    '$deletionScope = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($expectedDeletionScope)) | ConvertFrom-Json',
     `$expectedPathBinding = '${pathRegistrationBinding(journal)}'`,
-    "$pathBinding = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($expectedPathBinding)) | ConvertFrom-Json",
-    "$root = [IO.Path]::GetFullPath([string]$journal.installRoot)",
-    "$command = [IO.Path]::GetFullPath([string]$journal.commandPath)",
-    "$pointer = [IO.Path]::GetFullPath([string]$journal.pointerPath)",
-    "$cleanup = [IO.Path]::GetFullPath([string]$journal.cleanupPath)",
-    "$fence = [IO.Path]::GetFullPath([string]$journal.fencePath)",
-    "if ($root -ne $expectedRoot -or $command -ne $expectedCommand -or $pointer -ne $expectedPointer -or $cleanup -ne $expectedCleanup -or $fence -ne $expectedFence -or $cleanup -ne [IO.Path]::GetFullPath($ScriptPath)) { exit 4 }",
-    ...PATH_CLEANUP_SCRIPT.trim().split("\n"),
-    ...BOUNDED_DELETION_SCRIPT.trim().split("\n"),
+    '$pathBinding = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($expectedPathBinding)) | ConvertFrom-Json',
+    '$root = [IO.Path]::GetFullPath([string]$journal.installRoot)',
+    '$command = [IO.Path]::GetFullPath([string]$journal.commandPath)',
+    '$pointer = [IO.Path]::GetFullPath([string]$journal.pointerPath)',
+    '$cleanup = [IO.Path]::GetFullPath([string]$journal.cleanupPath)',
+    '$fence = [IO.Path]::GetFullPath([string]$journal.fencePath)',
+    'if ($root -ne $expectedRoot -or $command -ne $expectedCommand -or $pointer -ne $expectedPointer -or $cleanup -ne $expectedCleanup -or $fence -ne $expectedFence -or $cleanup -ne [IO.Path]::GetFullPath($ScriptPath)) { exit 4 }',
+    ...PATH_CLEANUP_SCRIPT.trim().split('\n'),
+    ...BOUNDED_DELETION_SCRIPT.trim().split('\n'),
     // Any failure from here is recorded in the journal with the phase it
     // reached, so recovery can retry, re-plan, or report instead of relaunching.
     "$phase = 'preflight'",
-    "try {",
-    "Assert-UninstallScope $journal",
-    "Assert-PathCleanup $journal $command",
-    "$diskRoot = Convert-UninstallPath $root",
-    "$diskCommand = Convert-UninstallPath $command",
+    'try {',
+    'Assert-UninstallScope $journal',
+    'Assert-PathCleanup $journal $command',
+    '$diskRoot = Convert-UninstallPath $root',
+    '$diskCommand = Convert-UninstallPath $command',
     // The Git Bash launcher beside aidlc.cmd: the one other file a bin
     // directory outside the root holds.
     "$diskGitBashLauncher = Convert-UninstallPath ([IO.Path]::Combine([IO.Path]::GetDirectoryName($command), 'aidlc'))",
     "$diskExeLauncher = Convert-UninstallPath ([IO.Path]::Combine([IO.Path]::GetDirectoryName($command), 'aidlc.exe'))",
-    "$diskFence = Convert-UninstallPath $fence",
-    "$diskJournal = Convert-UninstallPath $JournalPath",
-    "$diskCleanup = Convert-UninstallPath $cleanup",
+    '$diskFence = Convert-UninstallPath $fence',
+    '$diskJournal = Convert-UninstallPath $JournalPath',
+    '$diskCleanup = Convert-UninstallPath $cleanup',
     "if ($diskRoot -eq (Convert-UninstallPath ([IO.Path]::GetPathRoot($root))) -or (Convert-UninstallPath $pointer) -ne [IO.Path]::Combine($diskRoot, 'active-executable')) { throw 'invalid Windows uninstall root' }",
     "foreach ($path in @($diskJournal, $diskCleanup, ($diskJournal + '.new'))) { $null = Assert-UninstallKind $path $false }",
-    "Assert-UninstallFence",
-    "function Wait-ForExit([int]$TargetPid) {",
-    "  if ($TargetPid -le 0) { return }",
-    "  for ($i = 0; $i -lt 600; $i++) {",
-    "    if (-not (Get-Process -Id $TargetPid -ErrorAction SilentlyContinue)) { return }",
-    "    Start-Sleep -Milliseconds 100",
-    "  }",
-    "  throw \"process $TargetPid did not exit before uninstall cleanup timed out\"",
-    "}",
-    "Wait-ForExit ([int]$journal.parentPid)",
-    "if ($null -ne $journal.shimPid) { Wait-ForExit ([int]$journal.shimPid) }",
-    "Start-Sleep -Milliseconds 100",
+    'Assert-UninstallFence',
+    'function Wait-ForExit([int]$TargetPid) {',
+    '  if ($TargetPid -le 0) { return }',
+    '  for ($i = 0; $i -lt 600; $i++) {',
+    '    if (-not (Get-Process -Id $TargetPid -ErrorAction SilentlyContinue)) { return }',
+    '    Start-Sleep -Milliseconds 100',
+    '  }',
+    '  throw "process $TargetPid did not exit before uninstall cleanup timed out"',
+    '}',
+    'Wait-ForExit ([int]$journal.parentPid)',
+    'if ($null -ne $journal.shimPid) { Wait-ForExit ([int]$journal.shimPid) }',
+    'Start-Sleep -Milliseconds 100',
     ...`
   # Once removal has begun, a file edited since is kept rather than leaving a
   # half-removed install that no retry could finish. Before removal, any edit
@@ -846,47 +896,57 @@ Remove-UninstallControlFile $diskFence
 if ($diskRoot -in $emptyDirectories) { Remove-UninstallEmptyDirectory $diskRoot }
 Remove-UninstallControlFile $diskCleanup
 Remove-UninstallControlFile $diskJournal
-`.trim().split("\n"),
-    "",
-  ].join("\r\n");
+`
+      .trim()
+      .split('\n'),
+    '',
+  ].join('\r\n');
 }
 
 function fenceReferencesJournal(fencePath: string, journalPath: string): boolean {
   try {
-    const value = JSON.parse(readFileSync(fencePath, "utf-8")) as {
+    const value = JSON.parse(readFileSync(fencePath, 'utf-8')) as {
       schemaVersion?: unknown;
       operation?: unknown;
       journalPath?: unknown;
     };
-    return value.schemaVersion === 1 &&
-      value.operation === "windows-uninstall-continuation" &&
-      typeof value.journalPath === "string" &&
-      resolve(value.journalPath) === resolve(journalPath);
+    return (
+      value.schemaVersion === 1 &&
+      value.operation === 'windows-uninstall-continuation' &&
+      typeof value.journalPath === 'string' &&
+      resolve(value.journalPath) === resolve(journalPath)
+    );
   } catch {
     return false;
   }
 }
 
 function recoveryFieldsValid(value: Partial<WindowsUninstallJournal>): boolean {
-  if (
-    value.attempts !== undefined &&
-    (!Number.isSafeInteger(value.attempts) || value.attempts < 0)
-  ) return false;
+  if (value.attempts !== undefined && (!Number.isSafeInteger(value.attempts) || value.attempts < 0))
+    return false;
   if (
     value.launchedAt !== undefined &&
-    (typeof value.launchedAt !== "string" || Number.isNaN(Date.parse(value.launchedAt)))
-  ) return false;
-  if (value.progress !== undefined && value.progress !== "removing" && value.progress !== "finalizing") {
+    (typeof value.launchedAt !== 'string' || Number.isNaN(Date.parse(value.launchedAt)))
+  )
+    return false;
+  if (
+    value.progress !== undefined &&
+    value.progress !== 'removing' &&
+    value.progress !== 'finalizing'
+  ) {
     return false;
   }
-  if (value.status === "failed") {
+  if (value.status === 'failed') {
     const failure = value.failure;
     if (
-      !failure || typeof failure !== "object" ||
-      Object.keys(failure).sort().join(",") !== "at,message,phase" ||
-      !["preflight", "removal", "path", "finalize"].includes(failure.phase) ||
-      typeof failure.message !== "string" || typeof failure.at !== "string"
-    ) return false;
+      !failure ||
+      typeof failure !== 'object' ||
+      Object.keys(failure).sort().join(',') !== 'at,message,phase' ||
+      !['preflight', 'removal', 'path', 'finalize'].includes(failure.phase) ||
+      typeof failure.message !== 'string' ||
+      typeof failure.at !== 'string'
+    )
+      return false;
   }
   return true;
 }
@@ -895,22 +955,22 @@ function readJournal(path: string): WindowsUninstallJournal | null {
   try {
     const match = /^aidlc-uninstall-([0-9a-f-]+)\.json$/.exec(basename(path));
     if (!match) return null;
-    const value = JSON.parse(readFileSync(path, "utf-8")) as Partial<WindowsUninstallJournal>;
+    const value = JSON.parse(readFileSync(path, 'utf-8')) as Partial<WindowsUninstallJournal>;
     const cleanupPath = join(tmpdir(), `aidlc-uninstall-${match[1]}.ps1`);
     if (
       value.schemaVersion !== 1 ||
-      value.operation !== "windows-uninstall-continuation" ||
-      (value.status !== "pending" && value.status !== "recovering" && value.status !== "failed") ||
+      value.operation !== 'windows-uninstall-continuation' ||
+      (value.status !== 'pending' && value.status !== 'recovering' && value.status !== 'failed') ||
       !Number.isSafeInteger(value.parentPid) ||
       (value.shimPid !== null && !Number.isSafeInteger(value.shimPid)) ||
-      typeof value.installRoot !== "string" ||
-      typeof value.commandPath !== "string" ||
-      typeof value.pointerPath !== "string" ||
-      typeof value.cleanupPath !== "string" ||
-      typeof value.fencePath !== "string" ||
-      typeof value.purge !== "boolean" ||
+      typeof value.installRoot !== 'string' ||
+      typeof value.commandPath !== 'string' ||
+      typeof value.pointerPath !== 'string' ||
+      typeof value.cleanupPath !== 'string' ||
+      typeof value.fencePath !== 'string' ||
+      typeof value.purge !== 'boolean' ||
       !Array.isArray(value.preserved) ||
-      value.preserved.some((entry) => typeof entry !== "string") ||
+      value.preserved.some((entry) => typeof entry !== 'string') ||
       resolve(value.installRoot) !== resolve(installRoot()) ||
       resolve(value.commandPath) !== resolve(commandPath()) ||
       resolve(value.pointerPath) !== resolve(activeExecutablePath()) ||
@@ -922,37 +982,39 @@ function readJournal(path: string): WindowsUninstallJournal | null {
       return null;
     }
     assertDeletionPlan(value, value.installRoot, value.commandPath, value.purge);
-    const script = readFileSync(cleanupPath, "utf-8");
-    const scopes = [...script.matchAll(
-      /^\$expectedDeletionScope = '([A-Za-z0-9+/=]+)'\r?$/gm,
-    )];
+    const script = readFileSync(cleanupPath, 'utf-8');
+    const scopes = [...script.matchAll(/^\$expectedDeletionScope = '([A-Za-z0-9+/=]+)'\r?$/gm)];
     // Do not recover an older, unbounded script or let edited journal fields
     // turn a non-purge continuation into a purge.
     if (
       scopes.length !== 1 ||
       scopes[0][1] !== deletionScopeBinding(value as WindowsUninstallJournal)
-    ) return null;
-    if (Object.hasOwn(value, "pathRegistration")) pathRegistrationShape(value.pathRegistration);
+    )
+      return null;
+    if (Object.hasOwn(value, 'pathRegistration')) pathRegistrationShape(value.pathRegistration);
     // Re-resolving a junction here would reject a valid continuation once its
     // alias was removed. Check the receipt against the proof embedded in the
     // existing executable script instead; never rebind on recovery. Compare
     // unconditionally: the deletion scope does not cover the receipt, so a
     // journal whose receipt was removed or added after scheduling must not
     // relaunch with a different PATH outcome.
-    const bindings = [...script.matchAll(
-      /^\$expectedPathBinding = '([A-Za-z0-9+/=]+)'\r?$/gm,
-    )];
+    const bindings = [...script.matchAll(/^\$expectedPathBinding = '([A-Za-z0-9+/=]+)'\r?$/gm)];
     if (
       bindings.length !== 1 ||
       bindings[0][1] !== pathRegistrationBinding(value as WindowsUninstallJournal)
-    ) return null;
-    if (Object.hasOwn(value, "pathCleanup")) {
+    )
+      return null;
+    if (Object.hasOwn(value, 'pathCleanup')) {
       const state = value.pathCleanup;
       if (
-        !value.pathRegistration || !state || typeof state !== "object" ||
-        Object.keys(state).sort().join(",") !== "beforeValue,completed" ||
-        typeof state.beforeValue !== "string" || typeof state.completed !== "boolean"
-      ) return null;
+        !value.pathRegistration ||
+        !state ||
+        typeof state !== 'object' ||
+        Object.keys(state).sort().join(',') !== 'beforeValue,completed' ||
+        typeof state.beforeValue !== 'string' ||
+        typeof state.completed !== 'boolean'
+      )
+        return null;
     }
     if (!recoveryFieldsValid(value)) return null;
     return value as WindowsUninstallJournal;
@@ -978,24 +1040,23 @@ export function scanWindowsUninstallJournals(): {
   const invalid: string[] = [];
   const finished: string[] = [];
   try {
-    for (
-      const entry of readdirSync(tmpdir())
-        .filter((name) => /^aidlc-uninstall-[0-9a-f-]+\.json$/.test(name))
-        .sort()
-    ) {
+    for (const entry of readdirSync(tmpdir())
+      .filter((name) => /^aidlc-uninstall-[0-9a-f-]+\.json$/.test(name))
+      .sort()) {
       const path = join(tmpdir(), entry);
       let belongsToCurrentInstall = false;
       let status: unknown;
       try {
-        const raw = JSON.parse(readFileSync(path, "utf-8")) as {
+        const raw = JSON.parse(readFileSync(path, 'utf-8')) as {
           installRoot?: unknown;
           status?: unknown;
         };
-        if (typeof raw.installRoot !== "string") {
+        if (typeof raw.installRoot !== 'string') {
           invalid.push(path);
           continue;
         }
-        belongsToCurrentInstall = typeof raw.installRoot === "string" &&
+        belongsToCurrentInstall =
+          typeof raw.installRoot === 'string' &&
           resolve(raw.installRoot) === resolve(installRoot());
         status = raw.status;
       } catch {
@@ -1003,7 +1064,7 @@ export function scanWindowsUninstallJournals(): {
         continue;
       }
       if (!belongsToCurrentInstall) continue;
-      if (status === "completed") {
+      if (status === 'completed') {
         finished.push(path);
         continue;
       }
@@ -1032,7 +1093,7 @@ function launch(path: string, journal: WindowsUninstallJournal): void {
   const { failure: _previousFailure, ...rest } = journal;
   const recovering: WindowsUninstallJournal = {
     ...rest,
-    status: "recovering",
+    status: 'recovering',
     parentPid: process.pid,
     shimPid: Number.isSafeInteger(shimPid) && shimPid > 0 ? shimPid : null,
     attempts: (journal.attempts ?? 0) + 1,
@@ -1044,17 +1105,17 @@ function launch(path: string, journal: WindowsUninstallJournal): void {
     // may run elevated. Regenerate it from the validated journal, then run it
     // from memory only if the bytes read back match, so a swap after this
     // write cannot change what runs.
-    const script = Buffer.from(`\uFEFF${windowsUninstallCleanupScript(recovering)}`, "utf-8");
+    const script = Buffer.from(`\uFEFF${windowsUninstallCleanupScript(recovering)}`, 'utf-8');
     writeFileSync(recovering.cleanupPath, script, { mode: 0o600 });
-    const expected = createHash("sha256").update(script).digest("hex");
+    const expected = createHash('sha256').update(script).digest('hex');
     const bootstrap = [
       "$ErrorActionPreference = 'Stop'",
       `$bytes = [IO.File]::ReadAllBytes('${quoted(recovering.cleanupPath)}')`,
       "$actual = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)).Replace('-', '').ToLowerInvariant()",
       `if ($actual -cne '${expected}') { exit 4 }`,
-      "$text = [Text.Encoding]::UTF8.GetString($bytes).TrimStart([char]0xFEFF)",
+      '$text = [Text.Encoding]::UTF8.GetString($bytes).TrimStart([char]0xFEFF)',
       `& ([scriptblock]::Create($text)) -JournalPath '${quoted(path)}' -ScriptPath '${quoted(recovering.cleanupPath)}'`,
-    ].join("\n");
+    ].join('\n');
     const broker = [
       "$ErrorActionPreference = 'Stop'",
       [
@@ -1065,40 +1126,38 @@ function launch(path: string, journal: WindowsUninstallJournal): void {
           "'-ExecutionPolicy'",
           "'Bypass'",
           "'-EncodedCommand'",
-          `'${Buffer.from(bootstrap, "utf16le").toString("base64")}'`,
-        ].join(","),
+          `'${Buffer.from(bootstrap, 'utf16le').toString('base64')}'`,
+        ].join(','),
         `) -WorkingDirectory '${quoted(workingDirectory)}' -WindowStyle Hidden`,
-      ].join(""),
-    ].join("; ");
+      ].join(''),
+    ].join('; ');
     const launched = Bun.spawnSync(
       [
-        "powershell.exe",
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-Command",
+        'powershell.exe',
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-Command',
         broker,
       ],
       {
         cwd: workingDirectory,
         env: process.env,
-        stdin: "ignore",
-        stdout: "pipe",
-        stderr: "pipe",
+        stdin: 'ignore',
+        stdout: 'pipe',
+        stderr: 'pipe',
         windowsHide: true,
       },
     );
     if (launched.exitCode !== 0) {
-      const stderr = Buffer.from(launched.stderr).toString("utf-8").trim();
-      throw new Error(`Windows uninstall cleanup launch failed${stderr ? `: ${stderr}` : ""}`);
+      const stderr = Buffer.from(launched.stderr).toString('utf-8').trim();
+      throw new Error(`Windows uninstall cleanup launch failed${stderr ? `: ${stderr}` : ''}`);
     }
   } catch (error) {
-    writeFileSync(
-      path,
-      `${JSON.stringify({ ...recovering, status: "pending" }, null, 2)}\n`,
-      { mode: 0o600 },
-    );
+    writeFileSync(path, `${JSON.stringify({ ...recovering, status: 'pending' }, null, 2)}\n`, {
+      mode: 0o600,
+    });
     throw error;
   }
 }
@@ -1114,17 +1173,15 @@ export function scheduleWindowsUninstall(
   const selectedPlan = assertDeletionPlan(plan, root, command, purge);
   const fencePath = windowsUninstallFencePath();
   if (existsSync(fencePath)) {
-    throw new Error(
-      `pending Windows uninstall fence requires recovery: ${fencePath}`,
-    );
+    throw new Error(`pending Windows uninstall fence requires recovery: ${fencePath}`);
   }
   const id = randomUUID();
   const journalPath = resolve(tmpdir(), `aidlc-uninstall-${id}.json`);
   const cleanupPath = resolve(tmpdir(), `aidlc-uninstall-${id}.ps1`);
   const journal: WindowsUninstallJournal = {
     schemaVersion: 1,
-    operation: "windows-uninstall-continuation",
-    status: "pending",
+    operation: 'windows-uninstall-continuation',
+    status: 'pending',
     parentPid: process.pid,
     shimPid: null,
     installRoot: root,
@@ -1133,18 +1190,19 @@ export function scheduleWindowsUninstall(
     cleanupPath: resolve(cleanupPath),
     fencePath: resolve(fencePath),
     purge,
-    preserved: [...new Set([
-      ...selectedPlan.preserved,
-      ...(purge ? [] : preserved),
-    ].map((path) => resolve(path)))],
+    preserved: [
+      ...new Set(
+        [...selectedPlan.preserved, ...(purge ? [] : preserved)].map((path) => resolve(path)),
+      ),
+    ],
     files: selectedPlan.files.map(({ path, expected }) => ({ path: resolve(path), expected })),
     directories: selectedPlan.directories.map((path) => resolve(path)),
   };
   assertDeletionPlan(journal, root, command, purge);
-  const receiptPath = join(journal.installRoot, "windows-path.json");
+  const receiptPath = join(journal.installRoot, 'windows-path.json');
   if (existsSync(receiptPath)) {
     journal.pathRegistration = parseWindowsPathRegistration(
-      JSON.parse(readFileSync(receiptPath, "utf-8").replace(/^\uFEFF/, "")),
+      JSON.parse(readFileSync(receiptPath, 'utf-8').replace(/^\uFEFF/, '')),
       journal.commandPath,
     );
   }
@@ -1152,29 +1210,41 @@ export function scheduleWindowsUninstall(
   let journalCreated = false;
   try {
     // Windows PowerShell 5.1 needs a BOM to read non-ASCII path literals.
-    writeFileSync(cleanupPath, `\uFEFF${windowsUninstallCleanupScript(journal)}`, { flag: "wx", mode: 0o600 });
+    writeFileSync(cleanupPath, `\uFEFF${windowsUninstallCleanupScript(journal)}`, {
+      flag: 'wx',
+      mode: 0o600,
+    });
     cleanupCreated = true;
     writeFileSync(journalPath, `${JSON.stringify(journal, null, 2)}\n`, {
-      flag: "wx",
+      flag: 'wx',
       mode: 0o600,
     });
     journalCreated = true;
-    executePlan({
-      schemaVersion: 1,
-      root: machineTransactionRoot(),
-      operations: [writeOperation(
-        relative(machineTransactionRoot(), journal.fencePath),
-        `${JSON.stringify({
-          schemaVersion: 1,
-          operation: journal.operation,
-          journalPath,
-        }, null, 2)}\n`,
-        "absent",
-        0o600,
-      )],
-    }, {
-      allowPendingWindowsUninstall: true,
-    });
+    executePlan(
+      {
+        schemaVersion: 1,
+        root: machineTransactionRoot(),
+        operations: [
+          writeOperation(
+            relative(machineTransactionRoot(), journal.fencePath),
+            `${JSON.stringify(
+              {
+                schemaVersion: 1,
+                operation: journal.operation,
+                journalPath,
+              },
+              null,
+              2,
+            )}\n`,
+            'absent',
+            0o600,
+          ),
+        ],
+      },
+      {
+        allowPendingWindowsUninstall: true,
+      },
+    );
     launch(journalPath, journal);
   } catch (error) {
     if (!existsSync(journal.fencePath)) {
@@ -1201,28 +1271,41 @@ export type WindowsUninstallRecovery = {
 
 function removeWindowsUninstallFence(fencePath: string): void {
   const root = machineTransactionRoot();
-  executePlan({
-    schemaVersion: 1,
-    root,
-    operations: [{
-      kind: "remove",
-      path: relative(root, fencePath),
-      expected: transactionState(fencePath),
-    }],
-  }, { allowPendingWindowsUninstall: true });
+  executePlan(
+    {
+      schemaVersion: 1,
+      root,
+      operations: [
+        {
+          kind: 'remove',
+          path: relative(root, fencePath),
+          expected: transactionState(fencePath),
+        },
+      ],
+    },
+    { allowPendingWindowsUninstall: true },
+  );
 }
 
 function settleFinishedJournal(path: string): void {
   const fencePath = windowsUninstallFencePath();
-  if (existsSync(fencePath) && fenceReferencesJournal(fencePath, path)) removeWindowsUninstallFence(fencePath);
+  if (existsSync(fencePath) && fenceReferencesJournal(fencePath, path))
+    removeWindowsUninstallFence(fencePath);
   // A completion interrupted after the fence went can leave the emptied root.
   try {
-    const journal = JSON.parse(readFileSync(path, "utf-8")) as { installRoot?: unknown; retired?: unknown };
+    const journal = JSON.parse(readFileSync(path, 'utf-8')) as {
+      installRoot?: unknown;
+      retired?: unknown;
+    };
     const root = resolve(installRoot());
     if (
-      journal.retired !== true && typeof journal.installRoot === "string" &&
-      resolve(journal.installRoot) === root && existsSync(root) && readdirSync(root).length === 0
-    ) rmdirSync(root);
+      journal.retired !== true &&
+      typeof journal.installRoot === 'string' &&
+      resolve(journal.installRoot) === root &&
+      existsSync(root) &&
+      readdirSync(root).length === 0
+    )
+      rmdirSync(root);
   } catch {
     // Settling control files matters more than a leftover empty directory.
   }
@@ -1238,12 +1321,20 @@ function retireWindowsUninstallContinuation(path: string, journal: WindowsUninst
   // Replace atomically: an interruption leaves the old or the new journal, never
   // a partial one behind the fence.
   const next = `${path}.new`;
-  writeFileSync(next, `${JSON.stringify({
-    ...journal,
-    status: "completed",
-    completedAt: new Date().toISOString(),
-    retired: true,
-  }, null, 2)}\n`, { mode: 0o600 });
+  writeFileSync(
+    next,
+    `${JSON.stringify(
+      {
+        ...journal,
+        status: 'completed',
+        completedAt: new Date().toISOString(),
+        retired: true,
+      },
+      null,
+      2,
+    )}\n`,
+    { mode: 0o600 },
+  );
   renameSync(next, path);
   settleFinishedJournal(path);
 }
@@ -1258,7 +1349,11 @@ export function recoverWindowsUninstallContinuations(
   options: { retryFailed?: boolean } = {},
 ): WindowsUninstallRecovery {
   const recovery: WindowsUninstallRecovery = {
-    resumed: 0, running: 0, failed: [], replanned: 0, retriedFailures: [],
+    resumed: 0,
+    running: 0,
+    failed: [],
+    replanned: 0,
+    retriedFailures: [],
   };
   const scan = scanWindowsUninstallJournals();
   // A leftover nothing can run (its journal gone, unreadable or changed) is
@@ -1267,7 +1362,8 @@ export function recoverWindowsUninstallContinuations(
   if (options.retryFailed === true) {
     for (const path of scan.invalid) {
       if (path === windowsUninstallFencePath()) removeWindowsUninstallFence(path);
-      else for (const file of [path, path.replace(/\.json$/, ".ps1")]) rmSync(file, { force: true });
+      else
+        for (const file of [path, path.replace(/\.json$/, '.ps1')]) rmSync(file, { force: true });
     }
   }
   const now = Date.now();
@@ -1277,38 +1373,44 @@ export function recoverWindowsUninstallContinuations(
   }));
   // Retiring removes nothing, so a purge mode chosen now may differ from it.
   const retirable = (item: (typeof classified)[number]): boolean =>
-    options.retryFailed === true && item.state === "failed" && item.journal.progress === undefined;
-  const mismatched = requestedPurge === undefined
-    ? []
-    : classified.filter((item) => !retirable(item) && item.journal.purge !== requestedPurge);
+    options.retryFailed === true && item.state === 'failed' && item.journal.progress === undefined;
+  const mismatched =
+    requestedPurge === undefined
+      ? []
+      : classified.filter((item) => !retirable(item) && item.journal.purge !== requestedPurge);
   if (mismatched.length > 0) {
-    const pendingMode = mismatched[0].journal.purge ? "--purge" : "non-purge";
-    const requestedMode = requestedPurge ? "--purge" : "non-purge";
+    const pendingMode = mismatched[0].journal.purge ? '--purge' : 'non-purge';
+    const requestedMode = requestedPurge ? '--purge' : 'non-purge';
     throw new Error(
       `pending Windows ${pendingMode} uninstall cannot be resumed as ${requestedMode}; ` +
-        "finish or recover the pending uninstall before changing purge mode",
+        'finish or recover the pending uninstall before changing purge mode',
     );
   }
   // Settling touches only the fence and this install's temp control files, so
   // it needs no install-root guard; a root that later looks unsafe must not
   // leave a finished fence blocking every command.
-  if (process.platform === "win32") {
+  if (process.platform === 'win32') {
     for (const path of scan.finished) settleFinishedJournal(path);
   }
   if (scan.pending.length === 0) return recovery;
   const relaunches = (item: (typeof classified)[number]): boolean =>
-    item.state === "resume" ||
-    (options.retryFailed === true && item.state === "failed" && item.journal.progress !== undefined);
+    item.state === 'resume' ||
+    (options.retryFailed === true &&
+      item.state === 'failed' &&
+      item.journal.progress !== undefined);
   // The dispatcher runs this before every Windows command. Only a continuation
   // that is about to be relaunched needs the install-root guard; an idle
   // install, or one whose failure is only reported, must keep working even
   // when its configured root has since become unusual.
   if (classified.some(relaunches)) assertSafeUninstallRoot();
-  if (process.platform !== "win32") return recovery;
+  if (process.platform !== 'win32') return recovery;
   for (const item of classified) {
-    if (item.state === "running") {
+    if (item.state === 'running') {
       recovery.running++;
-      recovery.finishesAt = Math.max(recovery.finishesAt ?? 0, windowsUninstallFinishesAt(item.journal));
+      recovery.finishesAt = Math.max(
+        recovery.finishesAt ?? 0,
+        windowsUninstallFinishesAt(item.journal),
+      );
     } else if (relaunches(item)) {
       // launch() clears the failure; keep it so the caller can say why.
       if (item.journal.failure) recovery.retriedFailures.push(item.journal.failure);

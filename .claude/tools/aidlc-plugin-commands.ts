@@ -4,19 +4,28 @@
 // selection, the plan names, its Kiro line splitter), so this module never
 // imports aidlc-lib.ts.
 
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { CORE_COMMAND_WORDS, PLUGIN_COMMAND_NAME_RE, PLUGIN_COMMAND_SCRIPT_RE } from "./aidlc-command.ts";
-import { resolveHarnessPath } from "./aidlc-runtime-paths.ts";
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  CORE_COMMAND_WORDS,
+  PLUGIN_COMMAND_NAME_RE,
+  PLUGIN_COMMAND_SCRIPT_RE,
+} from './aidlc-command.ts';
+import { resolveHarnessPath } from './aidlc-runtime-paths.ts';
 
 /** A command a plugin adds: `aidlc <name>` runs `script` from the plugin's tools/. */
-export type PluginCommandRow = { name: string; plugin: string; script: string; description: string };
+export type PluginCommandRow = {
+  name: string;
+  plugin: string;
+  script: string;
+  description: string;
+};
 
 /** A plugin command that is not added, and who already has its name. */
 export type PluginCommandSkip = {
   plugin: string;
   name: string;
-  by: { kind: "core" } | { kind: "plan"; name: string } | { kind: "plugin"; plugin: string };
+  by: { kind: 'core' } | { kind: 'plan'; name: string } | { kind: 'plugin'; plugin: string };
 };
 
 export type PluginCommandTable = {
@@ -29,7 +38,7 @@ export type PluginCommandTable = {
 const NO_COMMANDS: PluginCommandTable = { commands: new Map(), off: new Map(), skipped: [] };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -54,21 +63,26 @@ export function pluginCommandTable(
   }
   for (const file of files) {
     const plugin = file.match(/^plugin-compose-([a-z][a-z0-9-]*)\.json$/)?.[1];
-    if (plugin === undefined || plugin === "aidlc") continue;
+    if (plugin === undefined || plugin === 'aidlc') continue;
     let stamp: unknown;
     try {
-      stamp = JSON.parse(readFileSync(join(dataDir, file), "utf-8"));
+      stamp = JSON.parse(readFileSync(join(dataDir, file), 'utf-8'));
     } catch {
       continue;
     }
     if (!isRecord(stamp) || stamp.name !== plugin || !isRecord(stamp.commands)) continue;
     const rows: PluginCommandRow[] = [];
-    for (const [name, value] of Object.entries(stamp.commands).sort(([left], [right]) => left.localeCompare(right))) {
+    for (const [name, value] of Object.entries(stamp.commands).sort(([left], [right]) =>
+      left.localeCompare(right),
+    )) {
       if (
-        !PLUGIN_COMMAND_NAME_RE.test(name) || !isRecord(value) ||
-        typeof value.script !== "string" || !PLUGIN_COMMAND_SCRIPT_RE.test(value.script) ||
-        typeof value.description !== "string"
-      ) continue;
+        !PLUGIN_COMMAND_NAME_RE.test(name) ||
+        !isRecord(value) ||
+        typeof value.script !== 'string' ||
+        !PLUGIN_COMMAND_SCRIPT_RE.test(value.script) ||
+        typeof value.description !== 'string'
+      )
+        continue;
       rows.push({ name, plugin, script: value.script, description: value.description });
     }
     declared.push({ plugin, rows });
@@ -77,11 +91,11 @@ export function pluginCommandTable(
   const commands = new Map<string, PluginCommandRow>();
   const off = new Map<string, string>();
   const skipped: PluginCommandSkip[] = [];
-  const holder = (name: string): PluginCommandSkip["by"] | null => {
-    if (CORE_COMMAND_WORDS.has(name)) return { kind: "core" };
-    if (plans.has(name)) return { kind: "plan", name };
+  const holder = (name: string): PluginCommandSkip['by'] | null => {
+    if (CORE_COMMAND_WORDS.has(name)) return { kind: 'core' };
+    if (plans.has(name)) return { kind: 'plan', name };
     const taken = commands.get(name);
-    return taken ? { kind: "plugin", plugin: taken.plugin } : null;
+    return taken ? { kind: 'plugin', plugin: taken.plugin } : null;
   };
   for (const { plugin, rows } of declared) {
     if (!isOn(plugin)) continue;
@@ -93,7 +107,8 @@ export function pluginCommandTable(
   }
   for (const { plugin, rows } of declared) {
     if (isOn(plugin)) continue;
-    for (const row of rows) if (holder(row.name) === null && !off.has(row.name)) off.set(row.name, plugin);
+    for (const row of rows)
+      if (holder(row.name) === null && !off.has(row.name)) off.set(row.name, plugin);
   }
   return { commands, off, skipped };
 }
@@ -109,7 +124,7 @@ export function projectPluginCommands(
     pluginsEnabled: () => ReadonlySet<string> | null;
     validScopes: () => ReadonlySet<string>;
   },
-  dataDir = resolveHarnessPath(["tools", "data"]),
+  dataDir = resolveHarnessPath(['tools', 'data']),
 ): PluginCommandTable {
   let enabled: ReadonlySet<string> | null;
   try {
@@ -141,10 +156,11 @@ export function pluginCommandOnLine(
 ): { name: string; plugin: string; args: string[]; sentence: boolean } | null {
   const tokens = args.length === 1 && /\s/.test(args[0].trim()) ? split(args[0]) : [...args];
   const name = tokens[0];
-  if (name === undefined || !PLUGIN_COMMAND_NAME_RE.test(name) || CORE_COMMAND_WORDS.has(name)) return null;
+  if (name === undefined || !PLUGIN_COMMAND_NAME_RE.test(name) || CORE_COMMAND_WORDS.has(name))
+    return null;
   const read = table();
   const plugin = read.commands.get(name)?.plugin ?? read.off.get(name);
   if (plugin === undefined) return null;
   const rest = tokens.slice(1);
-  return { name, plugin, args: rest, sentence: rest.length > 1 && !rest[0].startsWith("-") };
+  return { name, plugin, args: rest, sentence: rest.length > 1 && !rest[0].startsWith('-') };
 }

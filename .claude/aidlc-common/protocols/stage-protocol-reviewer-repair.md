@@ -7,6 +7,7 @@ Load this module when the engine lists `reviewer-repair` in `directive.protocol_
 **Step 3, branching on the verdict.**
 
 **On an `adversarial` review**, branch on the verdict:
+
 - **READY** → the receipt is terminal (the reviewer module); run the §13 learnings ritual only when `directive.protocol_modules` lists `learnings`, then present the approval gate using the reviewer module's required Review brief
 - **NOT-READY** and `reviewIterations < reviewer_max_iterations` (default 2):
   - Increment review iteration counter

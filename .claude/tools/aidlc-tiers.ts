@@ -63,24 +63,24 @@
 // projection for both higher tiers. Use `aidlc config models` for an explicit
 // per-install cost policy. See resolveTierCap().
 
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** The tier vocabulary, ordered HIGH to LOW. The order is load-bearing:
  *  capTier() clamps by index, so index 0 is the top rung. */
-export const TIERS = ["judgment", "balanced", "templated"] as const;
+export const TIERS = ['judgment', 'balanced', 'templated'] as const;
 
 export type Tier = (typeof TIERS)[number];
 
 /** Claude Code agent-frontmatter effort values (sub-agent contract). */
-export type ClaudeEffort = "low" | "medium" | "high" | "xhigh" | "max";
+export type ClaudeEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 /** Codex model_reasoning_effort values (config.toml contract). */
-export type CodexEffort = "low" | "medium" | "high" | "xhigh";
+export type CodexEffort = 'low' | 'medium' | 'high' | 'xhigh';
 /** Kiro effort values (chat.modelDefaults / --effort contract). */
-export type KiroEffort = "low" | "medium" | "high" | "xhigh" | "max";
+export type KiroEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 /** opencode agent-frontmatter `variant` values (provider-specific reasoning
  *  effort; the Anthropic-on-Bedrock provider accepts these). */
-export type OpencodeVariant = "low" | "medium" | "high" | "max";
+export type OpencodeVariant = 'low' | 'medium' | 'high' | 'max';
 
 /** Per-harness projection of one tier. A `null` model or effort means the
  *  harness-native key is OMITTED so the harness's own session/config default
@@ -124,7 +124,7 @@ export const TIER_PROJECTIONS: Record<Tier, TierProjection> = {
     // The session's model AND effort win: `inherit` follows the session model
     // (a Fable session keeps Fable), and the omitted effort key follows the
     // session effort. The framework never silently downgrades judgment work.
-    claude: { model: "inherit", effort: null },
+    claude: { model: 'inherit', effort: null },
     codex: { model: null, effort: null },
     kiro: { model: null },
     opencode: { model: null, variant: null },
@@ -137,18 +137,18 @@ export const TIER_PROJECTIONS: Record<Tier, TierProjection> = {
     // - and live A/B runs showed a medium review pass at ~half the wall-clock
     // of an xhigh-inheriting one with no verdict/finding quality loss. A
     // session pinned to xhigh was silently doubling every review's cost.
-    claude: { model: "sonnet", effort: "medium" },
-    codex: { model: null, effort: "medium" },
+    claude: { model: 'sonnet', effort: 'medium' },
+    codex: { model: null, effort: 'medium' },
     cursor: { model: null },
     kiro: { model: null },
-    opencode: { model: null, variant: "medium" },
+    opencode: { model: null, variant: 'medium' },
     copilot: { model: null },
   },
   templated: {
     // The tier remains a models-dial group for pattern-following work, but the
     // shipped baseline inherits. Users who want a lower writing-up baseline
     // record that per install through `aidlc config models`.
-    claude: { model: "inherit", effort: null },
+    claude: { model: 'inherit', effort: null },
     codex: { model: null, effort: null },
     kiro: { model: null },
     opencode: { model: null, variant: null },
@@ -184,14 +184,14 @@ export function readEnvCap(env: NodeJS.ProcessEnv = process.env): Tier | null {
   if (!v) return null;
   if (isTier(v)) return v;
   throw new Error(
-    `AIDLC_TIER_CAP=${JSON.stringify(v)} is not a valid tier; use one of ${TIERS.join(", ")}`,
+    `AIDLC_TIER_CAP=${JSON.stringify(v)} is not a valid tier; use one of ${TIERS.join(', ')}`,
   );
 }
 
 // The layered method files a tier_cap: may ride on, in precedence order
 // (later files override earlier ones - the same last-writer-wins order the
 // rule resolver applies to org -> team -> project).
-const MEMORY_CAP_FILES = ["org.md", "team.md", "project.md"] as const;
+const MEMORY_CAP_FILES = ['org.md', 'team.md', 'project.md'] as const;
 
 /** Extract a `tier_cap:` scalar from a method file's YAML frontmatter block.
  *  Returns null when the file has no frontmatter or no tier_cap: line. A
@@ -205,7 +205,7 @@ function tierCapFromFrontmatter(raw: string, file: string): Tier | null {
   if (!m) return null;
   const kv = m[1].match(/^tier_cap:(.*)$/m);
   if (!kv) return null;
-  let v = kv[1].replace(/\s#.*$/, "").trim();
+  let v = kv[1].replace(/\s#.*$/, '').trim();
   if (
     (v.startsWith('"') && v.endsWith('"') && v.length >= 2) ||
     (v.startsWith("'") && v.endsWith("'") && v.length >= 2)
@@ -214,7 +214,7 @@ function tierCapFromFrontmatter(raw: string, file: string): Tier | null {
   }
   if (isTier(v)) return v;
   throw new Error(
-    `${file}: tier_cap: ${JSON.stringify(v)} is not a valid tier; use one of ${TIERS.join(", ")}`,
+    `${file}: tier_cap: ${JSON.stringify(v)} is not a valid tier; use one of ${TIERS.join(', ')}`,
   );
 }
 
@@ -226,7 +226,7 @@ export function readMemoryCap(memoryDir: string): Tier | null {
   for (const f of MEMORY_CAP_FILES) {
     const p = join(memoryDir, f);
     if (!existsSync(p)) continue;
-    const found = tierCapFromFrontmatter(readFileSync(p, "utf-8"), p);
+    const found = tierCapFromFrontmatter(readFileSync(p, 'utf-8'), p);
     if (found) cap = found;
   }
   return cap;
@@ -252,7 +252,7 @@ export function projectTier<H extends Harness>(
   cap: Tier | null = null,
 ): TierProjection[H] {
   if (!isTier(t)) {
-    throw new Error(`unknown tier ${JSON.stringify(t)}; use one of ${TIERS.join(", ")}`);
+    throw new Error(`unknown tier ${JSON.stringify(t)}; use one of ${TIERS.join(', ')}`);
   }
   return TIER_PROJECTIONS[capTier(t, cap)][harness];
 }
@@ -277,7 +277,7 @@ export function kiroModelDefaults(
     if (!model || !effort) continue;
     if (!(model in out)) out[model] = effort;
   }
-  const effortOrder: readonly KiroEffort[] = ["low", "medium", "high", "xhigh", "max"];
+  const effortOrder: readonly KiroEffort[] = ['low', 'medium', 'high', 'xhigh', 'max'];
   for (const { model, effort } of additions) {
     const current = out[model];
     if (!current || effortOrder.indexOf(effort) > effortOrder.indexOf(current)) {

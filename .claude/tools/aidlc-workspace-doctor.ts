@@ -15,20 +15,20 @@
 // collectDoctorReport is already large) so the workspace-manifest checks read as
 // one unit; collectDoctorReport calls workspaceManifestChecks() and adds its rows.
 
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   discoverSiblingRepos,
   errorMessage,
   isGitRepoDir,
   repoDir,
   REQUEST_TEXT_DIRS,
-} from "./aidlc-lib.ts";
-import { projectInRepo } from "./aidlc-git.ts";
-import type { ProjectionDescriptor } from "./aidlc-distribution.ts";
-import { committedRecordIgnoreConflicts, untrackedSetupLine } from "./aidlc-gitignore.ts";
-import { onlyOwnLookRows } from "./aidlc-record-core.ts";
-import { discoverProjectHarnesses, workspaceSyncInvocation } from "./aidlc-runtime-paths.ts";
+} from './aidlc-lib.ts';
+import { projectInRepo } from './aidlc-git.ts';
+import type { ProjectionDescriptor } from './aidlc-distribution.ts';
+import { committedRecordIgnoreConflicts, untrackedSetupLine } from './aidlc-gitignore.ts';
+import { onlyOwnLookRows } from './aidlc-record-core.ts';
+import { discoverProjectHarnesses, workspaceSyncInvocation } from './aidlc-runtime-paths.ts';
 import {
   parseWorkspaceManifest,
   readWorkspaceRepos,
@@ -38,12 +38,12 @@ import {
   WORKSPACE_GITIGNORE_GATE_END as GATE_END,
   WORKSPACE_STAGING_GITIGNORE,
   workspaceGitignoreEntries,
-} from "./aidlc-workspace-manifest.ts";
+} from './aidlc-workspace-manifest.ts';
 
 /** One --doctor report row. Structurally matches collectDoctorReport's results[]. */
 export interface DoctorCheck {
   pass: boolean;
-  severity?: "warn";
+  severity?: 'warn';
   label: string;
   fix?: string;
 }
@@ -52,7 +52,7 @@ export interface DoctorCheck {
 // (harness/kiro/hooks/aidlc-kiro-adapter.ts) wrote its forwarding latch
 // under; it writes none here any more, so a file here is one left behind,
 // which a project may have committed.
-const FORWARDING_LATCH = "aidlc/.aidlc-forwarding-latch";
+const FORWARDING_LATCH = 'aidlc/.aidlc-forwarding-latch';
 
 /**
  * Workspace-manifest health rows for `/aidlc --doctor` (all advisory).
@@ -76,15 +76,18 @@ export function workspaceManifestChecks(projectDir: string): DoctorCheck[] {
   // commit command, since `git add aidlc/` would take the words in.
   const git = (args: string[], input?: string) =>
     Bun.spawnSync({
-      cmd: ["git", "-C", projectDir, ...args],
+      cmd: ['git', '-C', projectDir, ...args],
       // A literal-pathspec setting is the person's; the paths below are plain.
-      env: Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== "GIT_LITERAL_PATHSPECS")),
+      env: Object.fromEntries(
+        Object.entries(process.env).filter(([name]) => name !== 'GIT_LITERAL_PATHSPECS'),
+      ),
       ...(input === undefined ? {} : { stdin: new TextEncoder().encode(input) }),
-      stdout: "pipe",
-      stderr: "pipe",
+      stdout: 'pipe',
+      stderr: 'pipe',
     });
-  const entries = (bytes: Uint8Array): string[] =>
-    [...new Set(new TextDecoder().decode(bytes).split("\0").filter(Boolean))];
+  const entries = (bytes: Uint8Array): string[] => [
+    ...new Set(new TextDecoder().decode(bytes).split('\0').filter(Boolean)),
+  ];
   // One row for each place that holds the person's words: the request folder,
   // and the forwarding latch earlier Kiro CLI (V2) releases left in aidlc/, the
   // first call the hook named for a request of theirs, which `git add aidlc/`
@@ -102,29 +105,49 @@ export function workspaceManifestChecks(projectDir: string): DoctorCheck[] {
     quietWhenSkipped?: boolean;
   }): { row: DoctorCheck | null; blocksCommit: boolean } => {
     try {
-      const trackedProc = git(["ls-files", "-z", "--", ...held.paths]);
-      const untrackedProc = git(["ls-files", "-z", "--others", "--exclude-standard", "--", ...held.paths]);
+      const trackedProc = git(['ls-files', '-z', '--', ...held.paths]);
+      const untrackedProc = git([
+        'ls-files',
+        '-z',
+        '--others',
+        '--exclude-standard',
+        '--',
+        ...held.paths,
+      ]);
       // Taken out of git but not committed yet: teammates still get the file.
-      const removedProc = git(["diff", "--cached", "--relative", "--no-renames", "--name-only", "-z", "--diff-filter=D", "--", ...held.paths]);
+      const removedProc = git([
+        'diff',
+        '--cached',
+        '--relative',
+        '--no-renames',
+        '--name-only',
+        '-z',
+        '--diff-filter=D',
+        '--',
+        ...held.paths,
+      ]);
       // A conflicted file is listed once per stage.
       const tracked = trackedProc.exitCode === 0 ? entries(trackedProc.stdout) : [];
       const removedList = removedProc.exitCode === 0 ? entries(removedProc.stdout) : [];
       // A removed file still on disk and not ignored is counted once, as removed.
-      const untrackedList = untrackedProc.exitCode === 0
-        ? entries(untrackedProc.stdout).filter((path) => !removedList.includes(path))
-        : [];
+      const untrackedList =
+        untrackedProc.exitCode === 0
+          ? entries(untrackedProc.stdout).filter((path) => !removedList.includes(path))
+          : [];
       const untracked = untrackedList.length;
       const removed = removedList.length;
       if (tracked.length + untracked + removed === 0) return { row: null, blocksCommit: false };
-      const first = [...tracked, ...untrackedList, ...removedList][0] ?? "";
-      const at = held.paths.find((path) => first === path || first.startsWith(`${path}/`)) ?? held.paths[0];
+      const first = [...tracked, ...untrackedList, ...removedList][0] ?? '';
+      const at =
+        held.paths.find((path) => first === path || first.startsWith(`${path}/`)) ?? held.paths[0];
       const shown = held.folder ? `${at}/` : at;
       // A file git shows as untracked is not ignored; every tracked or removed
       // one is tried against the ignore rules as if untracked.
       const tried = [...tracked, ...removedList];
-      const ignoredProc = untracked > 0 || tried.length === 0
-        ? null
-        : git(["check-ignore", "--no-index", "--stdin", "-z"], `${tried.join("\0")}\0`);
+      const ignoredProc =
+        untracked > 0 || tried.length === 0
+          ? null
+          : git(['check-ignore', '--no-index', '--stdin', '-z'], `${tried.join('\0')}\0`);
       const ignored = ignoredProc !== null && entries(ignoredProc.stdout).length === tried.length;
       const counts = [
         ...(tracked.length > 0 ? [`${tracked.length} that git tracks`] : []),
@@ -137,54 +160,67 @@ export function workspaceManifestChecks(projectDir: string): DoctorCheck[] {
         ...(ignored
           ? []
           : [
-            `add the line \`${shown}\` to the project folder's .gitignore, ` +
-            "and check no later rule of yours un-ignores it",
-          ]),
+              `add the line \`${shown}\` to the project folder's .gitignore, ` +
+                'and check no later rule of yours un-ignores it',
+            ]),
         ...(tracked.length > 0
-          ? [held.folder
-            ? `in the project folder, take the tracked ones out of git, keeping the files: ` +
-              `\`git rm --cached -r -f -- ${shown}\``
-            : `in the project folder, take it out of git, keeping the file: \`git rm --cached -f -- ${shown}\``]
+          ? [
+              held.folder
+                ? `in the project folder, take the tracked ones out of git, keeping the files: ` +
+                  `\`git rm --cached -r -f -- ${shown}\``
+                : `in the project folder, take it out of git, keeping the file: \`git rm --cached -f -- ${shown}\``,
+            ]
           : []),
         // The removal, and the ignore rule, reach teammates' clones only once
         // pushed; a refresh may have left the rule in .gitignore uncommitted.
         ...(tracked.length + removed > 0
-          ? [ignored
-            ? "commit and push the removal, with .gitignore if its change is not committed yet"
-            : "commit and push the removal and the .gitignore change"]
-          : ["commit and push the .gitignore change"]),
+          ? [
+              ignored
+                ? 'commit and push the removal, with .gitignore if its change is not committed yet'
+                : 'commit and push the removal and the .gitignore change',
+            ]
+          : ['commit and push the .gitignore change']),
       ];
       // `git add aidlc/` would take the words in while git tracks them, shows
       // them, or holds a removed file the ignore rules do not cover; a staged
       // removal of an ignored file leaves the records row its command.
       return {
-        row: { pass: false, severity: "warn", label: held.label(shown, counts.join(", ")), fix: steps.join(", then ") },
+        row: {
+          pass: false,
+          severity: 'warn',
+          label: held.label(shown, counts.join(', ')),
+          fix: steps.join(', then '),
+        },
         blocksCommit: tracked.length + untracked > 0 || (removed > 0 && !ignored),
       };
     } catch (e) {
       return {
-        row: held.quietWhenSkipped ? null : { pass: true, label: `${held.name}: check skipped (advisory) - ${errorMessage(e)}` },
+        row: held.quietWhenSkipped
+          ? null
+          : { pass: true, label: `${held.name}: check skipped (advisory) - ${errorMessage(e)}` },
         blocksCommit: false,
       };
     }
   };
   const request = heldWordsRow({
-    name: "Request folder",
+    name: 'Request folder',
     paths: REQUEST_TEXT_DIRS,
     folder: true,
-    label: (shown, counts) => `Request folder: files in ${shown} hold your own requests (${counts})`,
+    label: (shown, counts) =>
+      `Request folder: files in ${shown} hold your own requests (${counts})`,
   });
   const latch = heldWordsRow({
-    name: "Forwarding latch",
+    name: 'Forwarding latch',
     paths: [FORWARDING_LATCH],
     folder: false,
-    label: (shown, counts) => `Forwarding latch: ${shown} holds the words of a request of yours (${counts})`,
+    label: (shown, counts) =>
+      `Forwarding latch: ${shown} holds the words of a request of yours (${counts})`,
     quietWhenSkipped: true,
   });
   const blockers = [
-    ...(request.blocksCommit ? ["request folder"] : []),
-    ...(latch.blocksCommit ? ["forwarding latch"] : []),
-  ].join(" and ");
+    ...(request.blocksCommit ? ['request folder'] : []),
+    ...(latch.blocksCommit ? ['forwarding latch'] : []),
+  ].join(' and ');
 
   // W1s - The note config says once, on the run that first writes a harness's
   // setup into a git clone, stands here for as long as it holds: the helper's
@@ -193,12 +229,16 @@ export function workspaceManifestChecks(projectDir: string): DoctorCheck[] {
   // whole, which would take those words in.
   const setupLines: string[] = [];
   try {
-    for (const harness of blockers === "" ? discoverProjectHarnesses(projectDir) : []) {
+    for (const harness of blockers === '' ? discoverProjectHarnesses(projectDir) : []) {
       try {
         const descriptor = JSON.parse(
-          readFileSync(join(harness.root, "tools", "data", "aidlc-projection.json"), "utf-8"),
+          readFileSync(join(harness.root, 'tools', 'data', 'aidlc-projection.json'), 'utf-8'),
         ) as ProjectionDescriptor | null;
-        if (descriptor?.harnessDir !== harness.harnessDir || typeof descriptor.productName !== "string") continue;
+        if (
+          descriptor?.harnessDir !== harness.harnessDir ||
+          typeof descriptor.productName !== 'string'
+        )
+          continue;
         const line = untrackedSetupLine(projectDir, descriptor);
         if (line) setupLines.push(line);
       } catch {
@@ -220,17 +260,17 @@ export function workspaceManifestChecks(projectDir: string): DoctorCheck[] {
   try {
     const proc = Bun.spawnSync({
       cmd: [
-        "git",
-        "-C",
+        'git',
+        '-C',
         projectDir,
-        "-c",
-        "status.showUntrackedFiles=all",
-        "status",
-        "--porcelain=v1",
-        "-z",
-        "--untracked-files=all",
-        "--",
-        "aidlc",
+        '-c',
+        'status.showUntrackedFiles=all',
+        'status',
+        '--porcelain=v1',
+        '-z',
+        '--untracked-files=all',
+        '--',
+        'aidlc',
         // A request left for the engine is the person's words, never a shared
         // record; the request-folder row names it instead, and the latch row
         // the forwarding latch.
@@ -238,12 +278,12 @@ export function workspaceManifestChecks(projectDir: string): DoctorCheck[] {
         `:(exclude)${FORWARDING_LATCH}`,
       ],
       // The exclude is pathspec magic, which a literal-pathspec setting turns off.
-      env: { ...process.env, GIT_LITERAL_PATHSPECS: "0" },
-      stdout: "pipe",
-      stderr: "pipe",
+      env: { ...process.env, GIT_LITERAL_PATHSPECS: '0' },
+      stdout: 'pipe',
+      stderr: 'pipe',
     });
     if (proc.exitCode !== 0) {
-      results.push({ pass: true, label: "Workspace records: not a git repo - nothing to commit" });
+      results.push({ pass: true, label: 'Workspace records: not a git repo - nothing to commit' });
     } else {
       const changes = porcelainChanges(proc.stdout);
       let prefix: string | null = null;
@@ -251,43 +291,49 @@ export function workspaceManifestChecks(projectDir: string): DoctorCheck[] {
         if (!AUDIT_LOG_PATH.test(change.path)) return true;
         // Porcelain paths start at the repository root, which may sit above
         // the project folder.
-        prefix ??= projectInRepo(projectDir)?.prefix ?? "";
+        prefix ??= projectInRepo(projectDir)?.prefix ?? '';
         return !onlyOwnLookRows(projectDir, prefix, change);
       });
       if (dirty.length === 0) {
         results.push({
           pass: true,
-          label: changes.length === 0
-            ? "Workspace records: no uncommitted changes under aidlc/"
-            : "Workspace records: no uncommitted changes under aidlc/ other than the entries each look adds to this clone's audit log",
+          label:
+            changes.length === 0
+              ? 'Workspace records: no uncommitted changes under aidlc/'
+              : "Workspace records: no uncommitted changes under aidlc/ other than the entries each look adds to this clone's audit log",
         });
       } else {
         results.push({
           pass: false,
-          severity: "warn",
+          severity: 'warn',
           label:
             `Workspace records: ${dirty.length} uncommitted change(s) under aidlc/ (advisory - the shared records travel by git; ` +
-            (blockers !== ""
+            (blockers !== ''
               ? `commit & push them so teammates get them once the ${blockers} steps below are done)`
-              // `git add aidlc/` alone would leave out the setup a W1s row names.
-              : setupLines.length > 0
-              ? "commit & push so teammates get them)"
-              : "commit & push so teammates get them: `git add aidlc/`, `git commit`, `git push`)"),
-          ...(blockers !== "" ? { fix: `do the ${blockers} steps below first; then this row names the commit` } : {}),
+              : // `git add aidlc/` alone would leave out the setup a W1s row names.
+                setupLines.length > 0
+                ? 'commit & push so teammates get them)'
+                : 'commit & push so teammates get them: `git add aidlc/`, `git commit`, `git push`)'),
+          ...(blockers !== ''
+            ? { fix: `do the ${blockers} steps below first; then this row names the commit` }
+            : {}),
         });
       }
     }
   } catch (e) {
-    results.push({ pass: true, label: `Workspace records: check skipped (advisory) - ${errorMessage(e)}` });
+    results.push({
+      pass: true,
+      label: `Workspace records: check skipped (advisory) - ${errorMessage(e)}`,
+    });
   }
-  for (const label of setupLines) results.push({ pass: false, severity: "warn", label });
+  for (const label of setupLines) results.push({ pass: false, severity: 'warn', label });
   for (const row of [request.row, latch.row]) if (row) results.push(row);
 
   // W1b - A later user ignore rule can hide records even after config succeeded.
   for (const conflict of committedRecordIgnoreConflicts(projectDir)) {
     results.push({
       pass: false,
-      severity: "warn",
+      severity: 'warn',
       label: `Workspace record visibility: ${conflict} (advisory)`,
     });
   }
@@ -299,7 +345,7 @@ export function workspaceManifestChecks(projectDir: string): DoctorCheck[] {
     // manifest as synchronized when sync would reject it.
     let manifest: WorkspaceManifest | null = null;
     try {
-      manifest = parseWorkspaceManifest(readFileSync(manifestPath, "utf-8"));
+      manifest = parseWorkspaceManifest(readFileSync(manifestPath, 'utf-8'));
     } catch (e) {
       results.push({
         pass: true,
@@ -327,25 +373,25 @@ export function workspaceManifestChecks(projectDir: string): DoctorCheck[] {
       } else {
         const parts: string[] = [];
         if (notCloned.length > 0) {
-          parts.push(`declared but not cloned [${notCloned.join(", ")}] - run \`${syncCmd}\``);
+          parts.push(`declared but not cloned [${notCloned.join(', ')}] - run \`${syncCmd}\``);
         }
         if (notDeclared.length > 0) {
           parts.push(
-            `on disk but not in repos.json [${notDeclared.join(", ")}] - add them to repos.json ` +
-              "so the declared set matches what the runtime discovers (they already work at runtime; this only keeps clone/sync accurate)",
+            `on disk but not in repos.json [${notDeclared.join(', ')}] - add them to repos.json ` +
+              'so the declared set matches what the runtime discovers (they already work at runtime; this only keeps clone/sync accurate)',
           );
         }
         results.push({
           pass: true,
-          label: `Workspace repos: ${notCloned.length + notDeclared.length} manifest/disk drift (advisory - ${parts.join("; ")})`,
+          label: `Workspace repos: ${notCloned.length + notDeclared.length} manifest/disk drift (advisory - ${parts.join('; ')})`,
         });
       }
 
       // W3 - Stale .gitignore managed block. The block between the frozen
       // markers is regenerated from repos.json by aidlc-workspace-sync; if it
       // doesn't match the manifest, it needs regeneration.
-      const gitignorePath = join(projectDir, ".gitignore");
-      const gi = existsSync(gitignorePath) ? readFileSync(gitignorePath, "utf-8") : "";
+      const gitignorePath = join(projectDir, '.gitignore');
+      const gi = existsSync(gitignorePath) ? readFileSync(gitignorePath, 'utf-8') : '';
       const b = gi.indexOf(GATE_BEGIN);
       const e = gi.indexOf(GATE_END);
       const expected = workspaceGitignoreEntries(manifest).sort();
@@ -360,7 +406,7 @@ export function workspaceManifestChecks(projectDir: string): DoctorCheck[] {
       } else {
         const actual = gi
           .slice(b + GATE_BEGIN.length, e)
-          .split("\n")
+          .split('\n')
           .map((l) => l.trim())
           .filter((l) => l.length > 0)
           .sort();
@@ -369,8 +415,7 @@ export function workspaceManifestChecks(projectDir: string): DoctorCheck[] {
         const current = actual.includes(WORKSPACE_STAGING_GITIGNORE)
           ? expected
           : expected.filter((line) => line !== WORKSPACE_STAGING_GITIGNORE);
-        const inSync =
-          actual.length === current.length && actual.every((v, i) => v === current[i]);
+        const inSync = actual.length === current.length && actual.every((v, i) => v === current[i]);
         results.push({
           pass: true,
           label: inSync
@@ -385,14 +430,14 @@ export function workspaceManifestChecks(projectDir: string): DoctorCheck[] {
       if (local.localError !== undefined) {
         results.push({
           pass: false,
-          severity: "warn",
-          label: `Your repos.local.json: ${local.localError.replace(/([^.!?])$/, "$1.")} Your own paths in it are not used until it reads. (advisory)`,
+          severity: 'warn',
+          label: `Your repos.local.json: ${local.localError.replace(/([^.!?])$/, '$1.')} Your own paths in it are not used until it reads. (advisory)`,
         });
       }
       if (local.ignored.length > 0) {
         results.push({
           pass: true,
-          label: `Your repos.local.json: ${local.ignored.join(" ")} (advisory)`,
+          label: `Your repos.local.json: ${local.ignored.join(' ')} (advisory)`,
         });
       }
     }
@@ -406,14 +451,13 @@ const AUDIT_LOG_PATH = /\/audit\/[^/]+\.md$/;
 // One entry per changed path; a rename or copy carries its old path in the
 // next field, which is not a change of its own.
 export function porcelainChanges(bytes: Uint8Array): Array<{ status: string; path: string }> {
-  const fields = new TextDecoder().decode(bytes).split("\0");
+  const fields = new TextDecoder().decode(bytes).split('\0');
   const changes: Array<{ status: string; path: string }> = [];
   for (let i = 0; i < fields.length; i++) {
     const field = fields[i];
     if (field.length < 4) continue;
     changes.push({ status: field.slice(0, 2), path: field.slice(3) });
-    if (field[0] === "R" || field[0] === "C") i++;
+    if (field[0] === 'R' || field[0] === 'C') i++;
   }
   return changes;
 }
-

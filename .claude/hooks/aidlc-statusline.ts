@@ -1,28 +1,16 @@
 // Status line: Display aidlc workflow position in the terminal status area
 // Registered via statusLine setting in .claude/settings.local.json
 // Invoked via: aidlc engine statusline
-import {
-  existsSync,
-  readFileSync,
-  readdirSync,
-  realpathSync,
-  statSync,
-} from "node:fs";
-import { createRequire } from "node:module";
-import { knownActiveSpace, workspaceEnginePath } from "../tools/aidlc-runtime-paths.ts";
-import { validateUnitName } from "../tools/aidlc-unit-dag.ts";
-import { unitProgress } from "../tools/aidlc-unit-walk-view.ts";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { knownActiveSpace, workspaceEnginePath } from '../tools/aidlc-runtime-paths.ts';
+import { validateUnitName } from '../tools/aidlc-unit-dag.ts';
+import { unitProgress } from '../tools/aidlc-unit-walk-view.ts';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const DEFAULT_SPACE = "default";
-const KNOWN_HARNESS_DIRS = [
-  ".claude",
-  ".kiro",
-  ".codex",
-  ".cursor",
-  ".aidlc",
-] as const;
+const DEFAULT_SPACE = 'default';
+const KNOWN_HARNESS_DIRS = ['.claude', '.kiro', '.codex', '.cursor', '.aidlc'] as const;
 
 type IntentRow = {
   uuid?: unknown;
@@ -41,8 +29,8 @@ type StatuslineIntent = {
 // (<install>/runtime/<distribution>/<harness>/hooks/). That tree is the install,
 // never a project, so it must not name the project being rendered.
 function inCompiledPayload(root: string): boolean {
-  if (basename(process.execPath).toLowerCase().startsWith("bun")) return false;
-  const payload = join(dirname(process.execPath), "runtime");
+  if (basename(process.execPath).toLowerCase().startsWith('bun')) return false;
+  const payload = join(dirname(process.execPath), 'runtime');
   const real = (path: string): string => {
     try {
       return realpathSync(path);
@@ -50,17 +38,16 @@ function inCompiledPayload(root: string): boolean {
       return path;
     }
   };
-  return [[payload, root], [real(payload), real(root)]].some(([base, path]) => {
+  return [
+    [payload, root],
+    [real(payload), real(root)],
+  ].some(([base, path]) => {
     const rel = relative(base, path);
-    return rel === "" ||
-      (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`));
+    return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`));
   });
 }
 
-function resolveStatuslineProjectDir(
-  importMetaUrl: string,
-  workspaceProjectDir?: string,
-): string {
+function resolveStatuslineProjectDir(importMetaUrl: string, workspaceProjectDir?: string): string {
   for (const value of [
     process.env.AIDLC_PROJECT_DIR,
     workspaceProjectDir,
@@ -71,12 +58,9 @@ function resolveStatuslineProjectDir(
     }
   }
   const scriptDir = dirname(fileURLToPath(importMetaUrl));
-  if (basename(scriptDir) === "hooks") {
+  if (basename(scriptDir) === 'hooks') {
     const harnessRoot = dirname(scriptDir);
-    if (
-      basename(harnessRoot).startsWith(".") &&
-      !inCompiledPayload(dirname(harnessRoot))
-    ) {
+    if (basename(harnessRoot).startsWith('.') && !inCompiledPayload(dirname(harnessRoot))) {
       return dirname(harnessRoot);
     }
   }
@@ -88,14 +72,14 @@ function resolveStatuslineProjectDir(
 }
 
 function workspaceRoot(projectDir: string): string {
-  return join(projectDir, "aidlc");
+  return join(projectDir, 'aidlc');
 }
 
 function activeSpace(projectDir: string): string {
   try {
     return knownActiveSpace(
       workspaceRoot(projectDir),
-      readFileSync(join(workspaceRoot(projectDir), "active-space"), "utf-8"),
+      readFileSync(join(workspaceRoot(projectDir), 'active-space'), 'utf-8'),
     );
   } catch {
     // The default space is valid on a fresh shell.
@@ -104,34 +88,28 @@ function activeSpace(projectDir: string): string {
 }
 
 function spacesRoot(projectDir: string): string {
-  return join(workspaceRoot(projectDir), "spaces");
+  return join(workspaceRoot(projectDir), 'spaces');
 }
 
 function intentsDir(projectDir: string, space: string): string {
-  return join(spacesRoot(projectDir), space, "intents");
+  return join(spacesRoot(projectDir), space, 'intents');
 }
 
 function listIntentDirs(projectDir: string, space: string): string[] {
   try {
     return readdirSync(intentsDir(projectDir, space))
-      .filter((name) =>
-        existsSync(join(intentsDir(projectDir, space), name, "aidlc-state.md"))
-      )
+      .filter((name) => existsSync(join(intentsDir(projectDir, space), name, 'aidlc-state.md')))
       .sort();
   } catch {
     return [];
   }
 }
 
-function intentIsArchived(
-  projectDir: string,
-  space: string,
-  intent: string,
-): boolean {
+function intentIsArchived(projectDir: string, space: string, intent: string): boolean {
   try {
     const state = readFileSync(
-      join(intentsDir(projectDir, space), intent, "aidlc-state.md"),
-      "utf-8",
+      join(intentsDir(projectDir, space), intent, 'aidlc-state.md'),
+      'utf-8',
     );
     return /^- \*\*Status\*\*:\s*Archived\s*$/m.test(state);
   } catch {
@@ -139,18 +117,16 @@ function intentIsArchived(
   }
 }
 
-function activeIntent(
-  projectDir: string,
-  space = activeSpace(projectDir),
-): string | null {
+function activeIntent(projectDir: string, space = activeSpace(projectDir)): string | null {
   const root = intentsDir(projectDir, space);
   try {
-    const value = readFileSync(join(root, "active-intent"), "utf-8").trim();
+    const value = readFileSync(join(root, 'active-intent'), 'utf-8').trim();
     if (
       value &&
-      existsSync(join(root, value, "aidlc-state.md")) &&
+      existsSync(join(root, value, 'aidlc-state.md')) &&
       !intentIsArchived(projectDir, space, value)
-    ) return value;
+    )
+      return value;
   } catch {
     // Fall through to the lone-record rule.
   }
@@ -171,20 +147,20 @@ function activeIntent(
 type StatuslineSelection = { space: string; intent: string | null; hidden?: true };
 
 function validSessionId(sessionId: string | undefined): string | null {
-  const raw = sessionId ?? "";
+  const raw = sessionId ?? '';
   const safe = raw
-    .replace(/[^A-Za-z0-9._-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
     .slice(0, 180);
-  if (!safe || safe === "." || safe === "..") return null;
+  if (!safe || safe === '.' || safe === '..') return null;
   return safe === raw ? raw : null;
 }
 
 // Mirrors isBindableIntentRecordName: the record names a binding can carry.
 function isBindableIntentRecordName(value: unknown): value is string {
-  if (typeof value !== "string" || value.length === 0 || value !== value.trim()) return false;
-  if (value === "." || value === ".." || value.includes("/")) return false;
-  if (process.platform === "win32" && value.includes("\\")) return false;
+  if (typeof value !== 'string' || value.length === 0 || value !== value.trim()) return false;
+  if (value === '.' || value === '..' || value.includes('/')) return false;
+  if (process.platform === 'win32' && value.includes('\\')) return false;
   // No control character: C0, DEL, or C1.
   return [...value].every((ch) => {
     const code = ch.codePointAt(0) ?? 0;
@@ -192,30 +168,30 @@ function isBindableIntentRecordName(value: unknown): value is string {
   });
 }
 
-function readSessionBinding(
-  projectDir: string,
-  sessionId: string,
-): StatuslineSelection | null {
+function readSessionBinding(projectDir: string, sessionId: string): StatuslineSelection | null {
   try {
     const parsed: unknown = JSON.parse(
-      readFileSync(join(workspaceEnginePath(projectDir, "sessions"), `${sessionId}.binding.json`), "utf-8"),
+      readFileSync(
+        join(workspaceEnginePath(projectDir, 'sessions'), `${sessionId}.binding.json`),
+        'utf-8',
+      ),
     );
-    if (parsed === null || typeof parsed !== "object") return null;
+    if (parsed === null || typeof parsed !== 'object') return null;
     const record = parsed as Record<string, unknown>;
     const space = record.space;
     const intent = record.intent;
-    if (typeof space !== "string" || !/^[a-z][a-z0-9-]*$/.test(space)) {
+    if (typeof space !== 'string' || !/^[a-z][a-z0-9-]*$/.test(space)) {
       return null;
     }
     if (intent !== null && !isBindableIntentRecordName(intent)) {
       return null;
     }
-    if (typeof record.boundAt !== "string" || record.boundAt.length === 0) {
+    if (typeof record.boundAt !== 'string' || record.boundAt.length === 0) {
       return null;
     }
     if (
       intent !== null &&
-      !existsSync(join(intentsDir(projectDir, space), intent, "aidlc-state.md"))
+      !existsSync(join(intentsDir(projectDir, space), intent, 'aidlc-state.md'))
     ) {
       return null;
     }
@@ -225,7 +201,7 @@ function readSessionBinding(
     if (intent !== null && intentIsArchived(projectDir, space, intent)) {
       return { space, intent: null, hidden: true };
     }
-    if (intent === null && record.source === "archive") {
+    if (intent === null && record.source === 'archive') {
       return { space, intent: null, hidden: true };
     }
     return { space, intent };
@@ -234,25 +210,20 @@ function readSessionBinding(
   }
 }
 
-function resolveWorkflowSelection(
-  projectDir: string,
-  sessionId?: string,
-): StatuslineSelection {
+function resolveWorkflowSelection(projectDir: string, sessionId?: string): StatuslineSelection {
   const binding = sessionId ? readSessionBinding(projectDir, sessionId) : null;
   if (binding) return binding;
   const space = activeSpace(projectDir);
   return { space, intent: activeIntent(projectDir, space) };
 }
 
-function stateFilePathForSelection(
-  projectDir: string,
-  selection: StatuslineSelection,
-): string {
-  if (selection.hidden) return "";
-  const root = selection.intent === null
-    ? intentsDir(projectDir, selection.space)
-    : join(intentsDir(projectDir, selection.space), selection.intent);
-  return join(root, "aidlc-state.md");
+function stateFilePathForSelection(projectDir: string, selection: StatuslineSelection): string {
+  if (selection.hidden) return '';
+  const root =
+    selection.intent === null
+      ? intentsDir(projectDir, selection.space)
+      : join(intentsDir(projectDir, selection.space), selection.intent);
+  return join(root, 'aidlc-state.md');
 }
 
 function listSpaces(projectDir: string): string[] {
@@ -270,26 +241,23 @@ function listSpaces(projectDir: string): string[] {
 }
 
 function recordDirMatches(row: IntentRow, dirName: string): boolean {
-  if (typeof row.dirName === "string") return row.dirName === dirName;
-  if (typeof row.slug !== "string" || typeof row.uuid !== "string") return false;
-  const id = row.uuid.replace(/-/g, "").slice(-16);
+  if (typeof row.dirName === 'string') return row.dirName === dirName;
+  if (typeof row.slug !== 'string' || typeof row.uuid !== 'string') return false;
+  const id = row.uuid.replace(/-/g, '').slice(-16);
   return dirName === `${row.slug}-${id}`;
 }
 
 function displaySlugFromDirName(dirName: string): string {
   const dated = /^\d{6}-(.+)$/.exec(dirName);
-  return dated ? dated[1] : dirName.replace(/-[0-9a-f]+$/, "");
+  return dated ? dated[1] : dirName.replace(/-[0-9a-f]+$/, '');
 }
 
-function listIntents(
-  projectDir: string,
-  space = activeSpace(projectDir),
-): StatuslineIntent[] {
+function listIntents(projectDir: string, space = activeSpace(projectDir)): StatuslineIntent[] {
   const dirs = listIntentDirs(projectDir, space);
   let rows: IntentRow[] = [];
   try {
     const parsed = JSON.parse(
-      readFileSync(join(intentsDir(projectDir, space), "intents.json"), "utf-8"),
+      readFileSync(join(intentsDir(projectDir, space), 'intents.json'), 'utf-8'),
     );
     if (Array.isArray(parsed)) rows = parsed;
   } catch {
@@ -300,11 +268,8 @@ function listIntents(
     const dirName = dirs.find((dir) => recordDirMatches(row, dir)) ?? null;
     if (dirName) claimed.add(dirName);
     return {
-      slug: typeof row.slug === "string"
-        ? row.slug
-        : dirName
-        ? displaySlugFromDirName(dirName)
-        : "",
+      slug:
+        typeof row.slug === 'string' ? row.slug : dirName ? displaySlugFromDirName(dirName) : '',
       dirName,
     };
   });
@@ -319,25 +284,24 @@ function listIntents(
 function agentsDir(projectDir: string): string | null {
   if (process.env.AIDLC_AGENTS_DIR) return process.env.AIDLC_AGENTS_DIR;
   const scriptDir = dirname(fileURLToPath(import.meta.url));
-  if (basename(scriptDir) === "hooks") {
-    const shipped = join(dirname(scriptDir), "agents");
+  if (basename(scriptDir) === 'hooks') {
+    const shipped = join(dirname(scriptDir), 'agents');
     if (existsSync(shipped)) return shipped;
   }
   const declared = process.env.AIDLC_HARNESS_DIR;
-  if (declared && existsSync(join(projectDir, declared, "agents"))) {
-    return join(projectDir, declared, "agents");
+  if (declared && existsSync(join(projectDir, declared, 'agents'))) {
+    return join(projectDir, declared, 'agents');
   }
   for (const harness of KNOWN_HARNESS_DIRS) {
-    const candidate = join(projectDir, harness, "agents");
+    const candidate = join(projectDir, harness, 'agents');
     if (existsSync(candidate)) return candidate;
   }
   return null;
 }
 
 function frontmatterScalar(body: string, key: string): string {
-  const frontmatter = body.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "";
-  return new RegExp(`^${key}:\\s*(.+)$`, "m").exec(frontmatter)?.[1].trim() ??
-    "";
+  const frontmatter = body.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
+  return new RegExp(`^${key}:\\s*(.+)$`, 'm').exec(frontmatter)?.[1].trim() ?? '';
 }
 
 function loadAgentDisplayMap(projectDir: string): Record<string, string> {
@@ -345,10 +309,10 @@ function loadAgentDisplayMap(projectDir: string): Record<string, string> {
   if (!dir) return {};
   const map: Record<string, string> = {};
   try {
-    for (const file of readdirSync(dir).filter((name) => name.endsWith(".md"))) {
-      const body = readFileSync(join(dir, file), "utf-8");
-      const name = frontmatterScalar(body, "name");
-      const display = frontmatterScalar(body, "display_name");
+    for (const file of readdirSync(dir).filter((name) => name.endsWith('.md'))) {
+      const body = readFileSync(join(dir, file), 'utf-8');
+      const name = frontmatterScalar(body, 'name');
+      const display = frontmatterScalar(body, 'display_name');
       if (!name || !display) continue;
       if (Object.hasOwn(map, name)) return {};
       map[name] = display;
@@ -371,66 +335,66 @@ type Input = {
 };
 
 function abbreviateModel(modelId: string): string {
-  if (!modelId) return "";
+  if (!modelId) return '';
   let short = modelId;
-  let prefix = "";
+  let prefix = '';
   // Bedrock inference-profile prefixes: regional (us./eu./apac.) or global.
   const bedrockPrefix = short.match(/^(?:us|eu|apac|global)\.anthropic\./);
   if (bedrockPrefix) {
-    prefix = "BR:";
+    prefix = 'BR:';
     short = short.slice(bedrockPrefix[0].length);
   }
   // Strip claude- prefix, -vN version, -YYYYMMDD date, :N suffix
   short = short
-    .replace(/^claude-/, "")
-    .replace(/-v\d+/, "")
-    .replace(/-\d{8}/, "")
-    .replace(/:\d+$/, "");
+    .replace(/^claude-/, '')
+    .replace(/-v\d+/, '')
+    .replace(/-\d{8}/, '')
+    .replace(/:\d+$/, '');
   return prefix + short;
 }
 
 function contextColor(pct: number): string {
-  if (pct >= 75) return "\x1b[31m"; // red
-  if (pct >= 50) return "\x1b[33m"; // yellow
-  return "\x1b[32m"; // green
+  if (pct >= 75) return '\x1b[31m'; // red
+  if (pct >= 50) return '\x1b[33m'; // yellow
+  return '\x1b[32m'; // green
 }
 
-const RESET = "\x1b[0m";
+const RESET = '\x1b[0m';
 
 const STAGE_DISPLAY: Record<string, string> = {
-  "workspace-scaffold": "Workspace Scaffold",
-  "workspace-detection": "Workspace Detection",
-  "state-init": "State Init",
-  "intent-capture": "Intent Capture",
-  "market-research": "Market Research",
-  feasibility: "Feasibility",
-  "scope-definition": "Scope Definition",
-  "team-formation": "Team Formation",
-  "rough-mockups": "Rough Mockups",
-  "approval-handoff": "Approval & Handoff",
-  "reverse-engineering": "Reverse Engineering",
-  "practices-discovery": "Practices Discovery",
-  "requirements-analysis": "Requirements Analysis",
-  "user-stories": "User Stories",
-  "refined-mockups": "Refined Mockups",
-  "domain-design": "Domain Design",
-  "contract-design": "Contract Design",
-  "units-generation": "Units Generation",
-  "delivery-planning": "Delivery Planning",
-  "functional-design": "Functional Design",
-  "nfr-requirements": "NFR Requirements",
-  "nfr-design": "NFR Design",
-  "infrastructure-design": "Infrastructure Design",
-  "code-generation": "Code Generation",
-  "build-and-test": "Build and Test",
-  "ci-pipeline": "CI Pipeline",
-  "deployment-pipeline": "Deployment Pipeline",
-  "environment-provisioning": "Env Provisioning",
-  "deployment-execution": "Deployment Execution",
-  "observability-setup": "Observability Setup",
-  "incident-response": "Incident Response",
-  "performance-validation": "Performance Validation",
-  "feedback-optimization": "Feedback & Optimization",
+  'workspace-scaffold': 'Workspace Scaffold',
+  'workspace-detection': 'Workspace Detection',
+  'state-init': 'State Init',
+  'intent-capture': 'Intent Capture',
+  'market-research': 'Market Research',
+  feasibility: 'Feasibility',
+  'scope-definition': 'Scope Definition',
+  'team-formation': 'Team Formation',
+  'rough-mockups': 'Rough Mockups',
+  'approval-handoff': 'Approval & Handoff',
+  'reverse-engineering': 'Reverse Engineering',
+  'practices-discovery': 'Practices Discovery',
+  'requirements-analysis': 'Requirements Analysis',
+  'user-stories': 'User Stories',
+  'refined-mockups': 'Refined Mockups',
+  'domain-design': 'Domain Design',
+  'contract-design': 'Contract Design',
+  'units-generation': 'Units Generation',
+  'delivery-planning': 'Delivery Planning',
+  'functional-design': 'Functional Design',
+  'nfr-requirements': 'NFR Requirements',
+  'nfr-design': 'NFR Design',
+  'infrastructure-design': 'Infrastructure Design',
+  'code-generation': 'Code Generation',
+  'build-and-test': 'Build and Test',
+  'ci-pipeline': 'CI Pipeline',
+  'deployment-pipeline': 'Deployment Pipeline',
+  'environment-provisioning': 'Env Provisioning',
+  'deployment-execution': 'Deployment Execution',
+  'observability-setup': 'Observability Setup',
+  'incident-response': 'Incident Response',
+  'performance-validation': 'Performance Validation',
+  'feedback-optimization': 'Feedback & Optimization',
 };
 
 // Agent display names derive from the harness's `agents/*.md` frontmatter via
@@ -439,7 +403,7 @@ const STAGE_DISPLAY: Record<string, string> = {
 // driven transitions, but there's no corresponding agent file.
 function agentDisplayMap(projectDir: string): Record<string, string> {
   return {
-    orchestrator: "Orchestrator",
+    orchestrator: 'Orchestrator',
     ...loadAgentDisplayMap(projectDir),
   };
 }
@@ -451,22 +415,35 @@ function agentDisplayMap(projectDir: string): Record<string, string> {
 // active-directive file when nothing has written the state since (the lib's
 // digest check is too heavy for this hot path). The files are writable, so
 // only a real Unit name reaches the line.
-function shownStep(stateFile: string, state: string, stage: string): { stage: string; unit: string } {
+function shownStep(
+  stateFile: string,
+  state: string,
+  stage: string,
+): { stage: string; unit: string } {
   const slug = /^[a-z0-9][a-z0-9-]*$/;
   const unitName = (value: unknown): string =>
-    typeof value === "string" && validateUnitName(value) === null ? value : "";
-  const unitStage = extractField(state, "Unit Stage");
-  if (slug.test(unitStage)) return { stage: unitStage, unit: unitName(extractField(state, "Active Unit")) };
+    typeof value === 'string' && validateUnitName(value) === null ? value : '';
+  const unitStage = extractField(state, 'Unit Stage');
+  if (slug.test(unitStage))
+    return { stage: unitStage, unit: unitName(extractField(state, 'Active Unit')) };
   try {
-    const path = join(dirname(stateFile), ".aidlc-engine", "active-directive.json");
-    if (statSync(path).mtimeMs < statSync(stateFile).mtimeMs) return { stage, unit: "" };
-    const marker = JSON.parse(readFileSync(path, "utf-8")) as { stage?: unknown; unit?: unknown; delivery?: unknown };
-    if (typeof marker.stage !== "string" || !slug.test(marker.stage) || marker.delivery === "superseded") {
-      return { stage, unit: "" };
+    const path = join(dirname(stateFile), '.aidlc-engine', 'active-directive.json');
+    if (statSync(path).mtimeMs < statSync(stateFile).mtimeMs) return { stage, unit: '' };
+    const marker = JSON.parse(readFileSync(path, 'utf-8')) as {
+      stage?: unknown;
+      unit?: unknown;
+      delivery?: unknown;
+    };
+    if (
+      typeof marker.stage !== 'string' ||
+      !slug.test(marker.stage) ||
+      marker.delivery === 'superseded'
+    ) {
+      return { stage, unit: '' };
     }
     return { stage: marker.stage, unit: unitName(marker.unit) };
   } catch {
-    return { stage, unit: "" };
+    return { stage, unit: '' };
   }
 }
 
@@ -478,17 +455,27 @@ function shownStep(stateFile: string, state: string, stage: string): { stage: st
 function analysedCount(stateFile: string, state: string, stage: string): string {
   try {
     const counted = JSON.parse(
-      readFileSync(join(dirname(stateFile), ".aidlc-engine", "codekb-analysed.json"), "utf-8"),
+      readFileSync(join(dirname(stateFile), '.aidlc-engine', 'codekb-analysed.json'), 'utf-8'),
     ) as { stage?: unknown; done?: unknown; total?: unknown; repos?: unknown };
     const { done, total } = counted;
-    if (counted.stage !== stage || typeof done !== "number" || typeof total !== "number") return "";
-    if (!Array.isArray(counted.repos) || counted.repos.join("\n") !== recordedRepos(stateFile).join("\n")) return "";
-    const inProgress = new RegExp(`^-\\s*\\[-\\]\\s*${stage.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "m");
-    return Number.isInteger(done) && Number.isInteger(total) && done < total && inProgress.test(state)
+    if (counted.stage !== stage || typeof done !== 'number' || typeof total !== 'number') return '';
+    if (
+      !Array.isArray(counted.repos) ||
+      counted.repos.join('\n') !== recordedRepos(stateFile).join('\n')
+    )
+      return '';
+    const inProgress = new RegExp(
+      `^-\\s*\\[-\\]\\s*${stage.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`,
+      'm',
+    );
+    return Number.isInteger(done) &&
+      Number.isInteger(total) &&
+      done < total &&
+      inProgress.test(state)
       ? ` ${done}/${total}`
-      : "";
+      : '';
   } catch {
-    return "";
+    return '';
   }
 }
 
@@ -496,10 +483,12 @@ function analysedCount(stateFile: string, state: string, stage: string): string 
 // in the space's intents.json, beside the work's own folder.
 function recordedRepos(stateFile: string): string[] {
   const record = dirname(stateFile);
-  const rows = JSON.parse(readFileSync(join(dirname(record), "intents.json"), "utf-8")) as unknown;
+  const rows = JSON.parse(readFileSync(join(dirname(record), 'intents.json'), 'utf-8')) as unknown;
   if (!Array.isArray(rows)) return [];
   const row = (rows as IntentRow[]).find((entry) => recordDirMatches(entry, basename(record)));
-  return Array.isArray(row?.repos) ? row.repos.filter((repo): repo is string => typeof repo === "string").sort() : [];
+  return Array.isArray(row?.repos)
+    ? row.repos.filter((repo): repo is string => typeof repo === 'string').sort()
+    : [];
 }
 
 function extractField(text: string, label: string): string {
@@ -508,10 +497,10 @@ function extractField(text: string, label: string): string {
   // Anchoring on "^-\s*\*\*LABEL\*\*:" prevents prose lines that happen to contain
   // the label (e.g. "> The Lifecycle Phase: OPERATION was added in v2.") from
   // hijacking the displayed value.
-  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`^-\\s*\\*\\*${escaped}\\*\\*:[^\\S\\n]*([^\\n]*)`, "m");
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`^-\\s*\\*\\*${escaped}\\*\\*:[^\\S\\n]*([^\\n]*)`, 'm');
   const m = text.match(re);
-  return m ? m[1].replace(/\r$/, "").trim() : "";
+  return m ? m[1].replace(/\r$/, '').trim() : '';
 }
 
 function phaseProgress(text: string, phase: string): { done: number; total: number } {
@@ -525,28 +514,28 @@ function phaseProgress(text: string, phase: string): { done: number; total: numb
   let total = 0;
   let done = 0;
   for (const line of lines) {
-    if (line.startsWith("### ") && line.toUpperCase().includes(`${phaseToken} PHASE`)) {
+    if (line.startsWith('### ') && line.toUpperCase().includes(`${phaseToken} PHASE`)) {
       inPhase = true;
       continue;
     }
-    if (line.startsWith("### ")) {
+    if (line.startsWith('### ')) {
       inPhase = false;
     }
     if (!inPhase) continue;
-    if (!line.startsWith("- [")) continue;
-    if (line.includes("SKIP") || line.includes("[S]")) continue;
+    if (!line.startsWith('- [')) continue;
+    if (line.includes('SKIP') || line.includes('[S]')) continue;
     total++;
-    if (line.startsWith("- [x]")) done++;
+    if (line.startsWith('- [x]')) done++;
   }
   return { done, total };
 }
 
 function progressBar(completed: number, total: number): string {
-  if (!total || total <= 0) return "";
+  if (!total || total <= 0) return '';
   let filled = Math.floor((completed * 10) / total);
   if (filled > 10) filled = 10;
   const empty = 10 - filled;
-  return `[${"\u2593".repeat(filled)}${"\u2591".repeat(empty)}]`;
+  return `[${'\u2593'.repeat(filled)}${'\u2591'.repeat(empty)}]`;
 }
 
 // covers: function:fmtTokens
@@ -554,8 +543,8 @@ function progressBar(completed: number, total: number): string {
 // render as their integer. Negative / non-finite guarded to "0". One decimal
 // place at k/M scale, trailing ".0" trimmed ("2k" not "2.0k").
 export function fmtTokens(n: number): string {
-  if (!Number.isFinite(n) || n <= 0) return "0";
-  const trim = (s: string): string => s.replace(/\.0$/, "");
+  if (!Number.isFinite(n) || n <= 0) return '0';
+  const trim = (s: string): string => s.replace(/\.0$/, '');
   if (n >= 1e6) return `${trim((n / 1e6).toFixed(1))}M`;
   if (n >= 1e3) return `${trim((n / 1e3).toFixed(1))}k`;
   return String(Math.round(n));
@@ -581,30 +570,24 @@ export function costSegment(
   sessionId?: string,
 ): string {
   try {
-    if (!projectDir) return "";
-    const ledger = workspaceEnginePath(projectDir, "sessions", "usage-ledger.json");
-    if (!existsSync(ledger)) return "";
+    if (!projectDir) return '';
+    const ledger = workspaceEnginePath(projectDir, 'sessions', 'usage-ledger.json');
+    if (!existsSync(ledger)) return '';
     const require = createRequire(import.meta.url);
-    const { sessionUsageAggregate } = require(
-      "../tools/aidlc-usage.ts",
-    ) as typeof import("../tools/aidlc-usage.ts");
-    const t = sessionUsageAggregate(
-      projectDir,
-      transcriptPath,
-      undefined,
-      sessionId,
-    )?.totals;
-    if (!t) return "";
+    const { sessionUsageAggregate } =
+      require('../tools/aidlc-usage.ts') as typeof import('../tools/aidlc-usage.ts');
+    const t = sessionUsageAggregate(projectDir, transcriptPath, undefined, sessionId)?.totals;
+    if (!t) return '';
     const input = t.tokens?.input ?? 0;
     const output = t.tokens?.output ?? 0;
-    if (input <= 0 && output <= 0 && !(t.usd > 0)) return "";
+    if (input <= 0 && output <= 0 && !(t.usd > 0)) return '';
     let seg = `↑${fmtTokens(input)} ↓${fmtTokens(output)}`;
-    if (typeof t.usd === "number" && Number.isFinite(t.usd) && t.usd > 0) {
+    if (typeof t.usd === 'number' && Number.isFinite(t.usd) && t.usd > 0) {
       seg += ` $${t.usd.toFixed(2)}`;
     }
     return seg;
   } catch {
-    return "";
+    return '';
   }
 }
 
@@ -628,7 +611,7 @@ function buildRightSide(
     parts.push(cost);
     fmtParts.push(cost);
   }
-  return { plain: parts.join(" "), formatted: fmtParts.join(" ") };
+  return { plain: parts.join(' '), formatted: fmtParts.join(' ') };
 }
 
 // The "<space> · <intent-slug> · " orientation prefix (vision §3 / §11.2): the
@@ -646,14 +629,14 @@ function orientationPrefix(projectDir: string, sessionId?: string): string {
   const selection = resolveWorkflowSelection(projectDir, sessionId);
   const space = selection.space;
   const activeDir = selection.intent;
-  if (activeDir === null) return ""; // flat-legacy / no record → no prefix
+  if (activeDir === null) return ''; // flat-legacy / no record → no prefix
   const intents = listIntents(projectDir, space);
   const match = intents.find((i) => i.dirName === activeDir);
   const slug = match?.slug || displaySlugFromDirName(activeDir);
   const segments: string[] = [];
   if (listSpaces(projectDir).length > 1) segments.push(space);
   segments.push(slug);
-  return `${segments.join(" · ")} · `;
+  return `${segments.join(' · ')} · `;
 }
 
 function printLine(left: string, right: { plain: string; formatted: string }): void {
@@ -665,7 +648,7 @@ function printLine(left: string, right: { plain: string; formatted: string }): v
   if (cols > 0) {
     let pad = cols - left.length - right.plain.length;
     if (pad < 2) pad = 2;
-    process.stdout.write(`${left}${" ".repeat(pad)}${right.formatted}\n`);
+    process.stdout.write(`${left}${' '.repeat(pad)}${right.formatted}\n`);
   } else {
     process.stdout.write(`${left} | ${right.formatted}\n`);
   }
@@ -679,60 +662,53 @@ async function main(stdinText: string): Promise<void> {
     // ignore malformed stdin; fall through to derived project dir
   }
 
-  const projectDir = resolveStatuslineProjectDir(
-    import.meta.url,
-    input.workspace?.project_dir,
-  );
+  const projectDir = resolveStatuslineProjectDir(import.meta.url, input.workspace?.project_dir);
   const sessionId = validSessionId(input.session_id) ?? undefined;
-  const modelShort = abbreviateModel(input.model?.id ?? "");
+  const modelShort = abbreviateModel(input.model?.id ?? '');
   const ctxRaw = input.model?.id ? input.context_window?.used_percentage : undefined;
-  const ctxInt = typeof ctxRaw === "number" ? Math.round(ctxRaw) : null;
+  const ctxInt = typeof ctxRaw === 'number' ? Math.round(ctxRaw) : null;
   const cost = costSegment(projectDir, input.transcript_path, sessionId);
   const right = buildRightSide(modelShort, ctxInt, cost);
 
-  const selection = projectDir
-    ? resolveWorkflowSelection(projectDir, sessionId)
-    : null;
-  const stateFile =
-    projectDir && selection
-      ? stateFilePathForSelection(projectDir, selection)
-      : "";
+  const selection = projectDir ? resolveWorkflowSelection(projectDir, sessionId) : null;
+  const stateFile = projectDir && selection ? stateFilePathForSelection(projectDir, selection) : '';
   if (!stateFile || !existsSync(stateFile)) {
-    printLine("[AIDLC] ready", right);
+    printLine('[AIDLC] ready', right);
     return;
   }
 
-  const state = readFileSync(stateFile, "utf-8");
-  const phase = extractField(state, "Lifecycle Phase");
-  const stage = extractField(state, "Current Stage");
-  const agent = extractField(state, "Active Agent");
+  const state = readFileSync(stateFile, 'utf-8');
+  const phase = extractField(state, 'Lifecycle Phase');
+  const stage = extractField(state, 'Current Stage');
+  const agent = extractField(state, 'Active Agent');
   const statusMatch = state.match(/^-\s*\*\*Status\*\*:\s*(.+)$/m);
-  const status = statusMatch ? statusMatch[1].replace(/\r$/, "").trim() : "";
+  const status = statusMatch ? statusMatch[1].replace(/\r$/, '').trim() : '';
 
   const shown = shownStep(stateFile, state, stage);
-  const stageDisplay = shown.stage === ""
-    ? ""
-    : `${STAGE_DISPLAY[shown.stage] ?? shown.stage}${shown.unit ? ` for ${shown.unit}` : ""}` +
-      analysedCount(stateFile, state, shown.stage);
+  const stageDisplay =
+    shown.stage === ''
+      ? ''
+      : `${STAGE_DISPLAY[shown.stage] ?? shown.stage}${shown.unit ? ` for ${shown.unit}` : ''}` +
+        analysedCount(stateFile, state, shown.stage);
   // Active Agent follows Current Stage, so it is not shown beside another step.
-  const agentDisplay = shown.stage === stage ? agentDisplayMap(projectDir)[agent] ?? agent : "";
+  const agentDisplay = shown.stage === stage ? (agentDisplayMap(projectDir)[agent] ?? agent) : '';
   const { done, total } = phaseProgress(state, phase);
-  const bar = total > 0 ? progressBar(done, total) : "";
-  const phaseProg = total > 0 ? `${done}/${total}` : "";
+  const bar = total > 0 ? progressBar(done, total) : '';
+  const phaseProg = total > 0 ? `${done}/${total}` : '';
 
   if (!phase) {
-    printLine("[AIDLC] ready", right);
+    printLine('[AIDLC] ready', right);
     return;
   }
   // Orientation prefix — only computed once a record is active (the state file
   // resolved above), so the empty-state "[AIDLC] ready" lines never carry it.
   const prefix = orientationPrefix(projectDir, sessionId);
-  if (status === "Completed" || status === "Complete") {
+  if (status === 'Completed' || status === 'Complete') {
     // At workflow completion, show a full bar even if Lifecycle Phase no longer
     // resolves to a real heading (e.g. a future caller writes a "COMPLETE"
     // sentinel or leaves the phase stale). Keep the natural bar when phaseProgress
     // could resolve it so tests that seed a real terminal phase still see 10/10.
-    const completeBar = bar || `[${"▓".repeat(10)}]`;
+    const completeBar = bar || `[${'▓'.repeat(10)}]`;
     printLine(`[AIDLC] ${prefix}COMPLETE ${completeBar}`, right);
     return;
   }
@@ -742,9 +718,10 @@ async function main(stdinText: string): Promise<void> {
   // none (between steps in a teammate's clone, or past the Units' stages) the
   // light done-count could miss a skeleton's approval or a walk without
   // checkpoints, so the stage count stands.
-  const units = phase === "CONSTRUCTION" && shown.unit !== ""
-    ? unitProgress(dirname(stateFile), extractField(state, "Construction Iteration"), shown.unit)
-    : null;
+  const units =
+    phase === 'CONSTRUCTION' && shown.unit !== ''
+      ? unitProgress(dirname(stateFile), extractField(state, 'Construction Iteration'), shown.unit)
+      : null;
   if (units) {
     output += ` Unit ${units.current} of ${units.total}`;
   } else {
@@ -760,7 +737,7 @@ async function main(stdinText: string): Promise<void> {
 export async function run(input: string): Promise<number> {
   // Claude Code always pipes JSON and never runs the statusline with a terminal
   // attached, so a terminal on stdin carries no payload.
-  await main(process.stdin.isTTY ? "" : input);
+  await main(process.stdin.isTTY ? '' : input);
   return 0;
 }
 

@@ -5,9 +5,9 @@
 // attach the exact bundle to a subagent brief, so the conductor-to-worker hop
 // cannot drift from the engine-to-conductor hop.
 
-import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { git, hasRealGitEntry, isGitRepo } from "./aidlc-git.ts";
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { git, hasRealGitEntry, isGitRepo } from './aidlc-git.ts';
 import {
   DEFAULT_SPACE,
   engineDir,
@@ -16,18 +16,24 @@ import {
   resolveWorkflowSelection,
   toPosix,
   writeEngineFileNoFollow,
-} from "./aidlc-lib.ts";
-import { isReadOnlyEngineProbe } from "./aidlc-locks.ts";
-import { aidlcInvocation, aidlcToolInvocation, entrySkillInvocation, runtimeHarnessName, typedHarnessName } from "./aidlc-runtime-paths.ts";
-import { leadRuleFiles } from "./aidlc-unit-teams.ts";
+} from './aidlc-lib.ts';
+import { isReadOnlyEngineProbe } from './aidlc-locks.ts';
+import {
+  aidlcInvocation,
+  aidlcToolInvocation,
+  entrySkillInvocation,
+  runtimeHarnessName,
+  typedHarnessName,
+} from './aidlc-runtime-paths.ts';
+import { leadRuleFiles } from './aidlc-unit-teams.ts';
 import {
   copyFrameworkPhaseRules,
   frameworkMemorySeedDir,
   type GraphStage,
   memoryDirFor,
   teamFileSeed,
-} from "./aidlc-graph.ts";
-import { withoutCommentBlocks } from "./aidlc-markdown.ts";
+} from './aidlc-graph.ts';
+import { withoutCommentBlocks } from './aidlc-markdown.ts';
 
 // `seed`: the framework's copy of a phase rule file, for a space that may lack
 // its own (see restoreSpacePhaseRules).
@@ -41,20 +47,20 @@ export type RuleContent = { path: string; text: string };
 // Match exact lines so any authored blockquote remains substantive.
 const TEMPLATE_PREAMBLE_LINES = new Set([
   "> This team's affirmed practices and corrections. Loaded after `org.md` as",
-  "> strict-additive guidance; contradictions with broader policy are rejected.",
-  "> strict-additive guidance.",
-  "> Populated by the practices-discovery affirmation gate. Edit at the gate,",
-  "> not directly.",
-  "> Project-specific specialisation and corrections. Loaded after `org.md` and",
-  "> `team.md` as strict-additive guidance; contradictions with broader policy",
-  "> are rejected. Populated by practices-discovery and the self-learning loop.",
-  "> `team.md` as strict-additive guidance.",
-  "> Populated by practices-discovery and the self-learning loop.",
-  ">",
+  '> strict-additive guidance; contradictions with broader policy are rejected.',
+  '> strict-additive guidance.',
+  '> Populated by the practices-discovery affirmation gate. Edit at the gate,',
+  '> not directly.',
+  '> Project-specific specialisation and corrections. Loaded after `org.md` and',
+  '> `team.md` as strict-additive guidance; contradictions with broader policy',
+  '> are rejected. Populated by practices-discovery and the self-learning loop.',
+  '> `team.md` as strict-additive guidance.',
+  '> Populated by practices-discovery and the self-learning loop.',
+  '>',
   "> Use sparingly: most teams don't need a project layer. Reach for it",
-  "> only when this specific project needs stable, durable guidance beyond the",
-  "> team practice (for example, package-specific release checks or an additional",
-  "> regression suite for a legacy component).",
+  '> only when this specific project needs stable, durable guidance beyond the',
+  '> team practice (for example, package-specific release checks or an additional',
+  '> regression suite for a legacy component).',
 ]);
 
 // A rule template is substantive once a body line is left after its comment
@@ -69,8 +75,8 @@ export function isSubstantiveRuleText(text: string): boolean {
 function holdsRule(text: string): boolean {
   return text.split(/\r?\n/).some((line) => {
     const trimmed = line.trim();
-    if (trimmed === "") return false;
-    if (trimmed.startsWith("#")) return false;
+    if (trimmed === '') return false;
+    if (trimmed.startsWith('#')) return false;
     if (TEMPLATE_PREAMBLE_LINES.has(trimmed)) return false;
     if (/^-{3,}$/.test(trimmed)) return false;
     return true;
@@ -94,12 +100,14 @@ export function rulesContentEntries(
   // work puts them in the default space; until then a missing one is read from
   // the bundled copy that work delivers, which holds no rule. After it, one
   // missing is the team's to put back.
-  const teamSeed = !configuredMemoryDir && space === DEFAULT_SPACE ? teamFileSeed(projectDir) : null;
-  const seedPhases = configuredMemoryDir || space === DEFAULT_SPACE
-    ? null
-    : join(frameworkMemorySeedDir(), "phases");
+  const teamSeed =
+    !configuredMemoryDir && space === DEFAULT_SPACE ? teamFileSeed(projectDir) : null;
+  const seedPhases =
+    configuredMemoryDir || space === DEFAULT_SPACE
+      ? null
+      : join(frameworkMemorySeedDir(), 'phases');
   const entries = (node.rules_in_context ?? []).map((rule) => {
-    const marker = "/memory/";
+    const marker = '/memory/';
     const index = rule.path.indexOf(marker);
     if (index < 0) {
       return {
@@ -109,14 +117,14 @@ export function rulesContentEntries(
     }
     const subpath = rule.path.slice(index + marker.length);
     const entry: RuleEntry = {
-      rel: toPosix(join("aidlc", "spaces", space, "memory", subpath)),
+      rel: toPosix(join('aidlc', 'spaces', space, 'memory', subpath)),
       abs: join(memoryDir, subpath),
     };
-    if (teamSeed && (rule.scope === "team" || rule.scope === "project") && missingFile(entry.abs)) {
+    if (teamSeed && (rule.scope === 'team' || rule.scope === 'project') && missingFile(entry.abs)) {
       entry.abs = join(teamSeed, subpath);
     }
-    if (seedPhases && subpath.startsWith("phases/")) {
-      entry.seed = join(seedPhases, subpath.slice("phases/".length));
+    if (seedPhases && subpath.startsWith('phases/')) {
+      entry.seed = join(seedPhases, subpath.slice('phases/'.length));
     }
     return entry;
   });
@@ -135,10 +143,14 @@ export function rulesContentEntries(
   for (const lead of leads) {
     const rel = lead.fromCopy ? `the lead's ${lead.path}` : lead.path;
     if (out.some((entry) => entry.rel === rel)) continue;
-    const name = lead.path.slice(lead.path.lastIndexOf("/") + 1);
+    const name = lead.path.slice(lead.path.lastIndexOf('/') + 1);
     const own = out.findIndex((entry) => entry.rel.endsWith(`/memory/${name}`));
     const at = own >= 0 ? own : out.length;
-    out = [...out.slice(0, at), { rel, abs: join(projectDir, lead.path), lead: { text: lead.text } }, ...out.slice(at)];
+    out = [
+      ...out.slice(0, at),
+      { rel, abs: join(projectDir, lead.path), lead: { text: lead.text } },
+      ...out.slice(at),
+    ];
   }
   return out;
 }
@@ -152,11 +164,14 @@ export function rulesContentEntries(
 // file of the active space's own memory is preloaded already and left out.
 // Null when the build follows none that can be read now (the step says so
 // once, leadRulesUnreadLine); `unsaved` when the file could not be written.
-const LEAD_RULES_FILE = "lead-rules.md";
+const LEAD_RULES_FILE = 'lead-rules.md';
 
 export type LeadRulesBrief = { file: string } | { unsaved: true } | null;
 
-export function leadRulesBrief(projectDir: string, options: { removeUnused?: boolean } = {}): LeadRulesBrief {
+export function leadRulesBrief(
+  projectDir: string,
+  options: { removeUnused?: boolean } = {},
+): LeadRulesBrief {
   let leads: ReturnType<typeof leadRuleFiles>;
   let dir: string;
   let own: string;
@@ -168,14 +183,29 @@ export function leadRulesBrief(projectDir: string, options: { removeUnused?: boo
     return null;
   }
   const kept = leads.filter((lead) => lead.fromCopy || !lead.path.startsWith(own));
-  const where = new Map(kept.map((lead) => [lead.path, lead.fromCopy ? "as the plan the lead shared has it" : lead.path]));
-  const { content } = readRuleBundle(kept.map((lead) => ({ rel: lead.path, abs: join(projectDir, lead.path), lead: { text: lead.text } })));
+  const where = new Map(
+    kept.map((lead) => [
+      lead.path,
+      lead.fromCopy ? 'as the plan the lead shared has it' : lead.path,
+    ]),
+  );
+  const { content } = readRuleBundle(
+    kept.map((lead) => ({
+      rel: lead.path,
+      abs: join(projectDir, lead.path),
+      lead: { text: lead.text },
+    })),
+  );
   const file = join(dir, LEAD_RULES_FILE);
   if (content.length === 0) {
     // A build that follows none of them now keeps no copy of them; one that
     // cannot read them just now keeps the last. Only a step removes it: a
     // brief handed out before may still name it at dispatch.
-    if (options.removeUnused === true && kept.every((lead) => lead.text !== null) && existsSync(file)) {
+    if (
+      options.removeUnused === true &&
+      kept.every((lead) => lead.text !== null) &&
+      existsSync(file)
+    ) {
       try {
         removeRecordFileNoFollow(dirname(dir), `${basename(dir)}/${LEAD_RULES_FILE}`);
       } catch {
@@ -184,12 +214,15 @@ export function leadRulesBrief(projectDir: string, options: { removeUnused?: boo
     }
     return null;
   }
-  const text = content.map((rule) =>
-    `<!-- The lead's ${rule.path.slice(rule.path.lastIndexOf("/") + 1)} (${where.get(rule.path)}). -->\n${rule.text.trimEnd()}\n`
-  ).join("\n");
+  const text = content
+    .map(
+      (rule) =>
+        `<!-- The lead's ${rule.path.slice(rule.path.lastIndexOf('/') + 1)} (${where.get(rule.path)}). -->\n${rule.text.trimEnd()}\n`,
+    )
+    .join('\n');
   let current: string | null;
   try {
-    current = readFileSync(file, "utf-8");
+    current = readFileSync(file, 'utf-8');
   } catch {
     current = null;
   }
@@ -205,8 +238,10 @@ export function leadRulesBrief(projectDir: string, options: { removeUnused?: boo
 
 /** The line every worker brief carries for the file leadRulesBrief wrote. */
 export function leadRulesBriefLine(rel: string): string {
-  return `Before you start, read ${rel} with your file tool, to its last line: the lead's rules this Unit's build follows; ` +
-    "where they and your team's own rules differ, your team's own rules win.";
+  return (
+    `Before you start, read ${rel} with your file tool, to its last line: the lead's rules this Unit's build follows; ` +
+    "where they and your team's own rules differ, your team's own rules win."
+  );
 }
 
 /** Said once on Kiro CLI (V2) when the lead's rules were read but their file
@@ -216,8 +251,13 @@ export const LEAD_RULES_UNSAVED_LINE =
 
 /** leadRulesBrief on Kiro CLI (V2) only, outside a read-only probe: every
  *  other harness's dispatch hook hands the lead's rules over itself. */
-export function kiroLeadRulesBrief(projectDir: string, options: { removeUnused?: boolean } = { removeUnused: true }): LeadRulesBrief {
-  return runtimeHarnessName(projectDir) === "kiro" && !isReadOnlyEngineProbe() ? leadRulesBrief(projectDir, options) : null;
+export function kiroLeadRulesBrief(
+  projectDir: string,
+  options: { removeUnused?: boolean } = { removeUnused: true },
+): LeadRulesBrief {
+  return runtimeHarnessName(projectDir) === 'kiro' && !isReadOnlyEngineProbe()
+    ? leadRulesBrief(projectDir, options)
+    : null;
 }
 
 function missingFile(path: string): boolean {
@@ -229,7 +269,7 @@ function missingFile(path: string): boolean {
 }
 
 function readRuleText(path: string): string {
-  return new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path));
+  return new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path));
 }
 
 // A space made by `space create` before #2419 got an empty memory/phases/, and
@@ -255,30 +295,45 @@ export function restoreSpacePhaseRules(entries: RuleEntry[], memoryDir: string):
 // memory also comes back from AI-DLC's own copy on a native install, through
 // config for the tool the person is in; a copy's config needs its release
 // files, so there the line names the git ways only.
-function ruleFileLine(stage: string | undefined, rel: string, error: unknown, missing: boolean): string {
+function ruleFileLine(
+  stage: string | undefined,
+  rel: string,
+  error: unknown,
+  missing: boolean,
+): string {
   const carryOn = `type ${entrySkillInvocation()} to carry on.`;
   const head = stage === undefined ? "AI-DLC can't go on" : `AI-DLC can't go on with ${stage}`;
   if (missing) {
     const branch = `\`git checkout <the other branch> -- ${rel}\` if your team keeps it on another branch`;
     const invoke = aidlcInvocation();
-    const config = invoke === "aidlc" && rel.startsWith(`aidlc/spaces/${DEFAULT_SPACE}/memory/`)
-      ? `\`${invoke} config --harness ${typedHarnessName(runtimeHarnessName())} --yes\` for AI-DLC's starting copy`
-      : null;
-    return `${head}: its rules file ${rel} is missing from this project. To put it back: ` +
+    const config =
+      invoke === 'aidlc' && rel.startsWith(`aidlc/spaces/${DEFAULT_SPACE}/memory/`)
+        ? `\`${invoke} config --harness ${typedHarnessName(runtimeHarnessName())} --yes\` for AI-DLC's starting copy`
+        : null;
+    return (
+      `${head}: its rules file ${rel} is missing from this project. To put it back: ` +
       `\`git checkout -- ${rel}\` if it was committed on this branch, ` +
-      (config === null ? `or ${branch}. ` : `${branch}, or ${config}. `) + `Then ${carryOn}`;
+      (config === null ? `or ${branch}. ` : `${branch}, or ${config}. `) +
+      `Then ${carryOn}`
+    );
   }
   const code = (error as { code?: unknown } | null)?.code;
-  if (error instanceof TypeError && code === "ERR_ENCODING_INVALID_ENCODED_DATA") {
-    return `${head}: it can't read its rules file ${rel}, because it isn't saved as UTF-8 ` +
-      `text. Keep a copy of it, save it as UTF-8, then ${carryOn}`;
+  if (error instanceof TypeError && code === 'ERR_ENCODING_INVALID_ENCODED_DATA') {
+    return (
+      `${head}: it can't read its rules file ${rel}, because it isn't saved as UTF-8 ` +
+      `text. Keep a copy of it, save it as UTF-8, then ${carryOn}`
+    );
   }
-  if (code === "EACCES" || code === "EPERM") {
-    return `${head}: it isn't allowed to open its rules file ${rel}. Give yourself ` +
-      `permission to read that file, then ${carryOn}`;
+  if (code === 'EACCES' || code === 'EPERM') {
+    return (
+      `${head}: it isn't allowed to open its rules file ${rel}. Give yourself ` +
+      `permission to read that file, then ${carryOn}`
+    );
   }
-  return `${head}: it can't read its rules file ${rel}. Check that it is a text file you ` +
-    `can open, then ${carryOn}`;
+  return (
+    `${head}: it can't read its rules file ${rel}. Check that it is a text file you ` +
+    `can open, then ${carryOn}`
+  );
 }
 
 // In place of ruleFileLine's line, a missing file of the default space's memory
@@ -290,9 +345,14 @@ function ruleFileLine(stage: string | undefined, rel: string, error: unknown, mi
 // copy inside the project, and a run nobody attends keep the line. The person's answer is the
 // agent's to read; what a yes runs, and the command after it, are named here.
 // The history, the costly read, is read only where the starting copy is there.
-function ruleFileOffer(stage: string, rel: string, projectDir: string, carryOn: string): string | null {
+function ruleFileOffer(
+  stage: string,
+  rel: string,
+  projectDir: string,
+  carryOn: string,
+): string | null {
   const memory = `aidlc/spaces/${DEFAULT_SPACE}/memory/`;
-  if (process.env.AIDLC_UNATTENDED === "1" || !rel.startsWith(memory)) return null;
+  if (process.env.AIDLC_UNATTENDED === '1' || !rel.startsWith(memory)) return null;
   const missing = `AI-DLC can't go on with ${stage}: ${rel} is missing`;
   const offer = (line: string, yes: string): string =>
     `Run nothing. Tell the person in one line: "${line}" If they say yes and the file is still missing, ${yes}; ` +
@@ -300,21 +360,36 @@ function ruleFileOffer(stage: string, rel: string, projectDir: string, carryOn: 
   const inGit = isGitRepo(projectDir);
   if (!inGit && hasRealGitEntry(projectDir)) return null;
   if (inGit) {
-    const head = git(projectDir, ["rev-parse", "--verify", "--quiet", `HEAD:./${rel}`])?.trim() || null;
-    const listed = git(projectDir, ["ls-files", "-s", "--", rel]);
+    const head =
+      git(projectDir, ['rev-parse', '--verify', '--quiet', `HEAD:./${rel}`])?.trim() || null;
+    const listed = git(projectDir, ['ls-files', '-s', '--', rel]);
     if (listed === null) return null;
     const staged = listed.trim().split(/\s+/)[1] ?? null;
     if (head !== null) {
       return staged === null || staged === head
-        ? offer(`${missing}. Want me to bring it back from your last commit?`, `run \`git checkout HEAD -- ${rel}\``)
+        ? offer(
+            `${missing}. Want me to bring it back from your last commit?`,
+            `run \`git checkout HEAD -- ${rel}\``,
+          )
         : null;
     }
     if (staged !== null) return null;
   }
   const seed = startingCopy(projectDir, rel.slice(memory.length));
   if (seed === null) return null;
-  const history = inGit ? git(projectDir, ["log", "--all", "--full-history", "--reflog", "-1", "--format=%H", "--", rel]) : "";
-  if (history?.trim() !== "") return null;
+  const history = inGit
+    ? git(projectDir, [
+        'log',
+        '--all',
+        '--full-history',
+        '--reflog',
+        '-1',
+        '--format=%H',
+        '--',
+        rel,
+      ])
+    : '';
+  if (history?.trim() !== '') return null;
   return offer(
     `${missing}, and git has no copy of it. Want me to put AI-DLC's starting copy there? ` +
       "It has none of your team's own rules in it.",
@@ -329,7 +404,9 @@ function startingCopy(projectDir: string, name: string): string | null {
   try {
     const seed = realpathSync(join(frameworkMemorySeedDir(), name));
     const path = relative(realpathSync(projectDir), seed);
-    return lstatSync(seed).isFile() && !path.startsWith("..") && !isAbsolute(path) ? toPosix(path) : null;
+    return lstatSync(seed).isFile() && !path.startsWith('..') && !isAbsolute(path)
+      ? toPosix(path)
+      : null;
   } catch {
     return null;
   }
@@ -372,10 +449,13 @@ export function readRuleBundle(
         }
       }
       if (seeded === null) {
-        const offer = missing && stage !== undefined && project !== undefined &&
-            resolve(entry.abs) === resolve(project.dir, entry.rel)
-          ? ruleFileOffer(stage, entry.rel, project.dir, project.carryOn)
-          : null;
+        const offer =
+          missing &&
+          stage !== undefined &&
+          project !== undefined &&
+          resolve(entry.abs) === resolve(project.dir, entry.rel)
+            ? ruleFileOffer(stage, entry.rel, project.dir, project.carryOn)
+            : null;
         return offer === null
           ? { content: [], error: ruleFileLine(stage, entry.rel, error, missing) }
           : { content: [], error: offer, offer: true };
@@ -397,6 +477,6 @@ export function resolvedRuleBundle(
 ): { content: RuleContent[]; error: string | null; offer?: true } {
   return readRuleBundle(rulesContentEntries(node, projectDir, space), node.name, {
     dir: projectDir,
-    carryOn: `${aidlcToolInvocation("orchestrate")} next`,
+    carryOn: `${aidlcToolInvocation('orchestrate')} next`,
   });
 }

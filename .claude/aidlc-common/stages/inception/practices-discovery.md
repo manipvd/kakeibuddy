@@ -48,7 +48,7 @@ scopes:
   - classic
   - workshop
 inputs: <record>/aidlc-state.md + (brownfield) reverse-engineering evidence
-outputs: "team-practices.md, discovered-rules.md, evidence.md, practices-discovery-timestamp.md, plus one contribution file per support agent. On affirmation, content is promoted to aidlc/spaces/<active-space>/memory/team.md and project.md."
+outputs: 'team-practices.md, discovered-rules.md, evidence.md, practices-discovery-timestamp.md, plus one contribution file per support agent. On affirmation, content is promoted to aidlc/spaces/<active-space>/memory/team.md and project.md.'
 ---
 
 # Practices Discovery
@@ -198,6 +198,7 @@ four declared artifacts:
    `- **Changes reach main**: by direct push`; otherwise it leaves that line
    out. On a re-run whose `memory/team.md` says either only in a sentence, write
    what that sentence means.
+
 2. **discovered-rules.md** - `## Mandated` rules in `ALWAYS ...` form and
    `## Forbidden` rules in `NEVER ...` form, only for human-stated hard
    constraints. Each rule is one list item (`- ALWAYS ...`); a heading with no
@@ -222,7 +223,7 @@ Run the section 13 learnings ritual only when `directive.protocol_modules` lists
 
 1. Open the gate before the question:
    `aidlc engine orchestrate report --stage
-   practices-discovery --result awaiting-approval`.
+practices-discovery --result awaiting-approval`.
 2. Do not log the affirmation gate with `aidlc-log.ts decision` or
    `aidlc-log.ts answer`; the lifecycle `report` calls own its audit events.
 3. Present `team-practices.md` and `discovered-rules.md` with two options:
@@ -278,7 +279,7 @@ After Step 7 prints `{"emitted":"PRACTICES_AFFIRMED",...}` and exits 0:
 1. Do not emit `PRACTICES_AFFIRMED` again.
 2. Commit the held approval:
    `aidlc engine orchestrate report --stage
-   practices-discovery --result approved --user-input "Approve"`.
+practices-discovery --result approved --user-input "Approve"`.
 
 Use the stage-protocol.md completion template:
 

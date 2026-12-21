@@ -1,7 +1,7 @@
-import { randomBytes } from "node:crypto";
-import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
-import type { appendAuditEntryUnlocked as AppendAuditEntryUnlocked } from "./aidlc-audit.ts";
+import { randomBytes } from 'node:crypto';
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import type { appendAuditEntryUnlocked as AppendAuditEntryUnlocked } from './aidlc-audit.ts';
 import {
   acquireAuditLock,
   allowMainCheckoutChangeCommand,
@@ -36,8 +36,8 @@ import {
   sessionsDir,
   stateFilePathForSelection,
   writeRecordFileNoFollow,
-} from "./aidlc-lib.ts";
-import { stateShowsCompletion } from "./aidlc-doctor-bundle.ts";
+} from './aidlc-lib.ts';
+import { stateShowsCompletion } from './aidlc-doctor-bundle.ts';
 
 export { MESSAGE_SPENDING_EVENTS, type PersonsWords };
 
@@ -65,7 +65,7 @@ export interface MessageRoute {
   newIntent: boolean;
   skip: string[];
   add: string[];
-  projectType: "greenfield" | "brownfield" | null;
+  projectType: 'greenfield' | 'brownfield' | null;
 }
 
 export interface StoredMessage {
@@ -74,7 +74,7 @@ export interface StoredMessage {
   /** The chat the message came through. Null is reserved for a command the person types at their own terminal. */
   session: string | null;
   at: string;
-  source: "prompt" | "picker" | "terminal";
+  source: 'prompt' | 'picker' | 'terminal';
   /**
    * As the host delivered it, cut at MESSAGE_TEXT_MAX_CHARS (`cut` says so; a typed prompt's whole text is then kept
    * beside the record, wholeMessageText). An empty text is a prompt whose words the host did not pass on.
@@ -97,7 +97,7 @@ export interface StoredMessage {
 }
 
 /** A message as the hook hands it to the store: the same fields, with the person's words still text. */
-export type NewMessage = Omit<StoredMessage, "id" | "text" | "picker" | "words"> & {
+export type NewMessage = Omit<StoredMessage, 'id' | 'text' | 'picker' | 'words'> & {
   text: string;
   picker: Array<{ question: string; reply: string | null }> | null;
   words: string | null;
@@ -123,13 +123,13 @@ export function isMessageId(id: string): boolean {
 }
 
 function messageRel(projectDir: string, id?: string): string {
-  const dir = join(sessionsDir(projectDir), "messages");
+  const dir = join(sessionsDir(projectDir), 'messages');
   return relative(projectDir, id === undefined ? dir : join(dir, `${id}.json`));
 }
 
 // The whole text of a typed prompt its record cut, beside the record under the same id.
 function wholeRel(projectDir: string, id: string): string {
-  return relative(projectDir, join(sessionsDir(projectDir), "messages", `${id}.txt`));
+  return relative(projectDir, join(sessionsDir(projectDir), 'messages', `${id}.txt`));
 }
 
 // A record and its whole text, the text first, so a copy never stands without its record. A file this process may
@@ -140,21 +140,34 @@ function removeMessageRecord(projectDir: string, id: string): void {
 }
 
 function isStringList(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((entry) => typeof entry === "string");
+  return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
 }
 
 function isPairList(value: unknown, first: string, second: string): boolean {
-  return Array.isArray(value) && value.every((entry) =>
-    entry !== null && typeof entry === "object" &&
-    typeof (entry as Record<string, unknown>)[first] === "string" &&
-    typeof (entry as Record<string, unknown>)[second] === "string");
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (entry) =>
+        entry !== null &&
+        typeof entry === 'object' &&
+        typeof (entry as Record<string, unknown>)[first] === 'string' &&
+        typeof (entry as Record<string, unknown>)[second] === 'string',
+    )
+  );
 }
 
 function isPickerList(value: unknown): boolean {
-  return Array.isArray(value) && value.every((entry) =>
-    entry !== null && typeof entry === "object" &&
-    typeof (entry as Record<string, unknown>).question === "string" &&
-    ((entry as Record<string, unknown>).reply === null || typeof (entry as Record<string, unknown>).reply === "string"));
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (entry) =>
+        entry !== null &&
+        typeof entry === 'object' &&
+        typeof (entry as Record<string, unknown>).question === 'string' &&
+        ((entry as Record<string, unknown>).reply === null ||
+          typeof (entry as Record<string, unknown>).reply === 'string'),
+    )
+  );
 }
 
 function parseMessage(id: string, raw: unknown): StoredMessage | null {
@@ -162,18 +175,23 @@ function parseMessage(id: string, raw: unknown): StoredMessage | null {
   const route = message?.route as Partial<MessageRoute> | undefined;
   if (
     message?.id === id &&
-    (message.session === null || typeof message.session === "string") &&
-    typeof message.at === "string" && !Number.isNaN(Date.parse(message.at)) &&
-    (message.source === "prompt" || message.source === "picker" || message.source === "terminal") &&
-    typeof message.text === "string" &&
+    (message.session === null || typeof message.session === 'string') &&
+    typeof message.at === 'string' &&
+    !Number.isNaN(Date.parse(message.at)) &&
+    (message.source === 'prompt' || message.source === 'picker' || message.source === 'terminal') &&
+    typeof message.text === 'string' &&
     (message.picker === null || isPickerList(message.picker)) &&
-    (message.words === null || typeof message.words === "string") &&
-    isPairList(message.settings, "key", "value") &&
-    route !== undefined && route !== null &&
-    (route.scope === null || typeof route.scope === "string") &&
-    typeof route.newIntent === "boolean" &&
-    isStringList(route.skip) && isStringList(route.add) &&
-    (route.projectType === null || route.projectType === "greenfield" || route.projectType === "brownfield") &&
+    (message.words === null || typeof message.words === 'string') &&
+    isPairList(message.settings, 'key', 'value') &&
+    route !== undefined &&
+    route !== null &&
+    (route.scope === null || typeof route.scope === 'string') &&
+    typeof route.newIntent === 'boolean' &&
+    isStringList(route.skip) &&
+    isStringList(route.add) &&
+    (route.projectType === null ||
+      route.projectType === 'greenfield' ||
+      route.projectType === 'brownfield') &&
     (message.cut === undefined || message.cut === true)
   ) {
     return message as StoredMessage;
@@ -187,7 +205,9 @@ function readStoredMessage(projectDir: string, id: string): StoredMessage | null
     const target = recordFileTargetOrThrow(projectDir, messageRel(projectDir, id));
     return parseMessage(
       id,
-      JSON.parse(readRegularFileNoFollowOrThrow(target, "message", MESSAGE_MAX_BYTES).toString("utf-8")),
+      JSON.parse(
+        readRegularFileNoFollowOrThrow(target, 'message', MESSAGE_MAX_BYTES).toString('utf-8'),
+      ),
     );
   } catch {
     // Missing, redirected, or unreadable: it stands for nothing.
@@ -221,13 +241,13 @@ function recordIds(projectDir: string): string[] {
     return [];
   }
   return names
-    .map((name) => (name.endsWith(".json") ? name.slice(0, -".json".length) : ""))
+    .map((name) => (name.endsWith('.json') ? name.slice(0, -'.json'.length) : ''))
     .filter((id) => MESSAGE_ID.test(id));
 }
 
 export function mintMessageId(
   projectDir: string,
-  candidate: () => string = () => randomBytes(4).toString("hex"),
+  candidate: () => string = () => randomBytes(4).toString('hex'),
 ): string {
   for (;;) {
     const id = candidate();
@@ -243,7 +263,9 @@ export function listMessages(projectDir: string): StoredMessage[] {
     const message = readStoredMessage(projectDir, id);
     if (message !== null) messages.push(message);
   }
-  return messages.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return messages.sort((a, b) =>
+    a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+  );
 }
 
 /**
@@ -252,16 +274,24 @@ export function listMessages(projectDir: string): StoredMessage[] {
  * `whole` is a typed prompt's text as the host delivered it, kept beside a
  * record that cut it, up to REQUEST_MAX_BYTES; the record is written first.
  */
-export function saveMessage(projectDir: string, message: NewMessage, whole?: string): StoredMessage {
+export function saveMessage(
+  projectDir: string,
+  message: NewMessage,
+  whole?: string,
+): StoredMessage {
   // Kept as it came; read back, the words are PersonsWords.
   const stored = { ...message, id: mintMessageId(projectDir) } as unknown as StoredMessage;
   const serialized = `${JSON.stringify(stored)}\n`;
-  if (Buffer.byteLength(serialized, "utf-8") > MESSAGE_MAX_BYTES) {
-    throw new Error("message record over the size the reader accepts");
+  if (Buffer.byteLength(serialized, 'utf-8') > MESSAGE_MAX_BYTES) {
+    throw new Error('message record over the size the reader accepts');
   }
   writeRecordFileNoFollow(projectDir, messageRel(projectDir, stored.id), serialized);
-  if (message.cut === true && message.source === "prompt" && whole !== undefined &&
-    Buffer.byteLength(whole, "utf-8") <= REQUEST_MAX_BYTES) {
+  if (
+    message.cut === true &&
+    message.source === 'prompt' &&
+    whole !== undefined &&
+    Buffer.byteLength(whole, 'utf-8') <= REQUEST_MAX_BYTES
+  ) {
     try {
       writeRecordFileNoFollow(projectDir, wholeRel(projectDir, stored.id), whole);
     } catch {
@@ -278,10 +308,13 @@ export function saveMessage(projectDir: string, message: NewMessage, whole?: str
  * a failed write, a record from before copies were kept).
  */
 export function wholeMessageText(projectDir: string, message: StoredMessage): PersonsWords | null {
-  if (message.cut !== true || message.source !== "prompt" || !MESSAGE_ID.test(message.id)) return null;
+  if (message.cut !== true || message.source !== 'prompt' || !MESSAGE_ID.test(message.id))
+    return null;
   try {
     const target = recordFileTargetOrThrow(projectDir, wholeRel(projectDir, message.id));
-    return readRegularFileNoFollowOrThrow(target, "message", REQUEST_MAX_BYTES).toString("utf-8") as unknown as PersonsWords;
+    return readRegularFileNoFollowOrThrow(target, 'message', REQUEST_MAX_BYTES).toString(
+      'utf-8',
+    ) as unknown as PersonsWords;
   } catch {
     return null;
   }
@@ -302,7 +335,11 @@ export function latestMessage(
     const message = readStoredMessage(projectDir, id);
     if (message === null || message.session !== session) continue;
     if (options.words === true && message.words === null) continue;
-    if (latest === null || message.at > latest.at || (message.at === latest.at && message.id > latest.id)) {
+    if (
+      latest === null ||
+      message.at > latest.at ||
+      (message.at === latest.at && message.id > latest.id)
+    ) {
       latest = message;
     }
   }
@@ -330,10 +367,17 @@ export function noReplySince(projectDir: string, session: string | null, since: 
   const chat = all.filter((message) => message.session === session);
   const from = Math.floor(Date.parse(since) / 1000) * 1000;
   const command = (message: StoredMessage): boolean =>
-    message.source === "prompt" && message.words === null && message.settings.length > 0 &&
-    message.route.scope === null && !message.route.newIntent && message.route.projectType === null &&
-    message.route.skip.length === 0 && message.route.add.length === 0;
-  return !(chat.length > 0 ? chat : all).some((message) => Date.parse(message.at) >= from && !command(message));
+    message.source === 'prompt' &&
+    message.words === null &&
+    message.settings.length > 0 &&
+    message.route.scope === null &&
+    !message.route.newIntent &&
+    message.route.projectType === null &&
+    message.route.skip.length === 0 &&
+    message.route.add.length === 0;
+  return !(chat.length > 0 ? chat : all).some(
+    (message) => Date.parse(message.at) >= from && !command(message),
+  );
 }
 
 // Nothing on record: no prompt hook kept the person's message. While AI-DLC's
@@ -373,7 +417,7 @@ export function pruneExpiredMessages(projectDir: string): void {
     try {
       const path = recordFileTargetOrThrow(projectDir, messageRel(projectDir, id));
       if (!lstatSync(path).isFile()) continue;
-      const at = Date.parse(readStoredMessage(projectDir, id)?.at ?? "");
+      const at = Date.parse(readStoredMessage(projectDir, id)?.at ?? '');
       const when = Number.isNaN(at) ? lstatSync(path).mtimeMs : at;
       if (when < cutoff && !stillUnspent(id)) removeMessageRecord(projectDir, id);
       else kept.push({ id, at: when });
@@ -399,8 +443,8 @@ function unspentTurnMessages(projectDir: string): Set<string> {
     const spentAt = latestSpendingTimestamp(rows);
     const ids = new Set<string>();
     for (const row of rows) {
-      if (row.event !== "HUMAN_TURN" || (spentAt !== null && row.timestamp < spentAt)) continue;
-      const id = auditBlockField(row.block, "Message Id");
+      if (row.event !== 'HUMAN_TURN' || (spentAt !== null && row.timestamp < spentAt)) continue;
+      const id = auditBlockField(row.block, 'Message Id');
       if (id !== null) ids.add(id);
     }
     return ids;
@@ -412,7 +456,8 @@ function unspentTurnMessages(projectDir: string): Set<string> {
 export function latestSpendingTimestamp(rows: readonly AuditShardEvent[]): string | null {
   let latest: string | null = null;
   for (const row of rows) {
-    if (MESSAGE_SPENDING_EVENTS.has(row.event) && (latest === null || row.timestamp > latest)) latest = row.timestamp;
+    if (MESSAGE_SPENDING_EVENTS.has(row.event) && (latest === null || row.timestamp > latest))
+      latest = row.timestamp;
   }
   return latest;
 }
@@ -423,9 +468,10 @@ export function latestSpendingTimestamp(rows: readonly AuditShardEvent[]): strin
 export function messageIsReply(rows: readonly AuditShardEvent[], message: StoredMessage): boolean {
   if (message.words === null) return false;
   for (const row of rows) {
-    if (row.event !== "HUMAN_TURN" || auditBlockField(row.block, "Message Id") !== message.id) continue;
-    const mark = auditBlockField(row.block, "Reply");
-    if (mark === "command" || mark === "question") return false;
+    if (row.event !== 'HUMAN_TURN' || auditBlockField(row.block, 'Message Id') !== message.id)
+      continue;
+    const mark = auditBlockField(row.block, 'Reply');
+    if (mark === 'command' || mark === 'question') return false;
   }
   return true;
 }
@@ -440,23 +486,29 @@ export function messageIsReply(rows: readonly AuditShardEvent[], message: Stored
 function sentOnThisWork(rows: readonly AuditShardEvent[]): (message: StoredMessage) => boolean {
   const named = new Set<string>();
   for (const row of rows) {
-    const id = row.event === "HUMAN_TURN" ? auditBlockField(row.block, "Message Id") : null;
+    const id = row.event === 'HUMAN_TURN' ? auditBlockField(row.block, 'Message Id') : null;
     if (id !== null) named.add(id);
   }
   return (message) => message.session === null || named.has(message.id);
 }
 
 // The chats that have spoken on this work since the last spending row.
-export function chatsSince(rows: readonly AuditShardEvent[], pd: string, spentAt: string | null): Set<string> {
+export function chatsSince(
+  rows: readonly AuditShardEvent[],
+  pd: string,
+  spentAt: string | null,
+): Set<string> {
   const onThisWork = sentOnThisWork(rows);
-  return new Set(listMessages(pd)
-    .filter((m) => (spentAt === null || m.at >= spentAt) && onThisWork(m))
-    .map((m) => m.session ?? "terminal"));
+  return new Set(
+    listMessages(pd)
+      .filter((m) => (spentAt === null || m.at >= spentAt) && onThisWork(m))
+      .map((m) => m.session ?? 'terminal'),
+  );
 }
 
 // What a request is for, as the messages that can stand behind it go: any
 // request, a setting, or turning plan approval off (planApprovalOffStands).
-export type RequestKind = "any" | "setting" | "plan-approval-off";
+export type RequestKind = 'any' | 'setting' | 'plan-approval-off';
 
 // Which rows came since the waiting code plan question was shown, by their
 // place on this clone's record after the question's own mark (the one its
@@ -464,28 +516,34 @@ export type RequestKind = "any" | "setting" | "plan-approval-off";
 // against it (an older question with no mark, another clone's, a copy of the
 // tools without the plan question's module).
 function sincePlanQuestion(pd: string): ((row: AuditShardEvent) => boolean) | null {
-  let shown: import("./aidlc-lib.ts").AuditMark | "due" | null;
+  let shown: import('./aidlc-lib.ts').AuditMark | 'due' | null;
   try {
     // Typed by hand: a type import of the plan question module from here takes the tests' typecheck past its heap.
-    const { planQuestionShown } = require("./aidlc-plan-approval-ask.ts") as {
-      planQuestionShown(projectDir: string): import("./aidlc-lib.ts").AuditMark | "due" | null;
+    const { planQuestionShown } = require('./aidlc-plan-approval-ask.ts') as {
+      planQuestionShown(projectDir: string): import('./aidlc-lib.ts').AuditMark | 'due' | null;
     };
     shown = planQuestionShown(pd);
   } catch {
     shown = null;
   }
   // A plan waiting for its question, not shown yet: nothing is sent since.
-  if (shown === "due") return () => false;
+  if (shown === 'due') return () => false;
   return shown === null ? null : rowsAfterMark(pd, shown);
 }
 
 // The ids of the messages whose turns come since a point on the record (the
 // waiting plan question, the row that last handed a side-by-side build to a chat).
-export function messagesSince(rows: readonly AuditShardEvent[], since: (row: AuditShardEvent) => boolean): Set<string> {
-  return new Set(rows.flatMap((row) => {
-    const id = row.event === "HUMAN_TURN" && since(row) ? auditBlockField(row.block, "Message Id") : null;
-    return id === null ? [] : [id];
-  }));
+export function messagesSince(
+  rows: readonly AuditShardEvent[],
+  since: (row: AuditShardEvent) => boolean,
+): Set<string> {
+  return new Set(
+    rows.flatMap((row) => {
+      const id =
+        row.event === 'HUMAN_TURN' && since(row) ? auditBlockField(row.block, 'Message Id') : null;
+      return id === null ? [] : [id];
+    }),
+  );
 }
 
 // Arden's call: while the code plan question waits for the person, turning
@@ -498,24 +556,27 @@ export function planApprovalOffStands(pd: string, turn: string | AuditShardEvent
   const since = sincePlanQuestion(pd);
   if (since === null) return true;
   if (turn === null) return false;
-  if (typeof turn !== "string") return turn.event === "HUMAN_TURN" && since(turn);
+  if (typeof turn !== 'string') return turn.event === 'HUMAN_TURN' && since(turn);
   return messagesSince(readAuditShardEvents(pd), since).has(turn);
 }
 
 // What the person reads when they asked before the plan was shown: why this
 // plan is asked about once, and how to turn it off now. True also when the
 // agent misread their words.
-export const PLAN_APPROVAL_OFF_AFTER_SHOWN_LINE = "Turning plan approval off needs your word after the plan is " +
-  "shown, so this plan is asked once; say so now and it is built without asking.";
+export const PLAN_APPROVAL_OFF_AFTER_SHOWN_LINE =
+  'Turning plan approval off needs your word after the plan is ' +
+  'shown, so this plan is asked once; say so now and it is built without asking.';
 
 // The step for an agent turning plan approval off on what came before the
 // waiting plan question (planApprovalOffStands): the question, and the line
 // only when the person's words did ask for it.
 export function planApprovalOffWaitsStep(messageId?: string): string {
-  return `${messageId === undefined ? "Plan approval stays on for now" : `Cannot turn plan approval off on message ${messageId}`}: ` +
-    "the code plan question waits, and only a message the person sends since it was shown can turn plan approval " +
-    "off. Show them the plan question as it is (run next for it, if it is not shown yet) and end the turn. If " +
-    `their words did ask for plan approval off, say first, in one line: "${PLAN_APPROVAL_OFF_AFTER_SHOWN_LINE}"`;
+  return (
+    `${messageId === undefined ? 'Plan approval stays on for now' : `Cannot turn plan approval off on message ${messageId}`}: ` +
+    'the code plan question waits, and only a message the person sends since it was shown can turn plan approval ' +
+    'off. Show them the plan question as it is (run next for it, if it is not shown yet) and end the turn. If ' +
+    `their words did ask for plan approval off, say first, in one line: "${PLAN_APPROVAL_OFF_AFTER_SHOWN_LINE}"`
+  );
 }
 
 // The person's messages in this chat a request can stand on (proveMessage's
@@ -535,22 +596,33 @@ export function planApprovalOffWaitsStep(messageId?: string): string {
 // is offered such a message (going back to the plan their approval was for).
 // With `after`, only a message whose turn comes after that point is offered.
 export function requestMessages(
-  pd: string, kind: RequestKind = "any", after?: (row: AuditShardEvent) => boolean,
+  pd: string,
+  kind: RequestKind = 'any',
+  after?: (row: AuditShardEvent) => boolean,
 ): Array<{ id: string; at: string }> {
   try {
     const rows = readAuditShardEvents(pd);
     const spentAt = latestSpendingTimestamp(rows);
     const chat = windowChat(pd, rows, spentAt, true);
     if (chat === null) return [];
-    const since = kind === "setting" ? sincePlanQuestion(pd) : null;
+    const since = kind === 'setting' ? sincePlanQuestion(pd) : null;
     const sent = since === null ? null : messagesSince(rows, since);
     const offered = (message: StoredMessage): boolean =>
       sent === null || sent.has(message.id) || spentAt === null || message.at >= spentAt;
-    const planApprovalOff = kind === "plan-approval-off";
+    const planApprovalOff = kind === 'plan-approval-off';
     const sentAfter = after === undefined ? null : messagesSince(rows, after);
     return listMessages(pd)
-      .filter((message) => message.session === chat && offered(message) && (sentAfter === null || sentAfter.has(message.id)) &&
-        "message" in messageProof(pd, message.id, kind === "any" ? "request" : "setting", { request: true, planApprovalOff }))
+      .filter(
+        (message) =>
+          message.session === chat &&
+          offered(message) &&
+          (sentAfter === null || sentAfter.has(message.id)) &&
+          'message' in
+            messageProof(pd, message.id, kind === 'any' ? 'request' : 'setting', {
+              request: true,
+              planApprovalOff,
+            }),
+      )
       .map((message) => ({ id: message.id, at: message.at }))
       .reverse();
   } catch {
@@ -563,24 +635,41 @@ export function requestMessages(
 // the one to run with it when that is not the refused command, `then` what
 // follows it, and `after` the point only later messages can ask from.
 export function requestMessageStep(
-  pd: string, otherwise: string, kind: RequestKind = "any", command = "the same command", then = "",
+  pd: string,
+  otherwise: string,
+  kind: RequestKind = 'any',
+  command = 'the same command',
+  then = '',
   after?: (row: AuditShardEvent) => boolean,
 ): string {
   const named = requestMessages(pd, kind, after);
   if (named.length === 0) return otherwise;
-  return `If their message ${named.map((message) => `${message.id} (sent ${message.at})`).join(" or ")} asked for ` +
-    `it, run ${command} with --message <id>${then ? `, then ${then}` : ""}. Otherwise: ${otherwise}`;
+  return (
+    `If their message ${named.map((message) => `${message.id} (sent ${message.at})`).join(' or ')} asked for ` +
+    `it, run ${command} with --message <id>${then ? `, then ${then}` : ''}. Otherwise: ${otherwise}`
+  );
 }
 
 // The step for a change in the main checkout that a strict Guard Policy holds
 // while the Units are built in parallel: when the person asked for it, the agent
 // names their message and `swarm allow-change` records it. A strict the team
 // holds in memory keeps the main checkout as approved, and that is said instead.
-export function mainCheckoutChangeStep(pd: string, paths: readonly string[], otherwise: string, then: string): string {
+export function mainCheckoutChangeStep(
+  pd: string,
+  paths: readonly string[],
+  otherwise: string,
+  then: string,
+): string {
   const held = mainCheckoutHeldByTeam(pd);
   return held !== null
     ? `${held} ${otherwise}`
-    : requestMessageStep(pd, otherwise, "any", `\`${allowMainCheckoutChangeCommand(paths)}\``, then);
+    : requestMessageStep(
+        pd,
+        otherwise,
+        'any',
+        `\`${allowMainCheckoutChangeCommand(paths)}\``,
+        then,
+      );
 }
 
 /**
@@ -597,7 +686,7 @@ export function recordStandingTurnRow(
   turn: { block: string },
   fields: Record<string, string>,
 ): void {
-  const id = auditBlockField(turn.block, "Message Id");
+  const id = auditBlockField(turn.block, 'Message Id');
   let reply: string | null = null;
   try {
     const message = id === null ? null : readMessage(pd, id);
@@ -606,17 +695,27 @@ export function recordStandingTurnRow(
     reply = null;
   }
   if (!acquireAuditLock(pd, 5, 50)) {
-    recordHookDrop(pd, hook, `audit lock contended; ${event} row dropped (the call was let through)`);
+    recordHookDrop(
+      pd,
+      hook,
+      `audit lock contended; ${event} row dropped (the call was let through)`,
+    );
     return;
   }
   try {
     // Loaded here: aidlc-audit.ts reaches this module through aidlc-lib.ts.
-    const audit = require("./aidlc-audit.ts") as { appendAuditEntryUnlocked: typeof AppendAuditEntryUnlocked };
-    audit.appendAuditEntryUnlocked(event, {
-      ...fields,
-      ...(id !== null ? { "Message Id": id } : {}),
-      ...(reply ? { "Person Reply": reply } : {}),
-    }, pd);
+    const audit = require('./aidlc-audit.ts') as {
+      appendAuditEntryUnlocked: typeof AppendAuditEntryUnlocked;
+    };
+    audit.appendAuditEntryUnlocked(
+      event,
+      {
+        ...fields,
+        ...(id !== null ? { 'Message Id': id } : {}),
+        ...(reply ? { 'Person Reply': reply } : {}),
+      },
+      pd,
+    );
   } catch (error) {
     recordHookDrop(pd, hook, `${event} row not recorded: ${errorMessage(error)}`);
   } finally {
@@ -637,20 +736,26 @@ function invokingChat(pd: string): string | null {
 // This chat, as the window reads it: the one the command serves, or with none
 // named the one chat that has spoken on this work since the last decision.
 function windowChat(
-  pd: string, rows: readonly AuditShardEvent[], spentAt: string | null, request = false,
+  pd: string,
+  rows: readonly AuditShardEvent[],
+  spentAt: string | null,
+  request = false,
 ): string | null {
   const named = invokingChat(pd);
   if (named !== null) return named;
   const spoke = chatsSince(rows, pd, spentAt);
-  if (spoke.size === 1 && !spoke.has("terminal")) return [...spoke][0];
+  if (spoke.size === 1 && !spoke.has('terminal')) return [...spoke][0];
   // A setting asked for in the message a piece of work starts with, before any
   // row of the work names a message: with no chat named, the one chat whose
   // messages still stand for a request (the decision such a message backed
   // itself, the routing that starts the work, leaves it standing) is this one.
   if (request && spoke.size === 0) {
-    const standing = new Set(listMessages(pd).filter((m) => onlyItsOwnDecisionAfter(pd, rows, m))
-      .map((m) => m.session ?? "terminal"));
-    if (standing.size === 1 && !standing.has("terminal")) return [...standing][0];
+    const standing = new Set(
+      listMessages(pd)
+        .filter((m) => onlyItsOwnDecisionAfter(pd, rows, m))
+        .map((m) => m.session ?? 'terminal'),
+    );
+    if (standing.size === 1 && !standing.has('terminal')) return [...standing][0];
   }
   return null;
 }
@@ -669,10 +774,10 @@ function windowChat(
 function onlyItsOwnDecisionAfter(
   pd: string,
   rows: readonly AuditShardEvent[],
-  message: Pick<StoredMessage, "id" | "at" | "session">,
+  message: Pick<StoredMessage, 'id' | 'at' | 'session'>,
   after: (row: AuditShardEvent) => boolean = (row) => row.timestamp > message.at,
 ): boolean {
-  return messageReach(pd, rows, message, after, false) === "stands";
+  return messageReach(pd, rows, message, after, false) === 'stands';
 }
 
 // What a message still stands for after the decisions since it: "stands",
@@ -691,10 +796,10 @@ function onlyItsOwnDecisionAfter(
 function messageReach(
   pd: string,
   rows: readonly AuditShardEvent[],
-  message: Pick<StoredMessage, "id" | "at" | "session">,
+  message: Pick<StoredMessage, 'id' | 'at' | 'session'>,
   after: (row: AuditShardEvent) => boolean,
   setting: boolean,
-): "stands" | "spent" | "backed" {
+): 'stands' | 'spent' | 'backed' {
   const decisions = new Set<string>();
   let unnamed = false;
   // One jump over several Units is one decision, as one plan answer over
@@ -704,56 +809,67 @@ function messageReach(
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index];
     // A row that names this message came from it, whatever its second.
-    if (!after(row) && !(setting && auditBlockField(row.block, "Message Id") === message.id)) continue;
+    if (!after(row) && !(setting && auditBlockField(row.block, 'Message Id') === message.id))
+      continue;
     // A grant of autonomous Construction uses up the message that gave it.
-    if (row.event === "AUTONOMY_MODE_SET" && auditBlockField(row.block, "Mode") === "autonomous") return "spent";
+    if (row.event === 'AUTONOMY_MODE_SET' && auditBlockField(row.block, 'Mode') === 'autonomous')
+      return 'spent';
     if (!MESSAGE_SPENDING_EVENTS.has(row.event)) continue;
-    if (setting && (row.event === "REQUEST_ROUTED" || row.event === "QUESTION_UNANSWERED")) continue;
+    if (setting && (row.event === 'REQUEST_ROUTED' || row.event === 'QUESTION_UNANSWERED'))
+      continue;
     // A stage approved together with another is part of that one approval;
     // the run's own approval (no User Input, or Autonomous) is no decision of
     // theirs, so a stop typed while the run approves its own gates still stands.
     if (
-      row.event === "GATE_APPROVED" &&
+      row.event === 'GATE_APPROVED' &&
       (auditBlockField(row.block, APPROVED_TOGETHER_WITH_FIELD) !== null ||
-        auditBlockField(row.block, "User Input") === null || auditBlockField(row.block, "Autonomous") === "true")
-    ) continue;
-    const named = auditBlockField(row.block, "Message Id");
-    if (setting && named === message.id) return "backed";
+        auditBlockField(row.block, 'User Input') === null ||
+        auditBlockField(row.block, 'Autonomous') === 'true')
+    )
+      continue;
+    const named = auditBlockField(row.block, 'Message Id');
+    if (setting && named === message.id) return 'backed';
     unnamed ||= setting && named === null;
     if (named !== null && named !== message.id) {
       const backing = readMessage(pd, named);
-      if (backing === null || backing.at < message.at || backing.session !== message.session) return "spent";
+      if (backing === null || backing.at < message.at || backing.session !== message.session)
+        return 'spent';
     }
     const answer = oneAnswerOf(row);
-    const unit = auditBlockField(row.block, "Unit") ?? "";
+    const unit = auditBlockField(row.block, 'Unit') ?? '';
     if (answer !== null && jump !== null && jump.key === answer && !jump.units.has(unit)) {
       jump.units.add(unit);
       continue;
     }
     jump = answer === null ? null : { key: answer, units: new Set([unit]) };
-    decisions.add(row.event === "PLAN_APPROVAL_RECORDED" ? "plan" : String(index));
+    decisions.add(row.event === 'PLAN_APPROVAL_RECORDED' ? 'plan' : String(index));
   }
-  return decisions.size > 1 ? "spent" : unnamed ? "backed" : "stands";
+  return decisions.size > 1 ? 'spent' : unnamed ? 'backed' : 'stands';
 }
 
 // The refusal for a setting on a message that already backed a decision: it
 // names no message (no refusal offers one), and its step is one that works.
 function settingOnDecidedMessage(lowers: boolean): string {
-  return "Cannot record this setting on that message: it already gave an approval or another decision, so it " +
+  return (
+    'Cannot record this setting on that message: it already gave an approval or another decision, so it ' +
     (lowers
-      ? "does not also turn a check off. It stays on; go on with the open step."
-      : "does not also stand for a setting. If their words asked for it, run the same command with no --message.");
+      ? 'does not also turn a check off. It stays on; go on with the open step.'
+      : 'does not also stand for a setting. If their words asked for it, run the same command with no --message.')
+  );
 }
 
 // Rows that put a new question to the person: one the agent or a checkpoint
 // asked, or a gate opened. The plan question's "asked after it" (askedAfter)
 // and the window below read this one set.
-export const QUESTION_ASKED_EVENTS: ReadonlySet<string> = new Set(["DECISION_RECORDED", "STAGE_AWAITING_APPROVAL"]);
+export const QUESTION_ASKED_EVENTS: ReadonlySet<string> = new Set([
+  'DECISION_RECORDED',
+  'STAGE_AWAITING_APPROVAL',
+]);
 
 // The follow-up a bare Request changes at the summary asks
 // (stage-protocol-summary.md): the summary answer records it itself, right
 // after the change request, and the window below takes it as part of that answer.
-export const SUMMARY_CHANGES_QUESTION = "What should change?";
+export const SUMMARY_CHANGES_QUESTION = 'What should change?';
 
 // A guard's refusal of an agent's action, one key per kind, so a new kind
 // fails the typecheck until it is listed here.
@@ -786,22 +902,36 @@ const GUARD_REFUSALS: Record<GuardRefusalEvent, true> = {
 // the reply answered still reads as waiting while its answer is being written,
 // so it counts by when it was shown (Kiro CLI ran the setter beside the plan
 // answer). Ids, the engine's own rows and their places only, never words.
-function answeringItsDecision(pd: string, rows: readonly AuditShardEvent[], message: StoredMessage): boolean {
+function answeringItsDecision(
+  pd: string,
+  rows: readonly AuditShardEvent[],
+  message: StoredMessage,
+): boolean {
   if (!onlyItsOwnDecisionAfter(pd, rows, message)) return false;
   let decision: AuditShardEvent | null = null;
   for (const row of rows) {
-    if (!MESSAGE_SPENDING_EVENTS.has(row.event) || auditBlockField(row.block, APPROVED_TOGETHER_WITH_FIELD) !== null) continue;
+    if (
+      !MESSAGE_SPENDING_EVENTS.has(row.event) ||
+      auditBlockField(row.block, APPROVED_TOGETHER_WITH_FIELD) !== null
+    )
+      continue;
     if (decision === null || rowAfter(row, decision, true)) decision = row;
   }
-  if (decision === null || auditBlockField(decision.block, "Message Id") !== message.id) return false;
+  if (decision === null || auditBlockField(decision.block, 'Message Id') !== message.id)
+    return false;
   const since = decision;
   const itsOwnFollowUp = summaryFollowUpOf(decision);
-  const turn = rows.find((row) => row.event === "HUMAN_TURN" && auditBlockField(row.block, "Message Id") === message.id);
-  const over = rows.some((row) =>
-    (row.event === "HUMAN_TURN" && auditBlockField(row.block, "Message Id") !== message.id &&
-      (turn === undefined ? row.timestamp > message.at : rowAfter(row, turn, true))) ||
-    ((Object.hasOwn(GUARD_REFUSALS, row.event) || (QUESTION_ASKED_EVENTS.has(row.event) && !itsOwnFollowUp(row))) &&
-      rowAfter(row, since, true))
+  const turn = rows.find(
+    (row) => row.event === 'HUMAN_TURN' && auditBlockField(row.block, 'Message Id') === message.id,
+  );
+  const over = rows.some(
+    (row) =>
+      (row.event === 'HUMAN_TURN' &&
+        auditBlockField(row.block, 'Message Id') !== message.id &&
+        (turn === undefined ? row.timestamp > message.at : rowAfter(row, turn, true))) ||
+      ((Object.hasOwn(GUARD_REFUSALS, row.event) ||
+        (QUESTION_ASKED_EVENTS.has(row.event) && !itsOwnFollowUp(row))) &&
+        rowAfter(row, since, true)),
   );
   const plan = sincePlanQuestion(pd);
   return !over && (plan === null || plan(since));
@@ -811,12 +941,14 @@ function answeringItsDecision(pd: string, rows: readonly AuditShardEvent[], mess
 // change?", for the same stage and Unit): the reply that asked for the change
 // is still the one in hand, whether the summary answer or the agent logged it.
 function summaryFollowUpOf(decision: AuditShardEvent): (row: AuditShardEvent) => boolean {
-  if (decision.event !== "SUMMARY_CONFIRMATION_RECORDED") return () => false;
-  const stage = auditBlockField(decision.block, "Stage");
-  const unit = auditBlockField(decision.block, "Unit");
-  return (row) => row.event === "DECISION_RECORDED" &&
-    auditBlockField(row.block, "Decision") === SUMMARY_CHANGES_QUESTION &&
-    auditBlockField(row.block, "Stage") === stage && auditBlockField(row.block, "Unit") === unit;
+  if (decision.event !== 'SUMMARY_CONFIRMATION_RECORDED') return () => false;
+  const stage = auditBlockField(decision.block, 'Stage');
+  const unit = auditBlockField(decision.block, 'Unit');
+  return (row) =>
+    row.event === 'DECISION_RECORDED' &&
+    auditBlockField(row.block, 'Decision') === SUMMARY_CHANGES_QUESTION &&
+    auditBlockField(row.block, 'Stage') === stage &&
+    auditBlockField(row.block, 'Unit') === unit;
 }
 
 // Whether the only decision recorded after `message` is one redo or jump back
@@ -825,16 +957,22 @@ function summaryFollowUpOf(decision: AuditShardEvent): (row: AuditShardEvent) =>
 // question that reopen brought up. A change reopen is the person's Request
 // Changes already on record (rejectionIsFreshAttempt) and spends the message,
 // as a gate's Request Changes does. Ids, times and the engine's own rows only.
-function onlyItsReopenAfter(rows: readonly AuditShardEvent[], message: Pick<StoredMessage, "id" | "at">): boolean {
+function onlyItsReopenAfter(
+  rows: readonly AuditShardEvent[],
+  message: Pick<StoredMessage, 'id' | 'at'>,
+): boolean {
   let reopen: string | null = null;
   for (const row of rows) {
     if (row.timestamp <= message.at || !MESSAGE_SPENDING_EVENTS.has(row.event)) continue;
     const key = reopenOf(row);
-    const named = auditBlockField(row.block, "Message Id");
+    const named = auditBlockField(row.block, 'Message Id');
     if (
-      key === null || !rejectionIsFreshAttempt(row.block) || (reopen !== null && key !== reopen) ||
+      key === null ||
+      !rejectionIsFreshAttempt(row.block) ||
+      (reopen !== null && key !== reopen) ||
       (named !== null && named !== message.id)
-    ) return false;
+    )
+      return false;
     reopen = key;
   }
   return reopen !== null;
@@ -847,18 +985,18 @@ function onlyItsReopenAfter(rows: readonly AuditShardEvent[], message: Pick<Stor
 // Changes is no redo (onlyItsReopenAfter reads reopenOf alone).
 function oneAnswerOf(row: AuditShardEvent): string | null {
   const reopen = reopenOf(row);
-  const batch = row.event === "GATE_REJECTED" ? auditBlockField(row.block, "Batch number") : null;
+  const batch = row.event === 'GATE_REJECTED' ? auditBlockField(row.block, 'Batch number') : null;
   if (reopen !== null || batch === null) return reopen;
-  return `${auditBlockField(row.block, "Checkpoint") ?? ""}:${auditBlockField(row.block, "Stage") ?? ""}:${batch}`;
+  return `${auditBlockField(row.block, 'Checkpoint') ?? ''}:${auditBlockField(row.block, 'Stage') ?? ''}:${batch}`;
 }
 
 // The jump a GATE_REJECTED row belongs to, null for any other row: a jump over
 // several Units writes one row per Unit, one after another, for the same target.
 function reopenOf(row: AuditShardEvent): string | null {
-  if (row.event !== "GATE_REJECTED") return null;
-  const via = auditBlockField(row.block, "Reopen");
+  if (row.event !== 'GATE_REJECTED') return null;
+  const via = auditBlockField(row.block, 'Reopen');
   if (via === null) return null;
-  return `${via}:${auditBlockField(row.block, "Stage") ?? ""}:${auditBlockField(row.block, "Gate Stages") ?? ""}`;
+  return `${via}:${auditBlockField(row.block, 'Stage') ?? ''}:${auditBlockField(row.block, 'Gate Stages') ?? ''}`;
 }
 
 // LLM maps, tool proves: the agent names the message its decision reads, an
@@ -879,29 +1017,36 @@ function reopenOf(row: AuditShardEvent): string | null {
 export function proveMessage(
   pd: string,
   id: string,
-  what: "answer" | "decision" | "approval" | "change request" | "setting" | "request",
-  options: { request?: boolean; reopened?: boolean; planApprovalOff?: boolean; lowers?: boolean } = {},
+  what: 'answer' | 'decision' | 'approval' | 'change request' | 'setting' | 'request',
+  options: {
+    request?: boolean;
+    reopened?: boolean;
+    planApprovalOff?: boolean;
+    lowers?: boolean;
+  } = {},
 ): { message: StoredMessage } | { refusal: string } {
   const proof = messageProof(pd, id, what, options);
   // A request's refusal leads with the messages that can stand behind it: the
   // agent has no other place to learn their ids, and a live Codex run guessed
   // the chat's id, then the person's words, before it found one.
-  if (options.request !== true || !("refusal" in proof)) return proof;
-  const kind: RequestKind = options.planApprovalOff === true ? "plan-approval-off" : what === "setting" ? "setting" : "any";
+  if (options.request !== true || !('refusal' in proof)) return proof;
+  const kind: RequestKind =
+    options.planApprovalOff === true ? 'plan-approval-off' : what === 'setting' ? 'setting' : 'any';
   return { refusal: requestMessageStep(pd, proof.refusal, kind) };
 }
 
 function messageProof(
   pd: string,
   id: string,
-  what: "answer" | "decision" | "approval" | "change request" | "setting" | "request",
+  what: 'answer' | 'decision' | 'approval' | 'change request' | 'setting' | 'request',
   options: { request?: boolean; reopened?: boolean; planApprovalOff?: boolean; lowers?: boolean },
 ): { message: StoredMessage } | { refusal: string } {
   const message = isMessageId(id) ? readMessage(pd, id) : null;
   if (message === null) {
     return {
-      refusal: `Cannot record this ${what}: no message record ${id} exists in this project. Name the id of a ` +
-        "message the person sent (the step for their reply names them), or wait for their reply.",
+      refusal:
+        `Cannot record this ${what}: no message record ${id} exists in this project. Name the id of a ` +
+        'message the person sent (the step for their reply names them), or wait for their reply.',
     };
   }
   const rows = readAuditShardEvents(pd);
@@ -914,40 +1059,55 @@ function messageProof(
   if (message.session !== chat && !onThisWork(message)) {
     // The retry names this chat's replies on this work that no decision has
     // used, oldest first: the ids and times, never their words.
-    const unspent = chat === null ? [] : listMessages(pd)
-      .filter((m) => m.session === chat && (spentAt === null || m.at >= spentAt) && onThisWork(m) &&
-        messageIsReply(rows, m))
-      .map((m) => `${m.id} (sent ${m.at})`);
+    const unspent =
+      chat === null
+        ? []
+        : listMessages(pd)
+            .filter(
+              (m) =>
+                m.session === chat &&
+                (spentAt === null || m.at >= spentAt) &&
+                onThisWork(m) &&
+                messageIsReply(rows, m),
+            )
+            .map((m) => `${m.id} (sent ${m.at})`);
     return {
-      refusal: unspent.length > 0
-        ? `If the person's message ${unspent.join(" or ")} is the one you read, run the same command with ` +
-          `--message <id>. Cannot record this ${what}: message ${id} was not sent on this piece of work.`
-        : `Cannot record this ${what}: message ${id} was not sent on this piece of work. Show the person the ` +
-          "question if you have not, end the turn, and record the choice they make.",
+      refusal:
+        unspent.length > 0
+          ? `If the person's message ${unspent.join(' or ')} is the one you read, run the same command with ` +
+            `--message <id>. Cannot record this ${what}: message ${id} was not sent on this piece of work.`
+          : `Cannot record this ${what}: message ${id} was not sent on this piece of work. Show the person the ` +
+            'question if you have not, end the turn, and record the choice they make.',
     };
   }
   if (!messageIsReply(rows, message)) {
     return {
-      refusal: `Cannot record this ${what}: message ${id} carried no words of the person's own (a command to AIDLC, ` +
-        "or a message with no words), so it answers nothing. Name a message that carries their reply.",
+      refusal:
+        `Cannot record this ${what}: message ${id} carried no words of the person's own (a command to AIDLC, ` +
+        'or a message with no words), so it answers nothing. Name a message that carries their reply.',
     };
   }
   // The waiting plan question is a setting's second boundary, and its step to
   // show that question leads.
-  if (options.planApprovalOff === true && !planApprovalOffStands(pd, id)) return { refusal: planApprovalOffWaitsStep(id) };
-  const reach = options.request === true
-    ? messageReach(pd, rows, message, (row) => row.timestamp > message.at, what === "setting")
-    : !(options.reopened === true && onlyItsReopenAfter(rows, message)) && spentAt !== null && message.at < spentAt
-      ? "spent"
-      : "stands";
-  if (reach === "backed" && !answeringItsDecision(pd, rows, message)) {
+  if (options.planApprovalOff === true && !planApprovalOffStands(pd, id))
+    return { refusal: planApprovalOffWaitsStep(id) };
+  const reach =
+    options.request === true
+      ? messageReach(pd, rows, message, (row) => row.timestamp > message.at, what === 'setting')
+      : !(options.reopened === true && onlyItsReopenAfter(rows, message)) &&
+          spentAt !== null &&
+          message.at < spentAt
+        ? 'spent'
+        : 'stands';
+  if (reach === 'backed' && !answeringItsDecision(pd, rows, message)) {
     return { refusal: settingOnDecidedMessage(options.lowers === true) };
   }
-  if (reach === "spent") {
+  if (reach === 'spent') {
     return {
-      refusal: `Cannot record this ${what}: message ${id} arrived before the last approval or decision` +
-        `${spentAt === null ? "" : ` (${spentAt})`}, ` +
-        "so it is spent. Only a message the person sent after it can answer this question.",
+      refusal:
+        `Cannot record this ${what}: message ${id} arrived before the last approval or decision` +
+        `${spentAt === null ? '' : ` (${spentAt})`}, ` +
+        'so it is spent. Only a message the person sent after it can answer this question.',
     };
   }
   return { message };
@@ -968,8 +1128,13 @@ export function messageBeforeJoining(pd: string, id: string | undefined): string
   try {
     const message = readMessage(pd, id);
     const rows = readAuditShardEvents(pd);
-    if (message === null || sentOnThisWork(rows)(message) || !rows.some((row) => row.timestamp < message.at)) return null;
-    return "message" in proveMessage(pd, id, "answer") ? id : null;
+    if (
+      message === null ||
+      sentOnThisWork(rows)(message) ||
+      !rows.some((row) => row.timestamp < message.at)
+    )
+      return null;
+    return 'message' in proveMessage(pd, id, 'answer') ? id : null;
   } catch {
     return null;
   }
@@ -1005,14 +1170,19 @@ function rowAfter(a: AuditShardEvent, b: AuditShardEvent, crossShard: boolean): 
  */
 export function personTurnStands(
   pd: string,
-  mode: "request" | "plain",
+  mode: 'request' | 'plain',
   options: TurnOptions = {},
 ): boolean {
   return standingPersonTurn(pd, mode, options) !== null;
 }
 
 type TurnOptions = {
-  replies?: boolean; requests?: boolean; intent?: string; space?: string; planApprovalOff?: boolean; broughtHere?: boolean;
+  replies?: boolean;
+  requests?: boolean;
+  intent?: string;
+  space?: string;
+  planApprovalOff?: boolean;
+  broughtHere?: boolean;
 };
 
 /**
@@ -1023,15 +1193,25 @@ type TurnOptions = {
  * finish stands too (turnKeptSinceFinished), read as a turn, and with
  * `broughtHere` the chat's word from other work (turnBroughtHere).
  */
-export function standingPersonTurn(pd: string, mode: "request" | "plain", options: TurnOptions = {}): AuditShardEvent | null {
-  return turnOnTheRecord(pd, mode, options) ?? turnKeptSinceFinished(pd, options) ?? turnBroughtHere(pd, mode, options);
+export function standingPersonTurn(
+  pd: string,
+  mode: 'request' | 'plain',
+  options: TurnOptions = {},
+): AuditShardEvent | null {
+  return (
+    turnOnTheRecord(pd, mode, options) ??
+    turnKeptSinceFinished(pd, options) ??
+    turnBroughtHere(pd, mode, options)
+  );
 }
 
 // What spends a turn in plain mode: a decision, or the work set to run on by
 // itself. Words sent on to separate work (REQUEST_ROUTED) do not.
 function spendsPlainTurn(row: AuditShardEvent): boolean {
-  return (MESSAGE_SPENDING_EVENTS.has(row.event) && row.event !== "REQUEST_ROUTED") ||
-    (row.event === "AUTONOMY_MODE_SET" && auditBlockField(row.block, "Mode") === "autonomous");
+  return (
+    (MESSAGE_SPENDING_EVENTS.has(row.event) && row.event !== 'REQUEST_ROUTED') ||
+    (row.event === 'AUTONOMY_MODE_SET' && auditBlockField(row.block, 'Mode') === 'autonomous')
+  );
 }
 
 /**
@@ -1047,13 +1227,27 @@ function spendsPlainTurn(row: AuditShardEvent): boolean {
  * plan approval off, which reads its own turn. Ids, times and the engine's own
  * rows, never words.
  */
-function turnBroughtHere(pd: string, mode: "request" | "plain", options: TurnOptions): AuditShardEvent | null {
-  if (options.broughtHere !== true || mode !== "plain" || options.replies === true || options.planApprovalOff === true) {
+function turnBroughtHere(
+  pd: string,
+  mode: 'request' | 'plain',
+  options: TurnOptions,
+): AuditShardEvent | null {
+  if (
+    options.broughtHere !== true ||
+    mode !== 'plain' ||
+    options.replies === true ||
+    options.planApprovalOff === true
+  ) {
     return null;
   }
   try {
     const chat = invokingChat(pd);
-    const message = chat === null ? undefined : listMessages(pd).filter((entry) => entry.session === chat).at(-1);
+    const message =
+      chat === null
+        ? undefined
+        : listMessages(pd)
+            .filter((entry) => entry.session === chat)
+            .at(-1);
     if (message === undefined) return null;
     const unreadable: string[] = [];
     const rows = readAuditShardEvents(pd, options.intent, options.space, unreadable);
@@ -1065,17 +1259,21 @@ function turnBroughtHere(pd: string, mode: "request" | "plain", options: TurnOpt
         if (space === here.space && dirName === here.intent) continue;
         const there = readAuditShardEvents(pd, dirName, space, unreadable);
         if (unreadable.length > 0) return null;
-        const turn = there.find((row) => row.event === "HUMAN_TURN" && auditBlockField(row.block, "Message Id") === message.id);
+        const turn = there.find(
+          (row) =>
+            row.event === 'HUMAN_TURN' && auditBlockField(row.block, 'Message Id') === message.id,
+        );
         if (turn === undefined) continue;
         if (options.requests === true && !isRequestTurn(turn)) return null;
-        if (there.some((row) => row !== turn && rowAfter(row, turn, true) && spendsPlainTurn(row))) return null;
+        if (there.some((row) => row !== turn && rowAfter(row, turn, true) && spendsPlainTurn(row)))
+          return null;
       }
     }
     return {
-      event: "HUMAN_TURN",
-      block: [`**Message Id**: ${message.id}`, `**Session**: ${chat}`].join("\n"),
+      event: 'HUMAN_TURN',
+      block: [`**Message Id**: ${message.id}`, `**Session**: ${chat}`].join('\n'),
       timestamp: message.at,
-      shard: "",
+      shard: '',
       shardIndex: -1,
       pos: -1,
     };
@@ -1084,7 +1282,11 @@ function turnBroughtHere(pd: string, mode: "request" | "plain", options: TurnOpt
   }
 }
 
-function turnOnTheRecord(pd: string, mode: "request" | "plain", options: TurnOptions): AuditShardEvent | null {
+function turnOnTheRecord(
+  pd: string,
+  mode: 'request' | 'plain',
+  options: TurnOptions,
+): AuditShardEvent | null {
   try {
     const unreadable: string[] = [];
     const rows = readAuditShardEvents(pd, options.intent, options.space, unreadable);
@@ -1092,8 +1294,8 @@ function turnOnTheRecord(pd: string, mode: "request" | "plain", options: TurnOpt
     const chat = invokingChat(pd);
     let turn: AuditShardEvent | undefined;
     for (const row of rows) {
-      if (row.event !== "HUMAN_TURN") continue;
-      const session = auditBlockField(row.block, "Session");
+      if (row.event !== 'HUMAN_TURN') continue;
+      const session = auditBlockField(row.block, 'Session');
       if (chat !== null && session !== null && session !== chat) continue;
       if (options.replies === true && !isReplyTurn(row)) continue;
       if (turn === undefined || rowAfter(row, turn, row.shardIndex > turn.shardIndex)) turn = row;
@@ -1103,25 +1305,31 @@ function turnOnTheRecord(pd: string, mode: "request" | "plain", options: TurnOpt
     // A row of the turn's own second in another shard cannot be ordered
     // against it, so it reads as after: the record cannot say it came first.
     const after = (row: AuditShardEvent): boolean => row !== of && rowAfter(row, of, true);
-    if (mode === "plain") {
+    if (mode === 'plain') {
       // Words sent on to separate new work reply to no question here: what
       // they asked for still stands, unless the turn read is a reply.
-      return rows.some((row) =>
-        after(row) &&
-        ((MESSAGE_SPENDING_EVENTS.has(row.event) && (row.event !== "REQUEST_ROUTED" || options.replies === true)) ||
-          (row.event === "AUTONOMY_MODE_SET" && auditBlockField(row.block, "Mode") === "autonomous")))
+      return rows.some(
+        (row) =>
+          after(row) &&
+          ((MESSAGE_SPENDING_EVENTS.has(row.event) &&
+            (row.event !== 'REQUEST_ROUTED' || options.replies === true)) ||
+            (row.event === 'AUTONOMY_MODE_SET' &&
+              auditBlockField(row.block, 'Mode') === 'autonomous')),
+      )
         ? null
         : of;
     }
-    const id = auditBlockField(of.block, "Message Id");
+    const id = auditBlockField(of.block, 'Message Id');
     if (options.planApprovalOff === true && !planApprovalOffStands(pd, of)) return null;
     const kept = id === null ? null : readMessage(pd, id);
     return onlyItsOwnDecisionAfter(
       pd,
       rows,
-      kept ?? { id: id ?? "", at: of.timestamp, session: auditBlockField(of.block, "Session") },
+      kept ?? { id: id ?? '', at: of.timestamp, session: auditBlockField(of.block, 'Session') },
       after,
-    ) ? of : null;
+    )
+      ? of
+      : null;
   } catch {
     return null;
   }
@@ -1137,21 +1345,39 @@ function turnOnTheRecord(pd: string, mode: "request" | "plain", options: TurnOpt
  * message between the completion and that archive still stands. Empty when the
  * record is not finished, has neither row, or cannot be read.
  */
-export function keptSinceFinished(pd: string, options: { intent?: string; space?: string } = {}): StoredMessage[] {
+export function keptSinceFinished(
+  pd: string,
+  options: { intent?: string; space?: string } = {},
+): StoredMessage[] {
   try {
-    const selection = resolveWorkflowSelection(pd, { intent: options.intent, space: options.space });
+    const selection = resolveWorkflowSelection(pd, {
+      intent: options.intent,
+      space: options.space,
+    });
     if (!selectedRecordIsFinished(pd, selection)) return [];
-    const showsCompletion = stateShowsCompletion(readFileSync(stateFilePathForSelection(pd, selection), "utf-8"));
+    const showsCompletion = stateShowsCompletion(
+      readFileSync(stateFilePathForSelection(pd, selection), 'utf-8'),
+    );
     const unreadable: string[] = [];
     const rows = readAuditShardEvents(pd, options.intent, options.space, unreadable);
     if (unreadable.length > 0) return [];
-    const latest = (event: string) => rows.filter((row) => row.event === event).map((row) => row.timestamp).sort().at(-1);
-    const finishedAt = (showsCompletion ? latest("WORKFLOW_COMPLETED") : undefined) ?? latest("WORKFLOW_ARCHIVED");
+    const latest = (event: string) =>
+      rows
+        .filter((row) => row.event === event)
+        .map((row) => row.timestamp)
+        .sort()
+        .at(-1);
+    const finishedAt =
+      (showsCompletion ? latest('WORKFLOW_COMPLETED') : undefined) ?? latest('WORKFLOW_ARCHIVED');
     if (finishedAt === undefined) return [];
     const onThisWork = sentOnThisWork(rows);
     const chat = invokingChat(pd);
-    return listMessages(pd).filter((message) =>
-      !onThisWork(message) && message.at >= finishedAt && (chat === null || message.session === chat));
+    return listMessages(pd).filter(
+      (message) =>
+        !onThisWork(message) &&
+        message.at >= finishedAt &&
+        (chat === null || message.session === chat),
+    );
   } catch {
     return [];
   }
@@ -1182,10 +1408,13 @@ function turnKeptSinceFinished(pd: string, options: TurnOptions): AuditShardEven
     const kept = keptSinceFinished(pd, options).at(-1);
     if (kept === undefined) return null;
     const turn: AuditShardEvent = {
-      event: "HUMAN_TURN",
-      block: [`**Message Id**: ${kept.id}`, ...(kept.session === null ? [] : [`**Session**: ${kept.session}`])].join("\n"),
+      event: 'HUMAN_TURN',
+      block: [
+        `**Message Id**: ${kept.id}`,
+        ...(kept.session === null ? [] : [`**Session**: ${kept.session}`]),
+      ].join('\n'),
       timestamp: kept.at,
-      shard: "",
+      shard: '',
       shardIndex: -1,
       pos: -1,
     };

@@ -6,7 +6,7 @@ description: >
   intent, detect the workspace, build state) in one step, without typing a
   stage. The engine normally auto-creates the first intent; this is opt-in
   packaging over that move. Pass `--scope <name>` to seed the initial scope. A freeform description without a scope first gets the same plan offer as `/aidlc`, then continues as `/aidlc` does.
-argument-hint: "[--scope <name>] [description]"
+argument-hint: '[--scope <name>] [description]'
 user-invocable: true
 disable-model-invocation: true
 ---
@@ -33,7 +33,7 @@ no standalone meaning.
    the description from the `--arguments` flag, NOT a positional: forwarding
    it bare would silently drop it). ALSO derive a short **`--label`**: a 2-3
    word kebab-case essence of what's being built (`"I would like to build a
-   simple calculator application"` gives `--label "simple calc"`). The label
+simple calculator application"` gives `--label "simple calc"`). The label
    becomes the readable, date-prefixed record dir name (`<YYMMDD>-simple-calc`);
    the full `--arguments` text is preserved separately in the audit + state:
 

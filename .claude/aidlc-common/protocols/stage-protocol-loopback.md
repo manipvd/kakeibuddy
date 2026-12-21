@@ -43,18 +43,19 @@ of plan content the human has not reviewed under the new attempt.
 
 **Autonomous loop-back procedure** (mode `autonomous`, bound not exhausted,
 impact-estimated fix identified):
+
 1. Append the `### Loop-back N — <ISO timestamp>` entry (Diagnosis /
    Root-cause stage / Planned fix / Estimated impact) to test-results.md and a matching
    Deviations entry to this stage's memory.md.
 2. Execute the jump through the ENGINE: for each unit the diagnosis names,
    run `aidlc engine orchestrate next --stage
-   code-generation --unit <unit>` and run the command its `print` directive
+code-generation --unit <unit>` and run the command its `print` directive
    names verbatim before the next unit (an `aidlc-jump.ts reopen --target
-   code-generation ... --units <unit>` that reopens that unit and moves
+code-generation ... --units <unit>` that reopens that unit and moves
    Current Stage back to Code Generation). Only for a cause that spans every
    unit, or names none, run `next --stage code-generation` instead: it runs
    `aidlc-jump.ts execute --target code-generation --direction backward
-   --scope <scope>` itself, which resets Code Generation and the stages after
+--scope <scope>` itself, which resets Code Generation and the stages after
    it for every unit and emits the canonical `STAGE_JUMPED`, and returns Code
    Generation's step. When Construction runs
    stage by stage (`Construction Iteration` in aidlc-state.md is not

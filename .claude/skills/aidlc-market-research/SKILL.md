@@ -7,7 +7,7 @@ description: >
   the engine emits one run-stage directive for market-research and its gate, the
   conductor runs it, then the single-stage run commits a synthetic-id pair and
   stops. The main workflow's Current Stage is never touched.
-argument-hint: ""
+argument-hint: ''
 user-invocable: true
 disable-model-invocation: true
 ---

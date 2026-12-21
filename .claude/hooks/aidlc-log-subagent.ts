@@ -6,9 +6,9 @@
 // helper was sent), is written by recordSubagentDispatch: from the dispatch
 // hook every adapter but Cursor's and Kiro IDE's runs, and here for a
 // `hook_event_name: "SubagentStart"` those two forward.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { appendAuditEntry } from "../tools/aidlc-audit.ts";
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { appendAuditEntry } from '../tools/aidlc-audit.ts';
 import {
   workflowParticipation,
   type ClaudeCodeHookInput,
@@ -36,20 +36,23 @@ import {
   stateFilePathForSelection,
   swarmUnitOpenReviews,
   validSessionId,
-} from "../tools/aidlc-lib.ts";
+} from '../tools/aidlc-lib.ts';
 
 // The selection's record takes a helper's rows while its workflow runs or a
 // stage run on its own is open on it (finished work is live then, as every hook
 // that writes into it reads it: selectedRecordIsFinished), or with no work while
 // such a run is open in the space's own record.
-function recordsHelpers(projectDir: string, selection: ReturnType<typeof resolveWorkflowSelection>): boolean {
+function recordsHelpers(
+  projectDir: string,
+  selection: ReturnType<typeof resolveWorkflowSelection>,
+): boolean {
   let stateContent: string;
   try {
-    stateContent = readFileSync(stateFilePathForSelection(projectDir, selection), "utf-8");
+    stateContent = readFileSync(stateFilePathForSelection(projectDir, selection), 'utf-8');
   } catch {
     return isolatedRunWithoutWork(projectDir, selection);
   }
-  return getField(stateContent, "Status") === "Running" || isolatedRunIsOpen(projectDir, selection);
+  return getField(stateContent, 'Status') === 'Running' || isolatedRunIsOpen(projectDir, selection);
 }
 
 /**
@@ -61,34 +64,53 @@ function recordsHelpers(projectDir: string, selection: ReturnType<typeof resolve
  * completion is. Evidence only: a failure is a drop, which a review verdict
  * reads as a doubt, and nothing here changes whether the helper goes.
  */
-export function recordSubagentDispatch(projectDir: string, rawSessionId: unknown, agents: ReadonlyArray<string>): void {
+export function recordSubagentDispatch(
+  projectDir: string,
+  rawSessionId: unknown,
+  agents: ReadonlyArray<string>,
+): void {
   const sessionId =
-    typeof rawSessionId === "string" && rawSessionId.length > 0 ? validSessionId(rawSessionId) : null;
+    typeof rawSessionId === 'string' && rawSessionId.length > 0
+      ? validSessionId(rawSessionId)
+      : null;
   let selection: ReturnType<typeof resolveWorkflowSelection>;
   try {
     selection = resolveWorkflowSelection(projectDir, { sessionId: sessionId ?? undefined });
     if (!recordsHelpers(projectDir, selection)) return;
-    if (selection.intent !== null && workflowParticipation(projectDir, selection) !== "participant") return;
+    if (selection.intent !== null && workflowParticipation(projectDir, selection) !== 'participant')
+      return;
   } catch {
     return;
   }
   const intent = selection.intent ?? undefined;
   const space = intent ? selection.space : undefined;
   try {
-    const named = agents.map((agent) => agent.trim()).filter((agent) => agent !== "");
-    const agentType = named.length === 0 ? "unknown" : named.join(",");
-    const copy = named.length === 1 && isScopedReviewCopy(agentType)
-      ? reviewCopyRequest(openReviewRequests(readAuditShardEvents(projectDir, intent, space)), agentType)
-      : undefined;
+    const named = agents.map((agent) => agent.trim()).filter((agent) => agent !== '');
+    const agentType = named.length === 0 ? 'unknown' : named.join(',');
+    const copy =
+      named.length === 1 && isScopedReviewCopy(agentType)
+        ? reviewCopyRequest(
+            openReviewRequests(readAuditShardEvents(projectDir, intent, space)),
+            agentType,
+          )
+        : undefined;
     appendAuditEntry(
-      "SUBAGENT_DISPATCHED",
-      copy ? { "Agent Type": copy.reviewer, "Dispatch Agent": agentType } : { "Agent Type": agentType },
+      'SUBAGENT_DISPATCHED',
+      copy
+        ? { 'Agent Type': copy.reviewer, 'Dispatch Agent': agentType }
+        : { 'Agent Type': agentType },
       projectDir,
       intent,
       space,
     );
   } catch (e) {
-    recordHookDrop(projectDir, "log-subagent", `dispatch not recorded: ${errorMessage(e)}`, intent, space);
+    recordHookDrop(
+      projectDir,
+      'log-subagent',
+      `dispatch not recorded: ${errorMessage(e)}`,
+      intent,
+      space,
+    );
   }
 }
 
@@ -112,16 +134,18 @@ export async function run(input: string): Promise<number> {
   const rawSessionId = parsed.session_id;
   // A helper sent, not one finished: only its record, no completion, ledger
   // change or heartbeat (a beat is read as a completion hook that ran).
-  if (parsed.hook_event_name === "SubagentStart") {
-    recordSubagentDispatch(projectDir, rawSessionId, [typeof parsed.agent_type === "string" ? parsed.agent_type : ""]);
+  if (parsed.hook_event_name === 'SubagentStart') {
+    recordSubagentDispatch(projectDir, rawSessionId, [
+      typeof parsed.agent_type === 'string' ? parsed.agent_type : '',
+    ]);
     return 0;
   }
   const sessionId =
-    typeof rawSessionId === "string" && rawSessionId.length > 0
+    typeof rawSessionId === 'string' && rawSessionId.length > 0
       ? validSessionId(rawSessionId)
       : null;
 
-  let completionError = "";
+  let completionError = '';
   try {
     completeSubagentInflight(projectDir, rawSessionId);
   } catch (error) {
@@ -138,18 +162,19 @@ export async function run(input: string): Promise<number> {
   }
   if (!recordsHelpers(projectDir, selection)) return 0;
   // A conversation that has not joined this workflow records nothing in it.
-  if (selection.intent !== null && workflowParticipation(projectDir, selection) !== "participant") return 0;
+  if (selection.intent !== null && workflowParticipation(projectDir, selection) !== 'participant')
+    return 0;
   // Record the completion in the workflow whose state was just read.
   const intent = selection.intent ?? undefined;
   const space = intent ? selection.space : undefined;
 
   const healthDir = hooksHealthDir(projectDir, intent, space);
-  writeHookStatusFile(healthDir, "log-subagent.last", isoTimestamp());
+  writeHookStatusFile(healthDir, 'log-subagent.last', isoTimestamp());
 
   if (completionError) {
     recordHookDrop(
       projectDir,
-      "log-subagent",
+      'log-subagent',
       `could not update background-subagent in-flight ledger: ${completionError}`,
       intent,
       space,
@@ -157,11 +182,11 @@ export async function run(input: string): Promise<number> {
   }
 
   let agentType =
-    typeof parsed.agent_type === "string" && parsed.agent_type.trim()
+    typeof parsed.agent_type === 'string' && parsed.agent_type.trim()
       ? parsed.agent_type
-      : "unknown";
-  const agentId: string = parsed.agent_id ?? "";
-  const agentMessage: string = (parsed.last_assistant_message ?? "").slice(0, 200);
+      : 'unknown';
+  const agentId: string = parsed.agent_id ?? '';
+  const agentMessage: string = (parsed.last_assistant_message ?? '').slice(0, 200);
   // A reviewer copy (Kiro, aidlc-kiro-review-copy.ts) is its request's
   // reviewer under another name: the row names the reviewer, so the review's
   // evidence is found as the reviewer's, and keeps the copy's name beside it.
@@ -178,22 +203,28 @@ export async function run(input: string): Promise<number> {
       } else {
         recordHookDrop(
           projectDir,
-          "log-subagent",
+          'log-subagent',
           `${agentType} finished with no open review request of its own; recorded under its own name`,
           intent,
           space,
         );
       }
     } catch (e) {
-      recordHookDrop(projectDir, "log-subagent", `reviewer copy not resolved: ${errorMessage(e)}`, intent, space);
+      recordHookDrop(
+        projectDir,
+        'log-subagent',
+        `reviewer copy not resolved: ${errorMessage(e)}`,
+        intent,
+        space,
+      );
     }
   }
 
   const fields: Record<string, string> = {
-    "Agent Type": agentType,
+    'Agent Type': agentType,
   };
-  if (dispatchAgent !== null) fields["Dispatch Agent"] = dispatchAgent;
-  if (agentId) fields["Agent ID"] = agentId;
+  if (dispatchAgent !== null) fields['Dispatch Agent'] = dispatchAgent;
+  if (agentId) fields['Agent ID'] = agentId;
   if (agentMessage) fields.Message = agentMessage;
   // What a reviewer left in the review file of every request still open for
   // it, at the moment it finished: a side-by-side Unit's too, recorded in the
@@ -206,26 +237,41 @@ export async function run(input: string): Promise<number> {
   try {
     const record = intent ? recordDir(projectDir, intent, space) : runRecordDir(projectDir);
     if (record !== null) {
-      const units = intent && space && agentType !== "unknown" ? swarmUnitOpenReviews(projectDir, intent, space) : [];
+      const units =
+        intent && space && agentType !== 'unknown'
+          ? swarmUnitOpenReviews(projectDir, intent, space)
+          : [];
       const digests = [
-        { record, requests: openRequests ?? openReviewRequests(readAuditShardEvents(projectDir, intent, space)) },
+        {
+          record,
+          requests:
+            openRequests ?? openReviewRequests(readAuditShardEvents(projectDir, intent, space)),
+        },
         ...units,
-      ].flatMap((open) => open.requests
-        .filter((request) => request.reviewer === agentType)
-        .map((request) => ({
-          reviewFile: request.reviewFile,
-          digest: reviewFileDigestOnDisk(join(open.record, ...request.reviewFile.split("/"))),
-        })));
+      ].flatMap((open) =>
+        open.requests
+          .filter((request) => request.reviewer === agentType)
+          .map((request) => ({
+            reviewFile: request.reviewFile,
+            digest: reviewFileDigestOnDisk(join(open.record, ...request.reviewFile.split('/'))),
+          })),
+      );
       if (digests.length > 0) fields[REVIEW_FILE_DIGEST_FIELD] = renderReviewFileDigests(digests);
     }
   } catch (e) {
-    recordHookDrop(projectDir, "log-subagent", `review file digest not recorded: ${errorMessage(e)}`, intent, space);
+    recordHookDrop(
+      projectDir,
+      'log-subagent',
+      `review file digest not recorded: ${errorMessage(e)}`,
+      intent,
+      space,
+    );
   }
 
   try {
-    appendAuditEntry("SUBAGENT_COMPLETED", fields, projectDir, intent, space);
+    appendAuditEntry('SUBAGENT_COMPLETED', fields, projectDir, intent, space);
   } catch (e) {
-    recordHookDrop(projectDir, "log-subagent", errorMessage(e), intent, space);
+    recordHookDrop(projectDir, 'log-subagent', errorMessage(e), intent, space);
     return 0;
   }
   return 0;

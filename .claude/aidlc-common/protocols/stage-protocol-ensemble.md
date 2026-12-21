@@ -35,26 +35,32 @@ When a subagent completes its work, it MUST return a structured summary to the o
 If the dispatch returns before that summary exists (a harness that runs agents in the background), do not write a shell loop or a sleep. Run `aidlc engine orchestrate wait --stage <directive.stage> --for collaborators` after dispatching support agents, or `--for artifacts` after dispatching the lead (add `--unit <directive.unit>` on a per-unit stage, and `--agent-id` where your harness binding below says so), and re-run that same command while it answers `status: waiting`. It returns within its bound and lists exactly what is still missing.
 
 ### Required return format:
+
 ```markdown
 ## Subagent Summary: [Stage Name]
 
 ### Produced
+
 - [file path 1]: [brief description of content]
 - [file path 2]: [brief description of content]
 
 ### Key Decisions
+
 - [Decision 1]: [rationale]
 - [Decision 2]: [rationale]
 
 ### Issues / Concerns
+
 - [Any problems encountered, edge cases found, or risks identified]
 - "None" if no issues
 
 ### Next Steps
+
 - [What the orchestrator should do next based on this output]
 ```
 
 ### Rules:
+
 - The orchestrator MUST read this summary before proceeding to the next stage
 - If the "Issues / Concerns" section is non-empty, the orchestrator MUST present them to the user before continuing
 - If the "Produced" section lists fewer files than expected for the stage, the orchestrator MUST investigate before marking the stage complete
@@ -63,7 +69,9 @@ If the dispatch returns before that summary exists (a harness that runs agents i
   contribution, scan, source, or test-output bodies that are already on disk.
 
 ### Context budget for subagent prompts
+
 To prevent context overflow in subagent calls:
+
 - **Current-unit only**: Pass only the design artifacts for the unit being implemented, not all units
 - **Summarize inception artifacts**: For CONSTRUCTION subagents, provide a 1-2 line summary of each inception artifact with its file path, rather than embedding full content. The subagent can Read specific files if needed.
 - **Always include**: The specific task instructions and relevant state/artifact paths. The harness agent config loads persona and knowledge context; do not paste either into the prompt.
@@ -71,7 +79,9 @@ To prevent context overflow in subagent calls:
 - **Files and commands**: Every subagent prompt carries this sentence verbatim: Write and edit files yourself with your file tools, never through the shell (no heredoc, no `echo`, `printf`, or `python3` writing a file, no `sed -i`, no `mkdir`; the file-write tool creates any missing folder). A command the person asks for, or one the plan names (a package install, a build, a scaffolder, a migration, a formatter, a code generator, even a `mkdir`), still runs as written. Do not stash, reset, check out over, restore or clean the person's working tree, and do not install what the plan does not name: for a before-and-after comparison, run the check on the unchanged tree before you edit. Every file you make on your own, a scratch file, a helper script, a command's output, stays inside the project (nothing in /tmp or any folder outside it), and a command's output is read from the tool result, never sent to a file; a file the person asks for, or one the plan names, goes where they say. Quote a pattern meant for the program, not the shell (`--include='*.ts'`), and never start an argument with `=`: zsh, the macOS default shell, stops on both. Read, list, and search (your own knowledge files included) with your file tools where you have them; where the shell is your only way to read, use one plain read command (no `cd` before it, no pipe or second command after it). Run every AI-DLC command exactly as written, as a command of its own (no `cd` before it, no pipe or second command after it), keeping its path as written (never a full path): a shell line can stop and ask the person to approve it.
 
 ### Subagent failure recovery
+
 If a Task tool call fails (timeout, error, or returns truncated/incomplete output):
+
 1. **Retry once** with a reduced context prompt — summarize inception-phase artifacts instead of including full content, pass only the current unit's design artifacts
 2. If the retry also fails, **tell the user plainly what failed** and offer two options via a structured question:
    - "Run it here": do the stage's work in this conversation instead of handing it off; slower, but it sidesteps whatever is failing
@@ -95,4 +105,3 @@ If a Task tool call fails (timeout, error, or returns truncated/incomplete outpu
 `directive.mode` tells you HOW to run the body: it is the stage's communication topology (who talks to whom; this module's §5 "Multi-agent stages" section is the contract). The writing model on every dispatched topology: everyone writes their own work: each dispatched support agent writes a contribution file (`<record>/<phase>/<stage>/contributions/<agent-slug>.md`, §11 shape with the identity-marker first line), and the lead alone edits the stage's `produces[]` artifacts. `inline` (run it in this session, with the lead agent's persona the step carries in `directive.lead_persona`; support agents are voices you adopt, no contribution files), `subagent` (hub-and-spoke: run the lead via a `Task` call to the named agent, which loads the persona automatically; do not inject it in the prompt; if the stage declares `support_agents`, dispatch each one via `Task` against the lead's returned draft: parallel calls in one message, briefs with artifacts by path and rules per `stage-protocol.md` § "For subagent stages" step 2, mutually blind: each writes its contribution file, then a final lead `Task` integrates them into the artifacts), `pipeline` (chain: the links collectively author the artifacts: lead `Task` first, then one `Task` per support agent in declared order, each link seeing everything upstream and advancing the work product directly; the last link leaves the artifacts complete; no contribution files), or `mob` (mesh as bounded rounds: lead drafts, then ALL support agents in parallel `Task` calls against the draft, each writing its contribution file; integrate as the lead, then triage unresolved objections per §5: judgment calls go to the HUMAN mid-stage as a structured question, knowledge disputes to round 2 with only the objectors; maintained dissent is quoted verbatim at the gate). You are the bus on every topology, and a reviewer NOT-READY re-invokes the LEAD alone. The contribution files are the ensemble's completion evidence: the engine refuses approval on a mob/subagent-with-supports stage while one is missing. The shipped graph is 29 inline / 2 subagent / 1 pipeline / 1 mob: practices-discovery and code-generation carry `subagent`; reverse-engineering carries `pipeline` (developer scans, architect synthesizes and writes); user-stories carries `mob`.
 
 ---
-

@@ -1,10 +1,10 @@
-import { constructionPolicyRecovery } from "./aidlc-guard-operation.ts";
-import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from "./aidlc-runtime-budget.ts";
-import { projectDirFlag, settleClaudeTurnsFirst } from "./aidlc-claude-turn-pending.ts";
-import { CHECKPOINT_GLOSS } from "./aidlc-guard-fences.ts";
-import { git, inProject, isGitRepo, projectInRepo } from "./aidlc-git.ts";
-import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { constructionPolicyRecovery } from './aidlc-guard-operation.ts';
+import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from './aidlc-runtime-budget.ts';
+import { projectDirFlag, settleClaudeTurnsFirst } from './aidlc-claude-turn-pending.ts';
+import { CHECKPOINT_GLOSS } from './aidlc-guard-fences.ts';
+import { git, inProject, isGitRepo, projectInRepo } from './aidlc-git.ts';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   type Dirent,
   existsSync,
@@ -16,7 +16,7 @@ import {
   statSync,
   unlinkSync,
   writeFileSync,
-} from "node:fs";
+} from 'node:fs';
 import {
   basename,
   dirname,
@@ -25,11 +25,15 @@ import {
   relative,
   resolve as resolvePath,
   sep,
-} from "node:path";
-import { fileURLToPath } from "node:url";
-import { appendAuditEntry, appendAuditEntryUnlocked } from "./aidlc-audit.ts";
-import { putBackBeforePick, sayWritesDuringWork } from "./aidlc-before-pick.ts";
-import { buildStartListing, remoteBranchCopies, unitSourceManifests } from "./aidlc-brought-files.ts";
+} from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { appendAuditEntry, appendAuditEntryUnlocked } from './aidlc-audit.ts';
+import { putBackBeforePick, sayWritesDuringWork } from './aidlc-before-pick.ts';
+import {
+  buildStartListing,
+  remoteBranchCopies,
+  unitSourceManifests,
+} from './aidlc-brought-files.ts';
 import {
   approvalDispositionField,
   findingNeverShown,
@@ -37,7 +41,7 @@ import {
   rejectedFindingDispositionField,
   REVIEW_FINDING_DISPOSITIONS_FIELD,
   teamUnitGateStages,
-} from "./aidlc-review-brief.ts";
+} from './aidlc-review-brief.ts';
 import {
   activeIntent,
   activeIntentUuid,
@@ -303,37 +307,79 @@ import {
   resolveAuditProjectPath,
   swarmWorkerWorktreeMeta,
   UNIT_NAME_PLACEHOLDER,
-} from "./aidlc-lib.js";
-import { chatTookStepHere, withdrawnTurnPositions } from "./aidlc-record-core.ts";
-import { personGitNameField } from "./aidlc-git-name.ts";
+} from './aidlc-lib.js';
+import { chatTookStepHere, withdrawnTurnPositions } from './aidlc-record-core.ts';
+import { personGitNameField } from './aidlc-git-name.ts';
 import {
-  mainCheckoutChangeStep, personTurnStands, proveMessage, readMessage, requestMessageStep, standingPersonTurn,
-} from "./aidlc-message-store.ts";
+  mainCheckoutChangeStep,
+  personTurnStands,
+  proveMessage,
+  readMessage,
+  requestMessageStep,
+  standingPersonTurn,
+} from './aidlc-message-store.ts';
 import {
-  landingListUncheckedLine, STAGE_START_UNAVAILABLE, stageStartHeldLine, stageStartUncheckedLine, swarmSourceChangedSince,
+  landingListUncheckedLine,
+  STAGE_START_UNAVAILABLE,
+  stageStartHeldLine,
+  stageStartUncheckedLine,
+  swarmSourceChangedSince,
   teamGuardPolicyLock,
-} from "./aidlc-swarm-source.ts";
-import { memoryDirFor, PATH_SET_SENSOR_IDS, STAGE_WIDE_SENSOR_IDS, templateEligibleArtifacts, withStageProgressRow } from "./aidlc-graph.ts";
-import { generateFireId, recordUnfinishedFire, sensorMatchesPath, unfinishedFire } from "./aidlc-sensor-record.ts";
-import { buildOutBlockedLine, buildOutHomeLocation, buildWaitsForPush, earlyStartBrought, HOME_LOCATION_FIELD, homeLocation, workspaceHomeLocation } from "./aidlc-unit-teams.js";
-import { recordHomeLocation, unitPlanApproved } from "./aidlc-state-upgrade.ts";
-import { unitProgressSectionRange } from "./aidlc-unit-landing.ts";
-import { inspectRequiredArtifactInstances } from "./aidlc-artifact-resolution.ts";
-import { aidlcDispatcherInvocation, aidlcToolInvocation, bunLaunchFlags, compiledExecutable, entrySkillInvocation, syncFolderClause } from "./aidlc-runtime-paths.ts";
-import { markdownBlocks, projectVisibleMarkdownLines } from "./aidlc-markdown.ts";
-import { newlineOf } from "./aidlc-distribution.ts";
-import { type EngineUnitDirective, readEngineUnitDirective, reviewHasUnseenFinding, routesUnitStep, routesWave } from "./aidlc-log.ts";
+} from './aidlc-swarm-source.ts';
+import {
+  memoryDirFor,
+  PATH_SET_SENSOR_IDS,
+  STAGE_WIDE_SENSOR_IDS,
+  templateEligibleArtifacts,
+  withStageProgressRow,
+} from './aidlc-graph.ts';
+import {
+  generateFireId,
+  recordUnfinishedFire,
+  sensorMatchesPath,
+  unfinishedFire,
+} from './aidlc-sensor-record.ts';
+import {
+  buildOutBlockedLine,
+  buildOutHomeLocation,
+  buildWaitsForPush,
+  earlyStartBrought,
+  HOME_LOCATION_FIELD,
+  homeLocation,
+  workspaceHomeLocation,
+} from './aidlc-unit-teams.js';
+import { recordHomeLocation, unitPlanApproved } from './aidlc-state-upgrade.ts';
+import { unitProgressSectionRange } from './aidlc-unit-landing.ts';
+import { inspectRequiredArtifactInstances } from './aidlc-artifact-resolution.ts';
+import {
+  aidlcDispatcherInvocation,
+  aidlcToolInvocation,
+  bunLaunchFlags,
+  compiledExecutable,
+  entrySkillInvocation,
+  syncFolderClause,
+} from './aidlc-runtime-paths.ts';
+import { markdownBlocks, projectVisibleMarkdownLines } from './aidlc-markdown.ts';
+import { newlineOf } from './aidlc-distribution.ts';
+import {
+  type EngineUnitDirective,
+  readEngineUnitDirective,
+  reviewHasUnseenFinding,
+  routesUnitStep,
+  routesWave,
+} from './aidlc-log.ts';
 import {
   stageLabel,
   stageValidationAuditFields,
   unitInputGaps,
   VALIDATION_WARNING_FIELD,
-} from "./aidlc-validity.ts";
+} from './aidlc-validity.ts';
+import { stageUsageAuditFields, workflowUsageAuditFields } from './aidlc-usage.ts';
 import {
-  stageUsageAuditFields,
-  workflowUsageAuditFields,
-} from "./aidlc-usage.ts";
-import { codeGenerationCompletionPlanWaits, deriveTeamUnitProgressModel, SWITCH_CHECKS_OFF_CHOICE } from "./aidlc-orchestrate.ts";
+  codeGenerationCompletionPlanWaits,
+  deriveTeamUnitProgressModel,
+  SWITCH_CHECKS_OFF_CHOICE,
+} from './aidlc-orchestrate.ts';
 import {
   askedQuestionFields,
   commandChat,
@@ -341,8 +387,8 @@ import {
   QUESTION_ID_FIELD,
   questionShows,
   shownAgainFields,
-} from "./aidlc-questions.ts";
-import { codeGenerationPlanWaitsStep, promotableTestingPosture } from "./aidlc-testing-posture.ts";
+} from './aidlc-questions.ts';
+import { codeGenerationPlanWaitsStep, promotableTestingPosture } from './aidlc-testing-posture.ts';
 import {
   askWhoLeads,
   ledFromElsewhere,
@@ -354,7 +400,7 @@ import {
   recordLeadsOwnStart,
   takePlanNotes,
   unitSkippedFields,
-} from "./aidlc-unit.ts";
+} from './aidlc-unit.ts';
 import {
   approvedOverUnfinishedReview,
   approvedUnitChanges,
@@ -363,16 +409,16 @@ import {
   resolveConstructionCheckpoint,
   unfinishedReviewsNotice,
   unitReceiptsRequired,
-} from "./aidlc-construction-checkpoints.ts";
+} from './aidlc-construction-checkpoints.ts';
 
 // All valid checkbox states (lib.ts adds [?] awaiting-approval and [R] revising)
 const VALID_CHECKBOX_STATES: CheckboxState[] = [
-  "pending",
-  "in-progress",
-  "awaiting-approval",
-  "revising",
-  "completed",
-  "skipped",
+  'pending',
+  'in-progress',
+  'awaiting-approval',
+  'revising',
+  'completed',
+  'skipped',
 ];
 
 function isCheckboxState(s: string): s is CheckboxState {
@@ -389,14 +435,14 @@ function isCheckboxState(s: string): s is CheckboxState {
 // dispatch runs at top level: a const declared lower in the file would be in
 // its temporal dead zone when an approve/advance dispatch calls the guard.
 const HARNESS_DOC_DIRS = new Set([
-  "aidlc",
-  ".claude",
-  ".kiro",
-  ".codex",
-  ".opencode",
-  ".aidlc",
-  ".cursor",
-  ".git",
+  'aidlc',
+  '.claude',
+  '.kiro',
+  '.codex',
+  '.opencode',
+  '.aidlc',
+  '.cursor',
+  '.git',
 ]);
 
 // The review lines sayEditedReview has said in this command, so the second of
@@ -414,9 +460,9 @@ const NESTED_CHECKOUT_ENTRY_BUDGET = 5000;
 // The outcomes the source-work check records (SOURCE_WORK_NOT_FOUND) when it
 // finds no new code: the agent's own first report was refused, the approval
 // question went to the person, or Guard Policy off let the work carry on.
-const SOURCE_WORK_TOLD_AGENT = "told the agent";
-const SOURCE_WORK_TO_PERSON = "put to the person";
-const SOURCE_WORK_STOOD_ASIDE = "stood aside";
+const SOURCE_WORK_TOLD_AGENT = 'told the agent';
+const SOURCE_WORK_TO_PERSON = 'put to the person';
+const SOURCE_WORK_STOOD_ASIDE = 'stood aside';
 
 // What this command's source-work check found, for the rows it writes: where
 // the code was when the project root did not have it, or that none was found
@@ -446,11 +492,7 @@ let sourceWorkNote: string | null = null;
 // A gate presented or answered also spends the words each chat's person typed
 // before it (clearGateWords in aidlc-lib.ts), under the same held lock the
 // human-turn hook records them under.
-function emitAudit(
-  projectDir: string,
-  eventType: string,
-  fields: Record<string, string>
-): string {
+function emitAudit(projectDir: string, eventType: string, fields: Record<string, string>): string {
   const timestamp = holdsAuditLock(projectDir)
     ? appendAuditEntryUnlocked(eventType, fields, projectDir).timestamp
     : appendAuditEntry(eventType, fields, projectDir).timestamp;
@@ -463,16 +505,16 @@ function emitAudit(
 // choice, and the receipt carries both. Without `message`, every reply of theirs
 // the decision stands on (personsGateReply); with it, the one message the agent
 // named, proved by the caller.
-const PERSONS_WORDS_FIELD = "Person Reply";
+const PERSONS_WORDS_FIELD = 'Person Reply';
 // The same field the log tool pairs with their words on a decision row.
-const PERSONS_MESSAGE_FIELD = "Message Id";
+const PERSONS_MESSAGE_FIELD = 'Message Id';
 // Every message the window's words come from, oldest first, when there are several (windowMessageIds).
-const PERSONS_MESSAGES_FIELD = "Message Ids";
+const PERSONS_MESSAGES_FIELD = 'Message Ids';
 function personsWordsFields(pd: string, slug: string, message?: string): Record<string, string> {
   try {
     if (message !== undefined) {
       const named = readMessage(pd, message);
-      const words = named?.words ? personsWordsText(named.words) : "";
+      const words = named?.words ? personsWordsText(named.words) : '';
       return {
         ...(!isNonAnswer(words) ? { [PERSONS_WORDS_FIELD]: words } : {}),
         [PERSONS_MESSAGE_FIELD]: message,
@@ -496,7 +538,8 @@ function approvedTogetherWordsFields(row: AuditShardEvent): Record<string, strin
   const id = auditBlockField(row.block, PERSONS_MESSAGE_FIELD);
   const ids = auditBlockField(row.block, PERSONS_MESSAGES_FIELD);
   return {
-    ...(words ? { [PERSONS_WORDS_FIELD]: words } : {}), ...(id ? { [PERSONS_MESSAGE_FIELD]: id } : {}),
+    ...(words ? { [PERSONS_WORDS_FIELD]: words } : {}),
+    ...(id ? { [PERSONS_MESSAGE_FIELD]: id } : {}),
     ...(ids ? { [PERSONS_MESSAGES_FIELD]: ids } : {}),
   };
 }
@@ -530,26 +573,21 @@ function workflowRollupFields(pd: string): Record<string, string> {
 
 function auditField(block: string, fieldName: string): string | null {
   const prefix = `**${fieldName}**:`;
-  for (const line of block.split("\n")) {
+  for (const line of block.split('\n')) {
     if (line.startsWith(prefix)) return line.slice(prefix.length).trim();
   }
   return null;
 }
 
-function hasStageAuditEvent(
-  projectDir: string,
-  eventType: string,
-  stageSlug: string
-): boolean {
+function hasStageAuditEvent(projectDir: string, eventType: string, stageSlug: string): boolean {
   // Read across every per-clone audit shard (one in the common single-clone /
   // flat-legacy case; the glob-merge matters only when concurrent clones append
   // to the same intent). readAllAuditShards returns "" when no shard exists.
   const audit = readAllAuditShards(projectDir);
   if (audit.length === 0) return false;
-  const workflowStarts = findAllEvents(audit, "WORKFLOW_STARTED");
-  const since = workflowStarts.length > 0
-    ? workflowStarts[workflowStarts.length - 1].timestamp
-    : "";
+  const workflowStarts = findAllEvents(audit, 'WORKFLOW_STARTED');
+  const since =
+    workflowStarts.length > 0 ? workflowStarts[workflowStarts.length - 1].timestamp : '';
   return findAllEvents(audit, eventType).some((ev) => {
     if (since && ev.timestamp < since) return false;
     // Rows committed by a `--single` stage-runner run carry a synthetic
@@ -557,10 +595,10 @@ function hasStageAuditEvent(
     // they must never satisfy a main-workflow dedup check (a single run's
     // STAGE_COMPLETED would otherwise suppress the main workflow's own
     // emission for the same slug). Main-workflow rows carry no Workflow field.
-    if (auditField(ev.block, "Workflow")?.startsWith("single-stage:")) {
+    if (auditField(ev.block, 'Workflow')?.startsWith('single-stage:')) {
       return false;
     }
-    return auditField(ev.block, "Stage") === stageSlug;
+    return auditField(ev.block, 'Stage') === stageSlug;
   });
 }
 
@@ -576,34 +614,24 @@ function hasTeamAttemptStageAuditEvent(
   });
   let floor = -1;
   for (let i = 0; i < rows.length; i++) {
-    if (
-      rows[i].event !== "WORKFLOW_STARTED" &&
-      rows[i].event !== "STAGE_JUMPED"
-    ) {
+    if (rows[i].event !== 'WORKFLOW_STARTED' && rows[i].event !== 'STAGE_JUMPED') {
       continue;
     }
     floor = i;
-    if (
-      rows.some(
-        (row) =>
-          row.timestamp === rows[i].timestamp &&
-          row.shard !== rows[i].shard,
-      )
-    ) {
-      while (
-        floor + 1 < rows.length &&
-        rows[floor + 1].timestamp === rows[i].timestamp
-      ) {
+    if (rows.some((row) => row.timestamp === rows[i].timestamp && row.shard !== rows[i].shard)) {
+      while (floor + 1 < rows.length && rows[floor + 1].timestamp === rows[i].timestamp) {
         floor++;
       }
     }
   }
-  return rows.slice(floor + 1).some(
-    (row) =>
-      row.event === eventType &&
-      auditBlockField(row.block, "Stage") === stageSlug &&
-      !auditBlockField(row.block, "Workflow")?.startsWith("single-stage:"),
-  );
+  return rows
+    .slice(floor + 1)
+    .some(
+      (row) =>
+        row.event === eventType &&
+        auditBlockField(row.block, 'Stage') === stageSlug &&
+        !auditBlockField(row.block, 'Workflow')?.startsWith('single-stage:'),
+    );
 }
 
 interface OrderedAuditEvent {
@@ -620,16 +648,16 @@ function orderedMainWorkflowAudit(projectDir: string): OrderedAuditEvent[] {
   const audit = readAllAuditShards(projectDir);
   if (audit.length === 0) return [];
   const events = audit
-    .replace(/\r\n/g, "\n")
+    .replace(/\r\n/g, '\n')
     .split(/\n---\n/)
     .map((block, position): OrderedAuditEvent | null => {
-      const event = auditField(block, "Event");
+      const event = auditField(block, 'Event');
       if (!event) return null;
-      if (auditField(block, "Workflow")?.startsWith("single-stage:")) return null;
+      if (auditField(block, 'Workflow')?.startsWith('single-stage:')) return null;
       return {
         event,
         block,
-        timestamp: auditField(block, "Timestamp") ?? "",
+        timestamp: auditField(block, 'Timestamp') ?? '',
         position,
       };
     })
@@ -638,9 +666,7 @@ function orderedMainWorkflowAudit(projectDir: string): OrderedAuditEvent[] {
       if (a.timestamp !== b.timestamp) return a.timestamp < b.timestamp ? -1 : 1;
       return a.position - b.position;
     });
-  const workflowStart = events.findLastIndex(
-    (event) => event.event === "WORKFLOW_STARTED",
-  );
+  const workflowStart = events.findLastIndex((event) => event.event === 'WORKFLOW_STARTED');
   return workflowStart === -1 ? events : events.slice(workflowStart);
 }
 
@@ -657,11 +683,11 @@ function currentRoutedSkipAuditTail(
   let latestBoundaryWasSkip = false;
   for (let i = 0; i < events.length; i++) {
     const event = events[i];
-    if (auditField(event.block, "Stage") !== stageSlug) continue;
-    if (event.event === "STAGE_STARTED") {
+    if (auditField(event.block, 'Stage') !== stageSlug) continue;
+    if (event.event === 'STAGE_STARTED') {
       latestBoundary = i;
       latestBoundaryWasSkip = false;
-    } else if (event.event === "STAGE_SKIPPED") {
+    } else if (event.event === 'STAGE_SKIPPED') {
       latestBoundary = i;
       latestBoundaryWasSkip = true;
     }
@@ -677,9 +703,7 @@ function auditTailHasFields(
   return events.some(
     (event) =>
       event.event === eventType &&
-      Object.entries(fields).every(
-        ([field, value]) => auditField(event.block, field) === value,
-      ),
+      Object.entries(fields).every(([field, value]) => auditField(event.block, field) === value),
   );
 }
 
@@ -771,9 +795,9 @@ function unrecordedRevisionSinceGateOpen(
   stage: {
     slug: string;
     produces?: string[];
-    summary_confirmation?: "required" | "if-present";
+    summary_confirmation?: 'required' | 'if-present';
     review_artifact?: string;
-  }
+  },
 ): boolean {
   const audit = readAllAuditShards(pd);
   if (audit.length === 0) return false; // no ledger -> nothing to reconcile
@@ -785,15 +809,15 @@ function unrecordedRevisionSinceGateOpen(
     produces: stage.produces?.filter((name) => !summaryOwnedReviewInput(stage, name)),
   };
   const RELEVANT = new Set([
-    "STAGE_AWAITING_APPROVAL",
-    "STAGE_STARTED",
-    "GATE_REJECTED",
-    "HUMAN_TURN",
-    "ARTIFACT_CREATED",
-    "ARTIFACT_UPDATED",
-    "REVIEW_COMPLETED",
+    'STAGE_AWAITING_APPROVAL',
+    'STAGE_STARTED',
+    'GATE_REJECTED',
+    'HUMAN_TURN',
+    'ARTIFACT_CREATED',
+    'ARTIFACT_UPDATED',
+    'REVIEW_COMPLETED',
   ]);
-  const blocks = audit.replace(/\r\n/g, "\n").split(/\n---\n/);
+  const blocks = audit.replace(/\r\n/g, '\n').split(/\n---\n/);
   const events: {
     ts: string;
     pos: number;
@@ -806,16 +830,16 @@ function unrecordedRevisionSinceGateOpen(
   const withdrawn = withdrawnTurnPositions(blocks);
   for (let i = 0; i < blocks.length; i++) {
     if (withdrawn.has(i)) continue;
-    const ev = auditField(blocks[i], "Event");
+    const ev = auditField(blocks[i], 'Event');
     if (!ev || !RELEVANT.has(ev)) continue;
     events.push({
-      ts: auditField(blocks[i], "Timestamp") ?? "",
+      ts: auditField(blocks[i], 'Timestamp') ?? '',
       pos: i,
       event: ev,
-      stage: auditField(blocks[i], "Stage"),
-      file: auditField(blocks[i], "File"),
-      unit: auditField(blocks[i], "Unit"),
-      recovered: auditField(blocks[i], "Recovered") === "true",
+      stage: auditField(blocks[i], 'Stage'),
+      file: auditField(blocks[i], 'File'),
+      unit: auditField(blocks[i], 'Unit'),
+      recovered: auditField(blocks[i], 'Recovered') === 'true',
     });
   }
   events.sort((a, b) => {
@@ -833,10 +857,10 @@ function unrecordedRevisionSinceGateOpen(
   let anchorIsGateOpen = false;
   for (let i = 0; i < events.length; i++) {
     if (events[i].stage !== stage.slug) continue;
-    if (events[i].event === "STAGE_AWAITING_APPROVAL" && !events[i].recovered) {
+    if (events[i].event === 'STAGE_AWAITING_APPROVAL' && !events[i].recovered) {
       anchor = i;
       anchorIsGateOpen = true;
-    } else if (events[i].event === "STAGE_STARTED") {
+    } else if (events[i].event === 'STAGE_STARTED') {
       anchor = i;
       anchorIsGateOpen = false;
     }
@@ -854,15 +878,15 @@ function unrecordedRevisionSinceGateOpen(
   let wroteBeforeHuman = false;
   for (let i = anchor + 1; i < events.length; i++) {
     const e = events[i];
-    if (e.event === "GATE_REJECTED" && e.stage === stage.slug) {
+    if (e.event === 'GATE_REJECTED' && e.stage === stage.slug) {
       return false;
     }
-    if (e.event === "HUMAN_TURN") {
+    if (e.event === 'HUMAN_TURN') {
       if (firstHuman === -1) firstHuman = i;
       lastHuman = i;
     } else if (
       firstHuman === -1 &&
-      (e.event === "ARTIFACT_CREATED" || e.event === "ARTIFACT_UPDATED") &&
+      (e.event === 'ARTIFACT_CREATED' || e.event === 'ARTIFACT_UPDATED') &&
       e.file !== null &&
       producesArtifactFile(shown, e.file, recordedRepos)
     ) {
@@ -877,10 +901,10 @@ function unrecordedRevisionSinceGateOpen(
   let unreviewedWrite = false;
   for (let i = firstHuman + 1; i < lastHuman; i++) {
     const e = events[i];
-    if (e.event === "REVIEW_COMPLETED" && e.stage === stage.slug && !e.unit) {
+    if (e.event === 'REVIEW_COMPLETED' && e.stage === stage.slug && !e.unit) {
       unreviewedWrite = false;
     } else if (
-      (e.event === "ARTIFACT_CREATED" || e.event === "ARTIFACT_UPDATED") &&
+      (e.event === 'ARTIFACT_CREATED' || e.event === 'ARTIFACT_UPDATED') &&
       e.file !== null &&
       producesArtifactFile(shown, e.file, recordedRepos)
     ) {
@@ -896,9 +920,12 @@ function unrecordedRevisionSinceGateOpen(
 const SLUG_RE = /^[a-z][a-z0-9-]*$/;
 
 function validateSlug(slug: string | undefined): string {
-  if (!slug) errorWithSlug("(missing)", `Missing --slug <slug>`);
+  if (!slug) errorWithSlug('(missing)', `Missing --slug <slug>`);
   if (!SLUG_RE.test(slug)) {
-    errorWithSlug(slug, `Invalid --slug: "${slug}". Must be kebab-case (lowercase letter then [a-z0-9-]).`);
+    errorWithSlug(
+      slug,
+      `Invalid --slug: "${slug}". Must be kebab-case (lowercase letter then [a-z0-9-]).`,
+    );
   }
   return slug;
 }
@@ -908,14 +935,14 @@ function errorWithSlug(slug: string, msg: string): never {
 }
 
 function sha256(buf: string): string {
-  return createHash("sha256").update(buf).digest("hex");
+  return createHash('sha256').update(buf).digest('hex');
 }
 
 function parseFlags(args: string[]): Record<string, string> {
   const flags: Record<string, string> = {};
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (a.startsWith("--") && i + 1 < args.length) {
+    if (a.startsWith('--') && i + 1 < args.length) {
       flags[a.slice(2)] = args[i + 1];
       i++;
     }
@@ -977,7 +1004,10 @@ class StateAuditUnavailableError extends StateCommandError {}
 // JSON marks it and the router hands it to the agent: with the question still
 // open, or, when the person's own choice is on record, to record that choice.
 class DecisionNotMadeError extends StateCommandError {
-  constructor(msg: string, readonly personDecided: boolean) {
+  constructor(
+    msg: string,
+    readonly personDecided: boolean,
+  ) {
     super(msg);
   }
 }
@@ -993,7 +1023,7 @@ function refuseForAgent(msg: string, options: { personDecided?: boolean } = {}):
 class BlockingCheckStepError extends StateCommandError {}
 
 function assertWorkflowNotArchived(content: string, operation: string): void {
-  if (getField(content, "Status") !== "Archived") return;
+  if (getField(content, 'Status') !== 'Archived') return;
   error(
     `Workflow is Archived, so ${operation} is refused. Bring it back first with ` +
       `\`${entrySkillInvocation()} intent unarchive <name>\`.`,
@@ -1010,7 +1040,7 @@ export function main(argv: string[]): void {
   const args = [...argv];
 
   // Extract --project-dir flag
-  const pdIdx = args.indexOf("--project-dir");
+  const pdIdx = args.indexOf('--project-dir');
   if (pdIdx !== -1 && pdIdx + 1 < args.length) {
     projectDir = args[pdIdx + 1];
     args.splice(pdIdx, 2);
@@ -1031,81 +1061,85 @@ export function main(argv: string[]): void {
     ENGINE_OWNED_STATE_TRANSITIONS.has(subcommand) &&
     process.env.AIDLC_STATE_TRANSITION_OWNER !== `orchestrate:${process.ppid}` &&
     !(
-      subcommand === "fold-unit-merge" &&
+      subcommand === 'fold-unit-merge' &&
       process.env.AIDLC_STATE_TRANSITION_OWNER === `unit-merge:${process.ppid}`
     ) &&
     // A forward jump that moves one Unit on skips that Unit's steps (#1411).
     !(
-      subcommand === "skip" && args.includes("--unit") &&
+      subcommand === 'skip' &&
+      args.includes('--unit') &&
       process.env.AIDLC_STATE_TRANSITION_OWNER === `jump:${process.ppid}`
     ) &&
-    process.env.AIDLC_ALLOW_DIRECT_STATE_TRANSITIONS !== "1"
+    process.env.AIDLC_ALLOW_DIRECT_STATE_TRANSITIONS !== '1'
   ) {
     const pd = resolveProjectDir(projectDir);
     let gate: ReturnType<typeof decideFence> | null = null;
     try {
       const stateContent = readStateFile(pd);
-      gate = decideFence(pd, "state-transition", { stateContent });
+      gate = decideFence(pd, 'state-transition', { stateContent });
     } catch {
       // Unreadable state or policy cannot lower the ownership fence.
     }
-    if (gate?.decision === "stand-aside") {
+    if (gate?.decision === 'stand-aside') {
       if (guardStandAsideSpeaks(gate)) {
         process.stderr.write(
-          guardStoodAsideLine("state-transition", gate.source, `aidlc-state.ts ${subcommand}`) + "\n",
+          guardStoodAsideLine('state-transition', gate.source, `aidlc-state.ts ${subcommand}`) +
+            '\n',
         );
       }
       recordGuardStoodAside(pd, {
-        fence: "state-transition",
+        fence: 'state-transition',
         authority: gate.authority,
-        tool: "aidlc-state.ts",
+        tool: 'aidlc-state.ts',
         details: `aidlc-state.ts ${subcommand}`,
       });
     } else {
       exitWithError(
         `Stage status cannot be changed with aidlc-state.ts ${subcommand} because that bypasses ` +
-          `the workflow's completion and approval checks. Use ${aidlcToolInvocation("orchestrate")} report ` +
-          "--stage <slug> --result " +
-          "<awaiting-approval|approved|rejected|revised|completed|skipped>; use " +
-          `${aidlcToolInvocation("orchestrate")} park to pause, and next/jump to move through the workflow. ` +
+          `the workflow's completion and approval checks. Use ${aidlcToolInvocation('orchestrate')} report ` +
+          '--stage <slug> --result ' +
+          '<awaiting-approval|approved|rejected|revised|completed|skipped>; use ' +
+          `${aidlcToolInvocation('orchestrate')} park to pause, and next/jump to move through the workflow. ` +
           // The way out is named here, so the human is not told to go and find it.
-          fenceSwitchSentence(pd, "state-transition"),
+          fenceSwitchSentence(pd, 'state-transition'),
       );
     }
   }
 
   try {
     const archivedProtectedCommands = new Set([
-      "set",
-      "set-skeleton-stance",
-      "set-construction-iteration",
-      "set-construction-checkpoints",
-      "set-construction-execution",
-      "set-construction-verification-command",
-      "set-unit-ownership",
-      "set-unit-gate-rhythm",
-      "refresh-unit-progress",
-      "sync-unit-scope-stage",
-      "fold-unit-merge",
-      "checkbox",
-      "advance",
-      "finalize",
-      "complete-workflow",
-      "gate-start",
-      "approve",
-      "reject",
-      "revise",
-      "skip",
-      "resume",
-      "acknowledge-compaction",
-      "reuse-artifact",
-      "unit",
-      "park",
-      "unpark",
+      'set',
+      'set-skeleton-stance',
+      'set-construction-iteration',
+      'set-construction-checkpoints',
+      'set-construction-execution',
+      'set-construction-verification-command',
+      'set-unit-ownership',
+      'set-unit-gate-rhythm',
+      'refresh-unit-progress',
+      'sync-unit-scope-stage',
+      'fold-unit-merge',
+      'checkbox',
+      'advance',
+      'finalize',
+      'complete-workflow',
+      'gate-start',
+      'approve',
+      'reject',
+      'revise',
+      'skip',
+      'resume',
+      'acknowledge-compaction',
+      'reuse-artifact',
+      'unit',
+      'park',
+      'unpark',
     ]);
     // An isolated run's reuse with no work selected has no workflow that
     // could be archived.
-    const isolatedWithoutWork = subcommand === "reuse-artifact" && args.includes("--single") &&
+    const isolatedWithoutWork =
+      subcommand === 'reuse-artifact' &&
+      args.includes('--single') &&
       !existsSync(stateFilePath(resolveProjectDir(projectDir)));
     if (subcommand && archivedProtectedCommands.has(subcommand) && !isolatedWithoutWork) {
       assertWorkflowNotArchived(
@@ -1114,119 +1148,120 @@ export function main(argv: string[]): void {
       );
     }
     // A Construction setting the chat changes is its step on the work.
-    if (subcommand?.startsWith("set-construction-")) chatTookStepHere(resolveProjectDir(projectDir));
+    if (subcommand?.startsWith('set-construction-'))
+      chatTookStepHere(resolveProjectDir(projectDir));
     switch (subcommand) {
-      case "get":
+      case 'get':
         handleGet(args.slice(1));
         break;
-      case "set":
+      case 'set':
         handleSet(args.slice(1));
         break;
-      case "set-skeleton-stance":
+      case 'set-skeleton-stance':
         handleSetSkeletonStance(args.slice(1));
         break;
-      case "set-construction-iteration":
+      case 'set-construction-iteration':
         handleSetConstructionIteration(args.slice(1));
         break;
-      case "set-construction-checkpoints":
-        handleSetConstructionPolicy("Construction Checkpoints", args.slice(1));
+      case 'set-construction-checkpoints':
+        handleSetConstructionPolicy('Construction Checkpoints', args.slice(1));
         break;
-      case "set-construction-execution":
-        handleSetConstructionPolicy("Construction Execution", args.slice(1));
+      case 'set-construction-execution':
+        handleSetConstructionPolicy('Construction Execution', args.slice(1));
         break;
-      case "set-construction-verification-command":
+      case 'set-construction-verification-command':
         handleSetConstructionVerificationCommand(args.slice(1));
         break;
-      case "set-unit-ownership":
+      case 'set-unit-ownership':
         handleSetUnitOwnership(args.slice(1));
         break;
-      case "set-unit-gate-rhythm":
+      case 'set-unit-gate-rhythm':
         handleSetUnitGateRhythm(args.slice(1));
         break;
-      case "refresh-unit-progress":
+      case 'refresh-unit-progress':
         handleRefreshUnitProgress(args.slice(1));
         break;
-      case "sync-unit-scope-stage":
+      case 'sync-unit-scope-stage':
         handleSyncUnitScopeStage(args.slice(1));
         break;
-      case "fold-unit-merge":
+      case 'fold-unit-merge':
         handleFoldUnitMerge(args.slice(1));
         break;
-      case "checkbox":
+      case 'checkbox':
         handleCheckbox(args.slice(1));
         break;
-      case "count":
+      case 'count':
         handleCount(args.slice(1));
         break;
-      case "advance":
+      case 'advance':
         handleAdvance(args.slice(1));
         break;
-      case "finalize":
+      case 'finalize':
         handleFinalize(args.slice(1));
         break;
-      case "complete-workflow":
+      case 'complete-workflow':
         handleCompleteWorkflow(args.slice(1));
         break;
-      case "gate-start":
+      case 'gate-start':
         handleGateStart(args.slice(1));
         break;
-      case "completion-checks":
+      case 'completion-checks':
         handleCompletionChecks(args.slice(1));
         break;
-      case "checkpoint-checks":
+      case 'checkpoint-checks':
         handleCheckpointChecks(args.slice(1));
         break;
-      case "approve":
+      case 'approve':
         handleApprove(args.slice(1));
         break;
-      case "reject":
+      case 'reject':
         handleReject(args.slice(1));
         break;
-      case "revise":
+      case 'revise':
         handleRevise(args.slice(1));
         break;
-      case "skip":
+      case 'skip':
         handleSkip(args.slice(1));
         break;
-      case "resume":
+      case 'resume':
         handleResume(args.slice(1));
         break;
-      case "acknowledge-compaction":
+      case 'acknowledge-compaction':
         handleAcknowledgeCompaction(args.slice(1));
         break;
-      case "reuse-artifact":
+      case 'reuse-artifact':
         handleReuseArtifact(args.slice(1));
         break;
-      case "lookup":
+      case 'lookup':
         handleLookup(args.slice(1));
         break;
-      case "practices-event":
+      case 'practices-event':
         handlePracticesEvent(args.slice(1));
         break;
-      case "practices-promote":
+      case 'practices-promote':
         handlePracticesPromote(args.slice(1));
         break;
-      case "practices-branch":
+      case 'practices-branch':
         handlePracticesBranch(args.slice(1));
         break;
-      case "fork":
+      case 'fork':
         handleFork(args.slice(1));
         break;
-      case "merge":
+      case 'merge':
         handleMerge(args.slice(1));
         break;
-      case "unit":
+      case 'unit':
         handleUnit(args.slice(1));
         break;
-      case "park":
+      case 'park':
         handlePark(args.slice(1));
         break;
-      case "unpark":
+      case 'unpark':
         handleUnpark(args.slice(1));
         break;
       default:
         error(
-          `Unknown subcommand: ${subcommand}. Valid: get, set, set-skeleton-stance, set-construction-iteration, set-construction-checkpoints, set-construction-execution, set-construction-verification-command, set-unit-ownership, set-unit-gate-rhythm, refresh-unit-progress, sync-unit-scope-stage, fold-unit-merge, checkbox, count, advance, finalize, complete-workflow, gate-start, completion-checks, checkpoint-checks, approve, reject, revise, skip, resume, acknowledge-compaction, reuse-artifact, lookup, practices-event, practices-promote, practices-branch, fork, merge, unit, park, unpark`
+          `Unknown subcommand: ${subcommand}. Valid: get, set, set-skeleton-stance, set-construction-iteration, set-construction-checkpoints, set-construction-execution, set-construction-verification-command, set-unit-ownership, set-unit-gate-rhythm, refresh-unit-progress, sync-unit-scope-stage, fold-unit-merge, checkbox, count, advance, finalize, complete-workflow, gate-start, completion-checks, checkpoint-checks, approve, reject, revise, skip, resume, acknowledge-compaction, reuse-artifact, lookup, practices-event, practices-promote, practices-branch, fork, merge, unit, park, unpark`,
         );
     }
   } catch (e) {
@@ -1236,24 +1271,21 @@ export function main(argv: string[]): void {
     }
     if (e instanceof StateGuardRefusalError) {
       const pd = resolveProjectDir(projectDir);
-      exitWithError(
-        guardRefusalOutput(
-          pd,
-          e.refusal,
-          e.attempt,
-          e.resourceFingerprints,
-        ),
-      );
+      exitWithError(guardRefusalOutput(pd, e.refusal, e.attempt, e.resourceFingerprints));
     }
     if (e instanceof DecisionNotMadeError) {
       exitWithError({
         message: e.message,
         auditMessage: e.message,
-        agentGuidance: e.personDecided ? "person-decided" : "question-open",
+        agentGuidance: e.personDecided ? 'person-decided' : 'question-open',
       });
     }
     if (e instanceof BlockingCheckStepError) {
-      exitWithError({ message: e.message, auditMessage: e.message, agentGuidance: "blocking-check" });
+      exitWithError({
+        message: e.message,
+        auditMessage: e.message,
+        agentGuidance: 'blocking-check',
+      });
     }
     exitWithError(errorMessage(e));
   }
@@ -1266,8 +1298,11 @@ if (import.meta.main) {
   // Kiro dropped and rejoins the quote pair cmd.exe left on the words. Loaded only
   // in Kiro's terminal, so the dispatcher's front gate and the lean projections
   // keep their import graph.
-  if (process.env.TERM_PROGRAM === "kiro" && (process.platform === "win32" || process.env.AIDLC_TEST_KIRO_IDE_SETTINGS)) {
-    import("./aidlc-kiro-ide-terminal.ts")
+  if (
+    process.env.TERM_PROGRAM === 'kiro' &&
+    (process.platform === 'win32' || process.env.AIDLC_TEST_KIRO_IDE_SETTINGS)
+  ) {
+    import('./aidlc-kiro-ide-terminal.ts')
       .then(async (m) => {
         if (await m.commandPromptReplyTee()) return;
         m.noteSlowReplyAtExit();
@@ -1292,13 +1327,13 @@ function handleGet(args: string[]): void {
   // other flag is refused: the dispatcher passes its own flags (--json) on to
   // this command, and one read as part of the field name would find nothing
   // and answer "absent" for a field that is there.
-  const usage = "Usage: aidlc-state.ts get [--optional] <field>";
-  const optional = args.includes("--optional");
-  const fieldWords = args.filter((arg) => arg !== "--optional");
+  const usage = 'Usage: aidlc-state.ts get [--optional] <field>';
+  const optional = args.includes('--optional');
+  const fieldWords = args.filter((arg) => arg !== '--optional');
   if (fieldWords.length < 1) error(usage);
-  const flag = optional ? fieldWords.find((word) => word.startsWith("--")) : undefined;
+  const flag = optional ? fieldWords.find((word) => word.startsWith('--')) : undefined;
   if (flag !== undefined) error(`get --optional takes a field name, not ${flag}. ${usage}`);
-  const field = fieldWords.join(" ");
+  const field = fieldWords.join(' ');
   const pd = resolveProjectDir(projectDir);
   const content = readStateFile(pd);
   const value = getField(content, field);
@@ -1314,28 +1349,31 @@ function handleGet(args: string[]): void {
 }
 
 function handleSet(args: string[]): void {
-  if (args.length < 1) error("Usage: aidlc-state.ts set <field=value> ...");
+  if (args.length < 1) error('Usage: aidlc-state.ts set <field=value> ...');
   // Validate the entire batch before applying any field changes.
   for (const pair of args) {
-    const eqIdx = pair.indexOf("=");
+    const eqIdx = pair.indexOf('=');
     if (eqIdx <= 0) error(`Invalid field=value pair: ${pair}`);
     const field = pair.slice(0, eqIdx);
     let setter: string | undefined;
     switch (field) {
-      case "Construction Checkpoints":
-        setter = "set-construction-checkpoints <enabled|disabled>";
+      case 'Construction Checkpoints':
+        setter = 'set-construction-checkpoints <enabled|disabled>';
         break;
-      case "Construction Execution":
-        setter = "set-construction-execution <serial|swarm>";
+      case 'Construction Execution':
+        setter = 'set-construction-execution <serial|swarm>';
         break;
-      case "Construction Iteration":
-        setter = "set-construction-iteration <unit-major|stage-major>";
+      case 'Construction Iteration':
+        setter = 'set-construction-iteration <unit-major|stage-major>';
         break;
-      case "Construction Verification Command":
+      case 'Construction Verification Command':
         setter = 'set-construction-verification-command --command-file verification-command.txt';
         break;
     }
-    if (setter) error(`${field} cannot be changed with aidlc-state.ts set. Use ${aidlcToolInvocation("state")} ${setter}.`);
+    if (setter)
+      error(
+        `${field} cannot be changed with aidlc-state.ts set. Use ${aidlcToolInvocation('state')} ${setter}.`,
+      );
   }
   const pd = resolveProjectDir(projectDir);
   // C2b lost-update safety: hold the audit lock across read→decide→write so
@@ -1343,38 +1381,40 @@ function handleSet(args: string[]): void {
   // V1, B reads V1, A writes V2, B writes V1.5 → A's field lost). The +1/-1
   // increment forms are especially exposed — they read-modify a counter.
   withAuditLock(pd, () => {
-  let content = readStateFile(pd);
+    let content = readStateFile(pd);
 
-  for (const pair of args) {
-    const eqIdx = pair.indexOf("=");
-    const field = pair.slice(0, eqIdx);
-    let value = pair.slice(eqIdx + 1);
+    for (const pair of args) {
+      const eqIdx = pair.indexOf('=');
+      const field = pair.slice(0, eqIdx);
+      let value = pair.slice(eqIdx + 1);
 
-    // Special values
-    if (value === "NOW") {
-      value = isoTimestamp();
-    } else if (value === "+1") {
-      const current = getField(content, field);
-      const num = current ? parseInt(current, 10) : 0;
-      value = String(num + 1);
-    } else if (value === "-1") {
-      const current = getField(content, field);
-      const num = current ? parseInt(current, 10) : 0;
-      value = String(Math.max(0, num - 1));
+      // Special values
+      if (value === 'NOW') {
+        value = isoTimestamp();
+      } else if (value === '+1') {
+        const current = getField(content, field);
+        const num = current ? parseInt(current, 10) : 0;
+        value = String(num + 1);
+      } else if (value === '-1') {
+        const current = getField(content, field);
+        const num = current ? parseInt(current, 10) : 0;
+        value = String(Math.max(0, num - 1));
+      }
+
+      content = setField(content, field, value);
     }
 
-    content = setField(content, field, value);
-  }
-
-  writeStateFile(pd, content);
-  console.log(JSON.stringify({ updated: true, fields: args.length }));
+    writeStateFile(pd, content);
+    console.log(JSON.stringify({ updated: true, fields: args.length }));
   });
 }
 
 function handleSetConstructionVerificationCommand(args: string[]): void {
-  const fromFile = args.length === 2 && args[0] === "--command-file";
-  if (!fromFile && (args.length !== 1 || args[0] === "--command-file")) {
-    error('Usage: aidlc-state.ts set-construction-verification-command --command-file <path in the record> (or one positional command argument).');
+  const fromFile = args.length === 2 && args[0] === '--command-file';
+  if (!fromFile && (args.length !== 1 || args[0] === '--command-file')) {
+    error(
+      'Usage: aidlc-state.ts set-construction-verification-command --command-file <path in the record> (or one positional command argument).',
+    );
   }
   const pd = resolveProjectDir(projectDir);
   const command = fromFile
@@ -1384,11 +1424,21 @@ function handleSetConstructionVerificationCommand(args: string[]): void {
     const content = readStateFile(pd);
     // setOrInsertField uses a replacement string when the field exists. Quote
     // dollar signs there so shell expansions remain exact command bytes.
-    const value = getField(content, VERIFICATION_COMMAND_CHECKPOINT) === null
-      ? command.command : command.command.replaceAll("$", "$$$$");
-    const updated = setOrInsertField(content, "## Runtime State", VERIFICATION_COMMAND_CHECKPOINT, value);
+    const value =
+      getField(content, VERIFICATION_COMMAND_CHECKPOINT) === null
+        ? command.command
+        : command.command.replaceAll('$', '$$$$');
+    const updated = setOrInsertField(
+      content,
+      '## Runtime State',
+      VERIFICATION_COMMAND_CHECKPOINT,
+      value,
+    );
     if (!authorizedVerificationCommand(pd, updated)) {
-      error("No current VERIFICATION_COMMAND_RECORDED with matching Command SHA-256 and User Input: Approve authorizes this command. " + verificationCommandRecovery());
+      error(
+        'No current VERIFICATION_COMMAND_RECORDED with matching Command SHA-256 and User Input: Approve authorizes this command. ' +
+          verificationCommandRecovery(),
+      );
     }
     writeStateFile(pd, updated);
     // The command sets how each Unit is checked, not which step it is: the plan
@@ -1396,32 +1446,38 @@ function handleSetConstructionVerificationCommand(args: string[]): void {
     try {
       keepActiveDirectiveOverSettingWrite(pd, content, updated);
     } catch (e) {
-      recordHookDrop(pd, "active-directive", errorMessage(e));
+      recordHookDrop(pd, 'active-directive', errorMessage(e));
     }
     // A new command checks the Units and batches still to be approved; the
     // ones already approved keep their approval.
     const previous = getField(content, VERIFICATION_COMMAND_CHECKPOINT);
-    const notice = previous !== null && previous.trim() !== "" && previous !== command.command
-      ? `Using \`${command.label}\` from here on.` : null;
-    console.log(JSON.stringify({
-      updated: true, command_sha256: command.sha256, command_label: command.label, ...(notice ? { notice } : {}),
-    }));
+    const notice =
+      previous !== null && previous.trim() !== '' && previous !== command.command
+        ? `Using \`${command.label}\` from here on.`
+        : null;
+    console.log(
+      JSON.stringify({
+        updated: true,
+        command_sha256: command.sha256,
+        command_label: command.label,
+        ...(notice ? { notice } : {}),
+      }),
+    );
   });
 }
 
 function setConstructionPolicyField(content: string, field: string, value: string): string {
-  const allowed = field === "Construction Checkpoints"
-    ? ["enabled", "disabled"]
-    : ["serial", "swarm"];
-  if (!allowed.includes(value)) error(`${field} must be one of: ${allowed.join(", ")}.`);
+  const allowed =
+    field === 'Construction Checkpoints' ? ['enabled', 'disabled'] : ['serial', 'swarm'];
+  if (!allowed.includes(value)) error(`${field} must be one of: ${allowed.join(', ')}.`);
   if (
-    field === "Construction Execution" &&
-    getField(content, "Construction Checkpoints") !== "enabled"
-  ) error("Enable Construction Checkpoints before selecting Construction Execution.");
-  if (
-    field === "Construction Execution" && value === "swarm" && swarmNeedsStageMajor(content)
-  ) error("Select stage-major iteration before choosing swarm execution.");
-  return setOrInsertField(content, "## Runtime State", field, value);
+    field === 'Construction Execution' &&
+    getField(content, 'Construction Checkpoints') !== 'enabled'
+  )
+    error('Enable Construction Checkpoints before selecting Construction Execution.');
+  if (field === 'Construction Execution' && value === 'swarm' && swarmNeedsStageMajor(content))
+    error('Select stage-major iteration before choosing swarm execution.');
+  return setOrInsertField(content, '## Runtime State', field, value);
 }
 
 // These typed setters change runtime preferences, like the existing iteration
@@ -1436,11 +1492,19 @@ function handleSetConstructionPolicy(field: string, given: string[]): void {
     if (updated !== content) {
       const asked = requireHumanConstructionPolicyChange(pd, content, field, args[0], message);
       emitConstructionPolicySet(pd, content, updated, field, args[0], asked);
-      if (field === "Construction Execution" && args[0] === "serial") closePreparedBolts(pd, updated);
+      if (field === 'Construction Execution' && args[0] === 'serial')
+        closePreparedBolts(pd, updated);
     }
     writeStateFile(pd, updated);
     keepPlanQuestionOver(pd, content, updated);
-    console.log(JSON.stringify({ updated: true, field, value: args[0], ...constructionPolicyNotice(content, updated, field) }));
+    console.log(
+      JSON.stringify({
+        updated: true,
+        field,
+        value: args[0],
+        ...constructionPolicyNotice(content, updated, field),
+      }),
+    );
   });
 }
 
@@ -1448,12 +1512,23 @@ function handleSetConstructionPolicy(field: string, given: string[]): void {
 // a side-by-side build prepared and never landed are closed, their worktrees
 // left as they are, so each Unit's checkpoint reads its own build.
 function closePreparedBolts(pd: string, state: string): void {
-  const view = reviewAttemptWindow(pd, state, findStageBySlug("code-generation")!);
+  const view = reviewAttemptWindow(pd, state, findStageBySlug('code-generation')!);
   for (const unit of view.openBoltUnits) {
-    const started = view.events.findLast((row) => row.event === "BOLT_STARTED" &&
-      (auditBlockField(row.block, "Bolt names") ?? "").split(",").map((name) => name.trim()).includes(unit));
-    const slug = started ? auditBlockField(started.block, "Bolt slug") : null;
-    if (slug) emitAudit(pd, "BOLT_FAILED", boltAbortedFields(pd, unit, slug, "the Units are built one after another now"));
+    const started = view.events.findLast(
+      (row) =>
+        row.event === 'BOLT_STARTED' &&
+        (auditBlockField(row.block, 'Bolt names') ?? '')
+          .split(',')
+          .map((name) => name.trim())
+          .includes(unit),
+    );
+    const slug = started ? auditBlockField(started.block, 'Bolt slug') : null;
+    if (slug)
+      emitAudit(
+        pd,
+        'BOLT_FAILED',
+        boltAbortedFields(pd, unit, slug, 'the Units are built one after another now'),
+      );
   }
 }
 
@@ -1465,7 +1540,7 @@ function keepPlanQuestionOver(pd: string, before: string, after: string): void {
   try {
     keepPlanApprovalAskOverStateWrite(pd, before, after);
   } catch (e) {
-    recordHookDrop(pd, "active-directive", errorMessage(e));
+    recordHookDrop(pd, 'active-directive', errorMessage(e));
   }
 }
 
@@ -1473,42 +1548,53 @@ function keepPlanQuestionOver(pd: string, before: string, after: string): void {
 // what it is now, what it was, and that it can be switched back (the person
 // changed it, so nothing waits on an answer), or that it already was so.
 // Construction checkpoints are named with what they do.
-function constructionPolicyNotice(before: string, after: string, field: string): { notice?: string } {
-  const previous = getField(before, field)?.trim() ?? "";
-  const value = getField(after, field)?.trim() ?? "";
+function constructionPolicyNotice(
+  before: string,
+  after: string,
+  field: string,
+): { notice?: string } {
+  const previous = getField(before, field)?.trim() ?? '';
+  const value = getField(after, field)?.trim() ?? '';
   const lines: Record<string, { now: string; was: string; already: string }> = {
     enabled: {
-      now: `Construction checkpoints (${CHECKPOINT_GLOSS}) are on for this work now`, was: "they were on",
+      now: `Construction checkpoints (${CHECKPOINT_GLOSS}) are on for this work now`,
+      was: 'they were on',
       already: `Construction checkpoints (${CHECKPOINT_GLOSS}) are already on for this work`,
     },
     disabled: {
-      now: `Construction checkpoints (${CHECKPOINT_GLOSS}) are off for this work now`, was: "they were off",
+      now: `Construction checkpoints (${CHECKPOINT_GLOSS}) are off for this work now`,
+      was: 'they were off',
       already: `Construction checkpoints (${CHECKPOINT_GLOSS}) are already off for this work`,
     },
-    "unit-major": {
-      now: "Construction now builds one Unit at a time", was: "it built one Unit at a time",
-      already: "Construction already builds one Unit at a time",
+    'unit-major': {
+      now: 'Construction now builds one Unit at a time',
+      was: 'it built one Unit at a time',
+      already: 'Construction already builds one Unit at a time',
     },
-    "stage-major": {
-      now: "Construction now goes stage by stage", was: "it went stage by stage",
-      already: "Construction already goes stage by stage",
+    'stage-major': {
+      now: 'Construction now goes stage by stage',
+      was: 'it went stage by stage',
+      already: 'Construction already goes stage by stage',
     },
     // Parallel runs only stage by stage (setConstructionPolicyField), so said
     // right after the order's own line, the two read as one change.
     swarm: {
-      now: "Construction now builds the Units in parallel, stage by stage", was: "it built the Units in parallel",
-      already: "Construction already builds the Units in parallel",
+      now: 'Construction now builds the Units in parallel, stage by stage',
+      was: 'it built the Units in parallel',
+      already: 'Construction already builds the Units in parallel',
     },
     serial: {
-      now: "Construction now builds the Units one after another", was: "it built the Units one after another",
-      already: "Construction already builds the Units one after another",
+      now: 'Construction now builds the Units one after another',
+      was: 'it built the Units one after another',
+      already: 'Construction already builds the Units one after another',
     },
   };
   const line = lines[value];
-  if (previous === value) return { notice: line ? `${line.already}.` : `${field} is already ${value}.` };
+  if (previous === value)
+    return { notice: line ? `${line.already}.` : `${field} is already ${value}.` };
   if (!line) return { notice: `${field} is now ${value}.` };
   const was = lines[previous];
-  return { notice: `${line.now}${was ? ` (${was.was})` : ""}. You can switch back any time.` };
+  return { notice: `${line.now}${was ? ` (${was.was})` : ''}. You can switch back any time.` };
 }
 
 // Every applied Construction policy change is in the audit with the value it
@@ -1517,15 +1603,21 @@ function constructionPolicyNotice(before: string, after: string, field: string):
 // on keeps the Units already finished: a stage start recorded while stage
 // starts were attempt boundaries stays the boundary it was.
 function emitConstructionPolicySet(
-  pd: string, before: string, after: string, field: string, value: string, asked: PolicyAsk | null = null,
+  pd: string,
+  before: string,
+  after: string,
+  field: string,
+  value: string,
+  asked: PolicyAsk | null = null,
 ): void {
-  const current = (content: string, name: string): string => getField(content, name)?.trim() || "unset";
-  emitAudit(pd, "CONSTRUCTION_POLICY_SET", {
+  const current = (content: string, name: string): string =>
+    getField(content, name)?.trim() || 'unset';
+  emitAudit(pd, 'CONSTRUCTION_POLICY_SET', {
     Field: field,
     Value: value,
-    "Previous Value": current(before, field),
-    "Construction Iteration": current(after, "Construction Iteration"),
-    "Construction Checkpoints": current(after, "Construction Checkpoints"),
+    'Previous Value': current(before, field),
+    'Construction Iteration': current(after, 'Construction Iteration'),
+    'Construction Checkpoints': current(after, 'Construction Checkpoints'),
     ...(asked?.words ? { [PERSONS_WORDS_FIELD]: asked.words } : {}),
     ...(asked ? { [PERSONS_MESSAGE_FIELD]: asked.message } : {}),
   });
@@ -1540,10 +1632,11 @@ interface PolicyAsk {
 // A setter's own values, and the message the person asked in (--message <id>)
 // that makes the change theirs.
 function withMessageArg(args: string[]): { values: string[]; message?: string } {
-  const at = args.indexOf("--message");
+  const at = args.indexOf('--message');
   if (at === -1) return { values: args };
   const message = args[at + 1];
-  if (message === undefined || message.startsWith("--")) error("--message needs the id of the person's message.");
+  if (message === undefined || message.startsWith('--'))
+    error("--message needs the id of the person's message.");
   return { values: [...args.slice(0, at), ...args.slice(at + 2)], message };
 }
 
@@ -1553,29 +1646,48 @@ function withMessageArg(args: string[]): { values: string[]; message?: string } 
 // message they asked for it in (--message, proved). Returns their words and
 // message, for the record, or null.
 function requireHumanConstructionPolicyChange(
-  pd: string, content: string, field: string, value: string, message: string | undefined,
+  pd: string,
+  content: string,
+  field: string,
+  value: string,
+  message: string | undefined,
 ): PolicyAsk | null {
-  if (getField(content, "Lifecycle Phase")?.toLowerCase() !== "construction") return null;
+  if (getField(content, 'Lifecycle Phase')?.toLowerCase() !== 'construction') return null;
   const receipt = constructionPolicyReceipt(pd, content, field, value);
   // An unattended run never changes it on its own, whatever presence bypass is
   // in force: only a choice the person recorded earlier counts there.
-  if (process.env.AIDLC_UNATTENDED === "1" && receipt === null) {
-    error(`An unattended run does not change ${field}: it changes when the person asks for it. ` + constructionPolicyRecovery());
+  if (process.env.AIDLC_UNATTENDED === '1' && receipt === null) {
+    error(
+      `An unattended run does not change ${field}: it changes when the person asks for it. ` +
+        constructionPolicyRecovery(),
+    );
   }
   if (humanPresenceGuardDisabled()) return null;
   if (receipt !== null) {
     const id = auditBlockField(receipt.block, PERSONS_MESSAGE_FIELD);
-    return id === null ? null : { words: auditBlockField(receipt.block, PERSONS_WORDS_FIELD), message: id };
+    return id === null
+      ? null
+      : { words: auditBlockField(receipt.block, PERSONS_WORDS_FIELD), message: id };
   }
   if (message === undefined) {
     error(
-      requestMessageStep(pd, `No message of the person's that asks to change ${field} is named. Change it only ` +
-        "when they ask for it, never to clear a refusal or on your own.", "setting") + ` ${constructionPolicyRecovery()}`,
+      requestMessageStep(
+        pd,
+        `No message of the person's that asks to change ${field} is named. Change it only ` +
+          'when they ask for it, never to clear a refusal or on your own.',
+        'setting',
+      ) + ` ${constructionPolicyRecovery()}`,
     );
   }
-  const proof = proveMessage(pd, message, "setting", { request: true, lowers: field === "Construction Checkpoints" && value === "disabled" });
-  if ("refusal" in proof) error(proof.refusal);
-  return { words: personsWordsText(proof.message.words ?? proof.message.text), message: proof.message.id };
+  const proof = proveMessage(pd, message, 'setting', {
+    request: true,
+    lowers: field === 'Construction Checkpoints' && value === 'disabled',
+  });
+  if ('refusal' in proof) error(proof.refusal);
+  return {
+    words: personsWordsText(proof.message.words ?? proof.message.text),
+    message: proof.message.id,
+  };
 }
 
 // set-skeleton-stance <on|off|scope-dependent> — record the conductor's
@@ -1594,29 +1706,20 @@ function handleSetSkeletonStance(args: string[]): void {
   // lives here, where it is reached only when the subcommand runs.
   const skeletonStanceValues: readonly string[] = SKELETON_STANCES;
   if (args.length < 1) {
-    error(
-      `Usage: aidlc-state.ts set-skeleton-stance <${skeletonStanceValues.join("|")}>`,
-    );
+    error(`Usage: aidlc-state.ts set-skeleton-stance <${skeletonStanceValues.join('|')}>`);
   }
   const stance = args[0];
   if (!skeletonStanceValues.includes(stance)) {
-    error(
-      `Invalid skeleton stance "${stance}". Valid: ${skeletonStanceValues.join(", ")}.`,
-    );
+    error(`Invalid skeleton stance "${stance}". Valid: ${skeletonStanceValues.join(', ')}.`);
   }
   const pd = resolveProjectDir(projectDir);
   // C2b lost-update safety: read→write under one lock (a concurrent `set` of an
   // unrelated field must not lose this stance write, nor vice versa).
   withAuditLock(pd, () => {
-  const content = readStateFile(pd);
-  const updated = setOrInsertField(
-    content,
-    "## Runtime State",
-    "Skeleton Stance",
-    stance,
-  );
-  writeStateFile(pd, updated);
-  console.log(JSON.stringify({ updated: true, skeleton_stance: stance }));
+    const content = readStateFile(pd);
+    const updated = setOrInsertField(content, '## Runtime State', 'Skeleton Stance', stance);
+    writeStateFile(pd, updated);
+    console.log(JSON.stringify({ updated: true, skeleton_stance: stance }));
   });
 }
 
@@ -1634,50 +1737,55 @@ function handleSetConstructionIteration(given: string[]): void {
   const { values: args, message } = withMessageArg(given);
   // Declared inside the handler for the same TDZ reason as skeleton stance:
   // main() runs at module load before a module-level const would initialise.
-  const constructionIterationValues = ["unit-major", "stage-major"];
+  const constructionIterationValues = ['unit-major', 'stage-major'];
   if (args.length < 1) {
     error(
-      `Usage: aidlc-state.ts set-construction-iteration <${constructionIterationValues.join("|")}>`,
+      `Usage: aidlc-state.ts set-construction-iteration <${constructionIterationValues.join('|')}>`,
     );
   }
   const value = args[0];
   if (!constructionIterationValues.includes(value)) {
     error(
-      `Invalid construction iteration "${value}". Valid: ${constructionIterationValues.join(", ")}.`,
+      `Invalid construction iteration "${value}". Valid: ${constructionIterationValues.join(', ')}.`,
     );
   }
   const pd = resolveProjectDir(projectDir);
   // Lost-update safety: read-then-write under one lock, as for the stance write.
   withAuditLock(pd, () => {
-  const content = readStateFile(pd);
-  if (value !== "unit-major" && isTeamUnitOwnership(content)) {
-    error(
-      "Construction Iteration cannot leave unit-major while Unit Ownership is team. " +
-        "Set unit ownership to solo first.",
+    const content = readStateFile(pd);
+    if (value !== 'unit-major' && isTeamUnitOwnership(content)) {
+      error(
+        'Construction Iteration cannot leave unit-major while Unit Ownership is team. ' +
+          'Set unit ownership to solo first.',
+      );
+    }
+    if (
+      value === 'unit-major' &&
+      getField(content, 'Construction Checkpoints') === 'enabled' &&
+      getField(content, 'Construction Execution') === 'swarm'
+    ) {
+      error('Select Construction Execution: serial before switching to unit-major iteration.');
+    }
+    const updated = setOrInsertField(content, '## Runtime State', 'Construction Iteration', value);
+    if (updated !== content) {
+      const asked = requireHumanConstructionPolicyChange(
+        pd,
+        content,
+        'Construction Iteration',
+        value,
+        message,
+      );
+      emitConstructionPolicySet(pd, content, updated, 'Construction Iteration', value, asked);
+    }
+    writeStateFile(pd, updated);
+    keepPlanQuestionOver(pd, content, updated);
+    console.log(
+      JSON.stringify({
+        updated: true,
+        construction_iteration: value,
+        ...constructionPolicyNotice(content, updated, 'Construction Iteration'),
+      }),
     );
-  }
-  if (
-    value === "unit-major" &&
-    getField(content, "Construction Checkpoints") === "enabled" &&
-    getField(content, "Construction Execution") === "swarm"
-  ) {
-    error("Select Construction Execution: serial before switching to unit-major iteration.");
-  }
-  const updated = setOrInsertField(
-    content,
-    "## Runtime State",
-    "Construction Iteration",
-    value,
-  );
-  if (updated !== content) {
-    const asked = requireHumanConstructionPolicyChange(pd, content, "Construction Iteration", value, message);
-    emitConstructionPolicySet(pd, content, updated, "Construction Iteration", value, asked);
-  }
-  writeStateFile(pd, updated);
-  keepPlanQuestionOver(pd, content, updated);
-  console.log(JSON.stringify({
-    updated: true, construction_iteration: value, ...constructionPolicyNotice(content, updated, "Construction Iteration"),
-  }));
   });
 }
 
@@ -1702,7 +1810,7 @@ function upsertUnitProgressSection(content: string, section: string): string {
 
 function currentUnitProgressSection(content: string): string {
   const range = unitProgressSectionRange(content);
-  if (!range) refuseUnitProgress("State has no Unit Progress section.");
+  if (!range) refuseUnitProgress('State has no Unit Progress section.');
   return content.slice(range.start, range.end).trimEnd();
 }
 
@@ -1722,21 +1830,12 @@ function hasCurrentTeamUnitActivity(
   let floor = -1;
   for (let i = 0; i < rows.length; i++) {
     if (
-      rows[i].event === "WORKFLOW_STARTED" ||
-      (rows[i].event === "STAGE_JUMPED" && auditBlockField(rows[i].block, "Unit Work") !== "kept")
+      rows[i].event === 'WORKFLOW_STARTED' ||
+      (rows[i].event === 'STAGE_JUMPED' && auditBlockField(rows[i].block, 'Unit Work') !== 'kept')
     ) {
       floor = i;
-      if (
-        rows.some(
-          (row) =>
-            row.timestamp === rows[i].timestamp &&
-            row.shard !== rows[i].shard,
-        )
-      ) {
-        while (
-          floor + 1 < rows.length &&
-          rows[floor + 1].timestamp === rows[i].timestamp
-        ) {
+      if (rows.some((row) => row.timestamp === rows[i].timestamp && row.shard !== rows[i].shard)) {
+        while (floor + 1 < rows.length && rows[floor + 1].timestamp === rows[i].timestamp) {
           floor++;
         }
       }
@@ -1744,28 +1843,23 @@ function hasCurrentTeamUnitActivity(
   }
   let latestOwnership = -1;
   for (let i = floor + 1; i < rows.length; i++) {
-    if (rows[i].event === "UNIT_OWNERSHIP_SET") latestOwnership = i;
+    if (rows[i].event === 'UNIT_OWNERSHIP_SET') latestOwnership = i;
   }
   let teamMode =
-    latestOwnership === -1 ||
-    auditBlockField(rows[latestOwnership].block, "Mode") === "team";
+    latestOwnership === -1 || auditBlockField(rows[latestOwnership].block, 'Mode') === 'team';
   const activityEvents = new Set(
-    "UNIT_STARTED,UNIT_PAUSED,UNIT_RESUMED,UNIT_COMPLETED,STAGE_AWAITING_APPROVAL,STAGE_REVISING,GATE_APPROVED,GATE_REJECTED".split(
-      ",",
+    'UNIT_STARTED,UNIT_PAUSED,UNIT_RESUMED,UNIT_COMPLETED,STAGE_AWAITING_APPROVAL,STAGE_REVISING,GATE_APPROVED,GATE_REJECTED'.split(
+      ',',
     ),
   );
   const counted = counts ?? ((row: AuditShardEvent) => activityEvents.has(row.event));
   for (let i = Math.max(floor, latestOwnership) + 1; i < rows.length; i++) {
     const row = rows[i];
-    if (row.event === "UNIT_OWNERSHIP_SET") {
-      teamMode = auditBlockField(row.block, "Mode") === "team";
+    if (row.event === 'UNIT_OWNERSHIP_SET') {
+      teamMode = auditBlockField(row.block, 'Mode') === 'team';
       continue;
     }
-    if (
-      teamMode &&
-      counted(row) &&
-      auditBlockField(row.block, "Unit") !== null
-    ) {
+    if (teamMode && counted(row) && auditBlockField(row.block, 'Unit') !== null) {
       return true;
     }
   }
@@ -1776,115 +1870,137 @@ function handleSetUnitOwnership(given: string[]): void {
   const { values: passed, message } = withMessageArg(given);
   // `--teammate-took`: the switch a teammate's take of solo work brings
   // (switchSoloToTeams), which records the home in either layout.
-  const teammateTook = passed.includes("--teammate-took");
-  const args = passed.filter((arg) => arg !== "--teammate-took");
-  const values = ["team", "solo"];
+  const teammateTook = passed.includes('--teammate-took');
+  const args = passed.filter((arg) => arg !== '--teammate-took');
+  const values = ['team', 'solo'];
   if (args.length < 1) {
-    error(`Usage: aidlc-state.ts set-unit-ownership <${values.join("|")}>`);
+    error(`Usage: aidlc-state.ts set-unit-ownership <${values.join('|')}>`);
   }
   const value = args[0];
   if (!values.includes(value)) {
-    error(`Invalid unit ownership "${value}". Valid: ${values.join(", ")}.`);
+    error(`Invalid unit ownership "${value}". Valid: ${values.join(', ')}.`);
   }
   const pd = resolveProjectDir(projectDir);
   withAuditLock(pd, () => {
     const before = readStateFile(pd);
     let content = before;
-    const current = getField(content, "Unit Ownership")?.trim() || "solo";
+    const current = getField(content, 'Unit Ownership')?.trim() || 'solo';
     if (value !== current && hasCurrentTeamUnitActivity(pd, content)) {
       error(
-        "Units of this work are already being built, so they stay with whoever is building them. " +
+        'Units of this work are already being built, so they stay with whoever is building them. ' +
           `Carry on with \`${entrySkillInvocation()}\`.`,
       );
     }
-    if (value === "team") {
+    if (value === 'team') {
       const blocked = buildOutBlockedLine(pd);
       if (blocked !== null) error(`${blocked} Carry on with \`${entrySkillInvocation()}\`.`);
       const resolution = resolveBoltDag(pd);
-      if (resolution.state === "none") {
-        error(
-          'Unit ownership "team" requires a non-empty authoritative unit DAG.',
-        );
+      if (resolution.state === 'none') {
+        error('Unit ownership "team" requires a non-empty authoritative unit DAG.');
       }
-      if (resolution.state === "malformed") {
+      if (resolution.state === 'malformed') {
         error(
           `Unit ownership "team" requires a valid authoritative unit DAG: ${resolution.reason}: ${resolution.detail}`,
         );
       }
       if (resolution.units.length === 0) {
-        error(
-          'Unit ownership "team" requires a non-empty authoritative unit DAG.',
-        );
+        error('Unit ownership "team" requires a non-empty authoritative unit DAG.');
       }
     }
     // Each team builds its own Unit start to finish, so the person's pick of
     // teams is their request for one Unit at a time: a stage-by-stage plan
     // switches here by the two setters' own rules and records, after every
     // refusal and before any write.
-    const switches: Array<{ from: string; to: string; field: string; value: string; asked: PolicyAsk | null }> = [];
+    const switches: Array<{
+      from: string;
+      to: string;
+      field: string;
+      value: string;
+      asked: PolicyAsk | null;
+    }> = [];
     const switchTo = (field: string, next: string, updated: string): void => {
       const asked = requireHumanConstructionPolicyChange(pd, content, field, next, message);
       switches.push({ from: content, to: updated, field, value: next, asked });
       content = updated;
     };
-    if (value === "team" && getField(content, "Construction Iteration")?.trim() !== "unit-major") {
+    if (value === 'team' && getField(content, 'Construction Iteration')?.trim() !== 'unit-major') {
       if (
-        getField(content, "Construction Checkpoints") === "enabled" &&
-        getField(content, "Construction Execution") === "swarm"
+        getField(content, 'Construction Checkpoints') === 'enabled' &&
+        getField(content, 'Construction Execution') === 'swarm'
       ) {
-        switchTo("Construction Execution", "serial", setConstructionPolicyField(content, "Construction Execution", "serial"));
+        switchTo(
+          'Construction Execution',
+          'serial',
+          setConstructionPolicyField(content, 'Construction Execution', 'serial'),
+        );
       }
       switchTo(
-        "Construction Iteration",
-        "unit-major",
-        setOrInsertField(content, "## Runtime State", "Construction Iteration", "unit-major"),
+        'Construction Iteration',
+        'unit-major',
+        setOrInsertField(content, '## Runtime State', 'Construction Iteration', 'unit-major'),
       );
     }
     for (const change of switches) {
-      emitConstructionPolicySet(pd, change.from, change.to, change.field, change.value, change.asked);
+      emitConstructionPolicySet(
+        pd,
+        change.from,
+        change.to,
+        change.field,
+        change.value,
+        change.asked,
+      );
     }
-    content = setOrInsertField(
-      content,
-      "## Runtime State",
-      "Unit Ownership",
-      value,
-    );
+    content = setOrInsertField(content, '## Runtime State', 'Unit Ownership', value);
     // The home of team-built work, recorded once as teams are chosen: every copy
     // of the workspace then knows where its claims are.
-    const home = value === "team" && current !== "team" && homeLocation(content) === null
-      ? buildOutHomeLocation(pd, teammateTook, (dirName, space) => planHomeAddress(pd, dirName, space))
-      : null;
+    const home =
+      value === 'team' && current !== 'team' && homeLocation(content) === null
+        ? buildOutHomeLocation(pd, teammateTook, (dirName, space) =>
+            planHomeAddress(pd, dirName, space),
+          )
+        : null;
     if (home !== null) content = recordHomeLocation(content, home);
-    if (value === "solo") content = removeUnitProgressSection(content);
-    emitAudit(pd, "UNIT_OWNERSHIP_SET", { Mode: value, ...(home !== null ? { [HOME_LOCATION_FIELD]: home } : {}) });
+    if (value === 'solo') content = removeUnitProgressSection(content);
+    emitAudit(pd, 'UNIT_OWNERSHIP_SET', {
+      Mode: value,
+      ...(home !== null ? { [HOME_LOCATION_FIELD]: home } : {}),
+    });
     writeStateFile(pd, content);
     if (switches.length > 0) keepPlanQuestionOver(pd, before, content);
     // Each switch's own line, as the two setters print it. No approval-rhythm
     // command here: run before anyone was asked, it records a choice nobody made;
     // it goes out with the offer (switchBackOnFollowUps) and the staffing question.
     // With no remote, the lead's own record of the work has no copy anywhere else.
-    const onlyHere = home !== null && workspaceHomeLocation(pd) === "local"
-      ? "This workspace has no remote, so AI-DLC's record of this work and your approvals are only on this computer."
-      : null;
-    const notice = [...switches.map((change) => constructionPolicyNotice(change.from, change.to, change.field).notice), onlyHere]
-      .filter((line): line is string => typeof line === "string")
-      .join(" ");
-    console.log(JSON.stringify({
-      updated: true,
-      unit_ownership: value,
-      ...(notice !== "" ? { notice } : {}),
-    }));
+    const onlyHere =
+      home !== null && workspaceHomeLocation(pd) === 'local'
+        ? "This workspace has no remote, so AI-DLC's record of this work and your approvals are only on this computer."
+        : null;
+    const notice = [
+      ...switches.map(
+        (change) => constructionPolicyNotice(change.from, change.to, change.field).notice,
+      ),
+      onlyHere,
+    ]
+      .filter((line): line is string => typeof line === 'string')
+      .join(' ');
+    console.log(
+      JSON.stringify({
+        updated: true,
+        unit_ownership: value,
+        ...(notice !== '' ? { notice } : {}),
+      }),
+    );
   });
 }
 
 function handleSetUnitGateRhythm(args: string[]): void {
-  const values = ["per-stage", "unit-end"];
+  const values = ['per-stage', 'unit-end'];
   if (args.length < 1) {
-    error(`Usage: aidlc-state.ts set-unit-gate-rhythm <${values.join("|")}>`);
+    error(`Usage: aidlc-state.ts set-unit-gate-rhythm <${values.join('|')}>`);
   }
   const value = args[0];
   if (!values.includes(value)) {
-    error(`Invalid unit gate rhythm "${value}". Valid: ${values.join(", ")}.`);
+    error(`Invalid unit gate rhythm "${value}". Valid: ${values.join(', ')}.`);
   }
   const pd = resolveProjectDir(projectDir);
   // Every team's take reads the rhythm from the work's shared plan, so the
@@ -1899,8 +2015,8 @@ function handleSetUnitGateRhythm(args: string[]): void {
     let content = readStateFile(pd);
     if (!isTeamUnitOwnership(content)) {
       error(
-        "Unit gate rhythm requires Unit Ownership: team. " +
-          `Run ${aidlcToolInvocation("state")} set-unit-ownership team first.`,
+        'Unit gate rhythm requires Unit Ownership: team. ' +
+          `Run ${aidlcToolInvocation('state')} set-unit-ownership team first.`,
       );
     }
     const current = readUnitGateRhythm(content);
@@ -1908,34 +2024,57 @@ function handleSetUnitGateRhythm(args: string[]): void {
       error(unitGateRhythmStaysLine(pd, content, current));
     }
     if (elsewhere) return;
-    content = setOrInsertField(
-      content,
-      "## Runtime State",
-      "Unit Gate Rhythm",
-      value,
-    );
-    emitAudit(pd, "UNIT_GATE_RHYTHM_SET", { Rhythm: value });
+    content = setOrInsertField(content, '## Runtime State', 'Unit Gate Rhythm', value);
+    emitAudit(pd, 'UNIT_GATE_RHYTHM_SET', { Rhythm: value });
     writeStateFile(pd, content);
   });
-  const again = `${aidlcToolInvocation("state")} set-unit-gate-rhythm ${value}`;
-  const name = "the approval setting for the Units";
+  const again = `${aidlcToolInvocation('state')} set-unit-gate-rhythm ${value}`;
+  const name = 'the approval setting for the Units';
   try {
     if (elsewhere) {
-      askWhoLeads(pd, { name, start: "The approval setting for the Units", lead: "the lead's to change", doIt: `change ${name}`, notDone: "changed it" }, again);
+      askWhoLeads(
+        pd,
+        {
+          name,
+          start: 'The approval setting for the Units',
+          lead: "the lead's to change",
+          doIt: `change ${name}`,
+          notDone: 'changed it',
+        },
+        again,
+      );
     }
     const sent = shared
-      ? leadsSettingOnPlan(pd, {
-        field: UNIT_GATE_RHYTHM_FIELD,
-        name,
-        what: value === "unit-end" ? "approvals once at the end of each Unit" : "approvals after every stage",
-      }, again)
+      ? leadsSettingOnPlan(
+          pd,
+          {
+            field: UNIT_GATE_RHYTHM_FIELD,
+            name,
+            what:
+              value === 'unit-end'
+                ? 'approvals once at the end of each Unit'
+                : 'approvals after every stage',
+          },
+          again,
+        )
       : { line: null, changed: false };
-    const how = value === "unit-end" ? "once at its end" : "after every stage";
+    const how = value === 'unit-end' ? 'once at its end' : 'after every stage';
     const notice = [
-      sent.line ?? (sent.changed ? `Written on the plan: a Unit taken from now on is approved ${how}; one already taken keeps how it is approved.` : null),
+      sent.line ??
+        (sent.changed
+          ? `Written on the plan: a Unit taken from now on is approved ${how}; one already taken keeps how it is approved.`
+          : null),
       ...takePlanNotes(),
-    ].filter((line): line is string => line !== null && line !== "").join(" ");
-    console.log(JSON.stringify({ updated: true, unit_gate_rhythm: value, ...(notice !== "" ? { notice } : {}) }));
+    ]
+      .filter((line): line is string => line !== null && line !== '')
+      .join(' ');
+    console.log(
+      JSON.stringify({
+        updated: true,
+        unit_gate_rhythm: value,
+        ...(notice !== '' ? { notice } : {}),
+      }),
+    );
   } catch (e) {
     // The lead's word not written, printed as the unit tool prints it.
     console.error(JSON.stringify({ error: errorMessage(e), ...leadWordFields(e) }));
@@ -1952,8 +2091,8 @@ function handleSetUnitGateRhythm(args: string[]): void {
 // asked once at its end, is the end-of-Unit rhythm's already.
 export function unitGateRhythmCanBe(pd: string, content: string, value: UnitGateScope): boolean {
   const other = (row: AuditShardEvent): boolean => {
-    const scope = auditBlockField(row.block, "Gate Scope") ?? "";
-    return (scope === "per-stage" || scope === "unit-end") && scope !== value;
+    const scope = auditBlockField(row.block, 'Gate Scope') ?? '';
+    return (scope === 'per-stage' || scope === 'unit-end') && scope !== value;
   };
   return value === readUnitGateRhythm(content) || !hasCurrentTeamUnitActivity(pd, content, other);
 }
@@ -1962,18 +2101,24 @@ export function unitGateRhythmCanBe(pd: string, content: string, value: UnitGate
 // approved to its end would be asked for again under the other rhythm, and
 // the line names it.
 function unitGateRhythmStaysLine(pd: string, content: string, current: UnitGateScope): string {
-  const last = unitMajorConstructionStageSlugs(getField(content, "Scope") ?? "", content, true).at(-1);
+  const last = unitMajorConstructionStageSlugs(getField(content, 'Scope') ?? '', content, true).at(
+    -1,
+  );
   const dag = resolveBoltDag(pd);
-  const approved = last === undefined || dag.state !== "ok"
-    ? undefined
-    : dag.units.find((unit) => unitGateStatus(pd, last, unit, current) === "approved");
-  const how = current === "unit-end" ? "once at the end of each Unit" : "after every stage";
-  const why = approved === undefined
-    ? ""
-    : `: that would ask you again for the ${unitPlainName(approved)} Unit, which you approved ` +
-      (current === "unit-end" ? "once at its end" : "after every stage");
-  return `The Units are already being approved ${how}, so that stays for this work${why}. ` +
-    `Carry on with \`${entrySkillInvocation()}\`.`;
+  const approved =
+    last === undefined || dag.state !== 'ok'
+      ? undefined
+      : dag.units.find((unit) => unitGateStatus(pd, last, unit, current) === 'approved');
+  const how = current === 'unit-end' ? 'once at the end of each Unit' : 'after every stage';
+  const why =
+    approved === undefined
+      ? ''
+      : `: that would ask you again for the ${unitPlainName(approved)} Unit, which you approved ` +
+        (current === 'unit-end' ? 'once at its end' : 'after every stage');
+  return (
+    `The Units are already being approved ${how}, so that stays for this work${why}. ` +
+    `Carry on with \`${entrySkillInvocation()}\`.`
+  );
 }
 
 interface UnitProgressRefreshPayload {
@@ -1994,27 +2139,27 @@ function parseUnitProgressTable(section: string): {
   order: string[];
 } {
   const lines = section.split(/\r?\n/);
-  const firstTableLine = lines.findIndex((line) => line.startsWith("|"));
-  if (firstTableLine < 0) refuseUnitProgress("Invalid Unit Progress table.");
+  const firstTableLine = lines.findIndex((line) => line.startsWith('|'));
+  if (firstTableLine < 0) refuseUnitProgress('Invalid Unit Progress table.');
   const table = lines.slice(firstTableLine).map((line) =>
-    line.split("|").slice(1, -1).map((cell) => cell.trim())
+    line
+      .split('|')
+      .slice(1, -1)
+      .map((cell) => cell.trim()),
   );
   if (
     table.length < 2 ||
-    table[0][0]?.toLowerCase() !== "unit" ||
+    table[0][0]?.toLowerCase() !== 'unit' ||
     table[1].length !== table[0].length
   ) {
-    refuseUnitProgress("Invalid Unit Progress table header.");
+    refuseUnitProgress('Invalid Unit Progress table header.');
   }
   const header = table[0];
   const separator = table[1];
   const rows = new Map<string, string[]>();
   const order: string[] = [];
   for (const cells of table.slice(2)) {
-    if (
-      cells.length !== header.length ||
-      cells.every((cell) => /^-+$/.test(cell))
-    ) {
+    if (cells.length !== header.length || cells.every((cell) => /^-+$/.test(cell))) {
       continue;
     }
     rows.set(cells[0], cells);
@@ -2040,30 +2185,26 @@ function foldUnitProgressSection(
   if (!target) {
     refuseUnitProgress(`Authoritative Unit Progress has no row for "${unit}".`);
   }
-  const currentIndex = new Map(
-    current.header.map((name, index) => [name, index]),
-  );
+  const currentIndex = new Map(current.header.map((name, index) => [name, index]));
   const rows = authoritative.order.map((rowUnit) => {
-    if (rowUnit === unit) return `| ${target.join(" | ")} |`;
+    if (rowUnit === unit) return `| ${target.join(' | ')} |`;
     const before = current.rows.get(rowUnit);
     const derived = authoritative.rows.get(rowUnit);
     if (!before || !derived) {
-      refuseUnitProgress(
-        `Cannot preserve non-target Unit Progress row "${rowUnit}".`,
-      );
+      refuseUnitProgress(`Cannot preserve non-target Unit Progress row "${rowUnit}".`);
     }
     const preserved = authoritative.header.map((name, index) => {
       const oldIndex = currentIndex.get(name);
       return oldIndex === undefined ? derived[index] : before[oldIndex];
     });
-    return `| ${preserved.join(" | ")} |`;
+    return `| ${preserved.join(' | ')} |`;
   });
   return [
     ...authoritative.preface,
-    `| ${authoritative.header.join(" | ")} |`,
-    `| ${authoritative.separator.join(" | ")} |`,
+    `| ${authoritative.header.join(' | ')} |`,
+    `| ${authoritative.separator.join(' | ')} |`,
     ...rows,
-  ].join("\n");
+  ].join('\n');
 }
 
 function handleRefreshUnitProgress(
@@ -2073,35 +2214,30 @@ function handleRefreshUnitProgress(
   foldOwner?: string,
   afterWrite?: () => void,
 ): void {
-  const payloadRaw = getFlagValue(args, "--payload");
+  const payloadRaw = getFlagValue(args, '--payload');
   if (!payloadRaw) {
-    refuseUnitProgress(
-      "Usage: aidlc-state.ts refresh-unit-progress --payload <base64url-json>",
-    );
+    refuseUnitProgress('Usage: aidlc-state.ts refresh-unit-progress --payload <base64url-json>');
   }
   let payload: UnitProgressRefreshPayload;
   try {
     payload = JSON.parse(
-      Buffer.from(payloadRaw, "base64url").toString("utf-8"),
+      Buffer.from(payloadRaw, 'base64url').toString('utf-8'),
     ) as UnitProgressRefreshPayload;
   } catch (e) {
     refuseUnitProgress(`Invalid unit progress payload: ${errorMessage(e)}`);
   }
   if (
-    typeof payload.section !== "string" ||
-    !payload.section.startsWith("## Unit Progress\n") ||
+    typeof payload.section !== 'string' ||
+    !payload.section.startsWith('## Unit Progress\n') ||
     payload.stage_states === null ||
-    typeof payload.stage_states !== "object"
+    typeof payload.stage_states !== 'object'
   ) {
-    refuseUnitProgress("Invalid unit progress payload shape.");
+    refuseUnitProgress('Invalid unit progress payload shape.');
   }
-  const sectionTail = payload.section.split("\n").slice(1).join("\n");
-  if (
-    /^#{1,6}\s/m.test(sectionTail) ||
-    /^- \*\*[^*]+\*\*:/m.test(sectionTail)
-  ) {
+  const sectionTail = payload.section.split('\n').slice(1).join('\n');
+  if (/^#{1,6}\s/m.test(sectionTail) || /^- \*\*[^*]+\*\*:/m.test(sectionTail)) {
     refuseUnitProgress(
-      "Invalid unit progress payload: embedded headings and state field lines are forbidden.",
+      'Invalid unit progress payload: embedded headings and state field lines are forbidden.',
     );
   }
   const pd = resolveProjectDir(projectDir);
@@ -2109,13 +2245,11 @@ function handleRefreshUnitProgress(
     let content = readStateFile(pd);
     const before = content;
     if (!isTeamUnitOwnership(content)) {
-      refuseUnitProgress(
-        "Refusing Unit Progress refresh: Unit Ownership is not team.",
-      );
+      refuseUnitProgress('Refusing Unit Progress refresh: Unit Ownership is not team.');
     }
-    if (getField(content, "Construction Iteration")?.trim() !== "unit-major") {
+    if (getField(content, 'Construction Iteration')?.trim() !== 'unit-major') {
       refuseUnitProgress(
-        "Refusing Unit Progress refresh: Construction Iteration must be unit-major.",
+        'Refusing Unit Progress refresh: Construction Iteration must be unit-major.',
       );
     }
     let authoritative: ReturnType<typeof deriveTeamUnitProgressModel>;
@@ -2125,132 +2259,113 @@ function handleRefreshUnitProgress(
         content,
         undefined,
         foldUnit ? new Set([foldUnit]) : undefined,
-        foldUnit && foldOwner
-          ? { ownerOverrides: new Map([[foldUnit, foldOwner]]) }
-          : undefined,
+        foldUnit && foldOwner ? { ownerOverrides: new Map([[foldUnit, foldOwner]]) } : undefined,
       );
     } catch (e) {
-      refuseUnitProgress(
-        `Refusing Unit Progress refresh: ${errorMessage(e)}`,
-      );
+      refuseUnitProgress(`Refusing Unit Progress refresh: ${errorMessage(e)}`);
     }
-    const suppliedStates = Object.entries(payload.stage_states).sort(
-      ([a], [b]) => a.localeCompare(b),
+    const suppliedStates = Object.entries(payload.stage_states).sort(([a], [b]) =>
+      a.localeCompare(b),
     );
-    const authoritativeStates = Object.entries(authoritative.stageStates).sort(
-      ([a], [b]) => a.localeCompare(b),
+    const authoritativeStates = Object.entries(authoritative.stageStates).sort(([a], [b]) =>
+      a.localeCompare(b),
     );
     if (
       payload.section !== authoritative.section ||
       JSON.stringify(suppliedStates) !== JSON.stringify(authoritativeStates)
     ) {
       refuseUnitProgress(
-        "Refusing Unit Progress refresh: payload does not match authoritative DAG/artifact/receipt/gate evidence.",
+        'Refusing Unit Progress refresh: payload does not match authoritative DAG/artifact/receipt/gate evidence.',
       );
     }
     // A fold keeps the other Units' rows as main has them. A main that never
     // walked Construction has no table to keep: it gets the whole section.
-    const section = foldUnit && unitProgressSectionRange(content)
-      ? foldUnitProgressSection(
-        currentUnitProgressSection(content),
-        authoritative.section,
-        foldUnit,
-      )
-      : authoritative.section;
+    const section =
+      foldUnit && unitProgressSectionRange(content)
+        ? foldUnitProgressSection(
+            currentUnitProgressSection(content),
+            authoritative.section,
+            foldUnit,
+          )
+        : authoritative.section;
     content = upsertUnitProgressSection(content, section);
     const stageEntries = Object.entries(authoritative.stageStates);
     const completedNow: string[] = [];
     for (const [slug, state] of stageEntries) {
       if (!isCheckboxState(state)) {
-        refuseUnitProgress(
-          `Invalid derived checkbox state for "${slug}": ${state}`,
-        );
+        refuseUnitProgress(`Invalid derived checkbox state for "${slug}": ${state}`);
       }
       const stage = findStageBySlug(slug);
-      if (
-        stage?.phase !== "construction" ||
-        stage.for_each !== "unit-of-work"
-      ) {
+      if (stage?.phase !== 'construction' || stage.for_each !== 'unit-of-work') {
         refuseUnitProgress(`Invalid Unit Progress stage: ${slug}`);
       }
       content = setCheckbox(withStageProgressRow(content, slug), slug, state);
       if (
-        state === "completed" &&
-        (
-          getSlugState(before, slug) !== "completed" ||
-          !hasStageAuditEvent(pd, "STAGE_COMPLETED", slug)
-        )
+        state === 'completed' &&
+        (getSlugState(before, slug) !== 'completed' ||
+          !hasStageAuditEvent(pd, 'STAGE_COMPLETED', slug))
       ) {
         completedNow.push(slug);
       }
     }
 
     const allBlockStagesComplete =
-      stageEntries.length > 0 &&
-      stageEntries.every(([, state]) => state === "completed");
+      stageEntries.length > 0 && stageEntries.every(([, state]) => state === 'completed');
     const blockSlugs = stageEntries.map(([slug]) => slug);
-    const currentSlug = getField(content, "Current Stage") ?? "";
+    const currentSlug = getField(content, 'Current Stage') ?? '';
     let started: string | null = null;
     let phaseBoundary = false;
     let workflowCompleted = false;
-    let completedFinalStage: NonNullable<ReturnType<typeof findStageBySlug>> | null =
-      null;
+    let completedFinalStage: NonNullable<ReturnType<typeof findStageBySlug>> | null = null;
     if (allBlockStagesComplete && blockSlugs.includes(currentSlug)) {
       const finalSlug = blockSlugs[blockSlugs.length - 1];
-      const workflowScope = getField(content, "Scope") ?? "";
+      const workflowScope = getField(content, 'Scope') ?? '';
       const finalStage = findStageBySlug(finalSlug);
       const next = nextInScopeStage(finalSlug, workflowScope, content);
       if (finalStage && next) {
         const nextAfter = nextInScopeStage(next.slug, workflowScope, content);
         const timestamp = isoTimestamp();
         phaseBoundary = finalStage.phase !== next.phase;
-        content = setCheckbox(withStageProgressRow(content, next.slug), next.slug, "in-progress");
-        content = setField(content, "Current Stage", next.slug);
-        content = setField(content, "Lifecycle Phase", next.phase.toUpperCase());
-        content = setField(content, "Next Stage", nextAfter?.slug ?? "none");
-        content = setField(content, "In Progress", next.slug);
-        content = setField(content, "Active Agent", next.lead_agent);
-        content = setField(content, "Status", "Running");
-        content = setField(content, "Last Updated", timestamp);
-        content = setField(content, "Last Completed Stage", finalSlug);
-        content = setField(content, "Next Action", `Execute ${next.name}`);
+        content = setCheckbox(withStageProgressRow(content, next.slug), next.slug, 'in-progress');
+        content = setField(content, 'Current Stage', next.slug);
+        content = setField(content, 'Lifecycle Phase', next.phase.toUpperCase());
+        content = setField(content, 'Next Stage', nextAfter?.slug ?? 'none');
+        content = setField(content, 'In Progress', next.slug);
+        content = setField(content, 'Active Agent', next.lead_agent);
+        content = setField(content, 'Status', 'Running');
+        content = setField(content, 'Last Updated', timestamp);
+        content = setField(content, 'Last Completed Stage', finalSlug);
+        content = setField(content, 'Next Action', `Execute ${next.name}`);
         if (phaseBoundary) {
-          content = setPhaseProgress(content, finalStage.phase, "Verified");
-          content = setPhaseProgress(content, next.phase, "Active");
+          content = setPhaseProgress(content, finalStage.phase, 'Verified');
+          content = setPhaseProgress(content, next.phase, 'Active');
         }
         started = next.slug;
-      } else if (
-        finalStage &&
-        getField(before, "Status") !== "Completed"
-      ) {
+      } else if (finalStage && getField(before, 'Status') !== 'Completed') {
         const timestamp = isoTimestamp();
-        content = setField(content, "Current Stage", finalSlug);
-        content = setField(content, "Status", "Completed");
-        content = setField(content, "Last Updated", timestamp);
-        content = setField(content, "Last Completed Stage", finalSlug);
-        content = setField(content, "In Progress", "none");
-        content = setField(content, "Next Stage", "none");
-        content = setField(content, "Next Action", "Workflow complete");
-        content = setPhaseProgress(content, finalStage.phase, "Verified");
+        content = setField(content, 'Current Stage', finalSlug);
+        content = setField(content, 'Status', 'Completed');
+        content = setField(content, 'Last Updated', timestamp);
+        content = setField(content, 'Last Completed Stage', finalSlug);
+        content = setField(content, 'In Progress', 'none');
+        content = setField(content, 'Next Stage', 'none');
+        content = setField(content, 'Next Action', 'Workflow complete');
+        content = setPhaseProgress(content, finalStage.phase, 'Verified');
         workflowCompleted = true;
         completedFinalStage = finalStage;
       }
     }
-    content = setField(
-      content,
-      "Completed",
-      String(countCheckboxes(content, "completed")),
-    );
+    content = setField(content, 'Completed', String(countCheckboxes(content, 'completed')));
     try {
       for (const slug of completedNow) {
         const stage = findStageBySlug(slug);
-        if (!hasTeamAttemptStageAuditEvent(pd, "STAGE_STARTED", slug)) {
-          emitAudit(pd, "STAGE_STARTED", {
+        if (!hasTeamAttemptStageAuditEvent(pd, 'STAGE_STARTED', slug)) {
+          emitAudit(pd, 'STAGE_STARTED', {
             Stage: slug,
-            Agent: stage?.lead_agent ?? "",
+            Agent: stage?.lead_agent ?? '',
           });
         }
-        emitAudit(pd, "STAGE_COMPLETED", {
+        emitAudit(pd, 'STAGE_COMPLETED', {
           Stage: slug,
           Details: `Stage ${stage?.name ?? slug} completed from team Unit Progress`,
         });
@@ -2258,39 +2373,38 @@ function handleRefreshUnitProgress(
       if (started) {
         const next = findStageBySlug(started);
         if (phaseBoundary) {
-          emitAudit(pd, "PHASE_COMPLETED", {
-            "From phase": "construction",
-            "To phase": next?.phase ?? "",
-            "Stages completed": String(countCheckboxes(content, "completed")),
+          emitAudit(pd, 'PHASE_COMPLETED', {
+            'From phase': 'construction',
+            'To phase': next?.phase ?? '',
+            'Stages completed': String(countCheckboxes(content, 'completed')),
           });
-          emitAudit(pd, "PHASE_VERIFIED", {
-            "Phase boundary": `construction → ${next?.phase ?? ""}`,
+          emitAudit(pd, 'PHASE_VERIFIED', {
+            'Phase boundary': `construction → ${next?.phase ?? ''}`,
           });
-          emitAudit(pd, "PHASE_STARTED", {
-            Phase: next?.phase ?? "",
-            Scope: getField(content, "Scope") ?? "",
+          emitAudit(pd, 'PHASE_STARTED', {
+            Phase: next?.phase ?? '',
+            Scope: getField(content, 'Scope') ?? '',
           });
         }
-        emitAudit(pd, "STAGE_STARTED", {
+        emitAudit(pd, 'STAGE_STARTED', {
           Stage: started,
-          Agent: next?.lead_agent ?? "",
+          Agent: next?.lead_agent ?? '',
           ...answerModeStageStartedFields(pd),
         });
       }
       if (workflowCompleted && completedFinalStage) {
-        const scope = getField(content, "Scope") ?? "";
-        emitAudit(pd, "PHASE_COMPLETED", {
-          "From phase": completedFinalStage.phase,
-          "To phase": "(end)",
-          "Stages completed": String(countCheckboxes(content, "completed")),
+        const scope = getField(content, 'Scope') ?? '';
+        emitAudit(pd, 'PHASE_COMPLETED', {
+          'From phase': completedFinalStage.phase,
+          'To phase': '(end)',
+          'Stages completed': String(countCheckboxes(content, 'completed')),
         });
-        emitAudit(pd, "PHASE_VERIFIED", {
-          "Phase boundary": `${completedFinalStage.phase} → end`,
+        emitAudit(pd, 'PHASE_VERIFIED', {
+          'Phase boundary': `${completedFinalStage.phase} → end`,
         });
-        emitAudit(pd, "WORKFLOW_COMPLETED", {
+        emitAudit(pd, 'WORKFLOW_COMPLETED', {
           Scope: scope,
-          Details:
-            `Scope: ${scope}, ${countCheckboxes(content, "completed")} stages completed`,
+          Details: `Scope: ${scope}, ${countCheckboxes(content, 'completed')} stages completed`,
           ...workflowRollupFields(pd),
         });
       }
@@ -2301,33 +2415,35 @@ function handleRefreshUnitProgress(
     if (workflowCompleted) {
       const completedIntentDir = activeIntent(pd);
       if (completedIntentDir) {
-        updateIntentStatus(pd, completedIntentDir, "complete");
+        updateIntentStatus(pd, completedIntentDir, 'complete');
       }
     }
     afterWrite?.();
     if (!quiet) {
-      console.log(JSON.stringify({
-        refreshed: true,
-        completed: completedNow,
-        started,
-        workflow_completed: workflowCompleted,
-      }));
+      console.log(
+        JSON.stringify({
+          refreshed: true,
+          completed: completedNow,
+          started,
+          workflow_completed: workflowCompleted,
+        }),
+      );
     }
   });
 }
 
 function handleFoldUnitMerge(args: string[]): void {
-  const unit = getFlagValue(args, "--unit");
-  const pinnedOid = getFlagValue(args, "--pinned-oid");
-  const generationRaw = getFlagValue(args, "--generation");
+  const unit = getFlagValue(args, '--unit');
+  const pinnedOid = getFlagValue(args, '--pinned-oid');
+  const generationRaw = getFlagValue(args, '--generation');
   if (!unit || !pinnedOid || !generationRaw) {
     error(
-      "Usage: aidlc-state.ts fold-unit-merge --unit <unit> --pinned-oid <oid> --generation <n>",
+      'Usage: aidlc-state.ts fold-unit-merge --unit <unit> --pinned-oid <oid> --generation <n>',
     );
   }
   const generation = Number(generationRaw);
   if (!Number.isInteger(generation) || generation < 1) {
-    error("--generation must be a positive integer.");
+    error('--generation must be a positive integer.');
   }
   const pd = resolveProjectDir(projectDir);
   const existing = readUnitMergeTransaction(pd, unit);
@@ -2336,7 +2452,7 @@ function handleFoldUnitMerge(args: string[]): void {
     existing.pinned_oid !== pinnedOid ||
     existing.generation !== generation ||
     !existing.git_commit_oid ||
-    !["git-landed", "state-folded", "complete"].includes(existing.status)
+    !['git-landed', 'state-folded', 'complete'].includes(existing.status)
   ) {
     error(`No git-landed Unit merge transaction matches "${unit}" at ${pinnedOid}.`);
   }
@@ -2344,32 +2460,21 @@ function handleFoldUnitMerge(args: string[]): void {
   const mergeCommitOid = transaction.git_commit_oid!;
   const space = activeSpace(pd);
   const intentUuid = activeIntentUuid(pd, space);
-  if (
-    !intentUuid ||
-    transaction.space !== space ||
-    transaction.intent_uuid !== intentUuid
-  ) {
+  if (!intentUuid || transaction.space !== space || transaction.intent_uuid !== intentUuid) {
     error(`Unit "${unit}" merge transaction belongs to another active space or intent.`);
   }
-  const ancestor = spawnSync(
-    "git",
-    ["merge-base", "--is-ancestor", mergeCommitOid, "HEAD"],
-    { cwd: pd, encoding: "utf-8" },
-  );
+  const ancestor = spawnSync('git', ['merge-base', '--is-ancestor', mergeCommitOid, 'HEAD'], {
+    cwd: pd,
+    encoding: 'utf-8',
+  });
   if (ancestor.status !== 0) {
-    error(
-      `Unit "${unit}" merge commit ${mergeCommitOid} is not present on main.`,
-    );
+    error(`Unit "${unit}" merge commit ${mergeCommitOid} is not present on main.`);
   }
-  const parents = spawnSync(
-    "git",
-    ["show", "-s", "--format=%P", mergeCommitOid],
-    { cwd: pd, encoding: "utf-8" },
-  );
-  if (
-    parents.status !== 0 ||
-    parents.stdout.trim().split(/\s+/)[1] !== pinnedOid
-  ) {
+  const parents = spawnSync('git', ['show', '-s', '--format=%P', mergeCommitOid], {
+    cwd: pd,
+    encoding: 'utf-8',
+  });
+  if (parents.status !== 0 || parents.stdout.trim().split(/\s+/)[1] !== pinnedOid) {
     error(`Unit "${unit}" has no controlled merge commit for pinned OID ${pinnedOid}.`);
   }
   const mainShard = auditShardName(pd);
@@ -2383,26 +2488,25 @@ function handleFoldUnitMerge(args: string[]): void {
   const gate = mainRows
     .filter(
       (row) =>
-        (row.event === "GATE_APPROVED" || row.event === "GATE_REJECTED") &&
-        auditBlockField(row.block, "Stage") === "unit-merge" &&
-        auditBlockField(row.block, "Unit") === unit &&
-        auditBlockField(row.block, "Pinned OID") === pinnedOid &&
-        auditBlockField(row.block, "Attempt Generation") ===
-          String(generation) &&
-        auditBlockField(row.block, "Gate Scope") === "unit-merge",
+        (row.event === 'GATE_APPROVED' || row.event === 'GATE_REJECTED') &&
+        auditBlockField(row.block, 'Stage') === 'unit-merge' &&
+        auditBlockField(row.block, 'Unit') === unit &&
+        auditBlockField(row.block, 'Pinned OID') === pinnedOid &&
+        auditBlockField(row.block, 'Attempt Generation') === String(generation) &&
+        auditBlockField(row.block, 'Gate Scope') === 'unit-merge',
     )
     .at(-1);
-  if (gate?.event !== "GATE_APPROVED") {
+  if (gate?.event !== 'GATE_APPROVED') {
     error(`Unit "${unit}" has no current approved merge-gate receipt.`);
   }
-  const gateStrategy = auditBlockField(gate.block, "Strategy");
-  const gateTarget = auditBlockField(gate.block, "Target branch");
-  const branch = spawnSync("git", ["branch", "--show-current"], {
+  const gateStrategy = auditBlockField(gate.block, 'Strategy');
+  const gateTarget = auditBlockField(gate.block, 'Target branch');
+  const branch = spawnSync('git', ['branch', '--show-current'], {
     cwd: pd,
-    encoding: "utf-8",
+    encoding: 'utf-8',
   });
   if (
-    gateStrategy !== "merge" ||
+    gateStrategy !== 'merge' ||
     !gateTarget ||
     branch.status !== 0 ||
     branch.stdout.trim() !== gateTarget ||
@@ -2412,17 +2516,13 @@ function handleFoldUnitMerge(args: string[]): void {
   }
   const authorization = transaction.state_fold_authorized;
   if (!authorization) {
-    error(
-      `Unit "${unit}" state fold has no land-bound claim authorization.`,
-    );
+    error(`Unit "${unit}" state fold has no land-bound claim authorization.`);
   }
   if (authorization.owner !== transaction.owner) {
-    error(
-      `Unit "${unit}" merge journal owner does not match the pinned claim owner.`,
-    );
+    error(`Unit "${unit}" merge journal owner does not match the pinned claim owner.`);
   }
   const liveAuthorized =
-    authorization.mode === "live-claim" &&
+    authorization.mode === 'live-claim' &&
     authorization.observed_oid === pinnedOid &&
     eventMatchesClaimAttempt(
       pd,
@@ -2430,28 +2530,22 @@ function handleFoldUnitMerge(args: string[]): void {
       unit,
     );
   const releasedAuthorized =
-    authorization.mode === "released-after-git" &&
+    authorization.mode === 'released-after-git' &&
     transaction.released_after_git !== undefined &&
-    authorization.observed_oid ===
-      transaction.released_after_git.tombstone_oid &&
+    authorization.observed_oid === transaction.released_after_git.tombstone_oid &&
     transaction.released_after_git.tombstone_generation === generation + 1 &&
     mainRows.some(
       (row) =>
-        row.event === "RECOVERY_COMPLETED" &&
-        auditBlockField(row.block, "Recovery") ===
-          "unit-merge-released-attempt" &&
-        auditBlockField(row.block, "Unit") === unit &&
-        auditBlockField(row.block, "Pinned OID") === pinnedOid &&
-        auditBlockField(row.block, "Attempt Generation") ===
-          String(generation) &&
-        auditBlockField(row.block, "Tombstone OID") ===
+        row.event === 'RECOVERY_COMPLETED' &&
+        auditBlockField(row.block, 'Recovery') === 'unit-merge-released-attempt' &&
+        auditBlockField(row.block, 'Unit') === unit &&
+        auditBlockField(row.block, 'Pinned OID') === pinnedOid &&
+        auditBlockField(row.block, 'Attempt Generation') === String(generation) &&
+        auditBlockField(row.block, 'Tombstone OID') ===
           transaction.released_after_git?.tombstone_oid &&
-        auditBlockField(row.block, "Tombstone Generation") ===
-          String(
-            transaction.released_after_git?.tombstone_generation,
-          ) &&
-        auditBlockField(row.block, "User Input") ===
-          transaction.released_after_git?.user_input,
+        auditBlockField(row.block, 'Tombstone Generation') ===
+          String(transaction.released_after_git?.tombstone_generation) &&
+        auditBlockField(row.block, 'User Input') === transaction.released_after_git?.user_input,
     );
   if (!liveAuthorized && !releasedAuthorized) {
     error(`Unit "${unit}" merge attempt generation is no longer current.`);
@@ -2459,94 +2553,82 @@ function handleFoldUnitMerge(args: string[]): void {
 
   const liveState = readStateFile(pd);
   if (!isTeamUnitOwnership(liveState)) {
-    error("Unit merge folding requires Unit Ownership: team.");
+    error('Unit merge folding requires Unit Ownership: team.');
   }
-  const model = deriveTeamUnitProgressModel(
-    pd,
-    liveState,
-    undefined,
-    new Set([unit]),
-    {
-      ownerOverrides: new Map([[unit, authorization.owner]]),
-    },
-  );
+  const model = deriveTeamUnitProgressModel(pd, liveState, undefined, new Set([unit]), {
+    ownerOverrides: new Map([[unit, authorization.owner]]),
+  });
   const payload = Buffer.from(
     JSON.stringify({
       section: model.section,
       stage_states: model.stageStates,
     }),
-    "utf-8",
-  ).toString("base64url");
-  handleRefreshUnitProgress(
-    ["--payload", payload],
-    true,
-    unit,
-    authorization.owner,
-    () => {
-      const alreadyMerged = readAuditShardEvents(pd).some(
-        (row) =>
-          row.event === "UNIT_MERGED" &&
-          auditBlockField(row.block, "Unit") === unit &&
-          auditBlockField(row.block, "Pinned OID") === pinnedOid &&
-          auditBlockField(row.block, "Attempt Generation") ===
-            String(generation),
+    'utf-8',
+  ).toString('base64url');
+  handleRefreshUnitProgress(['--payload', payload], true, unit, authorization.owner, () => {
+    const alreadyMerged = readAuditShardEvents(pd).some(
+      (row) =>
+        row.event === 'UNIT_MERGED' &&
+        auditBlockField(row.block, 'Unit') === unit &&
+        auditBlockField(row.block, 'Pinned OID') === pinnedOid &&
+        auditBlockField(row.block, 'Attempt Generation') === String(generation),
+    );
+    if (!alreadyMerged) {
+      appendAuditEntryUnlocked(
+        'UNIT_MERGED',
+        {
+          Unit: unit,
+          Owner: authorization.owner,
+          'Pinned OID': pinnedOid,
+          'Merge commit OID': mergeCommitOid,
+          'Attempt Generation': String(generation),
+        },
+        pd,
       );
-      if (!alreadyMerged) {
-        appendAuditEntryUnlocked(
-          "UNIT_MERGED",
-          {
-            Unit: unit,
-            Owner: authorization.owner,
-            "Pinned OID": pinnedOid,
-            "Merge commit OID": mergeCommitOid,
-            "Attempt Generation": String(generation),
-          },
-          pd,
-        );
-      }
-    },
+    }
+  });
+  console.log(
+    JSON.stringify({
+      folded: true,
+      unit,
+      pinned_oid: pinnedOid,
+      generation,
+    }),
   );
-  console.log(JSON.stringify({
-    folded: true,
-    unit,
-    pinned_oid: pinnedOid,
-    generation,
-  }));
 }
 
 function handleSyncUnitScopeStage(args: string[]): void {
   const slug = args[0];
-  const unit = getFlagValue(args.slice(1), "--unit");
+  const unit = getFlagValue(args.slice(1), '--unit');
   if (!slug || !unit) {
-    error("Usage: aidlc-state.ts sync-unit-scope-stage <stage> --unit <unit>");
+    error('Usage: aidlc-state.ts sync-unit-scope-stage <stage> --unit <unit>');
   }
   const pd = resolveProjectDir(projectDir);
   withAuditLock(pd, () => {
     let content = readStateFile(pd);
     const stamp = validateLiveUnitScope(pd, unit);
-    if (!stamp) error("Scoped Unit stage sync requires a live Unit claim.");
+    if (!stamp) error('Scoped Unit stage sync requires a live Unit claim.');
     const stage = findStageBySlug(slug);
-    if (
-      stage?.phase !== "construction" ||
-      stage.for_each !== "unit-of-work"
-    ) {
+    if (stage?.phase !== 'construction' || stage.for_each !== 'unit-of-work') {
       error(`Stage "${slug}" is not a per-unit Construction stage.`);
     }
-    content = setField(content, "Current Stage", slug);
-    content = setField(content, "Lifecycle Phase", "CONSTRUCTION");
-    content = setField(content, "In Progress", slug);
-    content = setField(content, "Active Agent", stage.lead_agent);
-    if (getSlugState(content, slug) !== "completed") {
-      content = setCheckbox(withStageProgressRow(content, slug), slug, "in-progress");
+    content = setField(content, 'Current Stage', slug);
+    content = setField(content, 'Lifecycle Phase', 'CONSTRUCTION');
+    content = setField(content, 'In Progress', slug);
+    content = setField(content, 'Active Agent', stage.lead_agent);
+    if (getSlugState(content, slug) !== 'completed') {
+      content = setCheckbox(withStageProgressRow(content, slug), slug, 'in-progress');
     }
-    content = setField(content, "Last Updated", isoTimestamp());
+    content = setField(content, 'Last Updated', isoTimestamp());
     writeStateFile(pd, content);
-    console.log(JSON.stringify({
-      synced: true,
-      stage: slug,
-      unit,
-      generation: stamp.generation,
-    }));
+    console.log(
+      JSON.stringify({
+        synced: true,
+        stage: slug,
+        unit,
+        generation: stamp.generation,
+      }),
+    );
   });
 }
 
@@ -2595,31 +2677,45 @@ export interface ParkResult {
 // (an empty ledger is not one).
 function handlePark(args: string[]): void {
   const pd = resolveProjectDir(projectDir);
-  const asked = args.includes("--person-asked");
+  const asked = args.includes('--person-asked');
   const attendedSession = humanTurnMintAllowed();
-  const autonomous = () => getField(readStateFile(pd), "Construction Autonomy Mode")?.trim() === "autonomous";
+  const autonomous = () =>
+    getField(readStateFile(pd), 'Construction Autonomy Mode')?.trim() === 'autonomous';
   if (!asked && attendedSession && autonomous()) {
-    const message = "Not parked: Construction Autonomy Mode is autonomous, as the person chose, so the work goes on. " +
-      `If the person asked to stop, run \`${aidlcToolInvocation("orchestrate")} park --person-asked\`; if not, run ` +
-      `\`${aidlcToolInvocation("orchestrate")} next\` and carry on.`;
-    exitWithError({ message, auditMessage: message, agentGuidance: "person-decided" });
+    const message =
+      'Not parked: Construction Autonomy Mode is autonomous, as the person chose, so the work goes on. ' +
+      `If the person asked to stop, run \`${aidlcToolInvocation('orchestrate')} park --person-asked\`; if not, run ` +
+      `\`${aidlcToolInvocation('orchestrate')} next\` and carry on.`;
+    exitWithError({ message, auditMessage: message, agentGuidance: 'person-decided' });
   }
   // Their stop outlives the run's own approvals after it and the one decision
   // the same message gave (personTurnStands).
-  const replied = asked && attendedSession && personTurnStands(pd, "request");
+  const replied = asked && attendedSession && personTurnStands(pd, 'request');
   const activation = hookActivation();
-  const hostMissesReplies = activation?.missedReply !== undefined || activation?.missesReplies === true;
-  const missedReply = asked && attendedSession && !replied && autonomous() &&
+  const hostMissesReplies =
+    activation?.missedReply !== undefined || activation?.missesReplies === true;
+  const missedReply =
+    asked &&
+    attendedSession &&
+    !replied &&
+    autonomous() &&
     (hostMissesReplies || noMessageOfThisChat(pd));
   const result = parkWorkflow(pd, { attended: replied || missedReply });
-  const why = hostMissesReplies ? "this host can miss one" : "none of this chat's messages reached the record";
-  console.log(JSON.stringify(missedReply
-    ? {
-      ...result,
-      note: `No reply from the person was on record (${why}), so this stop is recorded as theirs. ` +
-        "Tell them in one line that the work is parked and resumes when they ask.",
-    }
-    : result));
+  const why = hostMissesReplies
+    ? 'this host can miss one'
+    : "none of this chat's messages reached the record";
+  console.log(
+    JSON.stringify(
+      missedReply
+        ? {
+            ...result,
+            note:
+              `No reply from the person was on record (${why}), so this stop is recorded as theirs. ` +
+              'Tell them in one line that the work is parked and resumes when they ask.',
+          }
+        : result,
+    ),
+  );
 }
 
 // A chat the engine can name (Claude Code's and Codex's shells name it, and the
@@ -2634,8 +2730,12 @@ function noMessageOfThisChat(pd: string): boolean {
     if (chat === null) return false;
     const unreadable: string[] = [];
     const rows = readAuditShardEvents(pd, undefined, undefined, unreadable);
-    return unreadable.length === 0 && !rows.some((row) =>
-      row.event === "HUMAN_TURN" && (auditBlockField(row.block, "Session") ?? chat) === chat
+    return (
+      unreadable.length === 0 &&
+      !rows.some(
+        (row) =>
+          row.event === 'HUMAN_TURN' && (auditBlockField(row.block, 'Session') ?? chat) === chat,
+      )
     );
   } catch {
     return false;
@@ -2658,10 +2758,11 @@ function parkedWords(pd: string, stage: string): Record<string, string> {
       ? { [PERSONS_WORDS_FIELD]: words, ...(id ? { [PERSONS_MESSAGE_FIELD]: id } : {}) }
       : {};
   try {
-    const standing = standingPersonTurn(pd, "request", { replies: true });
+    const standing = standingPersonTurn(pd, 'request', { replies: true });
     if (standing === null) return {};
     const reply = personsGateReply(pd, resolveInvokingSessionId(pd), stage);
-    if (reply.words && !isNonAnswer(reply.words)) return { ...fields(reply.words, reply.messageId), ...windowMessageIds(reply) };
+    if (reply.words && !isNonAnswer(reply.words))
+      return { ...fields(reply.words, reply.messageId), ...windowMessageIds(reply) };
     const standingId = auditBlockField(standing.block, PERSONS_MESSAGE_FIELD);
     const standingMessage = standingId === null ? null : readMessage(pd, standingId);
     if (standingMessage !== null && standingMessage.words !== null) {
@@ -2669,20 +2770,23 @@ function parkedWords(pd: string, stage: string): Record<string, string> {
     }
     const rows = sortAttemptEvents(readAuditShardEvents(pd));
     let turnAt = -1;
-    for (let i = 0; i < rows.length; i++) if (rows[i].event === "HUMAN_TURN") turnAt = i;
+    for (let i = 0; i < rows.length; i++) if (rows[i].event === 'HUMAN_TURN') turnAt = i;
     if (turnAt === -1) return {};
     for (let i = rows.length - 1; i > turnAt; i--) {
       const row = rows[i];
-      const theirApproval = row.event === "PLAN_APPROVAL_RECORDED" ||
-        (row.event === "GATE_APPROVED" && auditBlockField(row.block, "User Input") !== null &&
-          auditBlockField(row.block, "Autonomous") !== "true" &&
+      const theirApproval =
+        row.event === 'PLAN_APPROVAL_RECORDED' ||
+        (row.event === 'GATE_APPROVED' &&
+          auditBlockField(row.block, 'User Input') !== null &&
+          auditBlockField(row.block, 'Autonomous') !== 'true' &&
           auditBlockField(row.block, APPROVED_TOGETHER_WITH_FIELD) === null);
       if (!theirApproval) continue;
       // An approval row that kept no words of theirs (a Plan Approval receipt)
       // stood on that same turn, whose message holds them.
       const turnId = auditBlockField(rows[turnAt].block, PERSONS_MESSAGE_FIELD);
       const kept = turnId === null ? null : readMessage(pd, turnId);
-      const words = auditBlockField(row.block, PERSONS_WORDS_FIELD) ??
+      const words =
+        auditBlockField(row.block, PERSONS_WORDS_FIELD) ??
         (kept && kept.words !== null ? personsWordsText(kept.words) : null);
       return fields(words, auditBlockField(row.block, PERSONS_MESSAGE_FIELD) ?? turnId);
     }
@@ -2694,22 +2798,23 @@ function parkedWords(pd: string, stage: string): Record<string, string> {
 
 export function parkWorkflow(pd: string, opts: { attended?: boolean } = {}): ParkResult {
   const initialContent = readStateFile(pd);
-  const autonomous = getField(initialContent, "Construction Autonomy Mode")?.trim() === "autonomous";
+  const autonomous =
+    getField(initialContent, 'Construction Autonomy Mode')?.trim() === 'autonomous';
   // One owner for every caller: an unattended run has nobody to resume it, so
   // it never parks itself under the autonomous grant, whatever the caller says.
   if (autonomous && !humanTurnMintAllowed()) {
     error(
-      "Refusing to park: AIDLC_UNATTENDED=1 is set and Construction Autonomy Mode is autonomous, so nobody is " +
-        "here to resume the run; it keeps moving.",
+      'Refusing to park: AIDLC_UNATTENDED=1 is set and Construction Autonomy Mode is autonomous, so nobody is ' +
+        'here to resume the run; it keeps moving.',
     );
   }
   if (opts.attended !== true && autonomous) {
     error(
-      "Refusing to park: Construction Autonomy Mode is autonomous and no reply from the person is on record " +
-        "since the last decision, so the run keeps moving. When the person asks to stop, park then: their " +
-        "stop wins over the autonomous grant. If their stop is not on record, run " +
-        `\`${aidlcToolInvocation("bolt")} set-autonomy --mode gated\` (Construction then stops for approval at ` +
-        "each Bolt), then park.",
+      'Refusing to park: Construction Autonomy Mode is autonomous and no reply from the person is on record ' +
+        'since the last decision, so the run keeps moving. When the person asks to stop, park then: their ' +
+        'stop wins over the autonomous grant. If their stop is not on record, run ' +
+        `\`${aidlcToolInvocation('bolt')} set-autonomy --mode gated\` (Construction then stops for approval at ` +
+        'each Bolt), then park.',
     );
   }
   // A checkout that holds a Unit claim parks that Unit there; any other parks
@@ -2724,43 +2829,44 @@ export function parkWorkflow(pd: string, opts: { attended?: boolean } = {}): Par
         generation: scopeStamp.generation,
         parked_at: isoTimestamp(),
       })}\n`,
-      "utf-8",
+      'utf-8',
     );
     process.stderr.write(
       `[aidlc] warning: parked Unit "${scopeStamp.unit}" locally from its checkout stamp; ` +
-        "claim liveness was not required and will be rechecked at the next claim-sensitive boundary.\n",
+        'claim liveness was not required and will be rechecked at the next claim-sensitive boundary.\n',
     );
     return { parked: true, unit: scopeStamp.unit, checkout_local: true };
   }
   return withAuditLock(pd, (): ParkResult => {
     let content = readStateFile(pd);
-    const status = getField(content, "Status");
-    if (status === "Completed") {
-      error("Workflow is already Completed - nothing to park.");
+    const status = getField(content, 'Status');
+    if (status === 'Completed') {
+      error('Workflow is already Completed - nothing to park.');
     }
-    if (status === "Archived") {
+    if (status === 'Archived') {
       error(
-        "Workflow is Archived - nothing to park. Bring it back first with " +
+        'Workflow is Archived - nothing to park. Bring it back first with ' +
           `\`${entrySkillInvocation()} intent unarchive <name>\`.`,
       );
     }
-    const currentSlug = getField(content, "Current Stage") ?? "";
+    const currentSlug = getField(content, 'Current Stage') ?? '';
     if (currentSlug.length === 0) {
-      error("State file has no Current Stage - cannot park.");
+      error('State file has no Current Stage - cannot park.');
     }
     const timestamp = isoTimestamp();
     // The conductor's own park after a reply that asked for something else
     // keeps none of it: the step that resumes here calls these words their stop.
     const words = opts.attended === true ? parkedWords(pd, currentSlug) : {};
-    emitAudit(pd, "WORKFLOW_PARKED", { Stage: currentSlug, ...words });
-    content = setOrInsertField(content, "## Runtime State", "Parked", timestamp);
-    content = setOrInsertField(content, "## Runtime State", "Parked At Stage", currentSlug);
+    emitAudit(pd, 'WORKFLOW_PARKED', { Stage: currentSlug, ...words });
+    content = setOrInsertField(content, '## Runtime State', 'Parked', timestamp);
+    content = setOrInsertField(content, '## Runtime State', 'Parked At Stage', currentSlug);
     // A person's park is theirs to resume, so the Stop hook lets it end an
     // autonomous turn; it still keeps every other autonomous run moving.
-    content = opts.attended === true
-      ? setOrInsertField(content, "## Runtime State", "Parked By", "person")
-      : removeField(content, "Parked By");
-    content = setField(content, "Last Updated", timestamp);
+    content =
+      opts.attended === true
+        ? setOrInsertField(content, '## Runtime State', 'Parked By', 'person')
+        : removeField(content, 'Parked By');
+    content = setField(content, 'Last Updated', timestamp);
     writeStateFile(pd, content);
     return { parked: true, stage: currentSlug, timestamp };
   });
@@ -2779,24 +2885,26 @@ function handleUnpark(_args: string[]): void {
     } catch {
       // Idempotent.
     }
-    console.log(JSON.stringify({
-      unparked: true,
-      was_parked: wasParked,
-      checkout_local: true,
-    }));
+    console.log(
+      JSON.stringify({
+        unparked: true,
+        was_parked: wasParked,
+        checkout_local: true,
+      }),
+    );
     return;
   }
   withAuditLock(pd, () => {
     let content = readStateFile(pd);
-    const wasParked = (getField(content, "Parked") ?? "").trim().length > 0;
+    const wasParked = (getField(content, 'Parked') ?? '').trim().length > 0;
     // Remove the runtime markers (no-op if absent - unpark is idempotent).
-    content = removeField(content, "Parked");
-    content = removeField(content, "Parked At Stage");
-    content = removeField(content, "Parked By");
+    content = removeField(content, 'Parked');
+    content = removeField(content, 'Parked At Stage');
+    content = removeField(content, 'Parked By');
     if (wasParked) {
       const ts = isoTimestamp();
-      emitAudit(pd, "WORKFLOW_UNPARKED", {});
-      content = setField(content, "Last Updated", ts);
+      emitAudit(pd, 'WORKFLOW_UNPARKED', {});
+      content = setField(content, 'Last Updated', ts);
     }
     writeStateFile(pd, content);
     console.log(JSON.stringify({ unparked: true, was_parked: wasParked }));
@@ -2827,48 +2935,49 @@ function handleUnpark(_args: string[]): void {
 // starting this stage.
 function handleUnit(args: string[]): void {
   const action = args[0];
-  const VALID_UNIT_ACTIONS = new Set(["start", "pause", "resume", "complete"]);
+  const VALID_UNIT_ACTIONS = new Set(['start', 'pause', 'resume', 'complete']);
   if (!action || !VALID_UNIT_ACTIONS.has(action)) {
     error(
       `Usage: aidlc-state.ts unit <start|pause|resume|complete> --stage <slug> --unit <name> [--reason <text>] [--next-action <text>] [--set-aside-for <unit>] [--wave] [--message <id>]`,
     );
   }
   const rest = args.slice(1);
-  const slug = getFlagValue(rest, "--stage");
-  const unit = getFlagValue(rest, "--unit");
-  const rawReason = getFlagValue(rest, "--reason");
-  const rawNextAction = getFlagValue(rest, "--next-action");
-  const waveMode = rest.includes("--wave");
-  const setAsideFor = getFlagValue(rest, "--set-aside-for")?.trim();
+  const slug = getFlagValue(rest, '--stage');
+  const unit = getFlagValue(rest, '--unit');
+  const rawReason = getFlagValue(rest, '--reason');
+  const rawNextAction = getFlagValue(rest, '--next-action');
+  const waveMode = rest.includes('--wave');
+  const setAsideFor = getFlagValue(rest, '--set-aside-for')?.trim();
   // The message the person said to go on without the Unit's review in.
-  const namedMessage = getFlagValue(rest, "--message");
+  const namedMessage = getFlagValue(rest, '--message');
   const reason = rawReason?.trim();
   const nextAction = rawNextAction?.trim();
-  if (!slug) error("Missing --stage <slug>");
-  if (!unit) error("Missing --unit <name>");
+  if (!slug) error('Missing --stage <slug>');
+  if (!unit) error('Missing --unit <name>');
   const unitNameError = validateUnitName(unit);
   if (unitNameError) error(unitNameError);
-  validateStateLineValue("--reason", rawReason);
-  validateStateLineValue("--next-action", rawNextAction);
+  validateStateLineValue('--reason', rawReason);
+  validateStateLineValue('--next-action', rawNextAction);
   const stage = findStageBySlug(slug);
   if (!stage) error(`Unknown stage: ${slug}`);
-  if (stage.for_each !== "unit-of-work") {
+  if (stage.for_each !== 'unit-of-work') {
     error(`Stage "${slug}" is not per-unit (for_each: unit-of-work); unit receipts do not apply.`);
   }
   // A unit set aside while already paused keeps its own reason and next action
   // (carried over below), so they need not be given again.
-  if (action === "pause" && setAsideFor === undefined) {
-    if (!reason) error("unit pause requires --reason <text> (why the unit stopped).");
-    if (!nextAction) error("unit pause requires --next-action <text> (the exact next step on resume).");
+  if (action === 'pause' && setAsideFor === undefined) {
+    if (!reason) error('unit pause requires --reason <text> (why the unit stopped).');
+    if (!nextAction)
+      error('unit pause requires --next-action <text> (the exact next step on resume).');
   }
-  if (waveMode && action !== "complete") {
-    error("unit --wave is supported only with the complete action.");
+  if (waveMode && action !== 'complete') {
+    error('unit --wave is supported only with the complete action.');
   }
   if (setAsideFor !== undefined) {
-    if (action !== "pause") error("unit --set-aside-for is supported only with the pause action.");
+    if (action !== 'pause') error('unit --set-aside-for is supported only with the pause action.');
     const forError = validateUnitName(setAsideFor);
     if (forError) error(forError);
-    if (setAsideFor === unit) error("unit --set-aside-for must name another unit.");
+    if (setAsideFor === unit) error('unit --set-aside-for must name another unit.');
   }
 
   const pd = resolveProjectDir(projectDir);
@@ -2878,11 +2987,11 @@ function handleUnit(args: string[]): void {
   // `unit start` calls could both pass the single-active-unit check.
   withAuditLock(pd, () => {
     let content = readStateFile(pd);
-    const scope = getField(content, "Scope");
+    const scope = getField(content, 'Scope');
     if (usesStageLevelPerUnitArtifacts(scope, content)) {
       error(
         `Refusing unit ${action} for "${unit}": this work has no Units (Units Generation ` +
-          "is not on its plan, or has not run), so this stage runs once at stage level.",
+          'is not on its plan, or has not run), so this stage runs once at stage level.',
       );
     }
 
@@ -2892,32 +3001,34 @@ function handleUnit(args: string[]): void {
     if (autonomousSwarmOwnsStage(stage, content, pd)) {
       error(
         `Refusing unit ${action}: Construction Autonomy Mode is autonomous. The swarm referee ` +
-          "owns per-unit bookkeeping (SWARM_UNIT_* receipts); interactive unit receipts apply " +
-          "only when the engine routes the stage inline.",
+          'owns per-unit bookkeeping (SWARM_UNIT_* receipts); interactive unit receipts apply ' +
+          'only when the engine routes the stage inline.',
       );
     }
 
     const resolution = resolveBoltDag(pd);
-    if (resolution.state === "malformed") {
+    if (resolution.state === 'malformed') {
       error(
         `Refusing unit ${action}: the authoritative unit DAG is ${resolution.reason} ` +
           `(${resolution.detail}). Fix unit-of-work-dependency.md first.`,
       );
     }
-    if (resolution.state !== "ok" || !resolution.units.includes(unit)) {
-      error(
-        `Refusing unit ${action} for "${unit}": it is not in the authoritative unit DAG.`,
-      );
+    if (resolution.state !== 'ok' || !resolution.units.includes(unit)) {
+      error(`Refusing unit ${action} for "${unit}": it is not in the authoritative unit DAG.`);
     }
     if (setAsideFor !== undefined && !resolution.units.includes(setAsideFor)) {
-      error(`Refusing unit pause for "${unit}": "${setAsideFor}" is not in the authoritative unit DAG.`);
+      error(
+        `Refusing unit pause for "${unit}": "${setAsideFor}" is not in the authoritative unit DAG.`,
+      );
     }
 
     const open = unitOpenCheckpoints(pd, slug);
     const checkpoint = open[0] ?? null;
     // The person picked recording this receipt on the gate's recovery ask.
-    const completionPicked = action === "complete" && !checkpoint &&
-      guardRecoveryAskSelected(pd, content, slug, unit, "record-unit-completion");
+    const completionPicked =
+      action === 'complete' &&
+      !checkpoint &&
+      guardRecoveryAskSelected(pd, content, slug, unit, 'record-unit-completion');
     let pauseReason = reason;
     let pauseNextAction = nextAction;
 
@@ -2925,27 +3036,28 @@ function handleUnit(args: string[]): void {
     // wave has no completion receipt yet, and old wave receipts can remain
     // after an explicit switch to unit-major, so ledger mode is insufficient.
     // The route check is read-only and shares this lock's ledger snapshot.
-    const routed = action === "complete"
-      ? {}
-      : readEngineUnitDirective(pd, slug, unit, action, stateSessionOverride, error);
+    const routed =
+      action === 'complete'
+        ? {}
+        : readEngineUnitDirective(pd, slug, unit, action, stateSessionOverride, error);
     // A Unit's questions before the wave are the wave's own step.
     if (routesWave(routed, slug)) {
       if (!routed.wave) {
         throw new UnitWaveRouteRefusalError(
           `Refusing unit ${action} for "${unit}" of "${slug}": this step asks ` +
-            `${typeof routed.unit === "string" ? routed.unit : unit}'s questions before the stage's wave builds it, ` +
-            "and a serial Unit receipt here would drop that wave. Ask them, then run " +
-            `\`${aidlcToolInvocation("orchestrate")} next\`.`,
+            `${typeof routed.unit === 'string' ? routed.unit : unit}'s questions before the stage's wave builds it, ` +
+            'and a serial Unit receipt here would drop that wave. Ask them, then run ' +
+            `\`${aidlcToolInvocation('orchestrate')} next\`.`,
         );
       }
       throw new UnitWaveRouteRefusalError(
         `Refusing unit ${action} for "${unit}" of "${slug}": a wave is active for this stage ` +
-          "(the orchestration engine currently routes it as a batch). " +
-          "A wave has no single active unit - every entry settles through " +
-          `\`${aidlcToolInvocation("state")} unit complete --wave --stage ${slug} --unit <name>\`. A bare ` +
+          '(the orchestration engine currently routes it as a batch). ' +
+          'A wave has no single active unit - every entry settles through ' +
+          `\`${aidlcToolInvocation('state')} unit complete --wave --stage ${slug} --unit <name>\`. A bare ` +
           `\`${action}\` would append a serial receipt and ` +
-          "drop the deterministic batch path for every remaining unit of the stage. " +
-          "Use `unit complete --wave` instead.",
+          'drop the deterministic batch path for every remaining unit of the stage. ' +
+          'Use `unit complete --wave` instead.',
       );
     }
 
@@ -2957,17 +3069,17 @@ function handleUnit(args: string[]): void {
         );
       }
       requireEngineRoutedWaveUnit(pd, slug, unit);
-    } else if (action === "start") {
+    } else if (action === 'start') {
       // A unit set aside for this one does not stand in its way.
-      const blocking = open.find((other) =>
-        other.unit !== unit && !(other.state === "paused" && other.setAsideFor === unit)
+      const blocking = open.find(
+        (other) => other.unit !== unit && !(other.state === 'paused' && other.setAsideFor === unit),
       );
       if (blocking) {
         error(
           `Refusing to start unit "${unit}" for "${slug}": unit "${blocking.unit}" is ${blocking.state}` +
-            `${blocking.reason ? ` (reason: ${blocking.reason})` : ""}. ` +
-            `${blocking.state === "paused" ? `Resume it (${aidlcToolInvocation("state")} unit resume --stage ${slug} --unit ${blocking.unit}) or complete it first.` : "Complete it first."} ` +
-            "One active unit at a time.",
+            `${blocking.reason ? ` (reason: ${blocking.reason})` : ''}. ` +
+            `${blocking.state === 'paused' ? `Resume it (${aidlcToolInvocation('state')} unit resume --stage ${slug} --unit ${blocking.unit}) or complete it first.` : 'Complete it first.'} ` +
+            'One active unit at a time.',
         );
       }
       const own = open.find((entry) => entry.unit === unit);
@@ -2976,8 +3088,8 @@ function handleUnit(args: string[]): void {
         // start after resume; acknowledge without a duplicate receipt. A Unit
         // started before Unit Stage was recorded gets it here, so a new chat
         // and the recovery remedies see the Unit's own step (#1411).
-        if (!getField(content, "Unit Stage") && getField(content, "Active Unit")?.trim() === unit) {
-          writeStateFile(pd, setOrInsertField(content, "## Runtime State", "Unit Stage", slug));
+        if (!getField(content, 'Unit Stage') && getField(content, 'Active Unit')?.trim() === unit) {
+          writeStateFile(pd, setOrInsertField(content, '## Runtime State', 'Unit Stage', slug));
         }
         console.log(JSON.stringify({ unit, stage: slug, state: own.state, already_active: true }));
         return;
@@ -2988,7 +3100,7 @@ function handleUnit(args: string[]): void {
       // person picked recording it on the open recovery ask: the Unit's work was
       // done without the start receipt, so its completion is recorded from the
       // artifacts, which are still checked below (#1289).
-    } else if (action === "pause" || action === "complete") {
+    } else if (action === 'pause' || action === 'complete') {
       if (!checkpoint || checkpoint.unit !== unit) {
         // The refusal names the step that is true for this unit. A unit whose
         // completion receipt stands has nothing left to do, and "start it
@@ -2996,59 +3108,67 @@ function handleUnit(args: string[]): void {
         if (unitCompletedReceipts(pd, slug).has(unit)) {
           error(
             `Refusing to ${action} unit "${unit}" for "${slug}": it is already completed. ` +
-              `Nothing more to do for it; run \`${aidlcToolInvocation("orchestrate")} next\` for the next step.`,
+              `Nothing more to do for it; run \`${aidlcToolInvocation('orchestrate')} next\` for the next step.`,
           );
         }
         error(
           `Refusing to ${action} unit "${unit}" for "${slug}": it is not the active unit` +
-            `${checkpoint
-              ? ` (active: "${checkpoint.unit}", ${checkpoint.state})`
-              : ` (no unit is active; start it first with \`${aidlcToolInvocation("state")} unit start --stage ${slug} --unit ${unit}\`)`}.`,
+            `${
+              checkpoint
+                ? ` (active: "${checkpoint.unit}", ${checkpoint.state})`
+                : ` (no unit is active; start it first with \`${aidlcToolInvocation('state')} unit start --stage ${slug} --unit ${unit}\`)`
+            }.`,
         );
       }
-      if (action === "pause" && setAsideFor !== undefined && (!reason || !nextAction)) {
-        if (checkpoint.state !== "paused") {
-          error("unit pause requires --reason <text> and --next-action <text> for a unit in progress.");
+      if (action === 'pause' && setAsideFor !== undefined && (!reason || !nextAction)) {
+        if (checkpoint.state !== 'paused') {
+          error(
+            'unit pause requires --reason <text> and --next-action <text> for a unit in progress.',
+          );
         }
         pauseReason = reason || checkpoint.reason || undefined;
         pauseNextAction = nextAction || checkpoint.nextAction || undefined;
         if (!pauseReason || !pauseNextAction) {
-          error("unit pause requires --reason <text> and --next-action <text>: the paused unit has none to keep.");
+          error(
+            'unit pause requires --reason <text> and --next-action <text>: the paused unit has none to keep.',
+          );
         }
       }
-      if (action === "complete" && checkpoint.state === "paused") {
+      if (action === 'complete' && checkpoint.state === 'paused') {
         error(
           `Refusing to complete unit "${unit}" for "${slug}": it is paused` +
-            `${checkpoint.reason ? ` (reason: ${checkpoint.reason})` : ""}. Resume it first ` +
-            `(${aidlcToolInvocation("state")} unit resume --stage ${slug} --unit ${unit}); a paused unit's work is not done.`,
+            `${checkpoint.reason ? ` (reason: ${checkpoint.reason})` : ''}. Resume it first ` +
+            `(${aidlcToolInvocation('state')} unit resume --stage ${slug} --unit ${unit}); a paused unit's work is not done.`,
         );
       }
-    } else if (action === "resume") {
+    } else if (action === 'resume') {
       // The named unit's own pause, and no other unit of the stage in progress:
       // a unit set aside for another can be picked up again (#1411).
       const own = open.find((entry) => entry.unit === unit);
-      const active = open.find((entry) => entry.unit !== unit && entry.state === "in-progress");
-      if (active === undefined && own?.state === "in-progress") {
-        let healed = setOrInsertField(content, "## Runtime State", "Active Unit", unit);
-        healed = setOrInsertField(healed, "## Runtime State", "Unit Stage", slug);
-        healed = setOrInsertField(healed, "## Runtime State", "Unit State", "in-progress");
-        healed = removeField(healed, "Unit Pause Reason");
-        healed = removeField(healed, "Unit Next Action");
+      const active = open.find((entry) => entry.unit !== unit && entry.state === 'in-progress');
+      if (active === undefined && own?.state === 'in-progress') {
+        let healed = setOrInsertField(content, '## Runtime State', 'Active Unit', unit);
+        healed = setOrInsertField(healed, '## Runtime State', 'Unit Stage', slug);
+        healed = setOrInsertField(healed, '## Runtime State', 'Unit State', 'in-progress');
+        healed = removeField(healed, 'Unit Pause Reason');
+        healed = removeField(healed, 'Unit Next Action');
         if (healed !== content) writeStateFile(pd, healed);
-        console.log(JSON.stringify({
-          unit,
-          stage: slug,
-          state: "in-progress",
-          already_active: true,
-          warning: `Unit "${unit}" is already in progress on "${slug}"; nothing to resume.`,
-        }));
+        console.log(
+          JSON.stringify({
+            unit,
+            stage: slug,
+            state: 'in-progress',
+            already_active: true,
+            warning: `Unit "${unit}" is already in progress on "${slug}"; nothing to resume.`,
+          }),
+        );
         return;
       }
-      if (own?.state !== "paused" || active) {
+      if (own?.state !== 'paused' || active) {
         const shown = active ?? checkpoint;
         error(
           `Refusing to resume unit "${unit}" for "${slug}": it is not the paused unit` +
-            `${shown ? ` (active: "${shown.unit}", ${shown.state})` : " (no unit is active)"}.`,
+            `${shown ? ` (active: "${shown.unit}", ${shown.state})` : ' (no unit is active)'}.`,
         );
       }
     }
@@ -3066,35 +3186,40 @@ function handleUnit(args: string[]): void {
     // checkpoint takes with --over-unfinished-review and which needs this
     // receipt first), or picked recording the receipt on a recovery ask, the
     // receipt records and the review stays owed at the gate.
-    if (action === "complete" && !waveMode && !completionPicked) {
+    if (action === 'complete' && !waveMode && !completionPicked) {
       const owed = openUnitReview(pd, content, stage, unit);
       const theirsMayWin = owed !== null && personMayApproveOverUnfinishedReview(pd, content);
       // Their words are the message the agent names (--message), proved.
       let theirsSaid = false;
       if (theirsMayWin && namedMessage !== undefined) {
-        const proof = proveMessage(pd, namedMessage, "request", { request: true });
-        if ("refusal" in proof) error(proof.refusal);
+        const proof = proveMessage(pd, namedMessage, 'request', { request: true });
+        if ('refusal' in proof) error(proof.refusal);
         theirsSaid = true;
       }
       if (owed !== null && !(theirsMayWin && theirsSaid)) {
         const request =
-          `${aidlcToolInvocation("log")} review --stage ${slug} --reviewer ${owed.reviewer} ` +
+          `${aidlcToolInvocation('log')} review --stage ${slug} --reviewer ${owed.reviewer} ` +
           `--unit ${unit} --iteration ${owed.iteration}`;
         const theirs = theirsMayWin
-          ? ` ${requestMessageStep(pd, "If the person says to go on without this review, run this completion again " +
-            "with --message <id>, the message they said it in.")} Their approval (the Unit checkpoint's ` +
-            "`verify --over-unfinished-review`, or the stage gate) goes over the review."
-          : " Finish it first, without asking the person: your team set Guard Policy to strict for everyone on " +
-            "this repo, so their words do not go over this review.";
+          ? ` ${requestMessageStep(
+              pd,
+              'If the person says to go on without this review, run this completion again ' +
+                'with --message <id>, the message they said it in.',
+            )} Their approval (the Unit checkpoint's ` +
+            '`verify --over-unfinished-review`, or the stage gate) goes over the review.'
+          : ' Finish it first, without asking the person: your team set Guard Policy to strict for everyone on ' +
+            'this repo, so their words do not go over this review.';
         error(
           owed.requestAgain
             ? `Refusing to complete unit "${unit}" for "${slug}": its review (iteration ${owed.iteration}) was ` +
-              `requested before its outputs changed, so request it again with \`${request}\` and record the ` +
-              "verdict with the same command plus `--verdict <READY|NOT-READY>`." + theirs
+                `requested before its outputs changed, so request it again with \`${request}\` and record the ` +
+                'verdict with the same command plus `--verdict <READY|NOT-READY>`.' +
+                theirs
             : `Refusing to complete unit "${unit}" for "${slug}": its review (iteration ${owed.iteration}) is ` +
-              `still waiting for a verdict. Record it with \`${request} --verdict <READY|NOT-READY>\`; if the ` +
-              "reviewer gave none, rerun that command with `--retry-pending` instead and dispatch the reviewer " +
-              "again." + theirs,
+                `still waiting for a verdict. Record it with \`${request} --verdict <READY|NOT-READY>\`; if the ` +
+                'reviewer gave none, rerun that command with `--retry-pending` instead and dispatch the reviewer ' +
+                'again.' +
+                theirs,
         );
       }
     }
@@ -3102,52 +3227,60 @@ function handleUnit(args: string[]): void {
     // A Unit's Code Generation completes only once its plan no longer holds it
     // (codeGenerationCompletionPlanWaits says when); the plan's question is
     // `next`'s. The remedy the person picked at the recovery question is theirs.
-    const planWaits = action === "complete" && slug === "code-generation" &&
-      !guardRecoveryAnswerAdmits(readActiveDirectiveMarker(pd, content), ["engine", "state", "unit", ...args], pd) &&
+    const planWaits =
+      action === 'complete' &&
+      slug === 'code-generation' &&
+      !guardRecoveryAnswerAdmits(
+        readActiveDirectiveMarker(pd, content),
+        ['engine', 'state', 'unit', ...args],
+        pd,
+      ) &&
       codeGenerationCompletionPlanWaits(pd, content, [unit]);
     if (planWaits) {
-      error(`Refusing to complete unit "${unit}" for "${slug}": ${codeGenerationPlanWaitsStep(undefined, planWaits === "plan-review")}`);
+      error(
+        `Refusing to complete unit "${unit}" for "${slug}": ${codeGenerationPlanWaitsStep(undefined, planWaits === 'plan-review')}`,
+      );
     }
 
     // UNIT_COMPLETED is receipt-plus-evidence: the receipt commits only when
     // every applicable required artifact for THIS unit exists on disk. This is
     // the claim-1 inversion — the artifact walk moved from "is the transition"
     // to "is checked by the transition".
-    if (action === "complete" && !artifactGuardDisabled(pd)) {
+    if (action === 'complete' && !artifactGuardDisabled(pd)) {
       const missing = missingUnitArtifacts(pd, stage, unit);
       if (missing.length > 0) {
         error(
           `Refusing to complete unit "${unit}" for "${slug}": required artifacts are missing on disk ` +
-            `(${missing.join(", ")}). Write the unit's artifacts before completing it.`,
+            `(${missing.join(', ')}). Write the unit's artifacts before completing it.`,
         );
       }
     }
 
     const waveFingerprint =
-      action === "complete" && waveMode
+      action === 'complete' && waveMode
         ? reviewArtifactFingerprint(pd, stage, unit, {
             requireRequiredArtifacts: true,
           })
         : null;
-    if (action === "complete" && waveMode && waveFingerprint === null) {
+    if (action === 'complete' && waveMode && waveFingerprint === null) {
       error(
         `Refusing wave completion for unit "${unit}" of "${slug}": the final artifact fingerprint could not be computed.`,
       );
     }
 
     let eventType: string;
-    if (action === "start") eventType = "UNIT_STARTED";
-    else if (action === "pause") eventType = "UNIT_PAUSED";
-    else if (action === "resume") eventType = "UNIT_RESUMED";
-    else eventType = "UNIT_COMPLETED";
+    if (action === 'start') eventType = 'UNIT_STARTED';
+    else if (action === 'pause') eventType = 'UNIT_PAUSED';
+    else if (action === 'resume') eventType = 'UNIT_RESUMED';
+    else eventType = 'UNIT_COMPLETED';
     const fields: Record<string, string> = {
       Stage: slug,
       Unit: unit,
-      "Run floor": unitLifecycleRunFloorForProject(
+      'Run floor': unitLifecycleRunFloorForProject(
         pd,
         slug,
-        getField(content, "Construction Iteration")?.trim() === "unit-major" ||
-          getField(content, "Construction Checkpoints") === "enabled",
+        getField(content, 'Construction Iteration')?.trim() === 'unit-major' ||
+          getField(content, 'Construction Checkpoints') === 'enabled',
         unit,
         undefined,
         unitScopedLifecycleFloors(content),
@@ -3155,14 +3288,14 @@ function handleUnit(args: string[]): void {
       ...claimAttemptFields(pd, unit),
       ...(waveMode
         ? {
-            Mode: "wave",
-            "Artifact Fingerprint": waveFingerprint ?? "",
+            Mode: 'wave',
+            'Artifact Fingerprint': waveFingerprint ?? '',
           }
         : {}),
     };
     if (pauseReason) fields.Reason = pauseReason;
-    if (pauseNextAction) fields["Next Action"] = pauseNextAction;
-    if (setAsideFor) fields["Set Aside For"] = setAsideFor;
+    if (pauseNextAction) fields['Next Action'] = pauseNextAction;
+    if (setAsideFor) fields['Set Aside For'] = setAsideFor;
 
     try {
       emitAudit(pd, eventType, fields);
@@ -3170,46 +3303,58 @@ function handleUnit(args: string[]): void {
       error(`Audit emission failed: ${errorMessage(e)}`);
     }
     // A Unit the lead's project starts that nobody has a record of gets one, as the lead's own take.
-    if (action === "start") recordLeadsOwnStart(pd, unit);
+    if (action === 'start') recordLeadsOwnStart(pd, unit);
 
     // Mirror the latest checkpoint into runtime state for cheap status reads
     // (audit stays the source of truth — these fields are a cache, exactly like
     // Parked / Parked At Stage).
     const timestamp = isoTimestamp();
-    if (action === "complete") {
-      content = removeField(content, "Active Unit");
-      content = removeField(content, "Unit Stage");
-      content = removeField(content, "Unit State");
-      content = removeField(content, "Unit Pause Reason");
-      content = removeField(content, "Unit Next Action");
+    if (action === 'complete') {
+      content = removeField(content, 'Active Unit');
+      content = removeField(content, 'Unit Stage');
+      content = removeField(content, 'Unit State');
+      content = removeField(content, 'Unit Pause Reason');
+      content = removeField(content, 'Unit Next Action');
     } else {
-      content = setOrInsertField(content, "## Runtime State", "Active Unit", unit);
+      content = setOrInsertField(content, '## Runtime State', 'Active Unit', unit);
       // Under unit-major the Unit's stage is not Current Stage, which stays on
       // the first per-unit stage, so a new session reads where the work is here.
-      content = setOrInsertField(content, "## Runtime State", "Unit Stage", slug);
+      content = setOrInsertField(content, '## Runtime State', 'Unit Stage', slug);
       content = setOrInsertField(
         content,
-        "## Runtime State",
-        "Unit State",
-        action === "pause" ? "paused" : "in-progress",
+        '## Runtime State',
+        'Unit State',
+        action === 'pause' ? 'paused' : 'in-progress',
       );
-      if (action === "pause") {
-        content = setOrInsertField(content, "## Runtime State", "Unit Pause Reason", pauseReason ?? "");
-        content = setOrInsertField(content, "## Runtime State", "Unit Next Action", pauseNextAction ?? "");
+      if (action === 'pause') {
+        content = setOrInsertField(
+          content,
+          '## Runtime State',
+          'Unit Pause Reason',
+          pauseReason ?? '',
+        );
+        content = setOrInsertField(
+          content,
+          '## Runtime State',
+          'Unit Next Action',
+          pauseNextAction ?? '',
+        );
       } else {
-        content = removeField(content, "Unit Pause Reason");
-        content = removeField(content, "Unit Next Action");
+        content = removeField(content, 'Unit Pause Reason');
+        content = removeField(content, 'Unit Next Action');
       }
     }
-    content = setField(content, "Last Updated", timestamp);
+    content = setField(content, 'Last Updated', timestamp);
     writeStateFile(pd, content);
-    console.log(JSON.stringify({
-      emitted: eventType,
-      stage: slug,
-      unit,
-      timestamp,
-      ...(waveMode ? { wave: true } : {}),
-    }));
+    console.log(
+      JSON.stringify({
+        emitted: eventType,
+        stage: slug,
+        unit,
+        timestamp,
+        ...(waveMode ? { wave: true } : {}),
+      }),
+    );
   });
 }
 
@@ -3219,84 +3364,74 @@ function validateStateLineValue(label: string, value: string | undefined): void 
   }
 }
 
-function requireEngineRoutedUnit(
-  routed: EngineUnitDirective,
-  stage: string,
-  unit: string,
-): void {
+function requireEngineRoutedUnit(routed: EngineUnitDirective, stage: string, unit: string): void {
   if (!routesUnitStep(routed, stage, unit)) {
     const expected =
-      routed.kind === "run-stage" &&
-      typeof routed.stage === "string" &&
-      typeof routed.unit === "string"
+      routed.kind === 'run-stage' &&
+      typeof routed.stage === 'string' &&
+      typeof routed.unit === 'string'
         ? `"${routed.stage}"/"${routed.unit}"`
-        : `a ${String(routed.kind ?? "non-run-stage")} directive`;
+        : `a ${String(routed.kind ?? 'non-run-stage')} directive`;
     error(
       `Refusing to start unit "${unit}" for "${stage}": the engine currently routes ${expected}. ` +
-        `Run the exact directive.stage/directive.unit pair returned by ${aidlcToolInvocation("orchestrate")} next.`,
+        `Run the exact directive.stage/directive.unit pair returned by ${aidlcToolInvocation('orchestrate')} next.`,
     );
   }
 }
 
-function requireEngineRoutedWaveUnit(
-  pd: string,
-  stage: string,
-  unit: string,
-): void {
+function requireEngineRoutedWaveUnit(pd: string, stage: string, unit: string): void {
   const executable = compiledExecutable();
-  let subargs = ["next", "--project-dir", pd];
+  let subargs = ['next', '--project-dir', pd];
   let directive: unknown = null;
   for (let attempts = 0; attempts < 1_000; attempts++) {
     const command = executable
-      ? [executable, "engine", "orchestrate", ...subargs]
+      ? [executable, 'engine', 'orchestrate', ...subargs]
       : [
           process.execPath,
-          ...bunLaunchFlags(), fileURLToPath(new URL("./aidlc-orchestrate.ts", import.meta.url)),
+          ...bunLaunchFlags(),
+          fileURLToPath(new URL('./aidlc-orchestrate.ts', import.meta.url)),
           ...subargs,
         ];
     const result = spawnSync(command[0], command.slice(1), {
       cwd: pd,
-      encoding: "utf-8",
-        env: hookChildEnv(pd, stateSessionOverride, {
-          AIDLC_PROJECT_DIR: pd,
-          [ROUTE_CHECK_ENV]: "1",
-        }),
+      encoding: 'utf-8',
+      env: hookChildEnv(pd, stateSessionOverride, {
+        AIDLC_PROJECT_DIR: pd,
+        [ROUTE_CHECK_ENV]: '1',
+      }),
       timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS,
     });
     if (result.status !== 0) {
       error(
         `Refusing wave completion for unit "${unit}" of "${stage}": the orchestration ` +
-          `engine could not resolve the current wave (${(result.stderr ?? "").trim() || "no diagnostic"}).`,
+          `engine could not resolve the current wave (${(result.stderr ?? '').trim() || 'no diagnostic'}).`,
       );
     }
     try {
-      directive = JSON.parse((result.stdout ?? "").trim());
+      directive = JSON.parse((result.stdout ?? '').trim());
     } catch {
       error(
         `Refusing wave completion for unit "${unit}" of "${stage}": the orchestration ` +
-          "engine returned an unparseable directive.",
+          'engine returned an unparseable directive.',
       );
     }
     const transport =
-      directive !== null && typeof directive === "object"
-        ? directive as { kind?: unknown; receipt?: unknown }
+      directive !== null && typeof directive === 'object'
+        ? (directive as { kind?: unknown; receipt?: unknown })
         : {};
-    if (transport.kind !== "load-steering") break;
-    if (
-      typeof transport.receipt !== "string" ||
-      transport.receipt.length === 0
-    ) {
+    if (transport.kind !== 'load-steering') break;
+    if (typeof transport.receipt !== 'string' || transport.receipt.length === 0) {
       error(
         `Refusing wave completion for unit "${unit}" of "${stage}": the engine's ` +
-          "rules part did not include its receipt.",
+          'rules part did not include its receipt.',
       );
     }
-    subargs = ["continue", transport.receipt, "--project-dir", pd];
+    subargs = ['continue', transport.receipt, '--project-dir', pd];
   }
 
   const routed =
-    directive !== null && typeof directive === "object"
-      ? directive as {
+    directive !== null && typeof directive === 'object'
+      ? (directive as {
           kind?: unknown;
           stage?: unknown;
           wave?: {
@@ -3307,15 +3442,15 @@ function requireEngineRoutedWaveUnit(
               review_state?: unknown;
             }>;
           };
-        }
+        })
       : {};
   const entry = routed.wave?.entries?.find((candidate) => candidate.unit === unit);
   const reviewSettled =
-    entry?.review_state === "READY" ||
-    entry?.review_state === "NOT-READY" ||
-    entry?.review_state === "not-required";
+    entry?.review_state === 'READY' ||
+    entry?.review_state === 'NOT-READY' ||
+    entry?.review_state === 'not-required';
   if (
-    routed.kind !== "run-stage" ||
+    routed.kind !== 'run-stage' ||
     routed.stage !== stage ||
     !entry ||
     entry.build_required !== false ||
@@ -3324,7 +3459,7 @@ function requireEngineRoutedWaveUnit(
   ) {
     error(
       `Refusing wave completion for unit "${unit}" of "${stage}": the engine does ` +
-        "not currently expose that entry as build-complete, review-settled, and awaiting its completion receipt.",
+        'not currently expose that entry as build-complete, review-settled, and awaiting its completion receipt.',
     );
   }
 }
@@ -3340,11 +3475,11 @@ function missingUnitArtifacts(
   unit: string,
 ): string[] {
   const rec = recordDir(pd);
-  if (rec === null) return stage.produces ?? ["<no record dir>"];
+  if (rec === null) return stage.produces ?? ['<no record dir>'];
   let required = stage.produces ?? [];
   if (stage.produces_kinds !== undefined) {
     const resolution = resolveBoltDag(pd);
-    if (resolution.state === "ok" && resolution.unitKinds !== null) {
+    if (resolution.state === 'ok' && resolution.unitKinds !== null) {
       required = filterProducesByKind(
         stage.produces_kinds,
         required,
@@ -3354,26 +3489,26 @@ function missingUnitArtifacts(
   }
   const missing: string[] = [];
   for (const name of required) {
-    const p = join(rec, "construction", unit, stage.slug, artifactFilename(name));
+    const p = join(rec, 'construction', unit, stage.slug, artifactFilename(name));
     if (!isRegularFile(p)) missing.push(name);
   }
   return missing;
 }
 
 function handleCheckbox(args: string[]): void {
-  if (args.length < 1) error("Usage: aidlc-state.ts checkbox <slug=state> ...");
+  if (args.length < 1) error('Usage: aidlc-state.ts checkbox <slug=state> ...');
   const pd = resolveProjectDir(projectDir);
 
   // Parse + validate args BEFORE taking the lock — pure input checks that
   // touch no shared state, so they fail fast without holding the lock.
   const changes: Array<{ slug: string; state: CheckboxState }> = [];
   for (const pair of args) {
-    const eqIdx = pair.indexOf("=");
+    const eqIdx = pair.indexOf('=');
     if (eqIdx <= 0) error(`Invalid slug=state pair: ${pair}`);
     const slug = pair.slice(0, eqIdx);
     const stateStr = pair.slice(eqIdx + 1);
     if (!isCheckboxState(stateStr)) {
-      error(`Invalid state: ${stateStr}. Valid: ${VALID_CHECKBOX_STATES.join(", ")}`);
+      error(`Invalid state: ${stateStr}. Valid: ${VALID_CHECKBOX_STATES.join(', ')}`);
     }
     changes.push({ slug, state: stateStr });
   }
@@ -3382,26 +3517,32 @@ function handleCheckbox(args: string[]): void {
   // Completed counter resync sees a consistent snapshot (a concurrent checkbox
   // flip between our read and write would otherwise desync the count).
   withAuditLock(pd, () => {
-  let content = readStateFile(pd);
+    let content = readStateFile(pd);
 
-  for (const { slug, state } of changes) {
-    content = setCheckbox(withStageProgressRow(content, slug), slug, state);
-  }
+    for (const { slug, state } of changes) {
+      content = setCheckbox(withStageProgressRow(content, slug), slug, state);
+    }
 
-  // Sync Completed counter to actual [x] count
-  const completedCount = countCheckboxes(content, "completed");
-  content = setField(content, "Completed", String(completedCount));
+    // Sync Completed counter to actual [x] count
+    const completedCount = countCheckboxes(content, 'completed');
+    content = setField(content, 'Completed', String(completedCount));
 
-  writeStateFile(pd, content);
-  console.log(JSON.stringify({ updated: true, checkboxes: changes.length, completed_count: completedCount }));
+    writeStateFile(pd, content);
+    console.log(
+      JSON.stringify({
+        updated: true,
+        checkboxes: changes.length,
+        completed_count: completedCount,
+      }),
+    );
   });
 }
 
 function handleCount(args: string[]): void {
-  if (args.length < 1) error("Usage: aidlc-state.ts count <state>");
+  if (args.length < 1) error('Usage: aidlc-state.ts count <state>');
   const stateStr = args[0];
   if (!isCheckboxState(stateStr)) {
-    error(`Invalid state: ${stateStr}. Valid: ${VALID_CHECKBOX_STATES.join(", ")}`);
+    error(`Invalid state: ${stateStr}. Valid: ${VALID_CHECKBOX_STATES.join(', ')}`);
   }
   const pd = resolveProjectDir(projectDir);
   const content = readStateFile(pd);
@@ -3445,14 +3586,18 @@ function handleCount(args: string[]): void {
 // dodge the TDZ - the dispatch that calls this guard runs at module load.)
 
 function artifactGuardDisabled(pd: string): boolean {
-  return resolveProjectFlag("AIDLC_SKIP_ARTIFACT_GUARD", process.env, pd) === "1";
+  return resolveProjectFlag('AIDLC_SKIP_ARTIFACT_GUARD', process.env, pd) === '1';
 }
 
 // Whether a pending recovery request (the one pass a change after a review
 // gets) is still owed. Under a Guard Policy that accepts changes the change
 // was recorded and said once instead, so nothing is owed: `unit complete` and
 // the stage's gate read this one rule, and a team-locked strict resolves strict.
-function recoveryReviewOwed(pd: string, content: string, pending: { recovery: boolean } | null | undefined): boolean {
+function recoveryReviewOwed(
+  pd: string,
+  content: string,
+  pending: { recovery: boolean } | null | undefined,
+): boolean {
   return pending?.recovery === true && !guardPolicyAcceptsChanges(pd, content);
 }
 
@@ -3469,11 +3614,11 @@ function openUnitReview(
 ): { reviewer: string; iteration: number; requestAgain: boolean } | null {
   if (!stage.reviewer) return null;
   const reviewClass = resolveReviewClass(
-    stage.review_class ?? "adversarial",
-    getField(content, "Scope") ?? "",
+    stage.review_class ?? 'adversarial',
+    getField(content, 'Scope') ?? '',
     content,
   );
-  if (reviewClass === "none") return null;
+  if (reviewClass === 'none') return null;
   const receipts = freshReviewReceipts(pd, content, stage, { reviewClass });
   const pending = receipts.unitPending.get(unit);
   if (
@@ -3487,7 +3632,7 @@ function openUnitReview(
   return {
     reviewer: stage.reviewer,
     iteration: pending.iteration,
-    requestAgain: pending.state === "outstanding",
+    requestAgain: pending.state === 'outstanding',
   };
 }
 
@@ -3502,24 +3647,27 @@ function autonomousSwarmOwnsStage(
   stateContent: string,
   pd: string,
 ): boolean {
-  if (stage.phase !== "construction") return false;
-  if (stage.for_each !== "unit-of-work" || stage.mode !== "subagent") return false;
+  if (stage.phase !== 'construction') return false;
+  if (stage.for_each !== 'unit-of-work' || stage.mode !== 'subagent') return false;
   if (!isConstructionSwarmEnabled(stateContent)) return false;
-  if (getField(stateContent, "Construction Iteration")?.trim() === "unit-major") {
+  if (getField(stateContent, 'Construction Iteration')?.trim() === 'unit-major') {
     return false;
   }
-  const scope = getField(stateContent, "Scope");
+  const scope = getField(stateContent, 'Scope');
   if (!scope) return true;
   if (usesStageLevelPerUnitArtifacts(scope, stateContent)) return false;
-  if (getField(stateContent, "Construction Checkpoints") === "enabled") {
+  if (getField(stateContent, 'Construction Checkpoints') === 'enabled') {
     if (constructionSkeletonOn(stateContent)) {
       const dag = resolveBoltDag(pd);
-      return dag.state === "ok" && dag.units.length > 0 &&
-        approvedConstructionUnits(pd, stateContent).has(dag.batches.flat()[0]);
+      return (
+        dag.state === 'ok' &&
+        dag.units.length > 0 &&
+        approvedConstructionUnits(pd, stateContent).has(dag.batches.flat()[0])
+      );
     }
     return true;
   }
-  const first = firstPlannedStageOfPhase("construction", scope, stateContent);
+  const first = firstPlannedStageOfPhase('construction', scope, stateContent);
   return first === null || first.slug !== stage.slug;
 }
 
@@ -3539,9 +3687,9 @@ function isSettledSwarmForArtifactGuard(
   pd: string,
   stage: { slug: string; phase: string; for_each?: string; mode?: string },
   stateContent: string,
-  action: ReviewerPreconditionAction = "complete",
+  action: ReviewerPreconditionAction = 'complete',
 ): boolean {
-  if (getField(stateContent, "Construction Iteration")?.trim() === "unit-major") {
+  if (getField(stateContent, 'Construction Iteration')?.trim() === 'unit-major') {
     return false;
   }
   if (!isAutonomousSwarmStage(pd, stateContent, stage)) return false;
@@ -3581,17 +3729,17 @@ function currentAttemptSwarmUnits(
   action: ReviewerPreconditionAction,
 ): string[] | null {
   const obligations = currentSwarmAttemptObligations(pd, stageSlug);
-  if (obligations.state === "invalid") {
+  if (obligations.state === 'invalid') {
     error(
       `${reviewerPreconditionPrefix(stageSlug, action)}: current swarm Unit obligations are invalid ` +
         `(${obligations.reason}). Restore unit-of-work-dependency.md or restart the stage attempt.`,
     );
   }
   const resolution = resolveBoltDag(pd);
-  if (obligations.state === "none") {
-    return resolution.state === "ok" ? resolution.units : null;
+  if (obligations.state === 'none') {
+    return resolution.state === 'ok' ? resolution.units : null;
   }
-  if (resolution.state !== "ok") {
+  if (resolution.state !== 'ok') {
     error(
       `${reviewerPreconditionPrefix(stageSlug, action)}: the current Unit DAG cannot be compared with ` +
         `the attempt-bound Unit obligations. Restore unit-of-work-dependency.md or restart the stage attempt.`,
@@ -3599,14 +3747,14 @@ function currentAttemptSwarmUnits(
   }
   const live = new Set(resolution.units);
   const missing = [...obligations.units].filter((unit) => !live.has(unit)).sort();
-  const added = resolution.units
-    .filter((unit) => !obligations.units.has(unit))
-    .sort();
+  const added = resolution.units.filter((unit) => !obligations.units.has(unit)).sort();
   if (missing.length > 0 || added.length > 0) {
     const detail = [
-      missing.length > 0 ? `missing attempt Units: ${missing.join(", ")}` : "",
-      added.length > 0 ? `added Units: ${added.join(", ")}` : "",
-    ].filter(Boolean).join("; ");
+      missing.length > 0 ? `missing attempt Units: ${missing.join(', ')}` : '',
+      added.length > 0 ? `added Units: ${added.join(', ')}` : '',
+    ]
+      .filter(Boolean)
+      .join('; ');
     error(
       `${reviewerPreconditionPrefix(stageSlug, action)}: the Unit DAG changed during the current swarm attempt ` +
         `(${detail}). Restore unit-of-work-dependency.md to the attempt-bound Unit set or restart the stage attempt.`,
@@ -3626,16 +3774,25 @@ function unitsOwingNoSwarmMerge(pd: string, slug: string): Set<string> {
     const unreadable: string[] = [];
     const rows = readAuditShardEvents(pd, undefined, undefined, unreadable);
     const floor = latestMainWorkflowStageRunFloorForProject(pd, slug, false, undefined, rows);
-    if (unreadable.length > 0 || floor.startsWith("AMBIGUOUS:")) return new Set();
+    if (unreadable.length > 0 || floor.startsWith('AMBIGUOUS:')) return new Set();
     const built = new Set<string>();
     for (const row of rows) {
-      if (auditBlockField(row.block, "Stage") !== slug || auditBlockField(row.block, "Run floor") !== floor) continue;
-      const names = row.event === "SWARM_STARTED" ? auditBlockField(row.block, "Unit names")
-        : row.event === "SWARM_UNIT_CONVERGED" ? auditBlockField(row.block, "Unit name")
-        : null;
-      for (const unit of (names ?? "").split(",")) if (unit.trim()) built.add(unit.trim());
+      if (
+        auditBlockField(row.block, 'Stage') !== slug ||
+        auditBlockField(row.block, 'Run floor') !== floor
+      )
+        continue;
+      const names =
+        row.event === 'SWARM_STARTED'
+          ? auditBlockField(row.block, 'Unit names')
+          : row.event === 'SWARM_UNIT_CONVERGED'
+            ? auditBlockField(row.block, 'Unit name')
+            : null;
+      for (const unit of (names ?? '').split(',')) if (unit.trim()) built.add(unit.trim());
     }
-    return new Set([...approvedConstructionUnits(pd, readStateFile(pd))].filter((unit) => !built.has(unit)));
+    return new Set(
+      [...approvedConstructionUnits(pd, readStateFile(pd))].filter((unit) => !built.has(unit)),
+    );
   } catch {
     return new Set();
   }
@@ -3646,10 +3803,7 @@ function verifySettledSwarmSourceBinding(
   stage: { slug: string; workspace_requires?: boolean },
   action: ReviewerPreconditionAction,
 ): void {
-  if (
-    stage.workspace_requires !== true ||
-    process.env.AIDLC_SKIP_SOURCE_FRESHNESS === "1"
-  ) {
+  if (stage.workspace_requires !== true || process.env.AIDLC_SKIP_SOURCE_FRESHNESS === '1') {
     return;
   }
   const units = currentAttemptSwarmUnits(pd, stage.slug, action);
@@ -3662,12 +3816,12 @@ function verifySettledSwarmSourceBinding(
   const owed = units.filter((unit) => !exempt.has(unit));
   if (owed.length === 0) return;
   const chain = currentSwarmSourceMergeChain(pd, stage.slug);
-  if (chain.state === "none") {
+  if (chain.state === 'none') {
     error(
       `Refusing to complete "${stage.slug}": every Bolt converged, but no current-attempt post-merge main-checkout source binding exists. Merge each reviewed source commit before approval.`,
     );
   }
-  if (chain.state === "invalid") {
+  if (chain.state === 'invalid') {
     error(
       `Refusing to complete "${stage.slug}": its post-merge main-checkout source binding chain is invalid (${chain.reason}). Re-run the affected source merge or restart the Bolt attempt.`,
     );
@@ -3675,16 +3829,17 @@ function verifySettledSwarmSourceBinding(
   const missing = owed.filter((unit) => !chain.units.has(unit));
   if (missing.length > 0) {
     error(
-      `Refusing to complete "${stage.slug}": ${missing.length} converged unit(s) have no current-attempt post-merge source binding (${missing.join(", ")}). Merge every reviewed source commit before approval.`,
+      `Refusing to complete "${stage.slug}": ${missing.length} converged unit(s) have no current-attempt post-merge source binding (${missing.join(', ')}). Merge every reviewed source commit before approval.`,
     );
   }
   const current = workspaceSourceState(pd);
   // An AI-DLC update the person took after the last merge, or a file Git
   // ignores written since (a dev server's log), is nobody's source
   // (aidlc-swarm-source.ts).
-  const changed = current === null || sameWorkspaceSource(chain.fingerprint, current.fingerprint)
-    ? []
-    : swarmSourceChangedSince(pd, stage.slug, chain, current);
+  const changed =
+    current === null || sameWorkspaceSource(chain.fingerprint, current.fingerprint)
+      ? []
+      : swarmSourceChangedSince(pd, stage.slug, chain, current);
   const moved = changed?.length !== 0;
   const unlisted = changed === null ? landingListUncheckedLine(pd, stage.slug, chain) : null;
   if (moved && current !== null && (unlisted !== null || guardPolicyAcceptsChanges(pd))) {
@@ -3694,11 +3849,19 @@ function verifySettledSwarmSourceBinding(
     // as the stage-start record's row is, so a file Git ignores that moves
     // before the approval does not say it again.
     if (changeControlPreflight) return;
-    const notices = recordAcceptedChanges(pd, [{
-      checkpoint: "swarm-batch", stage: stage.slug, unit: null, changed: null,
-      recorded: chain.fingerprint, current: unlisted === null ? current.fingerprint : "(not checked)",
-      notice: unlisted ?? "Files in the main checkout changed after the last unit was merged. Kept them.",
-    }]);
+    const notices = recordAcceptedChanges(pd, [
+      {
+        checkpoint: 'swarm-batch',
+        stage: stage.slug,
+        unit: null,
+        changed: null,
+        recorded: chain.fingerprint,
+        current: unlisted === null ? current.fingerprint : '(not checked)',
+        notice:
+          unlisted ??
+          'Files in the main checkout changed after the last unit was merged. Kept them.',
+      },
+    ]);
     if (notices.length > 0) console.log(JSON.stringify({ change_notices: notices }));
     return;
   }
@@ -3707,20 +3870,27 @@ function verifySettledSwarmSourceBinding(
   const asked = mainCheckoutChangeAllowed(pd, changed);
   if (moved && current !== null && asked !== null) {
     if (changeControlPreflight) return;
-    recordAcceptedChanges(pd, [{
-      checkpoint: "swarm-batch", stage: stage.slug, unit: null, changed,
-      recorded: chain.fingerprint, current: current.fingerprint,
-      notice: "Files in the main checkout changed after the last unit was merged, as you asked. Kept them.",
-      messageIds: asked,
-    }]);
+    recordAcceptedChanges(pd, [
+      {
+        checkpoint: 'swarm-batch',
+        stage: stage.slug,
+        unit: null,
+        changed,
+        recorded: chain.fingerprint,
+        current: current.fingerprint,
+        notice:
+          'Files in the main checkout changed after the last unit was merged, as you asked. Kept them.',
+        messageIds: asked,
+      },
+    ]);
     return;
   }
   if (current === null || moved) {
-    const undo = "Revert the unreviewed edit or restart and re-review the affected Bolt.";
+    const undo = 'Revert the unreviewed edit or restart and re-review the affected Bolt.';
     error(
       `Refusing to complete "${stage.slug}": the main checkout source no longer matches the final reviewed swarm merge ` +
         (changed && changed.length > 0
-          ? `(${renderChangedPaths(changed)}). ${mainCheckoutChangeStep(pd, changed, undo, "run the same command again")}`
+          ? `(${renderChangedPaths(changed)}). ${mainCheckoutChangeStep(pd, changed, undo, 'run the same command again')}`
           : `(source-fingerprint mismatch). ${undo}`),
     );
   }
@@ -3734,10 +3904,10 @@ function priorAcceptedSourceFields(
   const chain = currentSwarmSourceMergeChain(pd, stage.slug);
   // The listing the last landing kept goes with it, so the next attempt's
   // first landing can tell an AI-DLC update from a change to source.
-  return chain.state === "ready"
+  return chain.state === 'ready'
     ? {
-        "Prior Accepted Source Fingerprint": chain.fingerprint,
-        ...(chain.listing === undefined ? {} : { "Prior Accepted Source Listing": chain.listing }),
+        'Prior Accepted Source Fingerprint': chain.fingerprint,
+        ...(chain.listing === undefined ? {} : { 'Prior Accepted Source Listing': chain.listing }),
       }
     : {};
 }
@@ -3747,7 +3917,7 @@ function priorAcceptedSourceFields(
 // approve/reject test changes behaviour; the dedicated backstop test clears it
 // to exercise the real reconciliation.
 function revisionBackstopDisabled(): boolean {
-  return resolveProjectFlag("AIDLC_SKIP_REVISION_BACKSTOP") === "1";
+  return resolveProjectFlag('AIDLC_SKIP_REVISION_BACKSTOP') === '1';
 }
 
 // Resolve the directories a stage's produces[] artifacts would live under,
@@ -3765,21 +3935,21 @@ function revisionBackstopDisabled(): boolean {
 // correct refusal (there is no record to have written them to).
 function producesDirsForStage(
   pd: string,
-  stage: { slug: string; phase: string; for_each?: string }
+  stage: { slug: string; phase: string; for_each?: string },
 ): string[] {
   if (KNOWN_CODEKB_STAGES.has(stage.slug)) {
     return codekbStageRepos(pd).map((repo) => codekbDir(pd, repo));
   }
   const rec = recordDir(pd);
   if (rec === null) return [];
-  const perUnit = stage.for_each === "unit-of-work";
+  const perUnit = stage.for_each === 'unit-of-work';
   if (perUnit) {
     const stateContent = readStateFile(pd);
-    const scope = getField(stateContent, "Scope");
+    const scope = getField(stateContent, 'Scope');
     if (usesStageLevelPerUnitArtifacts(scope, stateContent)) {
-      return [join(rec, "construction", stage.slug)];
+      return [join(rec, 'construction', stage.slug)];
     }
-    const ctorRoot = join(rec, "construction");
+    const ctorRoot = join(rec, 'construction');
     if (!existsSync(ctorRoot)) return [];
     const dirs: string[] = [];
     for (const unit of readdirSync(ctorRoot)) {
@@ -3804,16 +3974,22 @@ function producesDirsForStage(
 // exactly as strict as today.
 function producesArtifactsExist(
   pd: string,
-  stage: { slug: string; phase: string; for_each?: string; produces?: string[]; produces_kinds?: Record<string, string[]> }
+  stage: {
+    slug: string;
+    phase: string;
+    for_each?: string;
+    produces?: string[];
+    produces_kinds?: Record<string, string[]>;
+  },
 ): boolean {
   const produces = stage.produces ?? [];
   if (produces.length === 0) return true; // nothing declared -> nothing to verify
-  if (stage.for_each === "unit-of-work" && stage.produces_kinds !== undefined) {
+  if (stage.for_each === 'unit-of-work' && stage.produces_kinds !== undefined) {
     const stateContent = readStateFile(pd);
-    const scope = getField(stateContent, "Scope");
+    const scope = getField(stateContent, 'Scope');
     if (!usesStageLevelPerUnitArtifacts(scope, stateContent)) {
       const resolution = resolveBoltDag(pd);
-      if (resolution.state === "ok" && resolution.unitKinds !== null) {
+      if (resolution.state === 'ok' && resolution.unitKinds !== null) {
         const allVacuous = resolution.units.every(
           (u) =>
             filterProducesByKind(
@@ -3841,7 +4017,7 @@ interface SensorFireVerdict {
   sensor_id: string;
   stage: string;
   output_path: string;
-  result: "passed" | "failed" | "could-not-run" | "budget-override";
+  result: 'passed' | 'failed' | 'could-not-run' | 'budget-override';
   detail_path: string | null;
   note?: string;
 }
@@ -3870,8 +4046,7 @@ interface GateSensorChoice {
 
 function pathIsWithin(root: string, candidate: string): boolean {
   const rel = relative(root, candidate);
-  return rel === "" ||
-    (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }
 
 // Whether a canonical path lies inside one of a stage's canonical produce
@@ -3881,7 +4056,8 @@ function pathIsWithin(root: string, candidate: string): boolean {
 // folder grew with the square of their count.
 export function withinProduceRoots(roots: readonly string[]): (canonical: string) => boolean {
   const own = new Set(roots);
-  return (canonical) => own.has(dirname(canonical)) || roots.some((root) => pathIsWithin(root, canonical));
+  return (canonical) =>
+    own.has(dirname(canonical)) || roots.some((root) => pathIsWithin(root, canonical));
 }
 
 // Resolve every existing declared deliverable, reusing the same stage directory
@@ -3899,10 +4075,7 @@ function existingDeclaredArtifactPaths(
   },
   artifacts?: string,
 ): string[] {
-  const names = [
-    ...(stage.produces ?? []),
-    ...(stage.optional_produces ?? []),
-  ];
+  const names = [...(stage.produces ?? []), ...(stage.optional_produces ?? [])];
   const declaredFilenames = new Set(names.map(artifactFilename));
   const dirs = producesDirsForStage(pd, stage);
   const projectRoot = realpathSync(pd);
@@ -3951,21 +4124,15 @@ function existingDeclaredArtifactPaths(
     }
   }
 
-  for (const token of (artifacts ?? "").split(",")) {
+  for (const token of (artifacts ?? '').split(',')) {
     const value = token.trim();
     if (!value) continue;
     const variants = declaredFilenames.has(basename(value))
       ? [value]
       : [value, artifactFilename(value)];
     for (const variant of variants) {
-      if (
-        isAbsolute(variant) ||
-        variant.includes("/") ||
-        variant.includes("\\")
-      ) {
-        addIfDeclaredFile(
-          isAbsolute(variant) ? variant : resolvePath(pd, variant),
-        );
+      if (isAbsolute(variant) || variant.includes('/') || variant.includes('\\')) {
+        addIfDeclaredFile(isAbsolute(variant) ? variant : resolvePath(pd, variant));
       }
       for (const dir of dirs) addIfDeclaredFile(join(dir, variant));
     }
@@ -3975,21 +4142,24 @@ function existingDeclaredArtifactPaths(
 }
 
 function parseSensorFireVerdict(stdout: string): SensorFireVerdict | null {
-  const lines = stdout.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const lines = stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
   for (let i = lines.length - 1; i >= 0; i--) {
     try {
       const value = JSON.parse(lines[i]) as Partial<SensorFireVerdict>;
       if (
-        typeof value.fire_id === "string" &&
-        typeof value.sensor_id === "string" &&
-        typeof value.stage === "string" &&
-        typeof value.output_path === "string" &&
-        (value.result === "passed" ||
-          value.result === "failed" ||
-          value.result === "could-not-run" ||
-          value.result === "budget-override") &&
-        (value.detail_path === null || typeof value.detail_path === "string") &&
-        (value.note === undefined || typeof value.note === "string")
+        typeof value.fire_id === 'string' &&
+        typeof value.sensor_id === 'string' &&
+        typeof value.stage === 'string' &&
+        typeof value.output_path === 'string' &&
+        (value.result === 'passed' ||
+          value.result === 'failed' ||
+          value.result === 'could-not-run' ||
+          value.result === 'budget-override') &&
+        (value.detail_path === null || typeof value.detail_path === 'string') &&
+        (value.note === undefined || typeof value.note === 'string')
       ) {
         return value as SensorFireVerdict;
       }
@@ -4009,7 +4179,7 @@ function gateSensorDispatchTimeoutMs(): number | undefined {
 
 function gateSensorMatchesOutput(
   sensor: NonNullable<
-    NonNullable<ReturnType<typeof findStageBySlug>>["sensors_applicable"]
+    NonNullable<ReturnType<typeof findStageBySlug>>['sensors_applicable']
   >[number],
   outputPath: string,
 ): boolean {
@@ -4035,17 +4205,19 @@ interface GateSensorFire {
 // questions or timestamp file.
 function gateSensorOutputs(
   sensor: NonNullable<
-    NonNullable<ReturnType<typeof findStageBySlug>>["sensors_applicable"]
+    NonNullable<ReturnType<typeof findStageBySlug>>['sensors_applicable']
   >[number],
   paths: string[],
   stageSlug: string,
 ): GateSensorFire[] {
   const matching = paths.filter((path) => gateSensorMatchesOutput(sensor, path));
   const isDocument = (path: string): boolean =>
-    path.endsWith(".md") && templateEligibleArtifacts([basename(path, ".md")]).length === 1;
+    path.endsWith('.md') && templateEligibleArtifacts([basename(path, '.md')]).length === 1;
   if (KNOWN_CODEKB_STAGES.has(stageSlug) && PATH_SET_SENSOR_IDS.has(sensor.id)) {
     if (matching.length === 0) return [];
-    return [{ outputPath: matching.find(isDocument) ?? matching[0], covered: matching, pathSet: true }];
+    return [
+      { outputPath: matching.find(isDocument) ?? matching[0], covered: matching, pathSet: true },
+    ];
   }
   if (!STAGE_WIDE_SENSOR_IDS.has(sensor.id)) {
     return matching.map((path) => ({ outputPath: path, covered: [path], pathSet: false }));
@@ -4065,7 +4237,7 @@ function gateSensorOutputs(
 
 function artifactFingerprint(path: string): string | null {
   try {
-    return createHash("sha256").update(readFileSync(path)).digest("hex");
+    return createHash('sha256').update(readFileSync(path)).digest('hex');
   } catch {
     return null;
   }
@@ -4094,21 +4266,22 @@ function fireGateSensors(
   const issues: BlockingSensorIssue[] = [];
   const fingerprints = new Map<string, string>();
   const failedFires: string[] = [];
-  if (
-    resolveCeremony("sensors", getField(stateContent, "Scope"), stateContent).value === "off"
-  ) return { issues, fingerprints, failedFires };
+  if (resolveCeremony('sensors', getField(stateContent, 'Scope'), stateContent).value === 'off')
+    return { issues, fingerprints, failedFires };
   const paths = choice?.paths ?? existingDeclaredArtifactPaths(pd, stage, artifacts);
   if (paths.length === 0) return { issues, fingerprints, failedFires };
 
   // Advisory gate sensors are evidence for whoever answers the gate. When no
   // person will, only the blocking sensors, which halt an unattended run, fire:
   // a check nobody reads costs the gate its time and the audit its signal.
-  const sensors = (stage.sensors_applicable ?? []).filter((sensor) =>
-    sensor.fire_on === "gate" && (personAnswers || sensor.default_severity === "blocking") &&
-    (choice === undefined || choice.sensorIds.has(sensor.id))
+  const sensors = (stage.sensors_applicable ?? []).filter(
+    (sensor) =>
+      sensor.fire_on === 'gate' &&
+      (personAnswers || sensor.default_severity === 'blocking') &&
+      (choice === undefined || choice.sensorIds.has(sensor.id)),
   );
   for (const sensor of sensors) {
-    if (sensor.default_severity !== "blocking") continue;
+    if (sensor.default_severity !== 'blocking') continue;
     for (const outputPath of paths) {
       if (!gateSensorMatchesOutput(sensor, outputPath) || fingerprints.has(outputPath)) {
         continue;
@@ -4119,7 +4292,7 @@ function fireGateSensors(
           sensorId: sensor.id,
           outputPath,
           detailPath: null,
-          reason: "artifact became unreadable before sensor dispatch",
+          reason: 'artifact became unreadable before sensor dispatch',
         });
         continue;
       }
@@ -4128,7 +4301,7 @@ function fireGateSensors(
   }
 
   const executable = compiledExecutable();
-  const sensorTool = fileURLToPath(new URL("./aidlc-sensor.ts", import.meta.url));
+  const sensorTool = fileURLToPath(new URL('./aidlc-sensor.ts', import.meta.url));
   // A blocking binding holds every output its fire reads to the bytes
   // fingerprinted above, before and after the fire; the first that differs is named.
   const changedOutput = (covered: string[]): string | null =>
@@ -4139,36 +4312,37 @@ function fireGateSensors(
   for (const sensor of sensors) {
     for (const fire of gateSensorOutputs(sensor, paths, stage.slug)) {
       const { outputPath } = fire;
-      const changedBefore = sensor.default_severity === "blocking" ? changedOutput(fire.covered) : null;
+      const changedBefore =
+        sensor.default_severity === 'blocking' ? changedOutput(fire.covered) : null;
       if (changedBefore !== null) {
         issues.push({
           sensorId: sensor.id,
           outputPath: changedBefore,
           detailPath: null,
-          reason: "artifact changed before sensor dispatch",
+          reason: 'artifact changed before sensor dispatch',
         });
         continue;
       }
       const fireId = generateFireId();
       const args = [
-        "fire",
+        'fire',
         sensor.id,
-        "--stage",
+        '--stage',
         stage.slug,
-        "--output-path",
+        '--output-path',
         outputPath,
-        "--fire-id",
+        '--fire-id',
         fireId,
-        ...(choice?.unit ? ["--unit", choice.unit] : []),
-        ...(fire.pathSet ? ["--paths-stdin", "json"] : []),
+        ...(choice?.unit ? ['--unit', choice.unit] : []),
+        ...(fire.pathSet ? ['--paths-stdin', 'json'] : []),
       ];
       const command = executable
-        ? [executable, "engine", "sensor", ...args]
+        ? [executable, 'engine', 'sensor', ...args]
         : [process.execPath, ...bunLaunchFlags(), sensorTool, ...args];
       const startedAt = Date.now();
       const result = spawnSync(command[0], command.slice(1), {
         cwd: pd,
-        encoding: "utf-8",
+        encoding: 'utf-8',
         timeout: gateSensorDispatchTimeoutMs(),
         env: {
           ...process.env,
@@ -4179,7 +4353,7 @@ function fireGateSensors(
       });
       // A fire that gave no verdict is recorded whatever the check's severity,
       // so the gate says it could not run; a blocking one still refuses below.
-      const outcome = unfinishedFire(result, parseSensorFireVerdict(result.stdout ?? ""));
+      const outcome = unfinishedFire(result, parseSensorFireVerdict(result.stdout ?? ''));
       if (outcome.unfinished !== null) {
         try {
           recordUnfinishedFire(pd, {
@@ -4192,12 +4366,17 @@ function fireGateSensors(
             note: outcome.unfinished.note,
           });
         } catch (error) {
-          recordHookDrop(pd, "gate-sensors", `sensor ${sensor.id} at ${stage.slug} (Fire id ${fireId}) ${outcome.unfinished.reason}; its could-not-run row was not written: ${errorMessage(error)}`);
+          recordHookDrop(
+            pd,
+            'gate-sensors',
+            `sensor ${sensor.id} at ${stage.slug} (Fire id ${fireId}) ${outcome.unfinished.reason}; its could-not-run row was not written: ${errorMessage(error)}`,
+          );
         }
       }
-      if (sensor.default_severity !== "blocking") {
+      if (sensor.default_severity !== 'blocking') {
         const { verdict } = outcome;
-        if (verdict?.result === "failed" && verdict.detail_path !== null) failedFires.push(verdict.fire_id);
+        if (verdict?.result === 'failed' && verdict.detail_path !== null)
+          failedFires.push(verdict.fire_id);
         continue;
       }
       const changedDuring = changedOutput(fire.covered);
@@ -4206,7 +4385,7 @@ function fireGateSensors(
           sensorId: sensor.id,
           outputPath: changedDuring,
           detailPath: null,
-          reason: "artifact changed during sensor evaluation",
+          reason: 'artifact changed during sensor evaluation',
         });
         continue;
       }
@@ -4240,49 +4419,46 @@ function fireGateSensors(
           sensorId: sensor.id,
           outputPath,
           detailPath: null,
-          reason: "dispatcher verdict identity did not match the requested fire",
+          reason: 'dispatcher verdict identity did not match the requested fire',
         });
         continue;
       }
-      if (verdict.result === "failed" && verdict.detail_path !== null) {
+      if (verdict.result === 'failed' && verdict.detail_path !== null) {
         failedFires.push(verdict.fire_id);
         issues.push({
           sensorId: sensor.id,
           outputPath: verdict.output_path,
           detailPath: verdict.detail_path,
-          reason: "reported findings",
+          reason: 'reported findings',
         });
         continue;
       }
-      if (verdict.result === "passed" && verdict.note === undefined) continue;
+      if (verdict.result === 'passed' && verdict.note === undefined) continue;
       issues.push({
         sensorId: sensor.id,
         outputPath: verdict.output_path,
         detailPath: verdict.detail_path,
         reason:
-          verdict.result === "passed"
-            ? verdict.note ?? "invalid passed verdict"
-            : verdict.result === "could-not-run"
-              ? `could not run (${verdict.note ?? "no reason recorded"})`
-              : verdict.result === "budget-override"
-                ? "sensor execution exceeded its budget"
-                : "failed verdict omitted its detail path",
+          verdict.result === 'passed'
+            ? (verdict.note ?? 'invalid passed verdict')
+            : verdict.result === 'could-not-run'
+              ? `could not run (${verdict.note ?? 'no reason recorded'})`
+              : verdict.result === 'budget-override'
+                ? 'sensor execution exceeded its budget'
+                : 'failed verdict omitted its detail path',
       });
     }
   }
   return { issues, fingerprints, failedFires };
 }
 
-function verifyGateSensorArtifactsUnchanged(
-  slug: string,
-  evaluation: GateSensorEvaluation,
-): void {
+function verifyGateSensorArtifactsUnchanged(slug: string, evaluation: GateSensorEvaluation): void {
   for (const [outputPath, fingerprint] of evaluation.fingerprints) {
     if (artifactFingerprint(outputPath) === fingerprint) continue;
     error(
       `Refusing to open the gate for "${slug}": blocking sensor artifact ` +
         `"${outputPath}" changed after evaluation. Retry so every blocking sensor ` +
-        "checks the bytes that enter the gate.",
+        'checks the bytes that enter the gate.',
     );
   }
 }
@@ -4291,8 +4467,8 @@ function verifyGateSensorArtifactsUnchanged(
 // one Unit's checkpoint (the pick names the Unit and the checkpoint's verify
 // retries it).
 type BlockingCheckAt =
-  | { kind: "gate"; reportResult: "awaiting-approval" | "revised" }
-  | { kind: "checkpoint"; unit: string; checkpointKind: string; overrodeAt?: string };
+  | { kind: 'gate'; reportResult: 'awaiting-approval' | 'revised' }
+  | { kind: 'checkpoint'; unit: string; checkpointKind: string; overrodeAt?: string };
 
 // What the person already decided about these checks at other Units, for this
 // Unit's refusal: the line said before the question when they overrode the
@@ -4308,17 +4484,30 @@ type BlockingCheckAt =
 // they never overrode, failing beside one they did, gets its own question. The
 // check's name in these lines is the agent's (<check>): its id is the team's
 // internal name. Null when there is nothing to say.
-function overrodeAtEarlierUnits(pd: string, slug: string, unit: string, kind: string, sensorIds: string[]): string | null {
+function overrodeAtEarlierUnits(
+  pd: string,
+  slug: string,
+  unit: string,
+  kind: string,
+  sensorIds: string[],
+): string | null {
   const rows = sortAttemptEvents(readAuditShardEvents(pd));
   const latest = new Map<string, string>();
   for (const row of rows) {
-    if (row.event !== "CHECKPOINT_VERIFICATION_RECORDED" || auditBlockField(row.block, "Verified") !== "true") continue;
-    const at = auditBlockField(row.block, "Unit");
+    if (
+      row.event !== 'CHECKPOINT_VERIFICATION_RECORDED' ||
+      auditBlockField(row.block, 'Verified') !== 'true'
+    )
+      continue;
+    const at = auditBlockField(row.block, 'Unit');
     if (at === null || at === unit) continue;
-    latest.set(at, auditBlockField(row.block, "Blocking Checks") ?? "");
+    latest.set(at, auditBlockField(row.block, 'Blocking Checks') ?? '');
   }
-  const overrode = (checks: string, id: string): boolean => checks.split(",").map((entry) => entry.trim())
-    .some((entry) => entry.startsWith(`${slug}:${id}@`) && entry.endsWith("=overridden"));
+  const overrode = (checks: string, id: string): boolean =>
+    checks
+      .split(',')
+      .map((entry) => entry.trim())
+      .some((entry) => entry.startsWith(`${slug}:${id}@`) && entry.endsWith('=overridden'));
   // The one ask answered with the Override at another Unit: the verification that carried it, per Unit.
   const pickUnits = new Map<AuditShardEvent, string | null>();
   const questions = new Map<AuditShardEvent, AuditShardEvent>();
@@ -4330,49 +4519,77 @@ function overrodeAtEarlierUnits(pd: string, slug: string, unit: string, kind: st
     stateContent = null;
   }
   // Read as the verification that carried the pick reads it (blockingSensorPicks, with the state).
-  for (const [pick, choice] of blockingSensorPicks(rows, slug, pickUnits, questions, stateContent)) {
+  for (const [pick, choice] of blockingSensorPicks(
+    rows,
+    slug,
+    pickUnits,
+    questions,
+    stateContent,
+  )) {
     const at = pickUnits.get(pick) ?? null;
-    if (choice !== BLOCKING_SENSOR_OVERRIDE_CHOICE || at === null || at === unit || carried.has(at)) continue;
-    if (!optionsList(auditBlockField(questions.get(pick)?.block ?? "", "Options")).includes(SWITCH_CHECKS_OFF_CHOICE)) continue;
-    const verification = rows.slice(rows.indexOf(pick) + 1).find((row) =>
-      row.event === "CHECKPOINT_VERIFICATION_RECORDED" && auditBlockField(row.block, "Unit") === at &&
-      auditBlockField(row.block, "Verified") === "true" && auditBlockField(row.block, "Blocking Sensor Override") === "true"
-    );
-    if (verification !== undefined) carried.set(at, auditBlockField(verification.block, "Blocking Checks") ?? "");
+    if (choice !== BLOCKING_SENSOR_OVERRIDE_CHOICE || at === null || at === unit || carried.has(at))
+      continue;
+    if (
+      !optionsList(auditBlockField(questions.get(pick)?.block ?? '', 'Options')).includes(
+        SWITCH_CHECKS_OFF_CHOICE,
+      )
+    )
+      continue;
+    const verification = rows
+      .slice(rows.indexOf(pick) + 1)
+      .find(
+        (row) =>
+          row.event === 'CHECKPOINT_VERIFICATION_RECORDED' &&
+          auditBlockField(row.block, 'Unit') === at &&
+          auditBlockField(row.block, 'Verified') === 'true' &&
+          auditBlockField(row.block, 'Blocking Sensor Override') === 'true',
+      );
+    if (verification !== undefined)
+      carried.set(at, auditBlockField(verification.block, 'Blocking Checks') ?? '');
   }
   const plain = (names: string[]): string => {
     const shown = names.map(unitPlainName);
-    const list = shown.length < 2 ? shown.join("") : `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
-    return `the ${list} Unit${shown.length > 1 ? "s" : ""}`;
+    const list =
+      shown.length < 2
+        ? shown.join('')
+        : `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`;
+    return `the ${list} Unit${shown.length > 1 ? 's' : ''}`;
   };
-  const slot = (id: string): string => `(<check>: the ${checkName(id)}, named by what it checks, as you name it in the question.)`;
+  const slot = (id: string): string =>
+    `(<check>: the ${checkName(id)}, named by what it checks, as you name it in the question.)`;
   const said = sensorIds.flatMap((id) => {
     const before = [...latest].filter(([, checks]) => overrode(checks, id)).map(([at]) => at);
     return before.length === 0
       ? []
-      : [`Say to the person, just before the question: "You overrode the <check> for ${plain(before)}." ${slot(id)}`];
+      : [
+          `Say to the person, just before the question: "You overrode the <check> for ${plain(before)}." ${slot(id)}`,
+        ];
   });
-  const same = [...carried].find(([, checks]) => sensorIds.every((id) => overrode(checks, id)))?.[0];
+  const same = [...carried].find(([, checks]) =>
+    sensorIds.every((id) => overrode(checks, id)),
+  )?.[0];
   if (same !== undefined) {
-    const these = sensorIds.length === 1 ? "this check" : "these checks";
+    const these = sensorIds.length === 1 ? 'this check' : 'these checks';
     said.push(
       `At ${plain([same])} they were asked what switching ${these} off meant and picked the Override for that Unit, ` +
-        `so a request to switch ${these} off again is that same pick: run \`${aidlcToolInvocation("log")} answer ` +
+        `so a request to switch ${these} off again is that same pick: run \`${aidlcToolInvocation('log')} answer ` +
         // No --message: the answer takes their reply since the question itself, as at the first Unit (an id
         // the agent had to look up put a search of the record in front of the person).
         `--stage ${slug} --unit ${shellArg(unit)} --details "${BLOCKING_SENSOR_OVERRIDE_CHOICE}"\`, ` +
         `then \`${blockingSensorOverrideVerify(unit, kind)}\`, and once that verify ` +
         `succeeds say, one line for each check: "Same as for ${plain([same])}: I've overridden the <check> for this one too." ` +
-        sensorIds.map(slot).join(" "),
+        sensorIds.map(slot).join(' '),
     );
   }
-  return said.length === 0 ? null : said.join(" ");
+  return said.length === 0 ? null : said.join(' ');
 }
 
 // The checkpoint verify that carries the person's override at a Unit's checkpoint.
 function blockingSensorOverrideVerify(unit: string, kind: string): string {
-  return `${aidlcToolInvocation("bolt")} checkpoint --action verify --unit ${shellArg(unit)} --kind ${kind} ` +
-    `--override-blocking-sensors --user-input "${BLOCKING_SENSOR_OVERRIDE_CHOICE}"`;
+  return (
+    `${aidlcToolInvocation('bolt')} checkpoint --action verify --unit ${shellArg(unit)} --kind ${kind} ` +
+    `--override-blocking-sensors --user-input "${BLOCKING_SENSOR_OVERRIDE_CHOICE}"`
+  );
 }
 
 function enforceBlockingGateSensors(
@@ -4387,37 +4604,38 @@ function enforceBlockingGateSensors(
   if (issues.length === 0) return;
   const sensorIds = [...new Set(issues.map((issue) => issue.sensorId))];
   const detailPaths = issues.flatMap((issue) =>
-    issue.detailPath === null ? [] : [issue.detailPath]
+    issue.detailPath === null ? [] : [issue.detailPath],
   );
-  const reasons = issues.map(
-    (issue) => `${issue.sensorId}@${issue.outputPath}: ${issue.reason}`,
-  );
-  const unitFlag = at.kind === "checkpoint" ? ` --unit ${shellArg(at.unit)}` : "";
-  const retry = at.kind === "checkpoint"
-    ? blockingSensorOverrideVerify(at.unit, at.checkpointKind)
-    : blockingSensorOverrideReport(slug, at.reportResult);
-  const where = at.kind === "checkpoint" ? `"${slug}" for unit "${at.unit}"` : `"${slug}"`;
+  const reasons = issues.map((issue) => `${issue.sensorId}@${issue.outputPath}: ${issue.reason}`);
+  const unitFlag = at.kind === 'checkpoint' ? ` --unit ${shellArg(at.unit)}` : '';
+  const retry =
+    at.kind === 'checkpoint'
+      ? blockingSensorOverrideVerify(at.unit, at.checkpointKind)
+      : blockingSensorOverrideReport(slug, at.reportResult);
+  const where = at.kind === 'checkpoint' ? `"${slug}" for unit "${at.unit}"` : `"${slug}"`;
   // At the stage gate the engine settles itself after every Unit's checkpoint,
   // the refusal is the agent's step, as the checkpoint's is.
-  const stage = at.kind === "gate" ? findStageBySlug(slug) : undefined;
+  const stage = at.kind === 'gate' ? findStageBySlug(slug) : undefined;
   const late = stage !== undefined && engineSettlesLateGate(pd, stateContent, stage);
   const refuse = late
     ? (message: string): never => {
-      throw new BlockingCheckStepError(message);
-    }
+        throw new BlockingCheckStepError(message);
+      }
     : error;
   // The person chose the Override and the agent's own next step is named
   // (leave Continue automatically first, or the exact choice): it goes on in
   // the same turn.
-  const refuseOwnStep = late ? (message: string): never => refuseForAgent(message, { personDecided: true }) : error;
+  const refuseOwnStep = late
+    ? (message: string): never => refuseForAgent(message, { personDecided: true })
+    : error;
   if (overrideRequested) {
     if (isAutonomousMode(stateContent)) {
       refuseOwnStep(
         `Refusing blocking sensor override for ${where}: Construction Autonomy Mode ` +
-          "is autonomous. Unattended runs must halt on blocking sensor findings or " +
-          "unavailable evaluations. When the person chooses the override, run " +
-          `\`${aidlcToolInvocation("bolt")} set-autonomy --mode gated\` (Construction then stops for ` +
-          `approval at each Bolt), then ${at.kind === "checkpoint" ? `run \`${retry}\` again` : "report with the override again"}.`,
+          'is autonomous. Unattended runs must halt on blocking sensor findings or ' +
+          'unavailable evaluations. When the person chooses the override, run ' +
+          `\`${aidlcToolInvocation('bolt')} set-autonomy --mode gated\` (Construction then stops for ` +
+          `approval at each Bolt), then ${at.kind === 'checkpoint' ? `run \`${retry}\` again` : 'report with the override again'}.`,
       );
     }
     if (overrideInput?.trim() !== BLOCKING_SENSOR_OVERRIDE_CHOICE) {
@@ -4426,31 +4644,33 @@ function enforceBlockingGateSensors(
           `exact offered choice "${BLOCKING_SENSOR_OVERRIDE_CHOICE}".`,
       );
     }
-    if (!hasBlockingSensorOverrideAuthorization(pd, slug, at.kind === "checkpoint" ? at.unit : null)) {
+    if (
+      !hasBlockingSensorOverrideAuthorization(pd, slug, at.kind === 'checkpoint' ? at.unit : null)
+    ) {
       refuse(
         `Refusing blocking sensor override for ${where}: no fresh authorization receipt ` +
           `proves that "${BLOCKING_SENSOR_OVERRIDE_CHOICE}" was offered and selected after ` +
-          `a HUMAN_TURN. Record the decision and exact answer through ${aidlcToolInvocation("log")}, then retry.`,
+          `a HUMAN_TURN. Record the decision and exact answer through ${aidlcToolInvocation('log')}, then retry.`,
       );
     }
     return;
   }
   refuse(
     `Blocking gate sensor evaluation did not pass for ${where}. Sensors: ` +
-      `${sensorIds.join(", ")}. Detail paths: ${detailPaths.join(", ") || "none"}. ` +
-      `Reasons: ${reasons.join("; ")}. Fix the findings and retry, or first run ` +
-      `${aidlcToolInvocation("log")} decision --stage ${slug}${unitFlag} ` +
+      `${sensorIds.join(', ')}. Detail paths: ${detailPaths.join(', ') || 'none'}. ` +
+      `Reasons: ${reasons.join('; ')}. Fix the findings and retry, or first run ` +
+      `${aidlcToolInvocation('log')} decision --stage ${slug}${unitFlag} ` +
       `--decision "${BLOCKING_SENSOR_OVERRIDE_DECISION}" --options ` +
-      `"${BLOCKING_SENSOR_OVERRIDE_OPTIONS.join(",")}", present those choices, and ` +
+      `"${BLOCKING_SENSOR_OVERRIDE_OPTIONS.join(',')}", present those choices, and ` +
       `after the human selects "${BLOCKING_SENSOR_OVERRIDE_CHOICE}" record it with ` +
-      `${aidlcToolInvocation("log")} answer${at.kind === "checkpoint" ? ` --stage ${slug}${unitFlag}` : ""}. Then retry: ` +
+      `${aidlcToolInvocation('log')} answer${at.kind === 'checkpoint' ? ` --stage ${slug}${unitFlag}` : ''}. Then retry: ` +
       `${retry}. Autonomous mode cannot override.` +
       // Asked per Unit, the person's "switch the check off for this work" is the work's switch, not one Unit's Override.
-      (at.kind === "checkpoint"
+      (at.kind === 'checkpoint'
         ? ` If the person asked to switch the checks off for this piece of work, that is no pick: run ` +
-          `\`${aidlcToolInvocation("orchestrate")} next --sensors off\` instead and follow its step.` +
-          (at.overrodeAt === undefined ? "" : ` ${at.overrodeAt}`)
-        : ""),
+          `\`${aidlcToolInvocation('orchestrate')} next --sensors off\` instead and follow its step.` +
+          (at.overrodeAt === undefined ? '' : ` ${at.overrodeAt}`)
+        : ''),
   );
 }
 
@@ -4460,19 +4680,17 @@ function addBlockingSensorOverrideFields(
   overrideRequested: boolean,
 ): void {
   if (issues.length === 0 || !overrideRequested) return;
-  fields["Blocking Sensor Override"] = "true";
-  fields["Blocking Sensor IDs"] = [
-    ...new Set(issues.map((issue) => issue.sensorId)),
-  ].join(",");
+  fields['Blocking Sensor Override'] = 'true';
+  fields['Blocking Sensor IDs'] = [...new Set(issues.map((issue) => issue.sensorId))].join(',');
   const detailPaths = issues.flatMap((issue) =>
-    issue.detailPath === null ? [] : [issue.detailPath]
+    issue.detailPath === null ? [] : [issue.detailPath],
   );
   if (detailPaths.length > 0) {
-    fields["Blocking Sensor Detail Paths"] = detailPaths.join(",");
+    fields['Blocking Sensor Detail Paths'] = detailPaths.join(',');
   }
-  fields["Blocking Sensor Reasons"] = issues
+  fields['Blocking Sensor Reasons'] = issues
     .map((issue) => `${issue.sensorId}: ${issue.reason}`)
-    .join("; ");
+    .join('; ');
 }
 
 function verifyGateOpeningGuards(
@@ -4482,11 +4700,19 @@ function verifyGateOpeningGuards(
   personCall?: PersonApproval,
   keptReview?: KeptReview,
 ): void {
-  verifyStageArtifacts(pd, stage, "present-approval-gate", personCall !== undefined);
+  verifyStageArtifacts(pd, stage, 'present-approval-gate', personCall !== undefined);
   verifySummaryConfirmationPrecondition(pd, content, stage);
   verifyPipelineLinkPrecondition(pd, stage);
   if (!reviewerGateGuardDisabled()) {
-    verifyReviewerPrecondition(pd, content, stage, "present-approval-gate", true, personCall, keptReview);
+    verifyReviewerPrecondition(
+      pd,
+      content,
+      stage,
+      'present-approval-gate',
+      true,
+      personCall,
+      keptReview,
+    );
   }
   sayEditedReview(pd, content, stage);
 }
@@ -4509,25 +4735,36 @@ function sayEditedReview(
   // A line, never a check: nothing here refuses, and a scan that cannot run
   // says nothing (the reviewer precondition before it is the gate's check).
   try {
-    if (!stage.reviewer || reviewerGateGuardDisabled() || guardPolicyAcceptsChanges(pd, content)) return;
-    const reviewClass = resolveReviewClass(stage.review_class ?? "adversarial", getField(content, "Scope") ?? "", content);
-    if (reviewClass === "none") return;
+    if (!stage.reviewer || reviewerGateGuardDisabled() || guardPolicyAcceptsChanges(pd, content))
+      return;
+    const reviewClass = resolveReviewClass(
+      stage.review_class ?? 'adversarial',
+      getField(content, 'Scope') ?? '',
+      content,
+    );
+    if (reviewClass === 'none') return;
     const receipts = freshReviewReceipts(pd, content, stage, { reviewClass });
     const edited = receipts.editedVerdicts ?? new Set<string>();
     const dictated = receipts.dictatedVerdicts ?? new Set<string>();
     const noReviewer = receipts.noReviewerVerdicts ?? new Set<string>();
     // The stage gate speaks for every review it stands on: the stage's own, or
     // one per Unit of a per-unit stage; a Unit gate speaks for its Unit only.
-    const scopes = unit === undefined
-      ? [...(receipts.stageVerdict !== null ? [""] : []), ...receipts.unitVerdicts.keys()]
-      : receipts.unitVerdicts.has(unit) ? [unit] : [];
+    const scopes =
+      unit === undefined
+        ? [...(receipts.stageVerdict !== null ? [''] : []), ...receipts.unitVerdicts.keys()]
+        : receipts.unitVerdicts.has(unit)
+          ? [unit]
+          : [];
     const lines = [
-      ...scopes.filter((scope) => edited.has(scope))
-        .map((scope) => editedReviewNotice(stage.name, scope === "" ? undefined : scope)),
-      ...scopes.filter((scope) => dictated.has(scope))
-        .map((scope) => dictatedReviewNotice(stage.name, scope === "" ? undefined : scope)),
-      ...scopes.filter((scope) => noReviewer.has(scope))
-        .map((scope) => noReviewerNotice(stage.name, scope === "" ? undefined : scope)),
+      ...scopes
+        .filter((scope) => edited.has(scope))
+        .map((scope) => editedReviewNotice(stage.name, scope === '' ? undefined : scope)),
+      ...scopes
+        .filter((scope) => dictated.has(scope))
+        .map((scope) => dictatedReviewNotice(stage.name, scope === '' ? undefined : scope)),
+      ...scopes
+        .filter((scope) => noReviewer.has(scope))
+        .map((scope) => noReviewerNotice(stage.name, scope === '' ? undefined : scope)),
     ];
     const unsaid = lines.filter((line) => !saidAtGate.has(line));
     for (const line of unsaid) saidAtGate.add(line);
@@ -4587,9 +4824,9 @@ function dirHasFile(dir: string): boolean {
 // real workspace file (src/..., a root file), not an aidlc/ planning doc or
 // framework file. Mirrors HARNESS_DOC_DIRS, the same set the FS walk skips.
 function isNonDocPath(p: string): boolean {
-  const rel = p.trim().replace(/^"|"$/g, ""); // git -z not used; strip any quoting
+  const rel = p.trim().replace(/^"|"$/g, ''); // git -z not used; strip any quoting
   if (rel.length === 0) return false;
-  const firstSeg = rel.split("/")[0];
+  const firstSeg = rel.split('/')[0];
   return !HARNESS_DOC_DIRS.has(firstSeg);
 }
 
@@ -4607,23 +4844,21 @@ function isNonDocPath(p: string): boolean {
 // resolved HEAD~1 whose last commit is doc-only returns false (a real
 // "no recent code", e.g. a brownfield clean tree), so the guard still refuses.
 function gitHasSourceWork(pd: string, outside = false): boolean | null {
-  const porcelain = git(pd, ["status", "--porcelain"], outside);
+  const porcelain = git(pd, ['status', '--porcelain'], outside);
   if (porcelain === null) return null;
   // `XY <path>` per line; renames are `orig -> new` (take the new path).
-  for (const line of porcelain.split("\n")) {
+  for (const line of porcelain.split('\n')) {
     if (line.trim().length === 0) continue;
     const pathPart = line.slice(3);
-    const candidate = pathPart.includes(" -> ")
-      ? pathPart.split(" -> ")[1]
-      : pathPart;
+    const candidate = pathPart.includes(' -> ') ? pathPart.split(' -> ')[1] : pathPart;
     if (isNonDocPath(candidate)) return true;
   }
   // Clean (or doc-only) working tree - check whether the LAST commit added code,
   // covering the commit-then-approve pattern. HEAD~1 is absent on the very first
   // commit; that diff errors -> git() returns null.
-  const lastCommit = git(pd, ["diff", "--name-only", "HEAD~1", "HEAD"], outside);
+  const lastCommit = git(pd, ['diff', '--name-only', 'HEAD~1', 'HEAD'], outside);
   if (lastCommit !== null) {
-    for (const line of lastCommit.split("\n")) {
+    for (const line of lastCommit.split('\n')) {
       if (isNonDocPath(line)) return true;
     }
     // HEAD~1 resolved and the last commit was doc-only: a definitive "no recent
@@ -4713,7 +4948,7 @@ function workspaceHasWork(pd: string, content: string | null, slug: string): Sou
   };
   const ask = (dir: string, viaGit: boolean): boolean => {
     const real = realPathOr(dir);
-    const key = process.platform === "win32" ? real.toLowerCase() : real;
+    const key = process.platform === 'win32' ? real.toLowerCase() : real;
     if (asked.has(key)) return false;
     asked.add(key);
     lookedIn.push(checkoutLabel(root, real));
@@ -4746,7 +4981,7 @@ function workspaceHasWork(pd: string, content: string | null, slug: string): Sou
     const dir = repoDir(pd, repo);
     if (reviewReaches(dir) && ask(dir, true)) return at(dir);
   }
-  const own = join(root, ".aidlc");
+  const own = join(root, '.aidlc');
   for (const checkout of [...gitCheckouts]) {
     for (const worktree of linkedWorktrees(checkout, !withinDir(root, checkout))) {
       if (withinDir(own, realPathOr(worktree)) || !isGitRepoDir(worktree)) continue;
@@ -4757,7 +4992,7 @@ function workspaceHasWork(pd: string, content: string | null, slug: string): Sou
     if (reviewReaches(checkout) && ask(checkout, true)) return at(checkout);
   }
   if (content !== null && sourceChangedSinceStageStarted(pd, content, slug, currentSource())) {
-    return { found: true, lookedIn, foundIn: "a source change since the stage started" };
+    return { found: true, lookedIn, foundIn: 'a source change since the stage started' };
   }
   return { found: false, lookedIn, foundIn: null };
 }
@@ -4772,33 +5007,33 @@ function realPathOr(path: string): string {
 
 function withinDir(parent: string, child: string): boolean {
   const rel = relative(parent, child);
-  return rel === "" || (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`));
+  return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`));
 }
 
 function checkoutLabel(root: string, dir: string): string {
   if (!withinDir(root, dir)) return dir;
   const rel = relative(root, dir);
-  return rel === "" ? basename(root) : rel.split(sep).join("/");
+  return rel === '' ? basename(root) : rel.split(sep).join('/');
 }
 
 // The worktrees git lists for the checkout at `dir`: its repository's main
 // checkout and every linked worktree, wherever they are, leaving out bare and
 // prunable entries.
 function linkedWorktrees(dir: string, outside: boolean): string[] {
-  const out = git(dir, ["worktree", "list", "--porcelain"], outside);
+  const out = git(dir, ['worktree', 'list', '--porcelain'], outside);
   if (out === null) return [];
   const listed: string[] = [];
-  for (const record of out.replace(/\r\n/g, "\n").split(/\n\n+/)) {
-    const lines = record.split("\n");
-    const head = lines.find((line) => line.startsWith("worktree "));
+  for (const record of out.replace(/\r\n/g, '\n').split(/\n\n+/)) {
+    const lines = record.split('\n');
+    const head = lines.find((line) => line.startsWith('worktree '));
     if (
       head === undefined ||
-      lines.includes("bare") ||
-      lines.some((line) => line === "prunable" || line.startsWith("prunable "))
+      lines.includes('bare') ||
+      lines.some((line) => line === 'prunable' || line.startsWith('prunable '))
     ) {
       continue;
     }
-    listed.push(resolvePath(dir, head.slice("worktree ".length)));
+    listed.push(resolvePath(dir, head.slice('worktree '.length)));
   }
   return listed;
 }
@@ -4812,15 +5047,23 @@ function linkedWorktrees(dir: string, outside: boolean): string[] {
 // reads at most NESTED_CHECKOUT_ENTRY_BUDGET entries in all.
 function nestedCheckouts(root: string): string[] {
   const starts: string[] = [];
-  const listed = git(root, ["status", "--porcelain", "-z", "--ignored", "--untracked-files=normal", "--", "."]);
+  const listed = git(root, [
+    'status',
+    '--porcelain',
+    '-z',
+    '--ignored',
+    '--untracked-files=normal',
+    '--',
+    '.',
+  ]);
   const at = listed === null ? null : projectInRepo(root);
   if (listed !== null && at !== null) {
     // Porcelain paths are relative to the repository's top, which is above the
     // project when it is a folder of a larger repo.
-    for (const entry of listed.split("\0")) {
-      if (!entry.startsWith("?? ") && !entry.startsWith("!! ")) continue;
+    for (const entry of listed.split('\0')) {
+      if (!entry.startsWith('?? ') && !entry.startsWith('!! ')) continue;
       const path = inProject(at.prefix, entry.slice(3));
-      if (path?.endsWith("/")) starts.push(path.slice(0, -1));
+      if (path?.endsWith('/')) starts.push(path.slice(0, -1));
     }
   } else {
     try {
@@ -4854,10 +5097,10 @@ function nestedCheckouts(root: string): string[] {
     }
   };
   for (const start of starts) {
-    const parts = start.split("/");
+    const parts = start.split('/');
     if (
-      parts[0] === "aidlc" ||
-      parts[0] === ".aidlc" ||
+      parts[0] === 'aidlc' ||
+      parts[0] === '.aidlc' ||
       parts.some((part) => SOURCE_FINGERPRINT_HARD_EXCLUDED_DIRS.has(part))
     ) {
       continue;
@@ -4886,13 +5129,15 @@ function sourceChangedSinceStageStarted(
 ): boolean {
   try {
     const baseline = currentStageSourceBaseline(pd, slug, unitMajorStageFloors(content));
-    if (baseline.state !== "ready") return false;
+    if (baseline.state !== 'ready') return false;
     if (current === null) return false;
-    return sourceChangedOutsideAidlc(
-      pd,
-      recordedSourceListingUnderCurrentBoundary(baseline.listing, current.listing),
-      current.listing,
-    ).length > 0;
+    return (
+      sourceChangedOutsideAidlc(
+        pd,
+        recordedSourceListingUnderCurrentBoundary(baseline.listing, current.listing),
+        current.listing,
+      ).length > 0
+    );
   } catch {
     return false;
   }
@@ -4900,33 +5145,47 @@ function sourceChangedSinceStageStarted(
 
 // Whether this workflow floors a stage's attempts per Unit, as its receipts do.
 function unitMajorStageFloors(content: string): boolean {
-  return getField(content, "Construction Iteration")?.trim() === "unit-major" ||
-    getField(content, "Construction Checkpoints") === "enabled";
+  return (
+    getField(content, 'Construction Iteration')?.trim() === 'unit-major' ||
+    getField(content, 'Construction Checkpoints') === 'enabled'
+  );
 }
 
 // Where AI-DLC looked, said the way a person reads a list: the first three by
 // name, then how many more.
 function lookedInWords(lookedIn: string[]): string {
-  if (lookedIn.length > 3) return `${lookedIn.slice(0, 3).join(", ")} and ${lookedIn.length - 3} more`;
-  if (lookedIn.length <= 1) return lookedIn.join("");
-  return `${lookedIn.slice(0, -1).join(", ")} and ${lookedIn.at(-1)}`;
+  if (lookedIn.length > 3)
+    return `${lookedIn.slice(0, 3).join(', ')} and ${lookedIn.length - 3} more`;
+  if (lookedIn.length <= 1) return lookedIn.join('');
+  return `${lookedIn.slice(0, -1).join(', ')} and ${lookedIn.at(-1)}`;
 }
 
 // The source-work rows of this stage attempt, or null when the audit cannot be
 // read (callers then go the person's way).
-function sourceWorkOutcomes(pd: string, content: string, slug: string): { floor: string; outcomes: string[] } | null {
+function sourceWorkOutcomes(
+  pd: string,
+  content: string,
+  slug: string,
+): { floor: string; outcomes: string[] } | null {
   try {
     const unreadable: string[] = [];
     const rows = readAuditShardEvents(pd, undefined, undefined, unreadable);
     if (unreadable.length > 0) return null;
-    const floor = latestMainWorkflowStageRunFloorForProject(pd, slug, unitMajorStageFloors(content), undefined, rows);
+    const floor = latestMainWorkflowStageRunFloorForProject(
+      pd,
+      slug,
+      unitMajorStageFloors(content),
+      undefined,
+      rows,
+    );
     const outcomes = rows
-      .filter((row) =>
-        row.event === "SOURCE_WORK_NOT_FOUND" &&
-        auditBlockField(row.block, "Stage") === slug &&
-        auditBlockField(row.block, "Run floor") === floor
+      .filter(
+        (row) =>
+          row.event === 'SOURCE_WORK_NOT_FOUND' &&
+          auditBlockField(row.block, 'Stage') === slug &&
+          auditBlockField(row.block, 'Run floor') === floor,
       )
-      .map((row) => auditBlockField(row.block, "Outcome") ?? "");
+      .map((row) => auditBlockField(row.block, 'Outcome') ?? '');
     return { floor, outcomes };
   } catch {
     return null;
@@ -4942,21 +5201,21 @@ function recordSourceWork(
   outcome: string,
   look: SourceWorkLook,
   details: string,
-): "written" | "already" | "failed" {
+): 'written' | 'already' | 'failed' {
   const seen = sourceWorkOutcomes(pd, content, slug);
-  if (seen === null) return "failed";
-  if (seen.outcomes.includes(outcome)) return "already";
+  if (seen === null) return 'failed';
+  if (seen.outcomes.includes(outcome)) return 'already';
   try {
-    emitAudit(pd, "SOURCE_WORK_NOT_FOUND", {
+    emitAudit(pd, 'SOURCE_WORK_NOT_FOUND', {
       Stage: slug,
-      "Run floor": seen.floor,
+      'Run floor': seen.floor,
       Outcome: outcome,
-      "Looked In": look.lookedIn.join(", "),
+      'Looked In': look.lookedIn.join(', '),
       Details: details,
     });
-    return "written";
+    return 'written';
   } catch {
-    return "failed";
+    return 'failed';
   }
 }
 
@@ -4972,7 +5231,7 @@ function sayAndRecordSourceWork(
   line: string,
 ): void {
   if (changeControlPreflight) return;
-  if (recordSourceWork(pd, content, slug, outcome, look, line) !== "already") {
+  if (recordSourceWork(pd, content, slug, outcome, look, line) !== 'already') {
     console.log(JSON.stringify({ change_notices: [line] }));
   }
 }
@@ -4990,7 +5249,13 @@ function sayAndRecordSourceWork(
 function sourceWorkNotFound(
   pd: string,
   content: string,
-  stage: { slug: string; name: string; phase: string; for_each?: string; workspace_requires?: boolean },
+  stage: {
+    slug: string;
+    name: string;
+    phase: string;
+    for_each?: string;
+    workspace_requires?: boolean;
+  },
   action: ReviewerPreconditionAction,
   look: SourceWorkLook,
   personsWord: boolean,
@@ -5002,20 +5267,28 @@ function sourceWorkNotFound(
   try {
     policy = resolveGuardPolicy(pd, content).value;
   } catch {
-    policy = "strict";
+    policy = 'strict';
   }
-  if (policy === "off") {
-    sayAndRecordSourceWork(pd, content, stage.slug, SOURCE_WORK_STOOD_ASIDE, look, action === "present-approval-gate" ? atGate : found);
+  if (policy === 'off') {
+    sayAndRecordSourceWork(
+      pd,
+      content,
+      stage.slug,
+      SOURCE_WORK_STOOD_ASIDE,
+      look,
+      action === 'present-approval-gate' ? atGate : found,
+    );
     return;
   }
   const personReplies =
     !isAutonomousConstructionGate(content, stage, pd) &&
     !humanPresenceGuardDisabled(pd) &&
     humanTurnMintAllowed();
-  if (personReplies && action === "complete" && personsWord) return;
-  if (personReplies && action === "present-approval-gate") {
+  if (personReplies && action === 'complete' && personsWord) return;
+  if (personReplies && action === 'present-approval-gate') {
     const seen = sourceWorkOutcomes(pd, content, stage.slug);
-    const told = seen === null ||
+    const told =
+      seen === null ||
       seen.outcomes.includes(SOURCE_WORK_TOLD_AGENT) ||
       seen.outcomes.includes(SOURCE_WORK_TO_PERSON);
     if (personsWord || told) {
@@ -5028,41 +5301,42 @@ function sourceWorkNotFound(
     const toldAgent = `${found} The agent was asked to write the code, or to report again for the approval question.`;
     if (
       !isReadOnlyEngineProbe() &&
-      recordSourceWork(pd, content, stage.slug, SOURCE_WORK_TOLD_AGENT, look, toldAgent) === "failed"
+      recordSourceWork(pd, content, stage.slug, SOURCE_WORK_TOLD_AGENT, look, toldAgent) ===
+        'failed'
     ) {
       sayAndRecordSourceWork(pd, content, stage.slug, SOURCE_WORK_TO_PERSON, look, atGate);
       return;
     }
   }
-  const lift = personReplies && action === "present-approval-gate";
+  const lift = personReplies && action === 'present-approval-gate';
   const recordCheckoutStep =
-    `record it with \`${aidlcDispatcherInvocation("intent add-checkout <its path>")}\`, have the review ` +
-    "recorded again and report again";
+    `record it with \`${aidlcDispatcherInvocation('intent add-checkout <its path>')}\`, have the review ` +
+    'recorded again and report again';
   const message =
     `${reviewerPreconditionPrefix(stage.slug, action)}: it is a code-producing stage ` +
-      `(workspace_requires) but no source work is evident under ${where}, outside the aidlc/ ` +
-      `workspace tree. In a git workspace this means no uncommitted change, no code in the last ` +
-      `commit and no source change since the stage started; otherwise no source file exists. ` +
-      `Planning docs alone do not satisfy ${stage.name} - ` +
-      (lift
-        ? `write the code if it is not written yet (a source change not committed yet counts, as does ` +
-          `code in the last commit). If it is in a checkout AI-DLC does not walk (a worktree in a harness ` +
-          `folder or outside the project), ${recordCheckoutStep}. If the code is somewhere else AI-DLC ` +
-          `does not look, run the same report again: the approval question then goes to the person with this note.`
-        : `write the code to the workspace (a source change not committed yet counts, as does code in ` +
-          `the last commit), then run the same report again; if it is in a checkout AI-DLC does not walk ` +
-          `(a worktree in a harness folder or outside the project), ${recordCheckoutStep}.`);
+    `(workspace_requires) but no source work is evident under ${where}, outside the aidlc/ ` +
+    `workspace tree. In a git workspace this means no uncommitted change, no code in the last ` +
+    `commit and no source change since the stage started; otherwise no source file exists. ` +
+    `Planning docs alone do not satisfy ${stage.name} - ` +
+    (lift
+      ? `write the code if it is not written yet (a source change not committed yet counts, as does ` +
+        `code in the last commit). If it is in a checkout AI-DLC does not walk (a worktree in a harness ` +
+        `folder or outside the project), ${recordCheckoutStep}. If the code is somewhere else AI-DLC ` +
+        `does not look, run the same report again: the approval question then goes to the person with this note.`
+      : `write the code to the workspace (a source change not committed yet counts, as does code in ` +
+        `the last commit), then run the same report again; if it is in a checkout AI-DLC does not walk ` +
+        `(a worktree in a harness folder or outside the project), ${recordCheckoutStep}.`);
   refuseStateGuard(pd, content, stage, {
-    code: "REQUIRED_SOURCE_WORK_MISSING",
+    code: 'REQUIRED_SOURCE_WORK_MISSING',
     blockedAction: action,
-    invariant: "A workspace-producing stage contains application source work.",
+    invariant: 'A workspace-producing stage contains application source work.',
     userMessage: message,
   });
 }
 
 // The record of what the source-work check found, for the gate and approval rows.
 function sourceWorkFields(): Record<string, string> {
-  return sourceWorkNote === null ? {} : { "Source Work": sourceWorkNote };
+  return sourceWorkNote === null ? {} : { 'Source Work': sourceWorkNote };
 }
 
 // The guard itself. Called from approve/advance/finalize/complete-workflow
@@ -5071,8 +5345,17 @@ function sourceWorkFields(): Record<string, string> {
 // `personsWord`: the action carries the person's own approval.
 function verifyStageArtifacts(
   pd: string,
-  stage: { slug: string; name: string; phase: string; for_each?: string; mode?: string; produces?: string[]; produces_kinds?: Record<string, string[]>; workspace_requires?: boolean },
-  action: ReviewerPreconditionAction = "complete",
+  stage: {
+    slug: string;
+    name: string;
+    phase: string;
+    for_each?: string;
+    mode?: string;
+    produces?: string[];
+    produces_kinds?: Record<string, string[]>;
+    workspace_requires?: boolean;
+  },
+  action: ReviewerPreconditionAction = 'complete',
   personsWord = false,
 ): void {
   sourceWorkNote = null;
@@ -5089,12 +5372,7 @@ function verifyStageArtifacts(
     // No readable state file: not a swarm settle; stay strict.
   }
   if (stateContent !== null) {
-    settledSwarm = settledSwarmForArtifactGuardOrError(
-      pd,
-      stage,
-      stateContent,
-      action,
-    );
+    settledSwarm = settledSwarmForArtifactGuardOrError(pd, stage, stateContent, action);
   }
   if (settledSwarm) return;
 
@@ -5105,11 +5383,11 @@ function verifyStageArtifacts(
       : `${reviewerPreconditionPrefix(stage.slug, action)}: none of its declared artifacts exist ` +
         `under the intent's record directory. The stage protocol requires ${stage.name} ` +
         `to produce output before the gate. Produce the artifacts ` +
-        `(declared: ${(stage.produces ?? []).join(", ") || "none"}), then run the same report again.`;
+        `(declared: ${(stage.produces ?? []).join(', ') || 'none'}), then run the same report again.`;
     refuseStateGuard(pd, stateContent ?? readStateFile(pd), stage, {
-      code: "REQUIRED_ARTIFACTS_MISSING",
+      code: 'REQUIRED_ARTIFACTS_MISSING',
       blockedAction: action,
-      invariant: "Every applicable required output exists before certification.",
+      invariant: 'Every applicable required output exists before certification.',
       userMessage: message,
     });
   }
@@ -5118,8 +5396,10 @@ function verifyStageArtifacts(
     const content = stateContent ?? readStateFile(pd);
     const look = workspaceHasWork(pd, content, stage.slug);
     sourceWorkNote = look.found
-      ? look.foundIn === null ? null : `found in ${look.foundIn}`
-      : `not found under ${look.lookedIn.join(", ")}`;
+      ? look.foundIn === null
+        ? null
+        : `found in ${look.foundIn}`
+      : `not found under ${look.lookedIn.join(', ')}`;
     if (!look.found) sourceWorkNotFound(pd, content, stage, action, look, personsWord);
   }
 }
@@ -5152,11 +5432,7 @@ function observeChangeControl(
     return;
   }
   governedChangeControl(pd, content, changeControlSelection);
-  const notices = recordAcceptedChanges(
-    pd,
-    checked.acceptedChanges ?? [],
-    changeControlSelection,
-  );
+  const notices = recordAcceptedChanges(pd, checked.acceptedChanges ?? [], changeControlSelection);
   if (notices.length > 0) console.log(JSON.stringify({ change_notices: notices }));
 }
 
@@ -5179,7 +5455,7 @@ function verifySummaryConfirmationPrecondition(
     optional_produces?: string[];
     produces_kinds?: Record<string, string[]>;
     for_each?: string;
-    summary_confirmation?: "required" | "if-present";
+    summary_confirmation?: 'required' | 'if-present';
   },
 ): void {
   const evidence = checkSummaryConfirmationEvidence(pd, stage, {
@@ -5188,11 +5464,11 @@ function verifySummaryConfirmationPrecondition(
   observeChangeControl(pd, content, evidence);
   if (evidence.ok) return;
   refuseStateGuard(pd, content, stage, {
-    code: evidence.refusal?.code ?? "SUMMARY_EVIDENCE_INVALID",
-    blockedAction: "summary-confirmation",
+    code: evidence.refusal?.code ?? 'SUMMARY_EVIDENCE_INVALID',
+    blockedAction: 'summary-confirmation',
     invariant:
       evidence.refusal?.invariant ??
-      "Generated outputs descend from a current human-backed summary confirmation.",
+      'Generated outputs descend from a current human-backed summary confirmation.',
     userMessage: evidence.message,
     summaryCoverage: evidence.summaryCoverage,
   });
@@ -5222,7 +5498,7 @@ function verifySummaryConfirmationPrecondition(
 // stages (for_each: unit-of-work) one review per stage is not enough: the
 // Review accounting is per Unit, so EVERY unit must carry its own terminal review.
 //
-type ReviewerPreconditionAction = "complete" | "present-approval-gate";
+type ReviewerPreconditionAction = 'complete' | 'present-approval-gate';
 
 // The way out for a spent recovery names the one Unit it is for, never the
 // Unit the walk happens to be on.
@@ -5236,18 +5512,18 @@ function missingCodekbList(pd: string, stage: { produces?: string[] }): string {
   const NAMED = 5;
   const declared = (stage.produces ?? []).length;
   const missing = missingCodekbArtifacts(pd, stage);
-  const named = missing.slice(0, NAMED).map(({ repo, files }) =>
-    `${repo}: ${files.length === declared && declared > 1 ? `all ${declared} files` : files.join(", ")}`
-  );
+  const named = missing
+    .slice(0, NAMED)
+    .map(
+      ({ repo, files }) =>
+        `${repo}: ${files.length === declared && declared > 1 ? `all ${declared} files` : files.join(', ')}`,
+    );
   const more = missing.length - named.length;
-  return `${named.join("; ")}${more > 0 ? `; and ${more} more ${more === 1 ? "repository" : "repositories"}` : ""}`;
+  return `${named.join('; ')}${more > 0 ? `; and ${more} more ${more === 1 ? 'repository' : 'repositories'}` : ''}`;
 }
 
-function reviewerPreconditionPrefix(
-  slug: string,
-  action: ReviewerPreconditionAction,
-): string {
-  return action === "present-approval-gate"
+function reviewerPreconditionPrefix(slug: string, action: ReviewerPreconditionAction): string {
+  return action === 'present-approval-gate'
     ? `Cannot present "${slug}" for approval`
     : `Cannot complete "${slug}"`;
 }
@@ -5262,7 +5538,7 @@ function refuseStateGuard(
     reviewer?: string;
     review_artifact?: string;
     reviewer_max_iterations?: number;
-    review_class?: "adversarial" | "advisory";
+    review_class?: 'adversarial' | 'advisory';
     workspace_requires?: boolean;
     produces?: string[];
     optional_produces?: string[];
@@ -5278,7 +5554,7 @@ function refuseStateGuard(
     // accounting names the request, while the refusal stays the stage's.
     reviewUnit?: string;
     receipts?: ReturnType<typeof freshReviewReceipts>;
-    summaryCoverage?: "current" | "stale" | "missing";
+    summaryCoverage?: 'current' | 'stale' | 'missing';
     autonomousBolt?: {
       unit: string;
       slug: string | null;
@@ -5337,7 +5613,7 @@ function approvableUnfinishedReview(
   if (personCall === undefined) return false;
   const pending = unit === undefined ? receipts.stagePending : receipts.unitPending.get(unit);
   if (
-    receipts.awaitingVerdict?.has(unit ?? "") !== true ||
+    receipts.awaitingVerdict?.has(unit ?? '') !== true ||
     pending === null ||
     pending === undefined ||
     pending.verificationFailed === true ||
@@ -5360,8 +5636,13 @@ function noteVerdictNotFinished(
 ): void {
   if (personCall === undefined) return;
   const scopes = unit === undefined ? [...(receipts.unfinishedVerdicts ?? [])] : [unit];
-  if (scopes.some((scope) => receipts.unfinishedVerdicts?.has(scope) === true &&
-    (scope === "" ? receipts.stageVerdict !== null : receipts.unitVerdicts.has(scope)))) {
+  if (
+    scopes.some(
+      (scope) =>
+        receipts.unfinishedVerdicts?.has(scope) === true &&
+        (scope === '' ? receipts.stageVerdict !== null : receipts.unitVerdicts.has(scope)),
+    )
+  ) {
     approvesOverUnfinishedReview(personCall, slug);
   }
 }
@@ -5390,14 +5671,17 @@ function unitClaimableSourceChanges(
   // back since (the undo the pick's line named), holds what it held before
   // the agent's write: nobody's change.
   const putBack = putBackBeforePick(pd);
-  let outsideClaims = [...changed].filter((pathKey) =>
-    !aidlcOwned(pathKey) && !claimed(pathKey) && !putBack(pathKey, current.get(pathKey))
+  let outsideClaims = [...changed].filter(
+    (pathKey) =>
+      !aidlcOwned(pathKey) && !claimed(pathKey) && !putBack(pathKey, current.get(pathKey)),
   );
   // Nor is a file another open piece of work in this folder claims: a second
   // chat building its own work here made it, so it is that work's change.
   if (outsideClaims.length > 0) {
     const otherWork = otherOpenWorkClaims(pd, stageSlug);
-    outsideClaims = outsideClaims.filter((pathKey) => !otherWork.some((work) => sourceClaimCovers(pathKey, work.claims)));
+    outsideClaims = outsideClaims.filter(
+      (pathKey) => !otherWork.some((work) => sourceClaimCovers(pathKey, work.claims)),
+    );
   }
   // Nor is a file an early start's branch brought: it is where this Unit's branch started.
   if (outsideClaims.length > 0) {
@@ -5412,9 +5696,7 @@ function unitClaimableSourceChanges(
   const ignored = unclaimableIgnoredSourceKeys(pd, outsideClaims);
   const unclaimable = new Set(ignored);
   for (const key of registryExcludedSourceKeys(pd, outsideClaims)) unclaimable.add(key);
-  const paths = outsideClaims
-    .filter((pathKey) => !unclaimable.has(pathKey))
-    .sort();
+  const paths = outsideClaims.filter((pathKey) => !unclaimable.has(pathKey)).sort();
   return { paths, ignored };
 }
 
@@ -5443,20 +5725,24 @@ function sourceChangesSinceBuildStart(pd: string, unit: string | null): Record<s
     const recorded = recordedSourceListingUnderCurrentBoundary(start.listing, current.listing);
     const { paths, ignored } = unitClaimableSourceChanges(
       pd,
-      "code-generation",
+      'code-generation',
       recorded,
       sourceListingChangedKeys(recorded, current.listing),
       current.listing,
     );
     const listings = [recorded, current.listing];
-    const keysOf = (mode: string): string[] => listings.flatMap((listing) =>
-      [...listing].filter(([, entry]) => entry.startsWith(`${mode} `)).map(([key]) => key));
+    const keysOf = (mode: string): string[] =>
+      listings.flatMap((listing) =>
+        [...listing].filter(([, entry]) => entry.startsWith(`${mode} `)).map(([key]) => key),
+      );
     // isLinkTargetListingKey decides whether a key is a link's target; the
     // link it goes through is the one its name starts with.
-    const links = keysOf("120000");
+    const links = keysOf('120000');
     const linkOf = (key: string): string | null =>
-      !listings.some((listing) => isLinkTargetListingKey(listing, key)) ? null
-        : links.find((link) => key === `${link}@target` || key.startsWith(`${link}@target/`)) ?? null;
+      !listings.some((listing) => isLinkTargetListingKey(listing, key))
+        ? null
+        : (links.find((link) => key === `${link}@target` || key.startsWith(`${link}@target/`)) ??
+          null);
     // Listing keys of the links and the git-ignored checkouts the list leaves out.
     const leftOut = new Set<string>();
     const keys = paths.filter((key) => {
@@ -5465,28 +5751,45 @@ function sourceChangesSinceBuildStart(pd: string, unit: string | null): Record<s
       leftOut.add(link);
       return false;
     });
-    const nestedCheckouts = ignored.size === 0 ? [] : keysOf("160000");
+    const nestedCheckouts = ignored.size === 0 ? [] : keysOf('160000');
     for (const key of ignored) {
-      const place = linkOf(key) ?? nestedCheckouts.find((checkout) => key === checkout || key.startsWith(`${checkout}/`));
+      const place =
+        linkOf(key) ??
+        nestedCheckouts.find((checkout) => key === checkout || key.startsWith(`${checkout}/`));
       if (place !== undefined) leftOut.add(place);
     }
-    const notListed = [...new Set([
-      ...readRecordedSourceCheckouts(pd).map((entry) => entry.path.replace(/[\\/]+$/, "")),
-      ...renderSourcePathKeys(leftOut),
-    ])].sort();
+    const notListed = [
+      ...new Set([
+        ...readRecordedSourceCheckouts(pd).map((entry) => entry.path.replace(/[\\/]+$/, '')),
+        ...renderSourcePathKeys(leftOut),
+      ]),
+    ].sort();
     const others = unitSourceManifests(pd).filter((entry) => entry.unit !== unit);
     const changed = keys.flatMap((key) => {
       const parsed = splitSourcePathKey(key);
       if (parsed === null) return [];
-      const listedBy = others.filter(({ manifest }) => sourceClaimCovers(key, manifest)).map((entry) => entry.unit);
-      return [{
-        ...(parsed.repo === "" ? {} : { repo: parsed.repo }),
-        path: parsed.path,
-        change: !current.listing.has(key) ? "deleted" : recorded.has(key) ? "modified" : "created",
-        ...(listedBy.length === 0 ? {} : { listed_by: listedBy }),
-      }];
+      const listedBy = others
+        .filter(({ manifest }) => sourceClaimCovers(key, manifest))
+        .map((entry) => entry.unit);
+      return [
+        {
+          ...(parsed.repo === '' ? {} : { repo: parsed.repo }),
+          path: parsed.path,
+          change: !current.listing.has(key)
+            ? 'deleted'
+            : recorded.has(key)
+              ? 'modified'
+              : 'created',
+          ...(listedBy.length === 0 ? {} : { listed_by: listedBy }),
+        },
+      ];
     });
-    return { ...named, since: start.since, changed, ...(notListed.length === 0 ? {} : { not_listed: notListed }) };
+    return {
+      ...named,
+      since: start.since,
+      changed,
+      ...(notListed.length === 0 ? {} : { not_listed: notListed }),
+    };
   } catch {
     return unavailable;
   }
@@ -5503,13 +5806,13 @@ function verifyReviewerPrecondition(
     mode?: string;
     reviewer?: string;
     reviewer_max_iterations?: number;
-    review_class?: "adversarial" | "advisory";
+    review_class?: 'adversarial' | 'advisory';
     workspace_requires?: boolean;
     produces?: string[];
     optional_produces?: string[];
     produces_kinds?: Record<string, string[]>;
   },
-  action: ReviewerPreconditionAction = "complete",
+  action: ReviewerPreconditionAction = 'complete',
   requireReceiptExistence = true,
   personCall?: PersonApproval,
   keptReview?: KeptReview,
@@ -5524,13 +5827,13 @@ function verifyReviewerPrecondition(
   // the receipt requirement there.
   const autonomousSwarm = isAutonomousSwarmStage(pd, content, stage);
   const reviewClass = autonomousSwarm
-    ? stage.review_class ?? "adversarial"
+    ? (stage.review_class ?? 'adversarial')
     : resolveReviewClass(
-        stage.review_class ?? "adversarial",
-        getField(content, "Scope") ?? "",
+        stage.review_class ?? 'adversarial',
+        getField(content, 'Scope') ?? '',
         content,
       );
-  if (reviewClass === "none") {
+  if (reviewClass === 'none') {
     return;
   }
 
@@ -5554,45 +5857,49 @@ function verifyReviewerPrecondition(
   // batch checkpoint, already holds each Unit's review, so a review whose
   // written record is not on this machine keeps its recorded verdict.
   const batchesApproved = (): boolean =>
-    autonomousSwarm && stage.slug === "code-generation" && constructionCheckpointGaps(pd, content, stage)?.length === 0;
-  const receipts = unchanged?.receipts ?? freshReviewReceipts(pd, content, stage, { reviewClass, batchesApproved });
+    autonomousSwarm &&
+    stage.slug === 'code-generation' &&
+    constructionCheckpointGaps(pd, content, stage)?.length === 0;
+  const receipts =
+    unchanged?.receipts ??
+    freshReviewReceipts(pd, content, stage, { reviewClass, batchesApproved });
   observeChangeControl(pd, content, receipts);
   const perUnit =
-    stage.for_each === "unit-of-work" &&
-    !usesStageLevelPerUnitArtifacts(getField(content, "Scope"), content);
+    stage.for_each === 'unit-of-work' &&
+    !usesStageLevelPerUnitArtifacts(getField(content, 'Scope'), content);
   // A Unit the person approved at its checkpoint as it was owes this stage no
   // recovery review either.
   const pendingRecoveryUnits = Array.from(receipts.unitPending)
-    .filter(([unit, pending]) =>
-      recoveryReviewOwed(pd, content, pending) && !approvedOverUnfinishedReview(pd, content, stage.slug, unit))
+    .filter(
+      ([unit, pending]) =>
+        recoveryReviewOwed(pd, content, pending) &&
+        !approvedOverUnfinishedReview(pd, content, stage.slug, unit),
+    )
     .map(([unit]) => unit);
   const verificationFailedUnits = Array.from(receipts.unitPending)
     .filter(([, pending]) => pending.verificationFailed === true)
     .map(([unit]) => unit);
-  if (
-    receipts.stagePending?.verificationFailed === true ||
-    verificationFailedUnits.length > 0
-  ) {
-    const unit = verificationFailedUnits.length === 1
-      ? verificationFailedUnits[0]
-      : undefined;
-    const scope = verificationFailedUnits.length > 0
-      ? ` for Unit${verificationFailedUnits.length === 1 ? "" : "s"} ${verificationFailedUnits.join(", ")}`
-      : "";
-    const iteration = unit === undefined
-      ? receipts.stagePending?.iteration ?? 1
-      : receipts.unitPending.get(unit)?.iteration ?? 1;
-    const unitFlag = unit === undefined ? "" : ` --unit ${unit}`;
+  if (receipts.stagePending?.verificationFailed === true || verificationFailedUnits.length > 0) {
+    const unit = verificationFailedUnits.length === 1 ? verificationFailedUnits[0] : undefined;
+    const scope =
+      verificationFailedUnits.length > 0
+        ? ` for Unit${verificationFailedUnits.length === 1 ? '' : 's'} ${verificationFailedUnits.join(', ')}`
+        : '';
+    const iteration =
+      unit === undefined
+        ? (receipts.stagePending?.iteration ?? 1)
+        : (receipts.unitPending.get(unit)?.iteration ?? 1);
+    const unitFlag = unit === undefined ? '' : ` --unit ${unit}`;
     const message =
       `${reviewerPreconditionPrefix(stage.slug, action)} because the recorded review${scope} ` +
-      "could not be verified and the review must be run again. Retry the pending " +
-      `request with \`${aidlcToolInvocation("log")} review --stage ${stage.slug}${unitFlag} --reviewer ` +
+      'could not be verified and the review must be run again. Retry the pending ' +
+      `request with \`${aidlcToolInvocation('log')} review --stage ${stage.slug}${unitFlag} --reviewer ` +
       `${reviewer} --iteration ${iteration} --retry-pending\`, then record the verdict ` +
-      "with the same command plus `--verdict <READY|NOT-READY>`.";
+      'with the same command plus `--verdict <READY|NOT-READY>`.';
     refuseStateGuard(pd, content, stage, {
-      code: "REVIEW_EVIDENCE_MISSING",
+      code: 'REVIEW_EVIDENCE_MISSING',
       blockedAction: action,
-      invariant: "A recorded review remains available and matches its completion.",
+      invariant: 'A recorded review remains available and matches its completion.',
       userMessage: message,
       receipts,
       unit,
@@ -5603,27 +5910,25 @@ function verifyReviewerPrecondition(
   const heldRecoveryUnits = pendingRecoveryUnits.filter(
     (unit) => !approvableUnfinishedReview(pd, content, receipts, stage.slug, personCall, unit),
   );
-  const stageRecoveryHeld = recoveryReviewOwed(pd, content, receipts.stagePending) &&
+  const stageRecoveryHeld =
+    recoveryReviewOwed(pd, content, receipts.stagePending) &&
     !approvableUnfinishedReview(pd, content, receipts, stage.slug, personCall);
   if (stageRecoveryHeld || heldRecoveryUnits.length > 0) {
     const scope =
       heldRecoveryUnits.length > 0
-        ? ` for Unit${heldRecoveryUnits.length === 1 ? "" : "s"} ${heldRecoveryUnits.join(", ")}`
-        : "";
+        ? ` for Unit${heldRecoveryUnits.length === 1 ? '' : 's'} ${heldRecoveryUnits.join(', ')}`
+        : '';
     const message =
       `${reviewerPreconditionPrefix(stage.slug, action)}: the recovery review${scope} ` +
-        "is still in progress. Finish that review and record its result before " +
-        "presenting the gate or completing the stage.";
+      'is still in progress. Finish that review and record its result before ' +
+      'presenting the gate or completing the stage.';
     refuseStateGuard(pd, content, stage, {
-      code: "REVIEW_RECOVERY_PENDING",
+      code: 'REVIEW_RECOVERY_PENDING',
       blockedAction: action,
-      invariant: "A pending recovery request receives its matching verdict.",
+      invariant: 'A pending recovery request receives its matching verdict.',
       userMessage: message,
       receipts,
-      unit:
-        heldRecoveryUnits.length === 1
-          ? heldRecoveryUnits[0]
-          : undefined,
+      unit: heldRecoveryUnits.length === 1 ? heldRecoveryUnits[0] : undefined,
     });
   }
 
@@ -5631,16 +5936,8 @@ function verifyReviewerPrecondition(
   // The workspace-global newest-receipt reconciliation remains the outer
   // boundary; freshReviewReceipts additionally validates each modern unit
   // binding and applies newest-fresh-claimant shielding per path.
-  const sourceFreshnessOff =
-    process.env.AIDLC_SKIP_SOURCE_FRESHNESS === "1";
-  const settledSwarm =
-    perUnit &&
-    settledSwarmForArtifactGuardOrError(
-      pd,
-      stage,
-      content,
-      action,
-    );
+  const sourceFreshnessOff = process.env.AIDLC_SKIP_SOURCE_FRESHNESS === '1';
+  const settledSwarm = perUnit && settledSwarmForArtifactGuardOrError(pd, stage, content, action);
   // A tightly bounded reconciliation handles the one intentional exception to
   // the global outer boundary: after an unclaimed addition is reverted, the
   // current baseline delta can be fully covered by fresh modern unit bindings
@@ -5651,7 +5948,7 @@ function verifyReviewerPrecondition(
   let baselineUnclaimed: string[] | null = null;
   if (
     stage.workspace_requires === true &&
-    receipts.sourceBaseline.state === "ready" &&
+    receipts.sourceBaseline.state === 'ready' &&
     receipts.currentSourceListing !== null
   ) {
     baselineChanged = new Set<string>();
@@ -5660,12 +5957,7 @@ function verifyReviewerPrecondition(
       receipts.currentSourceListing,
     );
     for (const [pathKey, oid] of baseline) {
-      if (
-        !sourceListingEntriesEqual(
-          receipts.currentSourceListing.get(pathKey),
-          oid,
-        )
-      ) {
+      if (!sourceListingEntriesEqual(receipts.currentSourceListing.get(pathKey), oid)) {
         baselineChanged.add(pathKey);
       }
     }
@@ -5684,7 +5976,7 @@ function verifyReviewerPrecondition(
   }
   const resolutionForReconciliation = perUnit ? resolveBoltDag(pd) : null;
   const applicableReconciliationUnits =
-    resolutionForReconciliation?.state === "ok"
+    resolutionForReconciliation?.state === 'ok'
       ? resolutionForReconciliation.units.filter(
           (unit) =>
             filterProducesByKind(
@@ -5714,10 +6006,14 @@ function verifyReviewerPrecondition(
   // The person's own approval goes over the recovery review of that changed
   // source when it never finished, as at a stage with no source to review.
   const staleUnit = receipts.newestSourceUnit ?? undefined;
-  const staleRecovery = staleUnit === undefined ? receipts.stagePending : receipts.unitPending.get(staleUnit);
+  const staleRecovery =
+    staleUnit === undefined ? receipts.stagePending : receipts.unitPending.get(staleUnit);
   if (
     staleSource &&
-    !(staleRecovery?.recovery === true && approvableUnfinishedReview(pd, content, receipts, stage.slug, personCall, staleUnit))
+    !(
+      staleRecovery?.recovery === true &&
+      approvableUnfinishedReview(pd, content, receipts, stage.slug, personCall, staleUnit)
+    )
   ) {
     // On a stage built Unit by Unit, a change no Unit's manifest claims is
     // named first: its way on (the Unit that made it lists the path and is
@@ -5729,25 +6025,21 @@ function verifyReviewerPrecondition(
     if (
       requireReceiptExistence &&
       applicableReconciliationUnits.length > 0 &&
-      receipts.sourceStaleReason === "fingerprint-mismatch" &&
+      receipts.sourceStaleReason === 'fingerprint-mismatch' &&
       receipts.sourceStaleProgress?.recoverySpent !== true &&
       baselineUnclaimed !== null &&
       baselineUnclaimed.length > 0
     ) {
-      const manifests = applicableReconciliationUnits.map((unit) => readUnitSourceManifest(pd, stage.slug, unit));
-      const claimedByNoUnit = baselineUnclaimed.filter((pathKey) =>
-        !manifests.some((manifest) => manifest.ok && sourceClaimCovers(pathKey, manifest))
+      const manifests = applicableReconciliationUnits.map((unit) =>
+        readUnitSourceManifest(pd, stage.slug, unit),
+      );
+      const claimedByNoUnit = baselineUnclaimed.filter(
+        (pathKey) =>
+          !manifests.some((manifest) => manifest.ok && sourceClaimCovers(pathKey, manifest)),
       );
       if (claimedByNoUnit.length > 0) unclaimedSourcePreconditionError(pd, stage, claimedByNoUnit);
     }
-    staleSourcePreconditionError(
-      pd,
-      content,
-      stage,
-      reviewer,
-      receipts,
-      action,
-    );
+    staleSourcePreconditionError(pd, content, stage, reviewer, receipts, action);
   }
 
   if (settledSwarm) {
@@ -5768,14 +6060,7 @@ function verifyReviewerPrecondition(
     if (!sawStageReview) {
       if (approvableUnfinishedReview(pd, content, receipts, stage.slug, personCall)) return;
       if (receipts.stageStale) {
-        staleReviewPreconditionError(
-          pd,
-          content,
-          stage,
-          reviewer,
-          receipts,
-          action,
-        );
+        staleReviewPreconditionError(pd, content, stage, reviewer, receipts, action);
       }
       reviewerPreconditionError(pd, content, stage, reviewer, receipts, action);
     }
@@ -5783,19 +6068,22 @@ function verifyReviewerPrecondition(
   }
 
   const resolution = resolveBoltDag(pd);
-  if (resolution.state === "malformed") {
+  if (resolution.state === 'malformed') {
     error(
       `${reviewerPreconditionPrefix(stage.slug, action)}: its per-unit review set cannot be ` +
         `resolved because unit-of-work-dependency.md is ${resolution.reason} ` +
         `(${resolution.detail}). Fix the fenced units block before ` +
-        `${action === "complete" ? "completing" : "presenting the approval gate"}.`,
+        `${action === 'complete' ? 'completing' : 'presenting the approval gate'}.`,
     );
   }
   let reviewUnits: string[];
-  const noDagObserved = resolution.state === "none";
+  const noDagObserved = resolution.state === 'none';
   if (noDagObserved) {
     if (receipts.mergedBoltUnits.size === 0) {
-      if (!sawStageReview && !approvableUnfinishedReview(pd, content, receipts, stage.slug, personCall)) {
+      if (
+        !sawStageReview &&
+        !approvableUnfinishedReview(pd, content, receipts, stage.slug, personCall)
+      ) {
         reviewerPreconditionError(pd, content, stage, reviewer, receipts, action);
       }
       return;
@@ -5803,7 +6091,10 @@ function verifyReviewerPrecondition(
     if (sawStageReview) return;
     reviewUnits = [...receipts.mergedBoltUnits].sort();
   } else if (resolution.units.length === 0) {
-    if (!sawStageReview && !approvableUnfinishedReview(pd, content, receipts, stage.slug, personCall)) {
+    if (
+      !sawStageReview &&
+      !approvableUnfinishedReview(pd, content, receipts, stage.slug, personCall)
+    ) {
       reviewerPreconditionError(pd, content, stage, reviewer, receipts, action);
     }
     return;
@@ -5829,15 +6120,15 @@ function verifyReviewerPrecondition(
   // A Unit the person approved at its checkpoint as it was, over this
   // stage's review that did not finish, owes no verdict here either.
   const missing = reviewUnits.filter(
-    (u) => !reviewedUnits.has(u) && !approvableUnfinishedReview(pd, content, receipts, stage.slug, personCall, u) &&
+    (u) =>
+      !reviewedUnits.has(u) &&
+      !approvableUnfinishedReview(pd, content, receipts, stage.slug, personCall, u) &&
       !approvedOverUnfinishedReview(pd, content, stage.slug, u),
   );
   if (missing.length > 0) {
     if (noDagObserved) {
       const requestCommands = missing.flatMap((unit) => {
-        if (
-          receipts.unitStaleProgress.get(unit)?.recoverySpent === true
-        ) {
+        if (receipts.unitStaleProgress.get(unit)?.recoverySpent === true) {
           return [];
         }
         const pending = receipts.unitPending.get(unit);
@@ -5845,35 +6136,33 @@ function verifyReviewerPrecondition(
           pending?.iteration ??
           receipts.unitStaleProgress.get(unit)?.nextIteration ??
           (receipts.unitIterations.get(unit) ?? 0) + 1;
-        const retry =
-          pending?.state === "retry-required" ? " --retry-pending" : "";
+        const retry = pending?.state === 'retry-required' ? ' --retry-pending' : '';
         return [
-          `\`${aidlcToolInvocation("log")} review --stage ${stage.slug} --unit ${unit} ` +
+          `\`${aidlcToolInvocation('log')} review --stage ${stage.slug} --unit ${unit} ` +
             `--reviewer ${reviewer} --iteration ${iteration}${retry}\``,
         ];
       });
       const recoverySpent = missing.filter(
-        (unit) =>
-          receipts.unitStaleProgress.get(unit)?.recoverySpent === true,
+        (unit) => receipts.unitStaleProgress.get(unit)?.recoverySpent === true,
       );
       const guidance =
         requestCommands.length > 0
-          ? `Run ${requestCommands.join(", then ")} to request the missing ` +
-            "per-unit review, then record each verdict with the same command " +
-            "plus `--verdict <READY|NOT-READY>`."
-          : "";
+          ? `Run ${requestCommands.join(', then ')} to request the missing ` +
+            'per-unit review, then record each verdict with the same command ' +
+            'plus `--verdict <READY|NOT-READY>`.'
+          : '';
       const exhausted =
         recoverySpent.length > 0
-          ? ` Recovery was already spent for ${recoverySpent.join(", ")}. ` +
+          ? ` Recovery was already spent for ${recoverySpent.join(', ')}. ` +
             recoveryGuidance(pd, content, stage.slug, spentUnit(recoverySpent)) +
             (requestChangesResetIsExecutable(content, stage.slug)
-              ? " Only a human Request Changes decision resets that review attempt."
-              : "")
-          : "";
+              ? ' Only a human Request Changes decision resets that review attempt.'
+              : '')
+          : '';
       error(
         `${reviewerPreconditionPrefix(stage.slug, action)}: merged Bolt ` +
-          `unit${missing.length === 1 ? "" : "s"} ${missing.join(", ")} ` +
-          `${missing.length === 1 ? "has" : "have"} no fresh recorded review. ` +
+          `unit${missing.length === 1 ? '' : 's'} ${missing.join(', ')} ` +
+          `${missing.length === 1 ? 'has' : 'have'} no fresh recorded review. ` +
           guidance +
           exhausted,
       );
@@ -5889,45 +6178,45 @@ function verifyReviewerPrecondition(
     const guidance: string[] = [];
     if (recoveryAvailable.length > 0) {
       guidance.push(
-        `For invalidated units with recovery available (${recoveryAvailable.join(", ")}), ` +
-          `run \`${aidlcToolInvocation("log")} review --stage ${stage.slug} --unit <unit> --reviewer ` +
+        `For invalidated units with recovery available (${recoveryAvailable.join(', ')}), ` +
+          `run \`${aidlcToolInvocation('log')} review --stage ${stage.slug} --unit <unit> --reviewer ` +
           `${reviewer} --iteration <next ordinal>\`, then record the verdict with ` +
           `the same command plus \`--verdict <READY|NOT-READY>\` and stop editing ` +
-          `this stage's output documents, that unit's source-manifest.json, and `
-          + `that unit's claimed source paths.`,
+          `this stage's output documents, that unit's source-manifest.json, and ` +
+          `that unit's claimed source paths.`,
       );
     }
     if (recoverySpent.length > 0) {
       guidance.push(
         autonomousSwarm
-          ? `For autonomous units whose recovery was already spent (${recoverySpent.join(", ")}), ` +
-            `do not put them in --claimed or finalize/merge them. Halt and ask the ` +
-            `human whether to restart each Bolt; on approval abort/discard the old ` +
-            `Bolt and rerun the current swarm prepare step so the fresh Bolt ` +
-            `attempt restores one review allowance.`
-          : `For units whose recovery was already spent (${recoverySpent.join(", ")}), ` +
-            `the one recovery review was already used and their output changed ` +
-            `again. ${recoveryGuidance(pd, content, stage.slug, spentUnit(recoverySpent))}` +
-            (requestChangesResetIsExecutable(content, stage.slug)
-              ? " Only a human Request Changes decision resets the review attempt; " +
-                "do not record that rejection on the human's behalf."
-              : ""),
+          ? `For autonomous units whose recovery was already spent (${recoverySpent.join(', ')}), ` +
+              `do not put them in --claimed or finalize/merge them. Halt and ask the ` +
+              `human whether to restart each Bolt; on approval abort/discard the old ` +
+              `Bolt and rerun the current swarm prepare step so the fresh Bolt ` +
+              `attempt restores one review allowance.`
+          : `For units whose recovery was already spent (${recoverySpent.join(', ')}), ` +
+              `the one recovery review was already used and their output changed ` +
+              `again. ${recoveryGuidance(pd, content, stage.slug, spentUnit(recoverySpent))}` +
+              (requestChangesResetIsExecutable(content, stage.slug)
+                ? ' Only a human Request Changes decision resets the review attempt; ' +
+                  "do not record that rejection on the human's behalf."
+                : ''),
       );
     }
     if (neverReviewed.length > 0) {
       guidance.push(
-        `For never-reviewed units (${neverReviewed.join(", ")}), run the normal ` +
-          `\`${aidlcToolInvocation("log")} review --stage ${stage.slug} --unit <unit> --reviewer ` +
+        `For never-reviewed units (${neverReviewed.join(', ')}), run the normal ` +
+          `\`${aidlcToolInvocation('log')} review --stage ${stage.slug} --unit <unit> --reviewer ` +
           `${reviewer} --iteration <next ordinal>\` request and record its verdict.`,
       );
     }
     error(
       `${reviewerPreconditionPrefix(stage.slug, action)} because ${missing.length} of ` +
         `${reviewUnits.length} applicable units do not have a current review from ${reviewer} ` +
-        `(${missing.join(", ")}). Changed after review: ` +
-        `${stale.length > 0 ? stale.join(", ") : "none"}. Not yet reviewed: ` +
-        `${neverReviewed.length > 0 ? neverReviewed.join(", ") : "none"}. ` +
-        guidance.join(" ")
+        `(${missing.join(', ')}). Changed after review: ` +
+        `${stale.length > 0 ? stale.join(', ') : 'none'}. Not yet reviewed: ` +
+        `${neverReviewed.length > 0 ? neverReviewed.join(', ') : 'none'}. ` +
+        guidance.join(' '),
     );
   }
 
@@ -5940,43 +6229,48 @@ function verifyReviewerPrecondition(
   // carries on as stageStartUncheckedLine says.
   const acceptsChanges = guardPolicyAcceptsChanges(pd, content);
   if (
-    receipts.sourceBaseline.state === "unbindable" ||
-    receipts.sourceBaseline.state === "invalid" ||
-    receipts.sourceBaseline.state === "missing"
+    receipts.sourceBaseline.state === 'unbindable' ||
+    receipts.sourceBaseline.state === 'invalid' ||
+    receipts.sourceBaseline.state === 'missing'
   ) {
-    const notice = stageStartUncheckedLine(receipts.sourceBaseline.state, stage.name, acceptsChanges);
+    const notice = stageStartUncheckedLine(
+      receipts.sourceBaseline.state,
+      stage.name,
+      acceptsChanges,
+    );
     if (notice !== null) {
       acceptOutsideUnitChanges(pd, content, {
-        checkpoint: "review-receipt",
+        checkpoint: 'review-receipt',
         stage: stage.slug,
         unit: null,
         changed: null,
         recorded: STAGE_START_UNAVAILABLE,
-        current: "(not checked)",
+        current: '(not checked)',
         notice,
       });
       return;
     }
-    error(stageStartHeldLine(receipts.sourceBaseline.state, stage, { lock: teamGuardPolicyLock(pd, content) }));
+    error(
+      stageStartHeldLine(receipts.sourceBaseline.state, stage, {
+        lock: teamGuardPolicyLock(pd, content),
+      }),
+    );
   }
-  if (
-    receipts.sourceBaseline.state === "ready" &&
-    receipts.currentSourceListing !== null
-  ) {
+  if (receipts.sourceBaseline.state === 'ready' && receipts.currentSourceListing !== null) {
     const unclaimed = baselineUnclaimed ?? [];
     if (unclaimed.length > 0) {
       if (acceptsChanges) {
         const { rendered, more } = renderUnclaimedSource(unclaimed);
         const listing = receipts.currentSourceListing;
-        const entries = unclaimed.map((key) => `${key}\t${listing.get(key) ?? "-"}`).join("\n");
+        const entries = unclaimed.map((key) => `${key}\t${listing.get(key) ?? '-'}`).join('\n');
         acceptOutsideUnitChanges(pd, content, {
-          checkpoint: "review-receipt",
+          checkpoint: 'review-receipt',
           stage: stage.slug,
           unit: null,
           changed: rendered,
-          recorded: "(outside the units)",
-          current: `sha256:${createHash("sha256").update(entries).digest("hex")}`,
-          notice: `These files changed outside any unit's work in ${stage.name}: ${rendered.join(", ")}${more}. Kept them.`,
+          recorded: '(outside the units)',
+          current: `sha256:${createHash('sha256').update(entries).digest('hex')}`,
+          notice: `These files changed outside any unit's work in ${stage.name}: ${rendered.join(', ')}${more}. Kept them.`,
         });
         return;
       }
@@ -5987,12 +6281,12 @@ function verifyReviewerPrecondition(
 
 function renderUnclaimedSource(unclaimed: string[]): { rendered: string[]; more: string } {
   const rendered = unclaimed.slice(0, 10).map((key) => {
-    const separator = key.indexOf("\0");
+    const separator = key.indexOf('\0');
     const repo = key.slice(0, separator);
     const path = key.slice(separator + 1);
     return inertPath(repo ? `${repo}/${path}` : path);
   });
-  return { rendered, more: unclaimed.length > 10 ? ` and ${unclaimed.length - 10} more` : "" };
+  return { rendered, more: unclaimed.length > 10 ? ` and ${unclaimed.length - 10} more` : '' };
 }
 
 function unclaimedSourcePreconditionError(
@@ -6005,8 +6299,8 @@ function unclaimedSourcePreconditionError(
   // words. The agent knows the mechanics (the stage file and the reviewer
   // protocol say how a manifest is written and a review recorded).
   error(
-    `Refusing to complete "${stage.slug}": ${unclaimed.length} change${unclaimed.length === 1 ? "" : "s"} made during ${stage.name} ` +
-      `that no Unit's review covers (${rendered.join(", ")}${more}). A Unit that made one of them lists the path ` +
+    `Refusing to complete "${stage.slug}": ${unclaimed.length} change${unclaimed.length === 1 ? '' : 's'} made during ${stage.name} ` +
+      `that no Unit's review covers (${rendered.join(', ')}${more}). A Unit that made one of them lists the path ` +
       `in its source manifest and is reviewed once more; a change nobody meant is undone; ${notSourceWayThrough(pd, unclaimed)}.`,
   );
 }
@@ -6017,11 +6311,14 @@ function unclaimedSourcePreconditionError(
 // so such a path names that file.
 function notSourceWayThrough(pd: string, keys: readonly string[]): string {
   const registries = sourceKeyRegistryFiles(pd, keys);
-  const where = registries.length === 1 && registries[0] === ".aidlc-source-paths.json"
-    ? ".aidlc-source-paths.json"
-    : `the .aidlc-source-paths.json of the path's own folder (${registries.join(", ")})`;
-  return "a path that is not source (a tool's cache, a build output, a folder that is not this project's code) " +
-    `is left out of the source checks by naming it under "exclude" in ${where}`;
+  const where =
+    registries.length === 1 && registries[0] === '.aidlc-source-paths.json'
+      ? '.aidlc-source-paths.json'
+      : `the .aidlc-source-paths.json of the path's own folder (${registries.join(', ')})`;
+  return (
+    "a path that is not source (a tool's cache, a build output, a folder that is not this project's code) " +
+    `is left out of the source checks by naming it under "exclude" in ${where}`
+  );
 }
 
 function staleSourcePreconditionError(
@@ -6034,7 +6331,7 @@ function staleSourcePreconditionError(
     reviewer?: string;
     review_artifact?: string;
     reviewer_max_iterations?: number;
-    review_class?: "adversarial" | "advisory";
+    review_class?: 'adversarial' | 'advisory';
     workspace_requires?: boolean;
     produces?: string[];
     optional_produces?: string[];
@@ -6045,37 +6342,36 @@ function staleSourcePreconditionError(
   action: ReviewerPreconditionAction,
 ): never {
   const slug = stage.slug;
-  const recoverySpent =
-    receipts.sourceStaleProgress?.recoverySpent === true;
+  const recoverySpent = receipts.sourceStaleProgress?.recoverySpent === true;
   const reason = receipts.sourceStaleReason;
-  if (reason === "boundary-unbindable") {
+  if (reason === 'boundary-unbindable') {
     const message =
       `Refusing to complete "${slug}": the reviewed source boundary could not be ` +
-        "fingerprinted, so this is not evidence that application source changed. " +
-        `${sourceBoundaryRepairStep()}, then ` +
-        `record a fresh review by ${reviewer}. ${recoveryGuidance(pd, content, slug)}` +
-        (recoverySpent && requestChangesResetIsExecutable(content, slug)
-          ? " Only a human Request Changes decision resets the review attempt; do not " +
-            "record that rejection on the human's behalf."
-          : "");
+      'fingerprinted, so this is not evidence that application source changed. ' +
+      `${sourceBoundaryRepairStep()}, then ` +
+      `record a fresh review by ${reviewer}. ${recoveryGuidance(pd, content, slug)}` +
+      (recoverySpent && requestChangesResetIsExecutable(content, slug)
+        ? ' Only a human Request Changes decision resets the review attempt; do not ' +
+          "record that rejection on the human's behalf."
+        : '');
     refuseStateGuard(pd, content, stage, {
-      code: "SOURCE_BOUNDARY_UNBINDABLE",
+      code: 'SOURCE_BOUNDARY_UNBINDABLE',
       blockedAction: action,
-      invariant: "Reviewed source is bound to a reproducible workspace boundary.",
+      invariant: 'Reviewed source is bound to a reproducible workspace boundary.',
       userMessage: message,
       receipts,
     });
   }
-  if (reason === "source-unreadable") {
+  if (reason === 'source-unreadable') {
     const message =
       `Refusing to complete "${slug}": the project source could not be read on this machine to ` +
-        `check it against the review by ${reviewer}; nothing is known to have changed. Run ` +
-        `\`${entrySkillInvocation()} --doctor\`, which names the path that could not be read, fix that ` +
-        "path, then try again.";
+      `check it against the review by ${reviewer}; nothing is known to have changed. Run ` +
+      `\`${entrySkillInvocation()} --doctor\`, which names the path that could not be read, fix that ` +
+      'path, then try again.';
     refuseStateGuard(pd, content, stage, {
-      code: "SOURCE_REVIEW_STALE",
+      code: 'SOURCE_REVIEW_STALE',
       blockedAction: action,
-      invariant: "The current source remains covered by reviewer evidence.",
+      invariant: 'The current source remains covered by reviewer evidence.',
       userMessage: message,
       receipts,
     });
@@ -6083,38 +6379,39 @@ function staleSourcePreconditionError(
   // What moved since the review: a path that is not source (a test run's
   // cache) is left out by the exclude, and the review then still holds.
   const changed = receipts.sourceChangedKeys;
-  const whatChanged = changed !== null && changed.length > 0
-    ? ` What changed: ${renderChangedPaths(renderSourcePathKeys(changed))}; ${notSourceWayThrough(pd, changed)}.`
-    : "";
+  const whatChanged =
+    changed !== null && changed.length > 0
+      ? ` What changed: ${renderChangedPaths(renderSourcePathKeys(changed))}; ${notSourceWayThrough(pd, changed)}.`
+      : '';
   if (recoverySpent) {
     const message =
       `Refusing to complete "${slug}": the workspace source changed again after ` +
-        `the one recovery review by ${reviewer} (source-fingerprint mismatch).${whatChanged} ` +
-        syncFolderClause(pd) +
-        `${recoveryGuidance(pd, content, slug)} ` +
-        (requestChangesResetIsExecutable(content, slug)
-          ? "Only a human Request Changes decision resets the review attempt; do not " +
-            "record that rejection on the human's behalf."
-          : "");
+      `the one recovery review by ${reviewer} (source-fingerprint mismatch).${whatChanged} ` +
+      syncFolderClause(pd) +
+      `${recoveryGuidance(pd, content, slug)} ` +
+      (requestChangesResetIsExecutable(content, slug)
+        ? 'Only a human Request Changes decision resets the review attempt; do not ' +
+          "record that rejection on the human's behalf."
+        : '');
     refuseStateGuard(pd, content, stage, {
-      code: "SOURCE_RECOVERY_SPENT",
+      code: 'SOURCE_RECOVERY_SPENT',
       blockedAction: action,
-      invariant: "The current source remains covered by the bounded review attempt.",
+      invariant: 'The current source remains covered by the bounded review attempt.',
       userMessage: message,
       receipts,
     });
   }
   const message =
     `Cannot complete "${slug}" because the project source changed after ${reviewer} ` +
-      `reviewed it.${whatChanged} ${syncFolderClause(pd)}Ask ${reviewer} to review the current ` +
-      `source once more and record the verdict, or revert the source change, then try again.`;
+    `reviewed it.${whatChanged} ${syncFolderClause(pd)}Ask ${reviewer} to review the current ` +
+    `source once more and record the verdict, or revert the source change, then try again.`;
   // On a per-unit stage the review that covered the source is the newest
   // Unit's, so the one recovery review is that Unit's.
   const reviewUnit = receipts.newestSourceUnit ?? undefined;
   refuseStateGuard(pd, content, stage, {
-    code: "SOURCE_REVIEW_STALE",
+    code: 'SOURCE_REVIEW_STALE',
     blockedAction: action,
-    invariant: "The current source remains covered by reviewer evidence.",
+    invariant: 'The current source remains covered by reviewer evidence.',
     userMessage: message,
     ...(reviewUnit ? { reviewUnit } : {}),
     receipts,
@@ -6135,8 +6432,8 @@ function verifyPipelineLinkPrecondition(
   approval = false,
 ): void {
   if (
-    stage.mode !== "pipeline" ||
-    resolveProjectFlag("AIDLC_DISABLE_ENSEMBLE_EVIDENCE", process.env, pd) === "1"
+    stage.mode !== 'pipeline' ||
+    resolveProjectFlag('AIDLC_DISABLE_ENSEMBLE_EVIDENCE', process.env, pd) === '1'
   ) {
     return;
   }
@@ -6144,23 +6441,24 @@ function verifyPipelineLinkPrecondition(
   if (evidence.missing.length === 0) return;
   const owed = owedPipelineLinks(pipelineLinkRecord(pd, stage, evidence, false));
   const content = readStateFile(pd);
-  const gateOpen = parseCheckboxes(content).find((entry) => entry.slug === stage.slug)
-    ?.state === "awaiting-approval";
+  const gateOpen =
+    parseCheckboxes(content).find((entry) => entry.slug === stage.slug)?.state ===
+    'awaiting-approval';
   // The sentence is also the agent's way on (evaluateGuardRefusal's
   // dispatch-pipeline-links), so it names the links: `next` at an open gate
   // prints the ask alone.
   const message =
     `Cannot complete "${stage.slug}" because these pipeline handoffs have not been ` +
-      `recorded for the current run: ${owed.missing}. ` +
-      pipelineLinkWayOn(pd, stage.slug, {
-        owed,
-        gateOpen,
-        ...(approval ? { approval: "the same approve command again" } : {}),
-      });
+    `recorded for the current run: ${owed.missing}. ` +
+    pipelineLinkWayOn(pd, stage.slug, {
+      owed,
+      gateOpen,
+      ...(approval ? { approval: 'the same approve command again' } : {}),
+    });
   refuseStateGuard(pd, content, stage, {
-    code: "PIPELINE_EVIDENCE_MISSING",
-    blockedAction: "complete",
-    invariant: "Every required pipeline handoff is recorded in the current attempt.",
+    code: 'PIPELINE_EVIDENCE_MISSING',
+    blockedAction: 'complete',
+    invariant: 'Every required pipeline handoff is recorded in the current attempt.',
     userMessage: message,
   });
 }
@@ -6175,7 +6473,7 @@ function staleReviewPreconditionError(
     reviewer?: string;
     review_artifact?: string;
     reviewer_max_iterations?: number;
-    review_class?: "adversarial" | "advisory";
+    review_class?: 'adversarial' | 'advisory';
     workspace_requires?: boolean;
     produces?: string[];
     optional_produces?: string[];
@@ -6183,45 +6481,45 @@ function staleReviewPreconditionError(
   },
   reviewer: string,
   receipts: ReturnType<typeof freshReviewReceipts>,
-  action: ReviewerPreconditionAction = "complete",
+  action: ReviewerPreconditionAction = 'complete',
 ): never {
   const slug = stage.slug;
-  const written = receipts.stageWrittenPaths.length > 0
-    ? ` Files written after that review: ${renderChangedPaths(receipts.stageWrittenPaths)}.`
-    : "";
-  const recoverySpent =
-    receipts.stageStaleProgress?.recoverySpent === true;
+  const written =
+    receipts.stageWrittenPaths.length > 0
+      ? ` Files written after that review: ${renderChangedPaths(receipts.stageWrittenPaths)}.`
+      : '';
+  const recoverySpent = receipts.stageStaleProgress?.recoverySpent === true;
   if (recoverySpent) {
     const message =
       `${reviewerPreconditionPrefix(slug, action)}: this stage's output document ` +
-        `changed again after the one recovery review by ${reviewer}.${written} ${syncFolderClause(pd)}` +
-        recoveryGuidance(pd, content, slug) +
-        (requestChangesResetIsExecutable(content, slug)
-          ? " Only a human Request Changes decision resets the review attempt; do not " +
-            "record that rejection on the human's behalf."
-          : "");
+      `changed again after the one recovery review by ${reviewer}.${written} ${syncFolderClause(pd)}` +
+      recoveryGuidance(pd, content, slug) +
+      (requestChangesResetIsExecutable(content, slug)
+        ? ' Only a human Request Changes decision resets the review attempt; do not ' +
+          "record that rejection on the human's behalf."
+        : '');
     refuseStateGuard(pd, content, stage, {
-      code: "ARTIFACT_RECOVERY_SPENT",
+      code: 'ARTIFACT_RECOVERY_SPENT',
       blockedAction: action,
-      invariant: "The current output remains covered by the bounded review attempt.",
+      invariant: 'The current output remains covered by the bounded review attempt.',
       userMessage: message,
       receipts,
     });
   }
   const message =
     `${reviewerPreconditionPrefix(slug, action)} because an output document changed after ` +
-      `${reviewer} reviewed it.${written} ${syncFolderClause(pd)}Run ` +
-      `one recovery review pass with \`${aidlcToolInvocation("log")} review --stage ${slug} ` +
-      `--reviewer ${reviewer} --iteration <next ordinal>\`, then record the verdict ` +
-      `with the same command plus \`--verdict <READY|NOT-READY>\`. After that ` +
-      `review, stop editing this stage's output documents. If the recovery pass was already ` +
-      `spent: ${recoveryGuidance(pd, content, slug)} Only a human Request Changes decision ` +
-      `resets the review attempt. Do not record a rejection ` +
-      `on the human's behalf.`;
+    `${reviewer} reviewed it.${written} ${syncFolderClause(pd)}Run ` +
+    `one recovery review pass with \`${aidlcToolInvocation('log')} review --stage ${slug} ` +
+    `--reviewer ${reviewer} --iteration <next ordinal>\`, then record the verdict ` +
+    `with the same command plus \`--verdict <READY|NOT-READY>\`. After that ` +
+    `review, stop editing this stage's output documents. If the recovery pass was already ` +
+    `spent: ${recoveryGuidance(pd, content, slug)} Only a human Request Changes decision ` +
+    `resets the review attempt. Do not record a rejection ` +
+    `on the human's behalf.`;
   refuseStateGuard(pd, content, stage, {
-    code: "ARTIFACT_REVIEW_STALE",
+    code: 'ARTIFACT_REVIEW_STALE',
     blockedAction: action,
-    invariant: "The current output remains covered by reviewer evidence.",
+    invariant: 'The current output remains covered by reviewer evidence.',
     userMessage: message,
     receipts,
   });
@@ -6237,7 +6535,7 @@ function reviewerPreconditionError(
     reviewer?: string;
     review_artifact?: string;
     reviewer_max_iterations?: number;
-    review_class?: "adversarial" | "advisory";
+    review_class?: 'adversarial' | 'advisory';
     workspace_requires?: boolean;
     produces?: string[];
     optional_produces?: string[];
@@ -6245,55 +6543,55 @@ function reviewerPreconditionError(
   },
   reviewer: string,
   receipts: ReturnType<typeof freshReviewReceipts>,
-  action: ReviewerPreconditionAction = "complete",
+  action: ReviewerPreconditionAction = 'complete',
 ): never {
   const slug = stage.slug;
   const pending = receipts.stagePending;
-  if (pending?.state === "retry-required") {
+  if (pending?.state === 'retry-required') {
     const message =
       `${reviewerPreconditionPrefix(slug, action)} because the review request is still ` +
-      "waiting for a verifiable recorded result. Run " +
-      `\`${aidlcToolInvocation("log")} review --stage ${slug} --reviewer ${reviewer} --iteration ` +
+      'waiting for a verifiable recorded result. Run ' +
+      `\`${aidlcToolInvocation('log')} review --stage ${slug} --reviewer ${reviewer} --iteration ` +
       `${pending.iteration} --retry-pending\`, then record the verdict with the same ` +
-      "command plus `--verdict <READY|NOT-READY>`.";
+      'command plus `--verdict <READY|NOT-READY>`.';
     refuseStateGuard(pd, content, stage, {
-      code: "REVIEW_EVIDENCE_MISSING",
+      code: 'REVIEW_EVIDENCE_MISSING',
       blockedAction: action,
-      invariant: "A pending review request receives a verifiable recorded result.",
+      invariant: 'A pending review request receives a verifiable recorded result.',
       userMessage: message,
       receipts,
     });
   }
   // A request whose outputs or source changed is requested again at its own pass.
-  const ordinal = pending?.state === "outstanding" ? String(pending.iteration) : "<next ordinal>";
-  if (action === "present-approval-gate") {
+  const ordinal = pending?.state === 'outstanding' ? String(pending.iteration) : '<next ordinal>';
+  if (action === 'present-approval-gate') {
     const message =
       `Cannot present "${slug}" for approval because ${reviewer} has not reviewed the ` +
-        `current output. Apply any fixes first, then request the review with ` +
-        `\`${aidlcToolInvocation("log")} review --stage ${slug} --reviewer ${reviewer} --iteration ` +
-        `${ordinal}\` and record its verdict with the same command plus ` +
-        `\`--verdict <READY|NOT-READY>\`. After recording the verdict, do not edit ` +
-        `this stage's output documents; include suggestions from a READY review in the ` +
-        `approval summary instead.`;
+      `current output. Apply any fixes first, then request the review with ` +
+      `\`${aidlcToolInvocation('log')} review --stage ${slug} --reviewer ${reviewer} --iteration ` +
+      `${ordinal}\` and record its verdict with the same command plus ` +
+      `\`--verdict <READY|NOT-READY>\`. After recording the verdict, do not edit ` +
+      `this stage's output documents; include suggestions from a READY review in the ` +
+      `approval summary instead.`;
     refuseStateGuard(pd, content, stage, {
-      code: "REVIEW_EVIDENCE_MISSING",
+      code: 'REVIEW_EVIDENCE_MISSING',
       blockedAction: action,
-      invariant: "Reviewer-bearing stages have current terminal review evidence.",
+      invariant: 'Reviewer-bearing stages have current terminal review evidence.',
       userMessage: message,
       receipts,
     });
   }
   const message =
     `Cannot complete "${slug}" because ${reviewer} has not reviewed the current output. ` +
-      `Apply any fixes first, then request the review with \`${aidlcToolInvocation("log")} review --stage ` +
-      `${slug} --reviewer ${reviewer} --iteration ${ordinal}\` and record its verdict ` +
-      `with the same command plus \`--verdict <READY|NOT-READY>\`. After recording the ` +
-      `verdict, do not edit this stage's output documents; include suggestions from a ` +
-      `READY review in the approval summary instead.`;
+    `Apply any fixes first, then request the review with \`${aidlcToolInvocation('log')} review --stage ` +
+    `${slug} --reviewer ${reviewer} --iteration ${ordinal}\` and record its verdict ` +
+    `with the same command plus \`--verdict <READY|NOT-READY>\`. After recording the ` +
+    `verdict, do not edit this stage's output documents; include suggestions from a ` +
+    `READY review in the approval summary instead.`;
   refuseStateGuard(pd, content, stage, {
-    code: "REVIEW_EVIDENCE_MISSING",
+    code: 'REVIEW_EVIDENCE_MISSING',
     blockedAction: action,
-    invariant: "Reviewer-bearing stages have current terminal review evidence.",
+    invariant: 'Reviewer-bearing stages have current terminal review evidence.',
     userMessage: message,
     receipts,
   });
@@ -6307,13 +6605,13 @@ function reviewRecoverySpentInCurrentAttempt(
   if (!stage.reviewer) return false;
   const autonomousSwarm = isAutonomousSwarmStage(pd, content, stage);
   const reviewClass = autonomousSwarm
-    ? stage.review_class ?? "adversarial"
+    ? (stage.review_class ?? 'adversarial')
     : resolveReviewClass(
-        stage.review_class ?? "adversarial",
-        getField(content, "Scope") ?? "",
+        stage.review_class ?? 'adversarial',
+        getField(content, 'Scope') ?? '',
         content,
       );
-  if (reviewClass === "none") return false;
+  if (reviewClass === 'none') return false;
   const receipts = freshReviewReceipts(pd, content, stage, { reviewClass });
   if (receipts.sourceRecoverySpent) return true;
   if (receipts.sourceStaleProgress?.recoverySpent === true) return true;
@@ -6331,9 +6629,8 @@ function handleAdvance(
 ): void {
   // Keep only the positional <completed-slug> [<next-slug>]; any flags are
   // filtered out so they are not misread as the next slug.
-  const positional = args.filter((a) => !a.startsWith("--"));
-  if (positional.length < 1)
-    error("Usage: aidlc-state.ts advance <completed-slug> [<next-slug>]");
+  const positional = args.filter((a) => !a.startsWith('--'));
+  if (positional.length < 1) error('Usage: aidlc-state.ts advance <completed-slug> [<next-slug>]');
   const completedSlug = positional[0];
 
   const pd = resolveProjectDir(projectDir);
@@ -6352,316 +6649,308 @@ function handleAdvance(
   // guard's early `return` exits the arrow cleanly; the lock releases in
   // withAuditLock's finally.
   withAuditLock(pd, () => {
-  let content = readStateFile(pd);
+    let content = readStateFile(pd);
 
-  // Look up stage data
-  const completedStage = findStageBySlug(completedSlug);
-  if (!completedStage) error(`Unknown stage: ${completedSlug}`);
+    // Look up stage data
+    const completedStage = findStageBySlug(completedSlug);
+    if (!completedStage) error(`Unknown stage: ${completedSlug}`);
 
-  // Scope is authoritative for deriving next stage — refuse silent "feature"
-  // fallback when the state file is missing or corrupted. Adversarial finding.
-  const scope = getField(content, "Scope");
-  if (!scope) {
-    error(
-      `State file has no Scope field. Refusing to advance - fix the state file first.`
-    );
-  }
-  if (!validScopes().has(scope)) {
-    error(
-      `State file has invalid Scope "${scope}". Valid scopes: ${[...validScopes()].join(", ")}.`
-    );
-  }
-
-  // Slug validation — `advance <slug>` is a post-gate-approval transition.
-  // The caller must have just finished <completedSlug>. Silently accepting
-  // any slug (even ones unrelated to the current state) would mutate
-  // unrelated stages and emit bogus events.
-  //
-  // Accept two shapes cleanly:
-  //   1. completedSlug matches `Current Stage` (normal post-approve flow);
-  //   2. completedSlug is already `[x]` (idempotent replay / approve-first).
-  // Anything else errors.
-  const completedCbBefore = parseCheckboxes(content).find(
-    (c) => c.slug === completedSlug
-  );
-  const currentStageField = getField(content, "Current Stage");
-  const matchesCurrent = completedSlug === currentStageField;
-  const alreadyMarkedCompleted = completedCbBefore?.state === "completed";
-  const stageCompletedAlreadyAudited =
-    alreadyMarkedCompleted && hasStageAuditEvent(pd, "STAGE_COMPLETED", completedSlug);
-  if (!matchesCurrent && !alreadyMarkedCompleted) {
-    error(
-      `Cannot advance "${completedSlug}": Current Stage is "${currentStageField}" and "${completedSlug}" is ${
-        completedCbBefore?.state ?? "unknown"
-      }. Pass the slug that's actually active, or use 'skip' / 'complete-workflow'.`
-    );
-  }
-
-  // If next-slug was not provided, derive it from the scope AND state file.
-  // The state file's EXECUTE/SKIP suffix (set by handleInit with Greenfield
-  // overrides) and per-stage checkbox state take precedence over the
-  // scope-mapping.json defaults.
-  let nextSlug: string;
-  if (positional.length >= 2) {
-    nextSlug = positional[1];
-    // Validate the caller-supplied next slug is in scope AND not already
-    // SKIP-stamped in the state file. Symmetric with single-arg form.
-    const stateOverrides = parseStateStageSuffixes(content);
-    const nextAction =
-      stateOverrides.get(nextSlug) ??
-      loadScopeMapping()[scope]?.stages[nextSlug];
-    if (nextAction === "SKIP") {
+    // Scope is authoritative for deriving next stage — refuse silent "feature"
+    // fallback when the state file is missing or corrupted. Adversarial finding.
+    const scope = getField(content, 'Scope');
+    if (!scope) {
+      error(`State file has no Scope field. Refusing to advance - fix the state file first.`);
+    }
+    if (!validScopes().has(scope)) {
       error(
-        `Cannot advance to "${nextSlug}": stage is SKIP for scope "${scope}" (or state file). Pick the next EXECUTE stage or use 'skip'.`
+        `State file has invalid Scope "${scope}". Valid scopes: ${[...validScopes()].join(', ')}.`,
       );
     }
-  } else {
-    const next = nextInScopeStage(completedSlug, scope, content);
-    if (!next) {
+
+    // Slug validation — `advance <slug>` is a post-gate-approval transition.
+    // The caller must have just finished <completedSlug>. Silently accepting
+    // any slug (even ones unrelated to the current state) would mutate
+    // unrelated stages and emit bogus events.
+    //
+    // Accept two shapes cleanly:
+    //   1. completedSlug matches `Current Stage` (normal post-approve flow);
+    //   2. completedSlug is already `[x]` (idempotent replay / approve-first).
+    // Anything else errors.
+    const completedCbBefore = parseCheckboxes(content).find((c) => c.slug === completedSlug);
+    const currentStageField = getField(content, 'Current Stage');
+    const matchesCurrent = completedSlug === currentStageField;
+    const alreadyMarkedCompleted = completedCbBefore?.state === 'completed';
+    const stageCompletedAlreadyAudited =
+      alreadyMarkedCompleted && hasStageAuditEvent(pd, 'STAGE_COMPLETED', completedSlug);
+    if (!matchesCurrent && !alreadyMarkedCompleted) {
       error(
-        `No next in-scope stage after "${completedSlug}" for scope "${scope}". ` +
-          `Use 'complete-workflow' if this was the final stage.`
+        `Cannot advance "${completedSlug}": Current Stage is "${currentStageField}" and "${completedSlug}" is ${
+          completedCbBefore?.state ?? 'unknown'
+        }. Pass the slug that's actually active, or use 'skip' / 'complete-workflow'.`,
       );
     }
-    nextSlug = next.slug;
-  }
-  const nextStage = findStageBySlug(nextSlug);
-  if (!nextStage) error(`Unknown stage: ${nextSlug}`);
 
-  // Idempotency guard — if completedSlug is already [x] AND nextSlug has
-  // already left pending with Current Stage pointing at it, this is a replay.
-  // Skip the whole emission block and exit cleanly, rather than doubling
-  // STAGE_STARTED / PHASE_COMPLETED / PHASE_VERIFIED / PHASE_STARTED.
-  // Adversarial finding: the previous alreadyMarkedCompleted guard only
-  // suppressed STAGE_COMPLETED; phase events still doubled.
-  // The next stage counts as already-started in ANY of its post-start gate
-  // states — in-progress, awaiting-approval, revising. Matching only
-  // in-progress let a stale replay demote a gate-held `[?]`/`[R]` next stage
-  // back to `[-]` and re-emit STAGE_STARTED.
-  const nextCbBefore = parseCheckboxes(content).find(
-    (c) => c.slug === nextSlug
-  );
-  const nextAlreadyStarted =
-    nextCbBefore?.state === "in-progress" ||
-    nextCbBefore?.state === "awaiting-approval" ||
-    nextCbBefore?.state === "revising";
-  const isReplay =
-    alreadyMarkedCompleted &&
-    stageCompletedAlreadyAudited &&
-    nextAlreadyStarted &&
-    currentStageField === nextSlug;
-  if (isReplay) {
+    // If next-slug was not provided, derive it from the scope AND state file.
+    // The state file's EXECUTE/SKIP suffix (set by handleInit with Greenfield
+    // overrides) and per-stage checkbox state take precedence over the
+    // scope-mapping.json defaults.
+    let nextSlug: string;
+    if (positional.length >= 2) {
+      nextSlug = positional[1];
+      // Validate the caller-supplied next slug is in scope AND not already
+      // SKIP-stamped in the state file. Symmetric with single-arg form.
+      const stateOverrides = parseStateStageSuffixes(content);
+      const nextAction =
+        stateOverrides.get(nextSlug) ?? loadScopeMapping()[scope]?.stages[nextSlug];
+      if (nextAction === 'SKIP') {
+        error(
+          `Cannot advance to "${nextSlug}": stage is SKIP for scope "${scope}" (or state file). Pick the next EXECUTE stage or use 'skip'.`,
+        );
+      }
+    } else {
+      const next = nextInScopeStage(completedSlug, scope, content);
+      if (!next) {
+        error(
+          `No next in-scope stage after "${completedSlug}" for scope "${scope}". ` +
+            `Use 'complete-workflow' if this was the final stage.`,
+        );
+      }
+      nextSlug = next.slug;
+    }
+    const nextStage = findStageBySlug(nextSlug);
+    if (!nextStage) error(`Unknown stage: ${nextSlug}`);
+
+    // Idempotency guard — if completedSlug is already [x] AND nextSlug has
+    // already left pending with Current Stage pointing at it, this is a replay.
+    // Skip the whole emission block and exit cleanly, rather than doubling
+    // STAGE_STARTED / PHASE_COMPLETED / PHASE_VERIFIED / PHASE_STARTED.
+    // Adversarial finding: the previous alreadyMarkedCompleted guard only
+    // suppressed STAGE_COMPLETED; phase events still doubled.
+    // The next stage counts as already-started in ANY of its post-start gate
+    // states — in-progress, awaiting-approval, revising. Matching only
+    // in-progress let a stale replay demote a gate-held `[?]`/`[R]` next stage
+    // back to `[-]` and re-emit STAGE_STARTED.
+    const nextCbBefore = parseCheckboxes(content).find((c) => c.slug === nextSlug);
+    const nextAlreadyStarted =
+      nextCbBefore?.state === 'in-progress' ||
+      nextCbBefore?.state === 'awaiting-approval' ||
+      nextCbBefore?.state === 'revising';
+    const isReplay =
+      alreadyMarkedCompleted &&
+      stageCompletedAlreadyAudited &&
+      nextAlreadyStarted &&
+      currentStageField === nextSlug;
+    if (isReplay) {
+      console.log(
+        JSON.stringify({
+          completed: completedSlug,
+          started: nextSlug,
+          replay: true,
+          timestamp: isoTimestamp(),
+        }),
+      );
+      return;
+    }
+
+    // A true replay above is already fully applied and remains idempotent. A
+    // crash-window partial approval does not satisfy all replay predicates, so it
+    // still reaches the shared admission chain (reviewer evidence always; the
+    // artifact, summary, and pipeline guards when THIS advance is the completion).
+    admitStageAction(pd, content, completedStage, {
+      action: 'complete',
+      entrypoint: 'advance',
+      ...(personCall ? { personCall } : {}),
+    });
+
+    // Detect phase boundary (for PHASE_COMPLETED/VERIFIED/STARTED emissions)
+    const crossesPhaseBoundary = completedStage.phase !== nextStage.phase;
+
+    // 1. Mark completed-slug → [x] (idempotent)
+    content = setCheckbox(content, completedSlug, 'completed');
+
+    // 2. Mark next-slug → [-]
+    content = setCheckbox(withStageProgressRow(content, nextSlug), nextSlug, 'in-progress');
+
+    // 3. Update fields
+    const nextAfterNext = nextInScopeStage(nextSlug, scope, content);
+    const timestamp = isoTimestamp();
+
+    content = setField(content, 'Current Stage', nextStage.slug);
+    content = setField(content, 'Lifecycle Phase', nextStage.phase.toUpperCase());
+    content = setField(content, 'Next Stage', nextAfterNext ? nextAfterNext.slug : 'none');
+    content = setField(content, 'In Progress', nextStage.slug);
+    content = setField(content, 'Active Agent', nextStage.lead_agent);
+    content = setField(content, 'Status', 'Running');
+    content = setField(content, 'Last Updated', timestamp);
+    content = setField(content, 'Last Completed Stage', completedSlug);
+    content = setField(content, 'Next Action', `Execute ${nextStage.name}`);
+
+    // Sync Completed counter to actual [x] count
+    const completedCount = countCheckboxes(content, 'completed');
+    content = setField(content, 'Completed', String(completedCount));
+
+    // Phase Progress rows mirror the boundary events emitted below: the
+    // completed phase's row flips to Verified and the entered phase's to Active,
+    // in the same state write. Display-only (routing reads Lifecycle Phase and
+    // the checkboxes), but without the flip the section holds its initial values
+    // forever and contradicts the checkboxes underneath it.
+    if (crossesPhaseBoundary) {
+      content = setPhaseProgress(content, completedStage.phase, 'Verified');
+      content = setPhaseProgress(content, nextStage.phase, 'Active');
+    }
+
+    const validationFields =
+      !alreadyMarkedCompleted || !stageCompletedAlreadyAudited
+        ? stageValidationAuditFields(pd, completedStage, content)
+        : {};
+    const validationWarning =
+      inheritedValidationWarning ?? validationFields[VALIDATION_WARNING_FIELD];
+
+    // 4. Atomic audit emission — audit-first, then state write.
+    // If audit fails, throw before touching state (writeStateFile below is skipped).
+    try {
+      // Emit STAGE_COMPLETED only if approve didn't already emit it.
+      if (!alreadyMarkedCompleted || !stageCompletedAlreadyAudited) {
+        emitAudit(pd, 'STAGE_COMPLETED', {
+          Stage: completedSlug,
+          ...validationFields,
+          Details: `Stage ${completedStage.name} completed`,
+          ...usageFields,
+        });
+      }
+      if (crossesPhaseBoundary) {
+        emitAudit(pd, 'PHASE_COMPLETED', {
+          'From phase': completedStage.phase,
+          'To phase': nextStage.phase,
+          'Stages completed': String(completedCount),
+        });
+        emitAudit(pd, 'PHASE_VERIFIED', {
+          'Phase boundary': `${completedStage.phase} → ${nextStage.phase}`,
+        });
+        emitAudit(pd, 'PHASE_STARTED', {
+          Phase: nextStage.phase,
+          Scope: scope,
+        });
+      }
+      emitAudit(pd, 'STAGE_STARTED', {
+        Stage: nextSlug,
+        Agent: nextStage.lead_agent,
+        ...answerModeStageStartedFields(pd),
+        ...(nextStage.workspace_requires ? sourceBaselineAuditFields(pd, nextSlug) : {}),
+      });
+    } catch (e) {
+      error(`Audit emission failed: ${errorMessage(e)}`);
+    }
+
+    writeStateFile(pd, content);
+
     console.log(
       JSON.stringify({
         completed: completedSlug,
         started: nextSlug,
-        replay: true,
-        timestamp: isoTimestamp(),
-      })
+        phase: nextStage.phase.toUpperCase(),
+        phase_boundary: crossesPhaseBoundary,
+        completed_count: completedCount,
+        next_after: nextAfterNext ? nextAfterNext.slug : null,
+        already_completed: alreadyMarkedCompleted,
+        memory_path: relativeMemoryPath(nextStage.phase, nextStage.slug, relativeRecordDir(pd)),
+        timestamp,
+        ...(validationWarning ? { warnings: [validationWarning] } : {}),
+      }),
     );
-    return;
-  }
-
-  // A true replay above is already fully applied and remains idempotent. A
-  // crash-window partial approval does not satisfy all replay predicates, so it
-  // still reaches the shared admission chain (reviewer evidence always; the
-  // artifact, summary, and pipeline guards when THIS advance is the completion).
-  admitStageAction(pd, content, completedStage, {
-    action: "complete",
-    entrypoint: "advance",
-    ...(personCall ? { personCall } : {}),
-  });
-
-  // Detect phase boundary (for PHASE_COMPLETED/VERIFIED/STARTED emissions)
-  const crossesPhaseBoundary = completedStage.phase !== nextStage.phase;
-
-  // 1. Mark completed-slug → [x] (idempotent)
-  content = setCheckbox(content, completedSlug, "completed");
-
-  // 2. Mark next-slug → [-]
-  content = setCheckbox(withStageProgressRow(content, nextSlug), nextSlug, "in-progress");
-
-  // 3. Update fields
-  const nextAfterNext = nextInScopeStage(nextSlug, scope, content);
-  const timestamp = isoTimestamp();
-
-  content = setField(content, "Current Stage", nextStage.slug);
-  content = setField(content, "Lifecycle Phase", nextStage.phase.toUpperCase());
-  content = setField(content, "Next Stage", nextAfterNext ? nextAfterNext.slug : "none");
-  content = setField(content, "In Progress", nextStage.slug);
-  content = setField(content, "Active Agent", nextStage.lead_agent);
-  content = setField(content, "Status", "Running");
-  content = setField(content, "Last Updated", timestamp);
-  content = setField(content, "Last Completed Stage", completedSlug);
-  content = setField(content, "Next Action", `Execute ${nextStage.name}`);
-
-  // Sync Completed counter to actual [x] count
-  const completedCount = countCheckboxes(content, "completed");
-  content = setField(content, "Completed", String(completedCount));
-
-  // Phase Progress rows mirror the boundary events emitted below: the
-  // completed phase's row flips to Verified and the entered phase's to Active,
-  // in the same state write. Display-only (routing reads Lifecycle Phase and
-  // the checkboxes), but without the flip the section holds its initial values
-  // forever and contradicts the checkboxes underneath it.
-  if (crossesPhaseBoundary) {
-    content = setPhaseProgress(content, completedStage.phase, "Verified");
-    content = setPhaseProgress(content, nextStage.phase, "Active");
-  }
-
-  const validationFields =
-    !alreadyMarkedCompleted || !stageCompletedAlreadyAudited
-      ? stageValidationAuditFields(pd, completedStage, content)
-      : {};
-  const validationWarning =
-    inheritedValidationWarning ?? validationFields[VALIDATION_WARNING_FIELD];
-
-  // 4. Atomic audit emission — audit-first, then state write.
-  // If audit fails, throw before touching state (writeStateFile below is skipped).
-  try {
-    // Emit STAGE_COMPLETED only if approve didn't already emit it.
-    if (!alreadyMarkedCompleted || !stageCompletedAlreadyAudited) {
-      emitAudit(pd, "STAGE_COMPLETED", {
-        Stage: completedSlug,
-        ...validationFields,
-        Details: `Stage ${completedStage.name} completed`,
-        ...usageFields,
-      });
-    }
-    if (crossesPhaseBoundary) {
-      emitAudit(pd, "PHASE_COMPLETED", {
-        "From phase": completedStage.phase,
-        "To phase": nextStage.phase,
-        "Stages completed": String(completedCount),
-      });
-      emitAudit(pd, "PHASE_VERIFIED", {
-        "Phase boundary": `${completedStage.phase} → ${nextStage.phase}`,
-      });
-      emitAudit(pd, "PHASE_STARTED", {
-        Phase: nextStage.phase,
-        Scope: scope,
-      });
-    }
-    emitAudit(pd, "STAGE_STARTED", {
-      Stage: nextSlug,
-      Agent: nextStage.lead_agent,
-      ...answerModeStageStartedFields(pd),
-      ...(nextStage.workspace_requires
-        ? sourceBaselineAuditFields(pd, nextSlug)
-        : {}),
-    });
-  } catch (e) {
-    error(`Audit emission failed: ${errorMessage(e)}`);
-  }
-
-  writeStateFile(pd, content);
-
-  console.log(
-    JSON.stringify({
-      completed: completedSlug,
-      started: nextSlug,
-      phase: nextStage.phase.toUpperCase(),
-      phase_boundary: crossesPhaseBoundary,
-      completed_count: completedCount,
-      next_after: nextAfterNext ? nextAfterNext.slug : null,
-      already_completed: alreadyMarkedCompleted,
-      memory_path: relativeMemoryPath(nextStage.phase, nextStage.slug, relativeRecordDir(pd)),
-      timestamp,
-      ...(validationWarning ? { warnings: [validationWarning] } : {}),
-    })
-  );
   });
 }
 
 function handleFinalize(args: string[]): void {
   // Keep <completed-slug> positional; any flags are filtered out.
-  const positional = args.filter((a) => !a.startsWith("--"));
-  if (positional.length < 1)
-    error("Usage: aidlc-state.ts finalize <completed-slug>");
+  const positional = args.filter((a) => !a.startsWith('--'));
+  if (positional.length < 1) error('Usage: aidlc-state.ts finalize <completed-slug>');
   const completedSlug = positional[0];
 
   const pd = resolveProjectDir(projectDir);
   // C2b lost-update safety: read→decide→write under one lock (no audit here).
   withAuditLock(pd, () => {
-  let content = readStateFile(pd);
+    let content = readStateFile(pd);
 
-  const completedStage = findStageBySlug(completedSlug);
-  if (!completedStage) error(`Unknown stage: ${completedSlug}`);
+    const completedStage = findStageBySlug(completedSlug);
+    if (!completedStage) error(`Unknown stage: ${completedSlug}`);
 
-  // Artifact guard. finalize also marks a stage [x], so it is a completing
-  // transition that must not rubber-stamp. The shared admission chain guards only
-  // when the slug is not already [x] (an idempotent re-finalize already passed
-  // it), and runs before any mutation so a refusal leaves state untouched.
-  admitStageAction(pd, content, completedStage, {
-    action: "complete",
-    entrypoint: "finalize",
-  });
+    // Artifact guard. finalize also marks a stage [x], so it is a completing
+    // transition that must not rubber-stamp. The shared admission chain guards only
+    // when the slug is not already [x] (an idempotent re-finalize already passed
+    // it), and runs before any mutation so a refusal leaves state untouched.
+    admitStageAction(pd, content, completedStage, {
+      action: 'complete',
+      entrypoint: 'finalize',
+    });
 
-  // 1. Mark completed
-  content = setCheckbox(content, completedSlug, "completed");
+    // 1. Mark completed
+    content = setCheckbox(content, completedSlug, 'completed');
 
-  // 2. Sync Completed counter to actual [x] count
-  const completedCount = countCheckboxes(content, "completed");
-  content = setField(content, "Completed", String(completedCount));
+    // 2. Sync Completed counter to actual [x] count
+    const completedCount = countCheckboxes(content, 'completed');
+    content = setField(content, 'Completed', String(completedCount));
 
-  // 3. Look up next in-scope stage. Refuse silent fallback on missing/invalid
-  // Scope — matches handleAdvance's stance. Adversarial: pre-Phase-11 code
-  // silently used "feature" when Scope was absent, hiding state-file corruption.
-  const scope = getField(content, "Scope");
-  if (!scope) {
-    error(
-      `State file has no Scope field. Refusing to finalize - fix the state file first.`
-    );
-  }
-  if (!validScopes().has(scope)) {
-    error(
-      `State file has invalid Scope "${scope}". Valid scopes: ${[...validScopes()].join(", ")}.`
-    );
-  }
-  // Thread the live state content into BOTH walks so per-stage EXECUTE/SKIP
-  // suffix overrides (a recomposed plan) and prior [x]/[S] checkboxes are
-  // honoured - the same threading handleAdvance does. Without
-  // it these two calls project the next move from the STATIC scope grid and
-  // route around any recompose flip.
-  const nextStage = nextInScopeStage(completedSlug, scope, content);
-  const nextAfterNext = nextStage ? nextInScopeStage(nextStage.slug, scope, content) : null;
-  const timestamp = isoTimestamp();
-
-  // 4. Update state fields (but do NOT mark next stage [-] or set In Progress)
-  if (nextStage) {
-    content = setField(content, "Current Stage", nextStage.slug);
-    content = setField(content, "Next Stage", nextAfterNext ? nextAfterNext.slug : "none");
-    content = setField(content, "Lifecycle Phase", nextStage.phase.toUpperCase());
-    content = setField(content, "Active Agent", nextStage.lead_agent);
-    // Phase Progress boundary flip - mirrors handleAdvance's. finalize moves
-    // the cursor without emitting phase events, but the display rows must
-    // still track the phase the cursor now sits in.
-    if (completedStage.phase !== nextStage.phase) {
-      content = setPhaseProgress(content, completedStage.phase, "Verified");
-      content = setPhaseProgress(content, nextStage.phase, "Active");
+    // 3. Look up next in-scope stage. Refuse silent fallback on missing/invalid
+    // Scope — matches handleAdvance's stance. Adversarial: pre-Phase-11 code
+    // silently used "feature" when Scope was absent, hiding state-file corruption.
+    const scope = getField(content, 'Scope');
+    if (!scope) {
+      error(`State file has no Scope field. Refusing to finalize - fix the state file first.`);
     }
-  } else {
-    content = setField(content, "Current Stage", "none");
-    content = setField(content, "Next Stage", "none");
-    content = setField(content, "Status", "Completed");
-    content = setField(content, "In Progress", "none");
-    // No next stage: the workflow is done - the final phase is Verified.
-    content = setPhaseProgress(content, completedStage.phase, "Verified");
-  }
-  content = setField(content, "Last Completed Stage", completedSlug);
-  content = setField(content, "Last Updated", timestamp);
-  content = setField(content, "Next Action", nextStage ? `Resume from ${nextStage.name}` : "Workflow complete");
+    if (!validScopes().has(scope)) {
+      error(
+        `State file has invalid Scope "${scope}". Valid scopes: ${[...validScopes()].join(', ')}.`,
+      );
+    }
+    // Thread the live state content into BOTH walks so per-stage EXECUTE/SKIP
+    // suffix overrides (a recomposed plan) and prior [x]/[S] checkboxes are
+    // honoured - the same threading handleAdvance does. Without
+    // it these two calls project the next move from the STATIC scope grid and
+    // route around any recompose flip.
+    const nextStage = nextInScopeStage(completedSlug, scope, content);
+    const nextAfterNext = nextStage ? nextInScopeStage(nextStage.slug, scope, content) : null;
+    const timestamp = isoTimestamp();
 
-  writeStateFile(pd, content);
-  console.log(
-    JSON.stringify({
-      completed: completedSlug,
-      completed_count: completedCount,
-      next_stage: nextStage?.slug || "none",
-      phase: nextStage?.phase.toUpperCase() || completedStage.phase.toUpperCase(),
-      timestamp,
-    })
-  );
+    // 4. Update state fields (but do NOT mark next stage [-] or set In Progress)
+    if (nextStage) {
+      content = setField(content, 'Current Stage', nextStage.slug);
+      content = setField(content, 'Next Stage', nextAfterNext ? nextAfterNext.slug : 'none');
+      content = setField(content, 'Lifecycle Phase', nextStage.phase.toUpperCase());
+      content = setField(content, 'Active Agent', nextStage.lead_agent);
+      // Phase Progress boundary flip - mirrors handleAdvance's. finalize moves
+      // the cursor without emitting phase events, but the display rows must
+      // still track the phase the cursor now sits in.
+      if (completedStage.phase !== nextStage.phase) {
+        content = setPhaseProgress(content, completedStage.phase, 'Verified');
+        content = setPhaseProgress(content, nextStage.phase, 'Active');
+      }
+    } else {
+      content = setField(content, 'Current Stage', 'none');
+      content = setField(content, 'Next Stage', 'none');
+      content = setField(content, 'Status', 'Completed');
+      content = setField(content, 'In Progress', 'none');
+      // No next stage: the workflow is done - the final phase is Verified.
+      content = setPhaseProgress(content, completedStage.phase, 'Verified');
+    }
+    content = setField(content, 'Last Completed Stage', completedSlug);
+    content = setField(content, 'Last Updated', timestamp);
+    content = setField(
+      content,
+      'Next Action',
+      nextStage ? `Resume from ${nextStage.name}` : 'Workflow complete',
+    );
+
+    writeStateFile(pd, content);
+    console.log(
+      JSON.stringify({
+        completed: completedSlug,
+        completed_count: completedCount,
+        next_stage: nextStage?.slug || 'none',
+        phase: nextStage?.phase.toUpperCase() || completedStage.phase.toUpperCase(),
+        timestamp,
+      }),
+    );
   });
 }
 
@@ -6672,13 +6961,11 @@ function handleCompleteWorkflow(
 ): void {
   // Keep <completed-slug> positional and distinct from the --reason value.
   // --reason takes a value, so its argument is excluded from positionals too.
-  const reasonIdx = args.indexOf("--reason");
+  const reasonIdx = args.indexOf('--reason');
   const reasonValueIdx = reasonIdx !== -1 ? reasonIdx + 1 : -1;
-  const positional = args.filter(
-    (a, i) => !a.startsWith("--") && i !== reasonValueIdx,
-  );
+  const positional = args.filter((a, i) => !a.startsWith('--') && i !== reasonValueIdx);
   if (positional.length < 1)
-    error("Usage: aidlc-state.ts complete-workflow <completed-slug> [--reason <text>]");
+    error('Usage: aidlc-state.ts complete-workflow <completed-slug> [--reason <text>]');
   const completedSlug = positional[0];
 
   // Optional --reason flag for recording why the workflow completed early
@@ -6695,126 +6982,120 @@ function handleCompleteWorkflow(
   // a single snapshot (audit-first / decide-inside-lock). emitAudit uses the
   // unlocked variant because the lock is held.
   withAuditLock(pd, () => {
-  let content = readStateFile(pd);
+    let content = readStateFile(pd);
 
-  const completedStage = findStageBySlug(completedSlug);
-  if (!completedStage) error(`Unknown stage: ${completedSlug}`);
+    const completedStage = findStageBySlug(completedSlug);
+    if (!completedStage) error(`Unknown stage: ${completedSlug}`);
 
-  // If the slug is already [x], approve already emitted STAGE_COMPLETED —
-  // skip re-emission to avoid duplicates. Matches handleAdvance's
-  // alreadyMarkedCompleted guard.
-  const alreadyMarkedCompleted =
-    parseCheckboxes(content).find((c) => c.slug === completedSlug)?.state ===
-    "completed";
-  const stageCompletedAlreadyAudited =
-    alreadyMarkedCompleted && hasStageAuditEvent(pd, "STAGE_COMPLETED", completedSlug);
+    // If the slug is already [x], approve already emitted STAGE_COMPLETED —
+    // skip re-emission to avoid duplicates. Matches handleAdvance's
+    // alreadyMarkedCompleted guard.
+    const alreadyMarkedCompleted =
+      parseCheckboxes(content).find((c) => c.slug === completedSlug)?.state === 'completed';
+    const stageCompletedAlreadyAudited =
+      alreadyMarkedCompleted && hasStageAuditEvent(pd, 'STAGE_COMPLETED', completedSlug);
 
-  // Artifact guard (issue #366). complete-workflow marks the FINAL stage [x], so
-  // it is a completing transition too. Guard only when the slug is not already
-  // [x]: approve delegates here AFTER marking the slug [x] and running the guard
-  // itself, so this skips the double-check on that path while still refusing a
-  // direct `complete-workflow <active-slug>` that never produced artifacts. Runs
-  // before any mutation so a refusal leaves state untouched.
-  admitStageAction(pd, content, completedStage, {
-    action: "complete",
-    entrypoint: "complete-workflow",
-    ...(personCall ? { personCall } : {}),
-  });
+    // Artifact guard (issue #366). complete-workflow marks the FINAL stage [x], so
+    // it is a completing transition too. Guard only when the slug is not already
+    // [x]: approve delegates here AFTER marking the slug [x] and running the guard
+    // itself, so this skips the double-check on that path while still refusing a
+    // direct `complete-workflow <active-slug>` that never produced artifacts. Runs
+    // before any mutation so a refusal leaves state untouched.
+    admitStageAction(pd, content, completedStage, {
+      action: 'complete',
+      entrypoint: 'complete-workflow',
+      ...(personCall ? { personCall } : {}),
+    });
 
-  // 1. Mark completed
-  content = setCheckbox(content, completedSlug, "completed");
+    // 1. Mark completed
+    content = setCheckbox(content, completedSlug, 'completed');
 
-  // 2. Sync Completed counter
-  const completedCount = countCheckboxes(content, "completed");
-  content = setField(content, "Completed", String(completedCount));
+    // 2. Sync Completed counter
+    const completedCount = countCheckboxes(content, 'completed');
+    content = setField(content, 'Completed', String(completedCount));
 
-  // 3. Update all fields atomically for workflow completion
-  const timestamp = isoTimestamp();
-  content = setField(content, "Status", "Completed");
-  content = setField(content, "Last Updated", timestamp);
-  content = setField(content, "Last Completed Stage", completedSlug);
-  content = setField(content, "In Progress", "none");
-  content = setField(content, "Next Stage", "none");
-  content = setField(content, "Next Action", "Workflow complete");
-  // Phase Progress: workflow completion is the final phase's boundary - its
-  // row flips to Verified alongside the PHASE_COMPLETED/PHASE_VERIFIED pair
-  // emitted below (the advance-side flip only fires on stage->stage
-  // boundaries, so the last phase would otherwise stay Active forever).
-  content = setPhaseProgress(content, completedStage.phase, "Verified");
+    // 3. Update all fields atomically for workflow completion
+    const timestamp = isoTimestamp();
+    content = setField(content, 'Status', 'Completed');
+    content = setField(content, 'Last Updated', timestamp);
+    content = setField(content, 'Last Completed Stage', completedSlug);
+    content = setField(content, 'In Progress', 'none');
+    content = setField(content, 'Next Stage', 'none');
+    content = setField(content, 'Next Action', 'Workflow complete');
+    // Phase Progress: workflow completion is the final phase's boundary - its
+    // row flips to Verified alongside the PHASE_COMPLETED/PHASE_VERIFIED pair
+    // emitted below (the advance-side flip only fires on stage->stage
+    // boundaries, so the last phase would otherwise stay Active forever).
+    content = setPhaseProgress(content, completedStage.phase, 'Verified');
 
-  // 4. Atomic audit emissions. Refuse silent fallback — matches handleAdvance.
-  const scope = getField(content, "Scope");
-  if (!scope) {
-    error(
-      `State file has no Scope field. Refusing to complete workflow - fix the state file first.`
-    );
-  }
-  if (!validScopes().has(scope)) {
-    error(
-      `State file has invalid Scope "${scope}". Valid scopes: ${[...validScopes()].join(", ")}.`
-    );
-  }
-  const validationFields =
-    !alreadyMarkedCompleted || !stageCompletedAlreadyAudited
-      ? stageValidationAuditFields(pd, completedStage, content)
-      : {};
-  const validationWarning =
-    inheritedValidationWarning ?? validationFields[VALIDATION_WARNING_FIELD];
-  try {
-    if (!alreadyMarkedCompleted || !stageCompletedAlreadyAudited) {
-      emitAudit(pd, "STAGE_COMPLETED", {
-        Stage: completedSlug,
-        ...validationFields,
-        Details: `Final stage ${completedStage.name} completed`,
-        ...stageUsageFields,
-      });
+    // 4. Atomic audit emissions. Refuse silent fallback — matches handleAdvance.
+    const scope = getField(content, 'Scope');
+    if (!scope) {
+      error(
+        `State file has no Scope field. Refusing to complete workflow - fix the state file first.`,
+      );
     }
-    emitAudit(pd, "PHASE_COMPLETED", {
-      "From phase": completedStage.phase,
-      "To phase": "(end)",
-      "Stages completed": String(completedCount),
-    });
-    emitAudit(pd, "PHASE_VERIFIED", {
-      "Phase boundary": `${completedStage.phase} → end`,
-    });
-    const workflowFields: Record<string, string> = {
-      Scope: scope,
-      Details: `Scope: ${scope}, ${completedCount} stages completed`,
-      ...workflowUsageFields,
-    };
-    if (reason) workflowFields.Reason = reason;
-    emitAudit(pd, "WORKFLOW_COMPLETED", workflowFields);
-  } catch (e) {
-    error(`Audit emission failed: ${errorMessage(e)}`);
-  }
+    if (!validScopes().has(scope)) {
+      error(
+        `State file has invalid Scope "${scope}". Valid scopes: ${[...validScopes()].join(', ')}.`,
+      );
+    }
+    const validationFields =
+      !alreadyMarkedCompleted || !stageCompletedAlreadyAudited
+        ? stageValidationAuditFields(pd, completedStage, content)
+        : {};
+    const validationWarning =
+      inheritedValidationWarning ?? validationFields[VALIDATION_WARNING_FIELD];
+    try {
+      if (!alreadyMarkedCompleted || !stageCompletedAlreadyAudited) {
+        emitAudit(pd, 'STAGE_COMPLETED', {
+          Stage: completedSlug,
+          ...validationFields,
+          Details: `Final stage ${completedStage.name} completed`,
+          ...stageUsageFields,
+        });
+      }
+      emitAudit(pd, 'PHASE_COMPLETED', {
+        'From phase': completedStage.phase,
+        'To phase': '(end)',
+        'Stages completed': String(completedCount),
+      });
+      emitAudit(pd, 'PHASE_VERIFIED', {
+        'Phase boundary': `${completedStage.phase} → end`,
+      });
+      const workflowFields: Record<string, string> = {
+        Scope: scope,
+        Details: `Scope: ${scope}, ${completedCount} stages completed`,
+        ...workflowUsageFields,
+      };
+      if (reason) workflowFields.Reason = reason;
+      emitAudit(pd, 'WORKFLOW_COMPLETED', workflowFields);
+    } catch (e) {
+      error(`Audit emission failed: ${errorMessage(e)}`);
+    }
 
-  writeStateFile(pd, content);
-  // Intent status lifecycle: terminal completion flips the active intent's
-  // registry row to "complete". This is the determinism (field write) gated by
-  // the human-confirmed completion that drove complete-workflow here — never an
-  // automatic inference from state, so a crashed run never self-completes. Runs
-  // under the workspace lock already held (every intents.json mutation takes the
-  // sentinel bucket). No-op for the legacy flat record (no registry row).
-  const completedSelection = resolveWorkflowSelection(pd);
-  const completedIntentDir = completedSelection.intent;
-  if (completedIntentDir) {
-    updateIntentStatus(
-      pd,
-      completedIntentDir,
-      "complete",
-      completedSelection.space,
+    writeStateFile(pd, content);
+    // Intent status lifecycle: terminal completion flips the active intent's
+    // registry row to "complete". This is the determinism (field write) gated by
+    // the human-confirmed completion that drove complete-workflow here — never an
+    // automatic inference from state, so a crashed run never self-completes. Runs
+    // under the workspace lock already held (every intents.json mutation takes the
+    // sentinel bucket). No-op for the legacy flat record (no registry row).
+    const completedSelection = resolveWorkflowSelection(pd);
+    const completedIntentDir = completedSelection.intent;
+    if (completedIntentDir) {
+      updateIntentStatus(pd, completedIntentDir, 'complete', completedSelection.space);
+    }
+    console.log(
+      JSON.stringify({
+        completed: completedSlug,
+        completed_count: completedCount,
+        status: 'Completed',
+        reason: reason || null,
+        timestamp,
+        ...(validationWarning ? { warnings: [validationWarning] } : {}),
+      }),
     );
-  }
-  console.log(
-    JSON.stringify({
-      completed: completedSlug,
-      completed_count: completedCount,
-      status: "Completed",
-      reason: reason || null,
-      timestamp,
-      ...(validationWarning ? { warnings: [validationWarning] } : {}),
-    })
-  );
   });
 }
 
@@ -6830,14 +7111,14 @@ function getSlugState(content: string, slug: string): CheckboxState | null {
 function validateSlugInState(
   content: string,
   slug: string,
-  expected: CheckboxState | CheckboxState[]
+  expected: CheckboxState | CheckboxState[],
 ): void {
   const actual = getSlugState(content, slug);
   if (actual === null) error(`Stage not found in state file: ${slug}`);
   const allowed = Array.isArray(expected) ? expected : [expected];
   if (!allowed.includes(actual)) {
     error(
-      `Stage ${slug} is in state '${actual}' but command requires one of: ${allowed.join(", ")}`
+      `Stage ${slug} is in state '${actual}' but command requires one of: ${allowed.join(', ')}`,
     );
   }
 }
@@ -6855,14 +7136,14 @@ function teamGateContext(
   args: string[],
   explicitProjectDir?: string,
 ): TeamGateContext | null {
-  const unit = getFlagValue(args, "--unit")?.trim();
+  const unit = getFlagValue(args, '--unit')?.trim();
   if (!isTeamUnitOwnership(content)) {
     if (unit) {
-      error("--unit gate decisions require Unit Ownership: team.");
+      error('--unit gate decisions require Unit Ownership: team.');
     }
     return null;
   }
-  if (stage.phase !== "construction" || stage.for_each !== "unit-of-work") {
+  if (stage.phase !== 'construction' || stage.for_each !== 'unit-of-work') {
     if (unit) {
       error(
         `Stage "${stage.slug}" is not a per-unit Construction stage; team unit gates do not apply.`,
@@ -6871,27 +7152,25 @@ function teamGateContext(
     return null;
   }
   if (!unit) {
-    error(
-      `Unit Ownership: team requires --unit <name> for gate decisions on "${stage.slug}".`,
-    );
+    error(`Unit Ownership: team requires --unit <name> for gate decisions on "${stage.slug}".`);
   }
   const unitError = validateUnitName(unit);
   if (unitError) error(unitError);
   const pd = explicitProjectDir ?? resolveProjectDir(projectDir);
   validateLiveUnitScope(pd, unit);
   const resolution = resolveBoltDag(pd);
-  if (resolution.state !== "ok" || !resolution.units.includes(unit)) {
+  if (resolution.state !== 'ok' || !resolution.units.includes(unit)) {
     error(`Unit "${unit}" is not in the authoritative unit DAG.`);
   }
   const { scope, stages } = teamUnitGateStages(pd, content, stage, unit);
-  if (scope === "per-stage") {
+  if (scope === 'per-stage') {
     return { unit, scope, stages };
   }
   const final = stages[stages.length - 1];
   if (!final || final.slug !== stage.slug) {
     error(
       `Unit-end gate for "${unit}" must be reported against the final per-unit stage ` +
-        `"${final?.slug ?? "unknown"}", not "${stage.slug}".`,
+        `"${final?.slug ?? 'unknown'}", not "${stage.slug}".`,
     );
   }
   // The gate covers the stages this Unit ran: one skipped for it (UNIT_SKIPPED
@@ -6899,10 +7178,12 @@ function teamGateContext(
   // Changes must not reopen it, as a construction checkpoint's gate leaves out
   // a stage skipped for every Unit. The final stage, where the gate sits,
   // stays in its stages and is named skipped (GATE_SKIPPED_STAGES_FIELD).
-  const skipped = stages.filter((entry) => unitSkippedUnits(pd, entry.slug, undefined, content).has(unit));
+  const skipped = stages.filter((entry) =>
+    unitSkippedUnits(pd, entry.slug, undefined, content).has(unit),
+  );
   return {
     unit,
-    scope: "unit-end",
+    scope: 'unit-end',
     stages: stages.filter((entry) => entry === final || !skipped.includes(entry)),
     skipped: skipped.filter((entry) => entry === final).map((entry) => entry.slug),
   };
@@ -6916,7 +7197,7 @@ function applicableUnitProduces(
   let required = stage.produces ?? [];
   if (stage.produces_kinds !== undefined) {
     const resolution = resolveBoltDag(pd);
-    if (resolution.state === "ok" && resolution.unitKinds !== null) {
+    if (resolution.state === 'ok' && resolution.unitKinds !== null) {
       required = filterProducesByKind(
         stage.produces_kinds,
         required,
@@ -6937,24 +7218,27 @@ function verifyReviewerPreconditionForUnit(
 ): void {
   if (!stage.reviewer) return;
   const reviewClass = resolveReviewClass(
-    stage.review_class ?? "adversarial",
-    getField(content, "Scope") ?? "",
+    stage.review_class ?? 'adversarial',
+    getField(content, 'Scope') ?? '',
     content,
   );
-  if (reviewClass === "none") return;
+  if (reviewClass === 'none') return;
   // The same governed checkpoint as the stage-level verifier, for one Unit.
   const receipts = freshReviewReceipts(pd, content, stage, { reviewClass });
   observeChangeControl(pd, content, receipts);
   noteVerdictNotFinished(receipts, stage.slug, personCall, unit);
-  if (action === "present-approval-gate") sayEditedReview(pd, content, stage, unit);
-  if (!receipts.unitVerdicts.has(unit) && !approvableUnfinishedReview(pd, content, receipts, stage.slug, personCall, unit)) {
+  if (action === 'present-approval-gate') sayEditedReview(pd, content, stage, unit);
+  if (
+    !receipts.unitVerdicts.has(unit) &&
+    !approvableUnfinishedReview(pd, content, receipts, stage.slug, personCall, unit)
+  ) {
     const message =
       `Refusing gate for unit "${unit}" of "${stage.slug}": no fresh ` +
       `REVIEW_COMPLETED receipt from ${stage.reviewer} is recorded for this unit.`;
     refuseStateGuard(pd, content, stage, {
-      code: "REVIEW_EVIDENCE_MISSING",
+      code: 'REVIEW_EVIDENCE_MISSING',
       blockedAction: action,
-      invariant: "Reviewer-bearing Units have current terminal review evidence.",
+      invariant: 'Reviewer-bearing Units have current terminal review evidence.',
       userMessage: message,
       unit,
       receipts,
@@ -6966,16 +7250,24 @@ function verifyReviewerPreconditionForUnit(
 // as the walk reads it (unitReceiptsRequired), once it is approved: its
 // approval on record, or the one this gate asks for when the step is the
 // gate's own. A step with nothing approved still needs its receipt.
-function stepDoneByApproval(pd: string, content: string, slug: string, context: TeamGateContext): boolean {
+function stepDoneByApproval(
+  pd: string,
+  content: string,
+  slug: string,
+  context: TeamGateContext,
+): boolean {
   if (unitReceiptsRequired(content, unitLifecycleReceiptsInUse(pd, slug))) return false;
-  return slug === context.stages.at(-1)?.slug || unitGateStatus(pd, slug, context.unit, "per-stage") === "approved";
+  return (
+    slug === context.stages.at(-1)?.slug ||
+    unitGateStatus(pd, slug, context.unit, 'per-stage') === 'approved'
+  );
 }
 
 function verifyTeamUnitGateEvidence(
   pd: string,
   content: string,
   context: TeamGateContext,
-  action: ReviewerPreconditionAction = "present-approval-gate",
+  action: ReviewerPreconditionAction = 'present-approval-gate',
   personCall?: PersonApproval,
 ): void {
   for (const stage of context.stages) {
@@ -6985,28 +7277,32 @@ function verifyTeamUnitGateEvidence(
     if (
       applicableUnitProduces(pd, stage, context.unit).length === 0 ||
       unitSkippedUnits(pd, stage.slug, undefined, content).has(context.unit)
-    ) continue;
+    )
+      continue;
     const missing = missingUnitArtifacts(pd, stage, context.unit);
     if (missing.length > 0) {
       const message =
         `Refusing gate for unit "${context.unit}" of "${stage.slug}": required ` +
-        `artifacts are missing (${missing.join(", ")}). Write them, then run the same report again.`;
+        `artifacts are missing (${missing.join(', ')}). Write them, then run the same report again.`;
       refuseStateGuard(pd, content, stage, {
-        code: "REQUIRED_ARTIFACTS_MISSING",
+        code: 'REQUIRED_ARTIFACTS_MISSING',
         blockedAction: action,
-        invariant: "Every applicable Unit output exists before certification.",
+        invariant: 'Every applicable Unit output exists before certification.',
         userMessage: message,
         unit: context.unit,
       });
     }
-    if (!unitCompletedReceipts(pd, stage.slug).has(context.unit) && !stepDoneByApproval(pd, content, stage.slug, context)) {
+    if (
+      !unitCompletedReceipts(pd, stage.slug).has(context.unit) &&
+      !stepDoneByApproval(pd, content, stage.slug, context)
+    ) {
       const message =
         `Refusing gate for unit "${context.unit}" of "${stage.slug}": no current ` +
-        "UNIT_COMPLETED receipt is recorded.";
+        'UNIT_COMPLETED receipt is recorded.';
       refuseStateGuard(pd, content, stage, {
-        code: "UNIT_COMPLETION_MISSING",
+        code: 'UNIT_COMPLETION_MISSING',
         blockedAction: action,
-        invariant: "The Unit lifecycle is complete in the current attempt.",
+        invariant: 'The Unit lifecycle is complete in the current attempt.',
         userMessage: message,
         unit: context.unit,
       });
@@ -7018,41 +7314,27 @@ function verifyTeamUnitGateEvidence(
     observeChangeControl(pd, content, summary);
     if (!summary.ok) {
       refuseStateGuard(pd, content, stage, {
-        code: "SUMMARY_EVIDENCE_INVALID",
+        code: 'SUMMARY_EVIDENCE_INVALID',
         blockedAction: action,
-        invariant:
-          "Generated Unit outputs descend from current human-backed summary confirmation.",
+        invariant: 'Generated Unit outputs descend from current human-backed summary confirmation.',
         userMessage: summary.message,
         unit: context.unit,
         summaryCoverage: summary.summaryCoverage,
       });
     }
-    verifyReviewerPreconditionForUnit(
-      pd,
-      content,
-      stage,
-      context.unit,
-      action,
-      personCall,
-    );
+    verifyReviewerPreconditionForUnit(pd, content, stage, context.unit, action, personCall);
     if (stage.workspace_requires) verifyStageArtifacts(pd, stage, action, personCall !== undefined);
   }
 }
 
-function verifyTeamUnitGatePipelinePrecondition(
-  pd: string,
-  context: TeamGateContext,
-): void {
+function verifyTeamUnitGatePipelinePrecondition(pd: string, context: TeamGateContext): void {
   for (const stage of context.stages) {
     verifyPipelineLinkPrecondition(pd, stage);
   }
 }
 
 export type GuardPreflightAction =
-  | "present-approval-gate"
-  | "revise"
-  | "complete"
-  | "review-request";
+  'present-approval-gate' | 'revise' | 'complete' | 'review-request';
 
 export type GuardPreflightResult =
   | { executable: true }
@@ -7064,9 +7346,9 @@ export type GuardPreflightResult =
     };
 
 export type StageAdmissionOptions = {
-  action: Exclude<GuardPreflightAction, "review-request">;
+  action: Exclude<GuardPreflightAction, 'review-request'>;
   unit?: string;
-  entrypoint?: "approve" | "advance" | "finalize" | "complete-workflow";
+  entrypoint?: 'approve' | 'advance' | 'finalize' | 'complete-workflow';
   // The person's own approval (gate opening for it, or approve itself).
   personCall?: PersonApproval;
   // Filled when the gate opens on the review a Request Changes that changed
@@ -7082,7 +7364,7 @@ function verifyConstructionCheckpointPrecondition(
   pd: string,
   stateContent: string,
   stage: StageEntry,
-  action: StageAdmissionOptions["action"],
+  action: StageAdmissionOptions['action'],
 ): void {
   if (artifactGuardDisabled(pd)) return;
   const gaps = constructionCheckpointGaps(pd, stateContent, stage);
@@ -7091,16 +7373,16 @@ function verifyConstructionCheckpointPrecondition(
   if (gaps !== null) observeChangeControl(pd, stateContent, approvedUnitChanges(pd, stateContent));
   if (gaps === null || gaps.length === 0) return;
   refuseStateGuard(pd, stateContent, stage, {
-    code: "CONSTRUCTION_CHECKPOINTS_MISSING",
+    code: 'CONSTRUCTION_CHECKPOINTS_MISSING',
     blockedAction: action,
-    invariant: "Every applicable Construction checkpoint is approved before stage certification.",
+    invariant: 'Every applicable Construction checkpoint is approved before stage certification.',
     userMessage:
-      `${reviewerPreconditionPrefix(stage.slug, action === "complete" ? "complete" : "present-approval-gate")} ` +
-      `because these Construction checkpoints are not approved: ${gaps.join(", ")}. ` +
-      `Run \`${aidlcToolInvocation("orchestrate")} next\` and complete each Unit/batch checkpoint ` +
-      `through its directive (\`${aidlcToolInvocation("bolt")} checkpoint --action verify\` then ` +
-      `\`checkpoint --action approve\`, or \`${aidlcToolInvocation("bolt")} swarm-checkpoint\`); ` +
-      "do not report or approve the stage directly.",
+      `${reviewerPreconditionPrefix(stage.slug, action === 'complete' ? 'complete' : 'present-approval-gate')} ` +
+      `because these Construction checkpoints are not approved: ${gaps.join(', ')}. ` +
+      `Run \`${aidlcToolInvocation('orchestrate')} next\` and complete each Unit/batch checkpoint ` +
+      `through its directive (\`${aidlcToolInvocation('bolt')} checkpoint --action verify\` then ` +
+      `\`checkpoint --action approve\`, or \`${aidlcToolInvocation('bolt')} swarm-checkpoint\`); ` +
+      'do not report or approve the stage directly.',
   });
 }
 
@@ -7124,41 +7406,36 @@ function admitStageAction(
   withWorkspaceSourceStateCache(() => {
     assertWorkflowNotArchived(stateContent, options.entrypoint ?? options.action);
     if (options.unit !== undefined) {
-      const team = teamGateContext(
-        stateContent,
-        stage,
-        ["--unit", options.unit],
-        pd,
-      );
+      const team = teamGateContext(stateContent, stage, ['--unit', options.unit], pd);
       if (team !== null) {
         verifyTeamUnitGateEvidence(
           pd,
           stateContent,
           team,
-          options.action === "complete" ? "complete" : "present-approval-gate",
+          options.action === 'complete' ? 'complete' : 'present-approval-gate',
           options.personCall,
         );
-        if (options.action !== "complete") {
+        if (options.action !== 'complete') {
           verifyTeamUnitGatePipelinePrecondition(pd, team);
         }
         return;
       }
     }
 
-    if (options.action !== "complete") {
+    if (options.action !== 'complete') {
       verifyGateOpeningGuards(pd, stateContent, stage, options.personCall, options.keptReview);
       verifyConstructionCheckpointPrecondition(pd, stateContent, stage, options.action);
       return;
     }
 
     const alreadyCompleted =
-      parseCheckboxes(stateContent).find((entry) => entry.slug === stage.slug)
-        ?.state === "completed";
-    if (options.entrypoint === "approve") {
-      verifyStageArtifacts(pd, stage, "complete", options.personCall !== undefined);
+      parseCheckboxes(stateContent).find((entry) => entry.slug === stage.slug)?.state ===
+      'completed';
+    if (options.entrypoint === 'approve') {
+      verifyStageArtifacts(pd, stage, 'complete', options.personCall !== undefined);
       verifySummaryConfirmationPrecondition(pd, stateContent, stage);
       verifyPipelineLinkPrecondition(pd, stage, true);
-      verifyReviewerPrecondition(pd, stateContent, stage, "complete", true, options.personCall);
+      verifyReviewerPrecondition(pd, stateContent, stage, 'complete', true, options.personCall);
       if (!alreadyCompleted) {
         verifyConstructionCheckpointPrecondition(pd, stateContent, stage, options.action);
       }
@@ -7171,7 +7448,7 @@ function admitStageAction(
       pd,
       stateContent,
       stage,
-      "complete",
+      'complete',
       !alreadyCompleted,
       options.personCall,
     );
@@ -7194,11 +7471,11 @@ export function guardPreflight(
   options: {
     action: GuardPreflightAction;
     unit?: string;
-    entrypoint?: "approve" | "advance" | "finalize" | "complete-workflow";
+    entrypoint?: 'approve' | 'advance' | 'finalize' | 'complete-workflow';
     personApproves?: boolean;
   },
 ): GuardPreflightResult {
-  if (options.action === "review-request") {
+  if (options.action === 'review-request') {
     // Review request authority is owned by aidlc-log, whose admission is
     // evaluated at routing time from the same reducer (summaryRefusalForRouting
     // and the recovery-spent branch in the per-unit wave); nothing to add here.
@@ -7245,26 +7522,30 @@ function gateAskFields(
 ): Record<string, string> {
   const fields: Record<string, string> = {};
   try {
-    const next = nextInScopeStage(listedTogether.at(-1) ?? stage.slug, getField(content, "Scope") ?? "", content);
-    fields["Next Stage"] = next ? next.slug : "none";
+    const next = nextInScopeStage(
+      listedTogether.at(-1) ?? stage.slug,
+      getField(content, 'Scope') ?? '',
+      content,
+    );
+    fields['Next Stage'] = next ? next.slug : 'none';
   } catch {
-    fields["Next Stage"] = "none";
+    fields['Next Stage'] = 'none';
   }
   try {
     const digest = latestGateBriefDigest(pd, stage, unit);
-    fields["Brief Digest"] = digest === null ? "none" : `sha256:${digest}`;
+    fields['Brief Digest'] = digest === null ? 'none' : `sha256:${digest}`;
   } catch {
-    fields["Brief Digest"] = "none";
+    fields['Brief Digest'] = 'none';
   }
   try {
-    fields["Sensor State"] = sensorStateAtGate(pd, stage, unit ?? null);
+    fields['Sensor State'] = sensorStateAtGate(pd, stage, unit ?? null);
   } catch {
-    fields["Sensor State"] = "none";
+    fields['Sensor State'] = 'none';
   }
   try {
     Object.assign(fields, openDecisionsFields(pd, stage, unit ?? null));
   } catch {
-    fields["Open Decisions"] = "0";
+    fields['Open Decisions'] = '0';
   }
   if (stage.workspace_requires) Object.assign(fields, sourceWorkFields());
   // The gate's own question record (aidlc-questions.ts): what it shows is the
@@ -7275,10 +7556,13 @@ function gateAskFields(
   } catch {
     outputs = null;
   }
-  Object.assign(fields, askedQuestionFields(pd, {
-    type: "gate",
-    shows: questionShows([fields["Brief Digest"], outputs ?? "none"]),
-  }));
+  Object.assign(
+    fields,
+    askedQuestionFields(pd, {
+      type: 'gate',
+      shows: questionShows([fields['Brief Digest'], outputs ?? 'none']),
+    }),
+  );
   return fields;
 }
 
@@ -7289,7 +7573,7 @@ function openGateQuestionId(pd: string, slug: string, unit: string | null): stri
     const open = gateQuestion(pd, slug, unit);
     if (open === null) return null;
     const shown = shownAgainFields(pd, open.id, commandChat(pd));
-    if (shown !== null) emitAudit(pd, "QUESTION_SHOWN", shown);
+    if (shown !== null) emitAudit(pd, 'QUESTION_SHOWN', shown);
     return open.id;
   } catch {
     return null;
@@ -7297,16 +7581,27 @@ function openGateQuestionId(pd: string, slug: string, unit: string | null): stri
 }
 
 // Where the review-brief CLI keeps the renderings it printed for this gate.
-export function gateBriefsDir(pd: string, stage: { slug: string; for_each?: string }, unit: string | undefined): string {
-  const scope = stage.for_each === "unit-of-work" && unit !== undefined ? join("units", unit) : "stage";
-  return join(engineDir(pd), "reviews", stage.slug, scope, "briefs");
+export function gateBriefsDir(
+  pd: string,
+  stage: { slug: string; for_each?: string },
+  unit: string | undefined,
+): string {
+  const scope =
+    stage.for_each === 'unit-of-work' && unit !== undefined ? join('units', unit) : 'stage';
+  return join(engineDir(pd), 'reviews', stage.slug, scope, 'briefs');
 }
 
-function latestGateBriefDigest(pd: string, stage: GateStage, unit: string | undefined): string | null {
-  const latest = join(gateBriefsDir(pd, stage, unit), "latest.json");
+function latestGateBriefDigest(
+  pd: string,
+  stage: GateStage,
+  unit: string | undefined,
+): string | null {
+  const latest = join(gateBriefsDir(pd, stage, unit), 'latest.json');
   if (!existsSync(latest)) return null;
-  const parsed = JSON.parse(readFileSync(latest, "utf-8")) as { digest?: unknown };
-  return typeof parsed.digest === "string" && /^[0-9a-f]{64}$/.test(parsed.digest) ? parsed.digest : null;
+  const parsed = JSON.parse(readFileSync(latest, 'utf-8')) as { digest?: unknown };
+  return typeof parsed.digest === 'string' && /^[0-9a-f]{64}$/.test(parsed.digest)
+    ? parsed.digest
+    : null;
 }
 
 // The latest terminal result of every applicable sensor for every declared
@@ -7319,11 +7614,21 @@ function latestGateBriefDigest(pd: string, stage: GateStage, unit: string | unde
 // writes, never a declared output) whose latest row on a file still there is
 // could-not-run: at a Unit's gate, that Unit's writes only.
 type LatestCheckResults = {
-  failed: Array<{ id: string; rel: string; findings: string; detail: string | null; failedOutputs: string | null }>;
+  failed: Array<{
+    id: string;
+    rel: string;
+    findings: string;
+    detail: string | null;
+    failedOutputs: string | null;
+  }>;
   couldNotRun: Array<{ id: string; rel: string }>;
   rest: string[];
 };
-function latestCheckResults(pd: string, stage: GateStage, unit: string | null = null): LatestCheckResults {
+function latestCheckResults(
+  pd: string,
+  stage: GateStage,
+  unit: string | null = null,
+): LatestCheckResults {
   const results: LatestCheckResults = { failed: [], couldNotRun: [], rest: [] };
   const sensors = stage.sensors_applicable ?? [];
   if (sensors.length === 0) return results;
@@ -7332,22 +7637,31 @@ function latestCheckResults(pd: string, stage: GateStage, unit: string | null = 
   const declared = new Set<string>();
   for (const sensor of sensors) {
     for (const { outputPath: path } of gateSensorOutputs(sensor, paths, stage.slug)) {
-      const rel = relative(pd, path).split(sep).join("/");
+      const rel = relative(pd, path).split(sep).join('/');
       const key = `${sensor.id}@${rel}`;
       declared.add(key);
       const result = latest.get(key);
       if (result === undefined) results.rest.push(`${key}=not-run`);
-      else if (result.kind === "passed") results.rest.push(`${key}=passed`);
-      else if (result.kind === "could-not-run") {
+      else if (result.kind === 'passed') results.rest.push(`${key}=passed`);
+      else if (result.kind === 'could-not-run') {
         results.rest.push(`${key}=could-not-run`);
         results.couldNotRun.push({ id: sensor.id, rel });
-      } else results.failed.push({ id: sensor.id, rel, findings: result.findings, detail: result.detail, failedOutputs: result.failedOutputs });
+      } else
+        results.failed.push({
+          id: sensor.id,
+          rel,
+          findings: result.findings,
+          detail: result.detail,
+          failedOutputs: result.failedOutputs,
+        });
     }
   }
-  const onWrites = new Set(sensors.flatMap((sensor) => (sensor.fire_on === "gate" ? [] : [sensor.id])));
+  const onWrites = new Set(
+    sensors.flatMap((sensor) => (sensor.fire_on === 'gate' ? [] : [sensor.id])),
+  );
   for (const [key, result] of latest) {
-    if (declared.has(key) || result.kind !== "could-not-run" || !onWrites.has(result.id)) continue;
-    if (unit !== null && stage.for_each === "unit-of-work" && result.unit !== unit) continue;
+    if (declared.has(key) || result.kind !== 'could-not-run' || !onWrites.has(result.id)) continue;
+    if (unit !== null && stage.for_each === 'unit-of-work' && result.unit !== unit) continue;
     if (!existsSync(isAbsolute(result.output) ? result.output : join(pd, result.output))) continue;
     results.couldNotRun.push({ id: result.id, rel: result.output });
   }
@@ -7359,12 +7673,12 @@ function latestCheckResults(pd: string, stage: GateStage, unit: string | null = 
 // sibling's nor recorded, at its gate or its approval, as deciding on them.
 function declaredOutputsForGate(pd: string, stage: GateStage, unit: string | null): string[] {
   const paths = existingDeclaredArtifactPaths(pd, stage);
-  if (unit === null || stage.for_each !== "unit-of-work") return paths;
+  if (unit === null || stage.for_each !== 'unit-of-work') return paths;
   const rec = recordDir(pd);
   if (rec === null) return paths;
   const stateContent = readStateFile(pd);
-  if (usesStageLevelPerUnitArtifacts(getField(stateContent, "Scope"), stateContent)) return paths;
-  let unitDir = join(rec, "construction", unit, stage.slug);
+  if (usesStageLevelPerUnitArtifacts(getField(stateContent, 'Scope'), stateContent)) return paths;
+  let unitDir = join(rec, 'construction', unit, stage.slug);
   try {
     unitDir = realpathSync(unitDir);
   } catch {
@@ -7381,13 +7695,15 @@ function sensorStateAtGate(pd: string, stage: GateStage, unit: string | null): s
   const SENSOR_STATE_MAX_ENTRIES = 20;
   const { failed, rest } = latestCheckResults(pd, stage, unit);
   const entries = [
-    ...failed.map((f) => `${f.id}@${f.rel}=failed(${f.findings})${f.detail ? ` [detail: ${f.detail}]` : ""}`),
+    ...failed.map(
+      (f) => `${f.id}@${f.rel}=failed(${f.findings})${f.detail ? ` [detail: ${f.detail}]` : ''}`,
+    ),
     ...rest,
   ];
-  if (entries.length === 0) return "none";
+  if (entries.length === 0) return 'none';
   const shown = entries.slice(0, SENSOR_STATE_MAX_ENTRIES);
   const more = entries.length - shown.length;
-  return `${shown.join("; ")}${more > 0 ? `; +${more} more` : ""}`;
+  return `${shown.join('; ')}${more > 0 ? `; +${more} more` : ''}`;
 }
 
 // Where a failing check's findings are, said to the person: the file's name,
@@ -7396,14 +7712,16 @@ function sensorStateAtGate(pd: string, stage: GateStage, unit: string | null): s
 // written by the sensor dispatcher as "a, b and N more") and how many more.
 function failedCheckWhere(stage: GateStage, rel: string, failedOutputs: string | null): string {
   if (!KNOWN_CODEKB_STAGES.has(stage.slug)) return basename(rel);
-  const repoFile = (path: string): string => path.split("/").slice(-2).join("/");
+  const repoFile = (path: string): string => path.split('/').slice(-2).join('/');
   if (failedOutputs === null) return repoFile(rel);
   const tail = / and (\d+) more$/.exec(failedOutputs);
-  const listed = (tail ? failedOutputs.slice(0, tail.index) : failedOutputs).split(", ").filter((p) => p !== "");
+  const listed = (tail ? failedOutputs.slice(0, tail.index) : failedOutputs)
+    .split(', ')
+    .filter((p) => p !== '');
   const others = listed.length - 1 + (tail ? Number(tail[1]) : 0);
   if (listed.length === 0) return repoFile(rel);
   return others > 0
-    ? `${repoFile(listed[0])} and ${others} other file${others === 1 ? "" : "s"}`
+    ? `${repoFile(listed[0])} and ${others} other file${others === 1 ? '' : 's'}`
     : repoFile(listed[0]);
 }
 
@@ -7425,8 +7743,8 @@ export function failedCheckReport(
   stage: GateStage,
   unit: string | null = null,
 ): { lines: string[]; details: string[] } {
-  let failed: LatestCheckResults["failed"];
-  let couldNotRun: LatestCheckResults["couldNotRun"];
+  let failed: LatestCheckResults['failed'];
+  let couldNotRun: LatestCheckResults['couldNotRun'];
   try {
     // Sensors the person switched off, the scope leaves off, or the project
     // recorded a bypass for say nothing: a check that will not run again is not
@@ -7434,7 +7752,10 @@ export function failedCheckReport(
     // empty environment, as plan approval reads its own switch): it stops
     // checks from running in that process, not the record from being read.
     const stateContent = readStateFile(pd);
-    if (resolveCeremony("sensors", getField(stateContent, "Scope"), stateContent, {}, pd).value === "off") {
+    if (
+      resolveCeremony('sensors', getField(stateContent, 'Scope'), stateContent, {}, pd).value ===
+      'off'
+    ) {
       return { lines: [], details: [] };
     }
     ({ failed, couldNotRun } = latestCheckResults(pd, stage, unit));
@@ -7442,48 +7763,63 @@ export function failedCheckReport(
     return { lines: [], details: [] };
   }
   const lines = failedCheckLines(stage, failed);
-  const details = [...new Set(failed.flatMap((f) => f.detail === null ? [] : [f.detail]))];
+  const details = [...new Set(failed.flatMap((f) => (f.detail === null ? [] : [f.detail])))];
   if (couldNotRun.length > 0) {
     const checks = [...new Set(couldNotRun.map(({ id }) => checkName(id)))];
     const files = [...new Set(couldNotRun.map(({ rel }) => rel))];
-    const who = checks.length === 1
-      ? `The ${checks[0]}`
-      : checks.length === 2
-        ? `The ${checks[0]} and the ${checks[1]}`
-        : `${checks.length} checks`;
+    const who =
+      checks.length === 1
+        ? `The ${checks[0]}`
+        : checks.length === 2
+          ? `The ${checks[0]} and the ${checks[1]}`
+          : `${checks.length} checks`;
     const others = files.length - 1;
-    const where = `${failedCheckWhere(stage, files[0], null)}${others > 0 ? ` and ${others} other file${others === 1 ? "" : "s"}` : ""}`;
+    const where = `${failedCheckWhere(stage, files[0], null)}${others > 0 ? ` and ${others} other file${others === 1 ? '' : 's'}` : ''}`;
     lines.push(`${who} could not run on ${where}.`);
   }
   return { lines, details };
 }
 
-export function failedCheckNotices(pd: string, stage: GateStage, unit: string | null = null): string[] {
+export function failedCheckNotices(
+  pd: string,
+  stage: GateStage,
+  unit: string | null = null,
+): string[] {
   return failedCheckReport(pd, stage, unit).lines;
 }
 
 /** Where the findings of the failing checks are, for the agent: the review hand-off's words and the gate's. */
 export function findingsInSentence(files: readonly string[]): string {
-  return `The findings are in ${files.join(", ")}.`;
+  return `The findings are in ${files.join(', ')}.`;
 }
 
 function checkName(id: string): string {
-  return id.endsWith("check") ? id : `${id} check`;
+  return id.endsWith('check') ? id : `${id} check`;
 }
 
 // One line per failing check, at most three and then a count: the gate's
 // words, and the completion step's.
 function failedCheckLines(
   stage: GateStage,
-  failed: ReadonlyArray<{ id: string; rel: string; findings: string; failedOutputs: string | null }>,
+  failed: ReadonlyArray<{
+    id: string;
+    rel: string;
+    findings: string;
+    failedOutputs: string | null;
+  }>,
 ): string[] {
   const FAILED_CHECK_LINES = 3;
   const lines = failed.slice(0, FAILED_CHECK_LINES).map(({ id, rel, findings, failedOutputs }) => {
-    const count = /^\d+$/.test(findings) ? `${findings} finding${findings === "1" ? "" : "s"}` : "findings";
+    const count = /^\d+$/.test(findings)
+      ? `${findings} finding${findings === '1' ? '' : 's'}`
+      : 'findings';
     return `The ${checkName(id)} reports ${count} in ${failedCheckWhere(stage, rel, failedOutputs)}.`;
   });
   const more = failed.length - lines.length;
-  if (more > 0) lines.push(`${more} more check${more === 1 ? " reports" : "s report"} findings on this stage's outputs.`);
+  if (more > 0)
+    lines.push(
+      `${more} more check${more === 1 ? ' reports' : 's report'} findings on this stage's outputs.`,
+    );
   return lines;
 }
 
@@ -7502,7 +7838,7 @@ export function completionChecksStep(
   slug: string,
   unit: string | null,
   again: string,
-  handOff: "review" | "approval",
+  handOff: 'review' | 'approval',
 ): string | null {
   const stage = findStageBySlug(slug);
   if (!stage) return null;
@@ -7513,9 +7849,10 @@ export function completionChecksStep(
     return null;
   }
   // The switch as the gate's own fire reads it, the environment's included.
-  if (resolveCeremony("sensors", getField(stateContent, "Scope"), stateContent).value === "off") return null;
-  const advisory = (stage.sensors_applicable ?? []).filter((sensor) =>
-    sensor.fire_on === "gate" && sensor.default_severity !== "blocking"
+  if (resolveCeremony('sensors', getField(stateContent, 'Scope'), stateContent).value === 'off')
+    return null;
+  const advisory = (stage.sensors_applicable ?? []).filter(
+    (sensor) => sensor.fire_on === 'gate' && sensor.default_severity !== 'blocking',
   );
   if (advisory.length === 0) return null;
   // A gate the engine approves itself has no reader for advisory evidence (the
@@ -7530,16 +7867,21 @@ export function completionChecksStep(
 
   const view = reviewAttemptWindow(pd, stateContent, stage);
   const floor = view.floorIdx >= 0 ? view.events[view.floorIdx] : null;
-  const inAttempt = (row: AuditShardEvent): boolean => floor === null || attemptEventDefinitelyBefore(floor, row);
+  const inAttempt = (row: AuditShardEvent): boolean =>
+    floor === null || attemptEventDefinitelyBefore(floor, row);
   // At the gate's report, a review asked for in this attempt was the hand-off:
   // its documents may be frozen by its receipt.
   if (
-    handOff === "approval" &&
-    view.events.some((row) =>
-      row.event === "REVIEW_REQUESTED" && auditBlockField(row.block, "Stage") === slug &&
-      (unit === null || auditBlockField(row.block, "Unit") === unit) && inAttempt(row)
+    handOff === 'approval' &&
+    view.events.some(
+      (row) =>
+        row.event === 'REVIEW_REQUESTED' &&
+        auditBlockField(row.block, 'Stage') === slug &&
+        (unit === null || auditBlockField(row.block, 'Unit') === unit) &&
+        inAttempt(row),
     )
-  ) return null;
+  )
+    return null;
   // Compared as canonical paths: a row spells its output from the project
   // folder as given (or as `<project-dir>/...` when the canonical path lies
   // outside that spelling, under a symlink or junction), and the hold must end
@@ -7552,12 +7894,21 @@ export function completionChecksStep(
       return null;
     }
   };
-  const pairs = new Set(advisory.flatMap((sensor) =>
-    gateSensorOutputs(sensor, paths, stage.slug).map((fire) => `${sensor.id}@${canonical(fire.outputPath)}`)
-  ));
-  const firedInAttempt = view.allEvents.some((row) =>
-    row.event === "SENSOR_FIRED" && auditBlockField(row.block, "Stage slug") === slug && inAttempt(row) &&
-    pairs.has(`${auditBlockField(row.block, "Sensor ID")}@${canonical(auditBlockField(row.block, "Output path"))}`)
+  const pairs = new Set(
+    advisory.flatMap((sensor) =>
+      gateSensorOutputs(sensor, paths, stage.slug).map(
+        (fire) => `${sensor.id}@${canonical(fire.outputPath)}`,
+      ),
+    ),
+  );
+  const firedInAttempt = view.allEvents.some(
+    (row) =>
+      row.event === 'SENSOR_FIRED' &&
+      auditBlockField(row.block, 'Stage slug') === slug &&
+      inAttempt(row) &&
+      pairs.has(
+        `${auditBlockField(row.block, 'Sensor ID')}@${canonical(auditBlockField(row.block, 'Output path'))}`,
+      ),
   );
   if (firedInAttempt) return null;
 
@@ -7568,32 +7919,46 @@ export function completionChecksStep(
   });
   if (failedFires.length === 0) return null;
   const fired = new Set(failedFires);
-  const failed = readAuditShardEvents(pd).filter((row) =>
-    row.event === "SENSOR_FAILED" && fired.has(auditBlockField(row.block, "Fire id") ?? "")
-  ).map((row) => ({
-    id: auditBlockField(row.block, "Sensor ID") ?? "",
-    rel: auditBlockField(row.block, "Output path") ?? "",
-    findings: auditBlockField(row.block, "Findings count") ?? "?",
-    failedOutputs: auditBlockField(row.block, "Failed outputs"),
-    detail: auditBlockField(row.block, "Detail path"),
-  }));
+  const failed = readAuditShardEvents(pd)
+    .filter(
+      (row) =>
+        row.event === 'SENSOR_FAILED' && fired.has(auditBlockField(row.block, 'Fire id') ?? ''),
+    )
+    .map((row) => ({
+      id: auditBlockField(row.block, 'Sensor ID') ?? '',
+      rel: auditBlockField(row.block, 'Output path') ?? '',
+      findings: auditBlockField(row.block, 'Findings count') ?? '?',
+      failedOutputs: auditBlockField(row.block, 'Failed outputs'),
+      detail: auditBlockField(row.block, 'Detail path'),
+    }));
   if (failed.length === 0) return null;
-  const details = [...new Set(failed.flatMap((f) => f.detail === null ? [] : [f.detail]))];
+  const details = [...new Set(failed.flatMap((f) => (f.detail === null ? [] : [f.detail])))];
   // The run again does not check again, so the step says so: an agent that
   // read it as a re-check told the person the checks passed.
-  const next = handOff === "review"
-    ? "it records the review request without checking again, and the gate checks again and says what is left."
-    : "it opens the gate, which checks again and says what is left.";
-  return `Before the ${handOff}, this stage's checks ran on its documents. ${failedCheckLines(stage, failed).join(" ")} ` +
-    `${findingsInSentence(details)} Fix what is yours in those documents, then run \`${again}\` again: ${next}`;
+  const next =
+    handOff === 'review'
+      ? 'it records the review request without checking again, and the gate checks again and says what is left.'
+      : 'it opens the gate, which checks again and says what is left.';
+  return (
+    `Before the ${handOff}, this stage's checks ran on its documents. ${failedCheckLines(stage, failed).join(' ')} ` +
+    `${findingsInSentence(details)} Fix what is yours in those documents, then run \`${again}\` again: ${next}`
+  );
 }
 
 // Whether every required output of the scope (the stage's, or one Unit's) is
 // on disk: before that the review request or the gate refuses as it always
 // has, and the checks wait for the documents.
-function requiredOutputsWritten(pd: string, stage: GateStage, unit: string | null, stateContent: string): boolean {
+function requiredOutputsWritten(
+  pd: string,
+  stage: GateStage,
+  unit: string | null,
+  stateContent: string,
+): boolean {
   try {
-    if (unit === null || usesStageLevelPerUnitArtifacts(getField(stateContent, "Scope"), stateContent)) {
+    if (
+      unit === null ||
+      usesStageLevelPerUnitArtifacts(getField(stateContent, 'Scope'), stateContent)
+    ) {
       return inspectRequiredArtifactInstances(pd, stage, { stateContent }).ok;
     }
     return missingUnitArtifacts(pd, stage, unit).length === 0;
@@ -7607,10 +7972,18 @@ function requiredOutputsWritten(pd: string, stage: GateStage, unit: string | nul
 // stage writes one per Unit, a Unit's gate reads its own). A stage that builds
 // no code says nothing (its `Deferred` means a later stage covers the item).
 // Said with Sensors off too: it is the record, not a check.
-export function leftOutNotice(pd: string, stage: GateStage, unit: string | null = null): string | null {
+export function leftOutNotice(
+  pd: string,
+  stage: GateStage,
+  unit: string | null = null,
+): string | null {
   if (stage.workspace_requires !== true) return null;
   try {
-    return leftOutLine(declaredOutputsForGate(pd, stage, unit).filter((path) => basename(path) === "traceability.json"));
+    return leftOutLine(
+      declaredOutputsForGate(pd, stage, unit).filter(
+        (path) => basename(path) === 'traceability.json',
+      ),
+    );
   } catch {
     return null;
   }
@@ -7625,25 +7998,37 @@ export function leftOutNotice(pd: string, stage: GateStage, unit: string | null 
 // said. Said with the gate, and with an approval that opened the gate in the
 // same step. A per-Unit gate, or nothing missing, says nothing. Said with
 // Sensors off too: it is the record, not a check.
-export function unitsWithoutInputsNotice(pd: string, stage: GateStage, unit: string | null = null): string | null {
+export function unitsWithoutInputsNotice(
+  pd: string,
+  stage: GateStage,
+  unit: string | null = null,
+): string | null {
   if (unit !== null || isPerUnitStage(stage)) return null;
   try {
-    const gaps = unitInputGaps(pd, stage, readStateFile(pd)).filter((gap) =>
-      gap.missing.length > 0 && (stage.requires_stage ?? []).includes(gap.producer) &&
-      findStageBySlug(gap.producer)?.execution === "ALWAYS");
+    const gaps = unitInputGaps(pd, stage, readStateFile(pd)).filter(
+      (gap) =>
+        gap.missing.length > 0 &&
+        (stage.requires_stage ?? []).includes(gap.producer) &&
+        findStageBySlug(gap.producer)?.execution === 'ALWAYS',
+    );
     if (gaps.length === 0) return null;
     const and = (names: readonly string[]): string =>
-      names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-    const units = (names: readonly string[]): string => `unit${names.length === 1 ? "" : "s"} ${and(names)}`;
+      names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+    const units = (names: readonly string[]): string =>
+      `unit${names.length === 1 ? '' : 's'} ${and(names)}`;
     const stageName = stageLabel(stage, stage.slug) ?? stage.slug;
     // What the record backs: the stage has not finished for them, so some of
     // their work may not be there (a Unit can have its source but not its
     // summary).
-    return gaps.map(({ producer, missing }) => {
-      const from = stageLabel(findStageBySlug(producer), producer) ?? producer;
-      return `${from} has not finished for ${units(missing)}, so ${missing.length === 1 ? "its" : "their"} code ` +
-        `may be missing from ${stageName}.`;
-    }).join(" ");
+    return gaps
+      .map(({ producer, missing }) => {
+        const from = stageLabel(findStageBySlug(producer), producer) ?? producer;
+        return (
+          `${from} has not finished for ${units(missing)}, so ${missing.length === 1 ? 'its' : 'their'} code ` +
+          `may be missing from ${stageName}.`
+        );
+      })
+      .join(' ');
   } catch {
     return null;
   }
@@ -7654,28 +8039,36 @@ export function unitsWithoutInputsNotice(pd: string, stage: GateStage, unit: str
 // `decision:`, `owner:` and `blocking:` beside each). The gate records the ids;
 // Approve records them as accepted open. A block the engine cannot read is
 // recorded as such and stops nothing: the block is optional.
-function openDecisionsFields(pd: string, stage: GateStage, unit: string | null): Record<string, string> {
+function openDecisionsFields(
+  pd: string,
+  stage: GateStage,
+  unit: string | null,
+): Record<string, string> {
   const DECISIONS_FENCE = /```aidlc-decisions[^\n]*\n([\s\S]*?)```/g;
   const ids: string[] = [];
   const unreadable: string[] = [];
   for (const path of declaredOutputsForGate(pd, stage, unit)) {
-    const text = readFileSync(path, "utf-8");
+    const text = readFileSync(path, 'utf-8');
     for (const match of text.matchAll(DECISIONS_FENCE)) {
       const parsed = parseDecisionsBlock(match[1]);
       if (parsed === null) unreadable.push(basename(path));
       else ids.push(...parsed);
     }
   }
-  if (unreadable.length > 0) return { "Open Decisions": `unreadable (${[...new Set(unreadable)].join(", ")})` };
+  if (unreadable.length > 0)
+    return { 'Open Decisions': `unreadable (${[...new Set(unreadable)].join(', ')})` };
   const unique = [...new Set(ids)];
   return unique.length === 0
-    ? { "Open Decisions": "0" }
-    : { "Open Decisions": String(unique.length), Decisions: unique.join(", ") };
+    ? { 'Open Decisions': '0' }
+    : { 'Open Decisions': String(unique.length), Decisions: unique.join(', ') };
 }
 
 function parseDecisionsBlock(body: string): string[] | null {
-  const lines = body.split(/\r?\n/).map((line) => line.replace(/\s+$/, "")).filter((line) => line.trim() !== "");
-  if (lines.length === 0 || lines[0].trim() !== "decisions:") return null;
+  const lines = body
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\s+$/, ''))
+    .filter((line) => line.trim() !== '');
+  if (lines.length === 0 || lines[0].trim() !== 'decisions:') return null;
   const ids: string[] = [];
   for (const line of lines.slice(1)) {
     const item = /^\s*-\s+id:\s*(\S+)\s*$/.exec(line);
@@ -7691,24 +8084,37 @@ function parseDecisionsBlock(body: string): string[] | null {
 // The brief the person decided on: the agent renders it after the gate row is
 // written (the protocol's order), so the gate-open row usually says none and the
 // approval row carries the digest of the rendering kept at decision time.
-function briefDigestField(pd: string, stage: GateStage, unit: string | undefined): Record<string, string> {
+function briefDigestField(
+  pd: string,
+  stage: GateStage,
+  unit: string | undefined,
+): Record<string, string> {
   try {
     const digest = latestGateBriefDigest(pd, stage, unit);
-    return { "Brief Digest": digest === null ? "none" : `sha256:${digest}` };
+    return { 'Brief Digest': digest === null ? 'none' : `sha256:${digest}` };
   } catch {
-    return { "Brief Digest": "none" };
+    return { 'Brief Digest': 'none' };
   }
 }
 
 // Approve continues with every open decision accepted as it stands: the ids the
 // gate-open row listed, carried onto the approval row.
-function decisionsAcceptedOpenField(pd: string, slug: string, unit: string | undefined): Record<string, string> {
+function decisionsAcceptedOpenField(
+  pd: string,
+  slug: string,
+  unit: string | undefined,
+): Record<string, string> {
   try {
-    const open = readAuditShardEvents(pd).filter((row) =>
-      row.event === "STAGE_AWAITING_APPROVAL" && auditBlockField(row.block, "Stage") === slug &&
-      (unit === undefined || auditBlockField(row.block, "Unit") === unit)).at(-1);
-    const decisions = open === undefined ? null : auditBlockField(open.block, "Decisions");
-    return decisions === null ? {} : { "Decisions Accepted Open": decisions };
+    const open = readAuditShardEvents(pd)
+      .filter(
+        (row) =>
+          row.event === 'STAGE_AWAITING_APPROVAL' &&
+          auditBlockField(row.block, 'Stage') === slug &&
+          (unit === undefined || auditBlockField(row.block, 'Unit') === unit),
+      )
+      .at(-1);
+    const decisions = open === undefined ? null : auditBlockField(open.block, 'Decisions');
+    return decisions === null ? {} : { 'Decisions Accepted Open': decisions };
   } catch {
     return {};
   }
@@ -7721,9 +8127,9 @@ function teamGateFields(
   return {
     Stage: stage.slug,
     Unit: context.unit,
-    "Gate Scope": context.scope,
-    "Gate Stages": context.stages.map((entry) => entry.slug).join(","),
-    ...(context.skipped?.length ? { [GATE_SKIPPED_STAGES_FIELD]: context.skipped.join(",") } : {}),
+    'Gate Scope': context.scope,
+    'Gate Stages': context.stages.map((entry) => entry.slug).join(','),
+    ...(context.skipped?.length ? { [GATE_SKIPPED_STAGES_FIELD]: context.skipped.join(',') } : {}),
     ...claimAttemptFields(resolveProjectDir(projectDir), context.unit),
   };
 }
@@ -7748,36 +8154,47 @@ function teamGateFields(
 // hash (the late stage gate leaves those out while they are unchanged), and an
 // override's own fields as the gate records them; and the findings overridden.
 function handleCheckpointChecks(args: string[]): void {
-  const unit = getFlagValue(args, "--unit");
-  const kind = getFlagValue(args, "--kind") ?? "unit";
-  const stages = getFlagValue(args, "--stages");
+  const unit = getFlagValue(args, '--unit');
+  const kind = getFlagValue(args, '--kind') ?? 'unit';
+  const stages = getFlagValue(args, '--stages');
   if (!unit || !stages) {
-    error("Usage: aidlc-state.ts checkpoint-checks --unit <unit> --kind <unit|skeleton> --stages <csv> " +
-      "[--notices | [--person-answers] [--override-blocking-sensors --user-input <choice>] [--override-keys <csv>]]");
+    error(
+      'Usage: aidlc-state.ts checkpoint-checks --unit <unit> --kind <unit|skeleton> --stages <csv> ' +
+        '[--notices | [--person-answers] [--override-blocking-sensors --user-input <choice>] [--override-keys <csv>]]',
+    );
   }
   const pd = resolveProjectDir(projectDir);
-  const slugs = stages.split(",").map((part) => part.trim()).filter((part) => part !== "");
-  const rel = (path: string): string => relative(pd, resolvePath(pd, path)).split(sep).join("/");
+  const slugs = stages
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
+  const rel = (path: string): string => relative(pd, resolvePath(pd, path)).split(sep).join('/');
   // --notices: what the advisory checks still find on the Unit's outputs, read
   // from their latest results with nothing fired, in the words a gate says
   // them (failedCheckNotices); a blocking check is the refusal's, not a line.
   // Where the checkpoint runs no checks, it says nothing of them either.
-  if (args.includes("--notices")) {
-    const notices = !unitCheckpointChecksApply(readStateFile(pd)) ? [] : slugs.flatMap((slug) => {
-      const stage = findStageBySlug(slug);
-      if (stage?.for_each !== "unit-of-work") return [];
-      const advisory = {
-        ...stage,
-        sensors_applicable: (stage.sensors_applicable ?? []).filter((sensor) => sensor.default_severity !== "blocking"),
-      };
-      // A checkpoint over several stages says which stage a line is about: their files share names.
-      return failedCheckNotices(pd, advisory, unit).map((line) => slugs.length > 1 ? `${stage.name ?? slug}: ${line}` : line);
-    });
+  if (args.includes('--notices')) {
+    const notices = !unitCheckpointChecksApply(readStateFile(pd))
+      ? []
+      : slugs.flatMap((slug) => {
+          const stage = findStageBySlug(slug);
+          if (stage?.for_each !== 'unit-of-work') return [];
+          const advisory = {
+            ...stage,
+            sensors_applicable: (stage.sensors_applicable ?? []).filter(
+              (sensor) => sensor.default_severity !== 'blocking',
+            ),
+          };
+          // A checkpoint over several stages says which stage a line is about: their files share names.
+          return failedCheckNotices(pd, advisory, unit).map((line) =>
+            slugs.length > 1 ? `${stage.name ?? slug}: ${line}` : line,
+          );
+        });
     console.log(JSON.stringify({ notices }));
     return;
   }
   const fields: Record<string, string> = {};
-  if (!args.includes("--person-answers")) {
+  if (!args.includes('--person-answers')) {
     console.log(JSON.stringify({ fields, overridden: [] }));
     return;
   }
@@ -7787,28 +8204,36 @@ function handleCheckpointChecks(args: string[]): void {
     console.log(JSON.stringify({ fields, overridden: [] }));
     return;
   }
-  const keysFlag = getFlagValue(args, "--override-keys");
-  const allowedKeys = keysFlag === undefined ? null : new Set(keysFlag.split(",").filter((key) => key !== ""));
+  const keysFlag = getFlagValue(args, '--override-keys');
+  const allowedKeys =
+    keysFlag === undefined ? null : new Set(keysFlag.split(',').filter((key) => key !== ''));
   // What the person was last shown for each stage of this Unit (the refusal
   // before their pick): a pick of theirs covers those findings and no other.
-  const shownFile = ".aidlc-engine/checkpoint-blocking-refusals.json";
+  const shownFile = '.aidlc-engine/checkpoint-blocking-refusals.json';
   const root = recordDir(pd);
   let shown: Record<string, string[]> = {};
   try {
-    shown = root === null ? {} : JSON.parse(readFileSync(join(root, shownFile), "utf-8")) as Record<string, string[]>;
+    shown =
+      root === null
+        ? {}
+        : (JSON.parse(readFileSync(join(root, shownFile), 'utf-8')) as Record<string, string[]>);
   } catch {
     shown = {};
   }
   const recordShown = (slug: string, keys: string[]): void => {
     if (root === null) return;
     try {
-      writeRecordFileNoFollow(root, shownFile, `${JSON.stringify({ ...shown, [`${unit}|${slug}`]: keys }, null, 2)}\n`);
+      writeRecordFileNoFollow(
+        root,
+        shownFile,
+        `${JSON.stringify({ ...shown, [`${unit}|${slug}`]: keys }, null, 2)}\n`,
+      );
     } catch {
       // Unrecorded, the next pick covers nothing it was not shown: the person is asked again.
     }
   };
-  const overrideInput = args.includes("--override-blocking-sensors")
-    ? getFlagValue(args, "--user-input")
+  const overrideInput = args.includes('--override-blocking-sensors')
+    ? getFlagValue(args, '--user-input')
     : BLOCKING_SENSOR_OVERRIDE_CHOICE;
   const ran: string[] = [];
   const checked: Record<string, string> = {};
@@ -7816,28 +8241,36 @@ function handleCheckpointChecks(args: string[]): void {
   const overriddenKeys: string[] = [];
   for (const slug of slugs) {
     const stage = findStageBySlug(slug);
-    if (stage?.for_each !== "unit-of-work") continue;
+    if (stage?.for_each !== 'unit-of-work') continue;
     const paths = declaredOutputsForGate(pd, stage, unit);
     if (paths.length === 0) continue;
     // A result row spells its output from the project folder as given; compared canonically.
     const latest = new Map<string, { kind: string }>();
     for (const result of latestSensorResults(readAuditShardEvents(pd), slug).values()) {
       try {
-        latest.set(`${result.id}@${rel(realpathSync(resolveAuditProjectPath(pd, result.output)))}`, result);
+        latest.set(
+          `${result.id}@${rel(realpathSync(resolveAuditProjectPath(pd, result.output)))}`,
+          result,
+        );
       } catch {
         // A file no longer there has nothing to say.
       }
     }
-    const gateChecks = (stage.sensors_applicable ?? []).filter((sensor) => sensor.fire_on === "gate");
-    const blocking = gateChecks.filter((sensor) =>
-      sensor.default_severity === "blocking" && paths.some((path) => gateSensorMatchesOutput(sensor, path))
+    const gateChecks = (stage.sensors_applicable ?? []).filter(
+      (sensor) => sensor.fire_on === 'gate',
     );
-    const recheck = gateChecks.filter((sensor) =>
-      sensor.default_severity !== "blocking" &&
-      paths.some((path) => {
-        const result = latest.get(`${sensor.id}@${rel(path)}`);
-        return result !== undefined && result.kind !== "passed";
-      })
+    const blocking = gateChecks.filter(
+      (sensor) =>
+        sensor.default_severity === 'blocking' &&
+        paths.some((path) => gateSensorMatchesOutput(sensor, path)),
+    );
+    const recheck = gateChecks.filter(
+      (sensor) =>
+        sensor.default_severity !== 'blocking' &&
+        paths.some((path) => {
+          const result = latest.get(`${sensor.id}@${rel(path)}`);
+          return result !== undefined && result.kind !== 'passed';
+        }),
     );
     if (blocking.length === 0 && recheck.length === 0) continue;
     const { issues, fingerprints } = fireGateSensors(pd, stage, stateContent, undefined, true, {
@@ -7846,36 +8279,54 @@ function handleCheckpointChecks(args: string[]): void {
       unit,
     });
     if (blocking.length === 0) continue;
-    const keyOf = (issue: BlockingSensorIssue): string => `${issue.sensorId}@${rel(issue.outputPath)}`;
+    const keyOf = (issue: BlockingSensorIssue): string =>
+      `${issue.sensorId}@${rel(issue.outputPath)}`;
     const seen = new Set(shown[`${unit}|${slug}`] ?? []);
-    const standing = issues.length > 0 &&
+    const standing =
+      issues.length > 0 &&
       issues.every((issue) => seen.has(keyOf(issue))) &&
       (allowedKeys === null || issues.every((issue) => allowedKeys.has(keyOf(issue)))) &&
       hasBlockingSensorOverrideAuthorization(pd, slug, unit);
     if (issues.length > 0 && !standing) recordShown(slug, issues.map(keyOf));
     // A stage the person has not answered for is asked about, never refused for a pick they made elsewhere.
-    const overrodeAt = issues.length > 0 && !standing
-      ? overrodeAtEarlierUnits(pd, slug, unit, kind, [...new Set(issues.map((issue) => issue.sensorId))])
-      : null;
+    const overrodeAt =
+      issues.length > 0 && !standing
+        ? overrodeAtEarlierUnits(pd, slug, unit, kind, [
+            ...new Set(issues.map((issue) => issue.sensorId)),
+          ])
+        : null;
     enforceBlockingGateSensors(
-      pd, stateContent, slug,
-      { kind: "checkpoint", unit, checkpointKind: kind, ...(overrodeAt === null ? {} : { overrodeAt }) },
-      issues, standing, overrideInput,
+      pd,
+      stateContent,
+      slug,
+      {
+        kind: 'checkpoint',
+        unit,
+        checkpointKind: kind,
+        ...(overrodeAt === null ? {} : { overrodeAt }),
+      },
+      issues,
+      standing,
+      overrideInput,
     );
     const failed = new Set(issues.map((issue) => issue.sensorId));
     for (const sensor of blocking) {
       // A check fired when its files were held to their bytes (the checks off for the work fire nothing).
-      if (!paths.some((path) => gateSensorMatchesOutput(sensor, path) && fingerprints.has(path))) continue;
-      ran.push(`${slug}:${sensor.id}@${sensorEntryDigest(sensor)}=${failed.has(sensor.id) ? "overridden" : "passed"}`);
+      if (!paths.some((path) => gateSensorMatchesOutput(sensor, path) && fingerprints.has(path)))
+        continue;
+      ran.push(
+        `${slug}:${sensor.id}@${sensorEntryDigest(sensor)}=${failed.has(sensor.id) ? 'overridden' : 'passed'}`,
+      );
     }
     // Read as a commit reads it, so a file whose line endings a checkout changed is the same file.
-    for (const path of fingerprints.keys()) checked[rel(path)] = committedTextSha256(readFileSync(path));
+    for (const path of fingerprints.keys())
+      checked[rel(path)] = committedTextSha256(readFileSync(path));
     overridden.push(...issues);
     overriddenKeys.push(...issues.map(keyOf));
   }
   if (ran.length > 0) {
-    fields["Blocking Checks"] = ran.join(", ");
-    fields["Checked Outputs"] = JSON.stringify(checked);
+    fields['Blocking Checks'] = ran.join(', ');
+    fields['Checked Outputs'] = JSON.stringify(checked);
   }
   addBlockingSensorOverrideFields(fields, overridden, overridden.length > 0);
   console.log(JSON.stringify({ fields, overridden: overriddenKeys }));
@@ -7889,8 +8340,11 @@ export function engineSettlesLateGate(
   stateContent: string,
   stage: NonNullable<ReturnType<typeof findStageBySlug>>,
 ): boolean {
-  return stage.for_each === "unit-of-work" && unitCheckpointChecksApply(stateContent) &&
-    !personAnswersGate(pd, stateContent, stage, null);
+  return (
+    stage.for_each === 'unit-of-work' &&
+    unitCheckpointChecksApply(stateContent) &&
+    !personAnswersGate(pd, stateContent, stage, null)
+  );
 }
 
 // Where a Unit's checkpoint runs its stages' blocking checks, and the late
@@ -7898,17 +8352,32 @@ export function engineSettlesLateGate(
 // Unit with checkpoints. Anywhere else (stage-major work, its skeleton
 // checkpoint included; team-owned Units) the stage gate checks every file.
 function unitCheckpointChecksApply(stateContent: string): boolean {
-  return !isTeamUnitOwnership(stateContent) && constructionCheckpointsApply(stateContent) &&
-    getField(stateContent, "Construction Iteration") === "unit-major";
+  return (
+    !isTeamUnitOwnership(stateContent) &&
+    constructionCheckpointsApply(stateContent) &&
+    getField(stateContent, 'Construction Iteration') === 'unit-major'
+  );
 }
 
 // What a blocking check's verdict at a checkpoint stood on besides the files:
 // the check as the stage graph binds it (its severity, matches and when it
 // fires); its script is not in it.
-function sensorEntryDigest(sensor: { id: string; fire_on?: string; default_severity?: string; matches?: string }): string {
-  return createHash("sha256")
-    .update(JSON.stringify([sensor.id, sensor.fire_on ?? null, sensor.default_severity ?? null, sensor.matches ?? null]))
-    .digest("hex")
+function sensorEntryDigest(sensor: {
+  id: string;
+  fire_on?: string;
+  default_severity?: string;
+  matches?: string;
+}): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify([
+        sensor.id,
+        sensor.fire_on ?? null,
+        sensor.default_severity ?? null,
+        sensor.matches ?? null,
+      ]),
+    )
+    .digest('hex')
     .slice(0, 12);
 }
 
@@ -7924,10 +8393,15 @@ function sensorEntryDigest(sensor: { id: string; fire_on?: string; default_sever
 // files it passed are not checked again); a check a Unit's checkpoint already
 // ran on a file is not run on it again. Null: not such a gate, every check
 // reads every file as it always has.
-function lateGateChecks(pd: string, stage: GateStage, stateContent: string, artifacts?: string): Map<string, string[]> | null {
-  if (stage.for_each !== "unit-of-work" || !unitCheckpointChecksApply(stateContent)) return null;
-  const blocking = (stage.sensors_applicable ?? []).filter((sensor) =>
-    sensor.fire_on === "gate" && sensor.default_severity === "blocking"
+function lateGateChecks(
+  pd: string,
+  stage: GateStage,
+  stateContent: string,
+  artifacts?: string,
+): Map<string, string[]> | null {
+  if (stage.for_each !== 'unit-of-work' || !unitCheckpointChecksApply(stateContent)) return null;
+  const blocking = (stage.sensors_applicable ?? []).filter(
+    (sensor) => sensor.fire_on === 'gate' && sensor.default_severity === 'blocking',
   );
   if (blocking.length === 0) return null;
   let evidence: ReturnType<typeof loadConstructionEvidence>;
@@ -7937,34 +8411,52 @@ function lateGateChecks(pd: string, stage: GateStage, stateContent: string, arti
     return null;
   }
   const dag = evidence.dag;
-  if (dag.state !== "ok" || dag.units.length === 0) return null;
+  if (dag.state !== 'ok' || dag.units.length === 0) return null;
   const all = dag.batches.flat();
   const paths = existingDeclaredArtifactPaths(pd, stage, artifacts);
-  const rows = readAuditShardEvents(pd).filter((row) => row.event === "CHECKPOINT_VERIFICATION_RECORDED");
+  const rows = readAuditShardEvents(pd).filter(
+    (row) => row.event === 'CHECKPOINT_VERIFICATION_RECORDED',
+  );
   const covered = new Set<string>();
   for (const unit of dag.units) {
     let checkpoint: ReturnType<typeof resolveConstructionCheckpoint>;
     try {
-      checkpoint = resolveConstructionCheckpoint(pd, unit, constructionCheckpointKind(stateContent, unit, all), stateContent, evidence);
+      checkpoint = resolveConstructionCheckpoint(
+        pd,
+        unit,
+        constructionCheckpointKind(stateContent, unit, all),
+        stateContent,
+        evidence,
+      );
     } catch {
       continue;
     }
     const id = checkpoint.verification?.id;
-    if (!checkpoint.approved || !checkpoint.stages.includes(stage.slug) || id === undefined) continue;
-    const row = rows.find((candidate) =>
-      auditBlockField(candidate.block, "Unit") === unit && auditBlockField(candidate.block, "Verification Id") === id
+    if (!checkpoint.approved || !checkpoint.stages.includes(stage.slug) || id === undefined)
+      continue;
+    const row = rows.find(
+      (candidate) =>
+        auditBlockField(candidate.block, 'Unit') === unit &&
+        auditBlockField(candidate.block, 'Verification Id') === id,
     );
     if (row === undefined) continue;
-    const recorded = new Set((auditBlockField(row.block, "Blocking Checks") ?? "")
-      .split(",").map((entry) => entry.trim().replace(/=.*$/, "")).filter((entry) => entry !== ""));
+    const recorded = new Set(
+      (auditBlockField(row.block, 'Blocking Checks') ?? '')
+        .split(',')
+        .map((entry) => entry.trim().replace(/=.*$/, ''))
+        .filter((entry) => entry !== ''),
+    );
     let hashes: Record<string, string>;
     try {
-      hashes = JSON.parse(auditBlockField(row.block, "Checked Outputs") ?? "{}") as Record<string, string>;
+      hashes = JSON.parse(auditBlockField(row.block, 'Checked Outputs') ?? '{}') as Record<
+        string,
+        string
+      >;
     } catch {
       continue;
     }
     for (const path of declaredOutputsForGate(pd, stage, unit)) {
-      const rel = relative(pd, path).split(sep).join("/");
+      const rel = relative(pd, path).split(sep).join('/');
       let now: string;
       try {
         now = committedTextSha256(readFileSync(path));
@@ -7973,14 +8465,17 @@ function lateGateChecks(pd: string, stage: GateStage, stateContent: string, arti
       }
       if (hashes[rel] === undefined || hashes[rel] !== now) continue;
       for (const sensor of blocking) {
-        if (recorded.has(`${stage.slug}:${sensor.id}@${sensorEntryDigest(sensor)}`)) covered.add(`${sensor.id}\u0000${path}`);
+        if (recorded.has(`${stage.slug}:${sensor.id}@${sensorEntryDigest(sensor)}`))
+          covered.add(`${sensor.id}\u0000${path}`);
       }
     }
   }
-  return new Map(blocking.map((sensor) => [
-    sensor.id,
-    paths.filter((path) => !covered.has(`${sensor.id}\u0000${path}`)),
-  ]));
+  return new Map(
+    blocking.map((sensor) => [
+      sensor.id,
+      paths.filter((path) => !covered.has(`${sensor.id}\u0000${path}`)),
+    ]),
+  );
 }
 
 // One gate evaluation from the late gate's fires, one per check.
@@ -7998,14 +8493,27 @@ function mergedGateEvaluation(parts: GateSensorEvaluation[]): GateSensorEvaluati
 // failure holds nothing, since the checks are advisory.
 function handleCompletionChecks(args: string[]): void {
   const slug = args[0];
-  const handOff = getFlagValue(args.slice(1), "--hand-off");
-  const again = getFlagValue(args.slice(1), "--again");
-  if (!slug || slug.startsWith("--") || (handOff !== "review" && handOff !== "approval") || !again) {
-    error("Usage: aidlc-state.ts completion-checks <slug> [--unit <unit>] --hand-off review|approval --again <command>");
+  const handOff = getFlagValue(args.slice(1), '--hand-off');
+  const again = getFlagValue(args.slice(1), '--again');
+  if (
+    !slug ||
+    slug.startsWith('--') ||
+    (handOff !== 'review' && handOff !== 'approval') ||
+    !again
+  ) {
+    error(
+      'Usage: aidlc-state.ts completion-checks <slug> [--unit <unit>] --hand-off review|approval --again <command>',
+    );
   }
   let message: string | null = null;
   try {
-    message = completionChecksStep(resolveProjectDir(projectDir), slug, getFlagValue(args.slice(1), "--unit") ?? null, again, handOff);
+    message = completionChecksStep(
+      resolveProjectDir(projectDir),
+      slug,
+      getFlagValue(args.slice(1), '--unit') ?? null,
+      again,
+      handOff,
+    );
   } catch {
     message = null;
   }
@@ -8023,20 +8531,20 @@ function handleCompletionChecks(args: string[]): void {
 function handleGateStart(args: string[]): void {
   if (args.length < 1) {
     error(
-      "Usage: aidlc-state.ts gate-start <slug> [--artifacts <csv>] " +
-        "[--recovered [--person-approves]] [--override-blocking-sensors] [--user-input <choice>] " +
-        "[--approves-together <csv>]",
+      'Usage: aidlc-state.ts gate-start <slug> [--artifacts <csv>] ' +
+        '[--recovered [--person-approves]] [--override-blocking-sensors] [--user-input <choice>] ' +
+        '[--approves-together <csv>]',
     );
   }
   const slug = args[0];
   let artifacts: string | undefined;
-  const artifactsIdx = args.indexOf("--artifacts");
+  const artifactsIdx = args.indexOf('--artifacts');
   if (artifactsIdx !== -1 && artifactsIdx + 1 < args.length) {
     artifacts = args[artifactsIdx + 1];
   }
-  const recovered = args.includes("--recovered");
-  const overrideBlockingSensors = args.includes("--override-blocking-sensors");
-  const overrideInput = getFlagValue(args.slice(1), "--user-input");
+  const recovered = args.includes('--recovered');
+  const overrideBlockingSensors = args.includes('--override-blocking-sensors');
+  const overrideInput = getFlagValue(args.slice(1), '--user-input');
 
   const pd = resolveProjectDir(projectDir);
   // Sensor dispatch MUST stay outside the state transaction: aidlc-sensor.ts
@@ -8044,47 +8552,49 @@ function handleGateStart(args: string[]): void {
   const preflightContent = readStateFile(pd);
   const preflightStage = findStageBySlug(slug);
   if (!preflightStage) error(`Unknown stage: ${slug}`);
-  const preflightTeamGate = teamGateContext(
-    preflightContent,
-    preflightStage,
-    args.slice(1),
-  );
+  const preflightTeamGate = teamGateContext(preflightContent, preflightStage, args.slice(1));
   if (!preflightTeamGate) {
-    validateSlugInState(
-      preflightContent,
-      slug,
-      ["in-progress", "awaiting-approval"],
-    );
+    validateSlugInState(preflightContent, slug, ['in-progress', 'awaiting-approval']);
   }
   // A gate backfilled for the person's own approval (report approved with their
   // reply) opens for it over a review that never finished. It counts only when
   // the person replied since the last decision; the agent alone cannot use it.
   const personApproves =
     recovered &&
-    args.includes("--person-approves") &&
-    (preflightTeamGate !== null || !isAutonomousConstructionGate(preflightContent, preflightStage, pd)) &&
+    args.includes('--person-approves') &&
+    (preflightTeamGate !== null ||
+      !isAutonomousConstructionGate(preflightContent, preflightStage, pd)) &&
     (humanPresenceGuardDisabled() || humanRepliedSinceGate(pd));
   const personCall = (): PersonApproval | undefined =>
     personApproves ? { unfinishedReviews: [] } : undefined;
   admitStageAction(pd, preflightContent, preflightStage, {
-    action: "present-approval-gate",
+    action: 'present-approval-gate',
     ...(preflightTeamGate ? { unit: preflightTeamGate.unit } : {}),
     personCall: personCall(),
   });
   const personAnswers = personAnswersGate(pd, preflightContent, preflightStage, preflightTeamGate);
   // The gate the engine approves itself after every Unit's checkpoint: what a
   // checkpoint already checked is not checked, or asked about, again.
-  const lateGate = personAnswers ? null : lateGateChecks(pd, preflightStage, preflightContent, artifacts);
-  const gateSensorEvaluation = lateGate === null
-    ? fireGateSensors(pd, preflightStage, preflightContent, artifacts, personAnswers)
-    : mergedGateEvaluation([...lateGate].map(([id, paths]) =>
-      fireGateSensors(pd, preflightStage, preflightContent, artifacts, false, { sensorIds: new Set([id]), paths, unit: null })
-    ));
+  const lateGate = personAnswers
+    ? null
+    : lateGateChecks(pd, preflightStage, preflightContent, artifacts);
+  const gateSensorEvaluation =
+    lateGate === null
+      ? fireGateSensors(pd, preflightStage, preflightContent, artifacts, personAnswers)
+      : mergedGateEvaluation(
+          [...lateGate].map(([id, paths]) =>
+            fireGateSensors(pd, preflightStage, preflightContent, artifacts, false, {
+              sensorIds: new Set([id]),
+              paths,
+              unit: null,
+            }),
+          ),
+        );
   enforceBlockingGateSensors(
     pd,
     preflightContent,
     slug,
-    { kind: "gate", reportResult: "awaiting-approval" },
+    { kind: 'gate', reportResult: 'awaiting-approval' },
     gateSensorEvaluation.issues,
     overrideBlockingSensors,
     overrideInput,
@@ -8093,38 +8603,93 @@ function handleGateStart(args: string[]): void {
   // C2b lost-update safety: validate→transition→emit-audit→write under one
   // lock (the state-precondition check and the write see one snapshot).
   withAuditLock(pd, () => {
-  withdrawProtectedQuestions(pd, "*");
-  let content = readStateFile(pd);
+    withdrawProtectedQuestions(pd, '*');
+    let content = readStateFile(pd);
 
-  const stage = findStageBySlug(slug);
-  if (!stage) error(`Unknown stage: ${slug}`);
-  const teamGate = teamGateContext(content, stage, args.slice(1));
-  if (teamGate) {
-    admitStageAction(pd, content, stage, {
-      action: "present-approval-gate",
-      unit: teamGate.unit,
-      personCall: personCall(),
-    });
-    verifyGateSensorArtifactsUnchanged(slug, gateSensorEvaluation);
-    const status = unitGateStatus(
-      pd,
-      stage.slug,
-      teamGate.unit,
-      teamGate.scope,
-    );
-    if (status === "approved") {
-      error(
-        `Gate for unit "${teamGate.unit}" of "${stage.slug}" is already approved.`,
-      );
-    }
-    if (status === "awaiting-approval") {
-      const questionId = openGateQuestionId(pd, slug, teamGate.unit);
+    const stage = findStageBySlug(slug);
+    if (!stage) error(`Unknown stage: ${slug}`);
+    const teamGate = teamGateContext(content, stage, args.slice(1));
+    if (teamGate) {
+      admitStageAction(pd, content, stage, {
+        action: 'present-approval-gate',
+        unit: teamGate.unit,
+        personCall: personCall(),
+      });
+      verifyGateSensorArtifactsUnchanged(slug, gateSensorEvaluation);
+      const status = unitGateStatus(pd, stage.slug, teamGate.unit, teamGate.scope);
+      if (status === 'approved') {
+        error(`Gate for unit "${teamGate.unit}" of "${stage.slug}" is already approved.`);
+      }
+      if (status === 'awaiting-approval') {
+        const questionId = openGateQuestionId(pd, slug, teamGate.unit);
+        console.log(
+          JSON.stringify({
+            slug,
+            unit: teamGate.unit,
+            gate_scope: teamGate.scope,
+            new_state: 'awaiting-approval',
+            already_awaiting_approval: true,
+            revalidated: true,
+            ...(questionId !== null ? { question_id: questionId } : {}),
+          }),
+        );
+        return;
+      }
+      const timestamp = isoTimestamp();
+      content = setField(content, 'Last Updated', timestamp);
+      const asked: Record<string, string> = {
+        ...teamGateFields(stage, teamGate),
+        ...(artifacts ? { Artifacts: artifacts } : {}),
+        ...(recovered ? { Recovered: 'true' } : {}),
+        ...gateAskFields(pd, stage, content, teamGate.unit, []),
+      };
+      try {
+        emitAudit(pd, 'STAGE_AWAITING_APPROVAL', asked);
+      } catch (e) {
+        error(`Audit emission failed: ${errorMessage(e)}`);
+      }
+      writeStateFile(pd, content);
       console.log(
         JSON.stringify({
           slug,
           unit: teamGate.unit,
           gate_scope: teamGate.scope,
-          new_state: "awaiting-approval",
+          new_state: 'awaiting-approval',
+          timestamp,
+          question_id: asked[QUESTION_ID_FIELD],
+        }),
+      );
+      return;
+    }
+    validateSlugInState(content, slug, ['in-progress', 'awaiting-approval']);
+    const alreadyAwaiting = getSlugState(content, slug) === 'awaiting-approval';
+    admitStageAction(pd, content, stage, {
+      action: 'present-approval-gate',
+      personCall: personCall(),
+    });
+    verifyGateSensorArtifactsUnchanged(slug, gateSensorEvaluation);
+    if (alreadyAwaiting) {
+      let questionId: string | null = null;
+      if (gateSensorEvaluation.issues.length > 0 && overrideBlockingSensors) {
+        try {
+          const fields: Record<string, string> = {
+            Stage: slug,
+            Revalidated: 'true',
+            ...gateAskFields(pd, stage, content, undefined, []),
+          };
+          addBlockingSensorOverrideFields(fields, gateSensorEvaluation.issues, true);
+          emitAudit(pd, 'STAGE_AWAITING_APPROVAL', fields);
+          questionId = fields[QUESTION_ID_FIELD];
+        } catch (e) {
+          error(`Audit emission failed: ${errorMessage(e)}`);
+        }
+      } else {
+        questionId = openGateQuestionId(pd, slug, null);
+      }
+      console.log(
+        JSON.stringify({
+          slug,
+          new_state: 'awaiting-approval',
           already_awaiting_approval: true,
           revalidated: true,
           ...(questionId !== null ? { question_id: questionId } : {}),
@@ -8132,118 +8697,55 @@ function handleGateStart(args: string[]): void {
       );
       return;
     }
+
+    const together = approvesTogetherFlag(args.slice(1), content, slug);
+    content = setCheckbox(content, slug, 'awaiting-approval');
     const timestamp = isoTimestamp();
-    content = setField(content, "Last Updated", timestamp);
-    const asked: Record<string, string> = {
-      ...teamGateFields(stage, teamGate),
-      ...(artifacts ? { Artifacts: artifacts } : {}),
-      ...(recovered ? { Recovered: "true" } : {}),
-      ...gateAskFields(pd, stage, content, teamGate.unit, []),
-    };
+    content = setField(content, 'Last Updated', timestamp);
+
+    let questionId: string | undefined;
     try {
-      emitAudit(pd, "STAGE_AWAITING_APPROVAL", asked);
+      const fields: Record<string, string> = {
+        Stage: slug,
+        ...approvesTogetherFields(together),
+        ...gateAskFields(pd, stage, content, undefined, together),
+      };
+      if (artifacts) fields.Artifacts = artifacts;
+      if (recovered) fields.Recovered = 'true';
+      addBlockingSensorOverrideFields(fields, gateSensorEvaluation.issues, overrideBlockingSensors);
+      emitAudit(pd, 'STAGE_AWAITING_APPROVAL', fields);
+      questionId = fields[QUESTION_ID_FIELD];
     } catch (e) {
       error(`Audit emission failed: ${errorMessage(e)}`);
     }
+
     writeStateFile(pd, content);
-    console.log(JSON.stringify({
-      slug,
-      unit: teamGate.unit,
-      gate_scope: teamGate.scope,
-      new_state: "awaiting-approval",
-      timestamp,
-      question_id: asked[QUESTION_ID_FIELD],
-    }));
-    return;
-  }
-  validateSlugInState(content, slug, ["in-progress", "awaiting-approval"]);
-  const alreadyAwaiting = getSlugState(content, slug) === "awaiting-approval";
-  admitStageAction(pd, content, stage, { action: "present-approval-gate", personCall: personCall() });
-  verifyGateSensorArtifactsUnchanged(slug, gateSensorEvaluation);
-  if (alreadyAwaiting) {
-    let questionId: string | null = null;
-    if (
-      gateSensorEvaluation.issues.length > 0 &&
-      overrideBlockingSensors
-    ) {
-      try {
-        const fields: Record<string, string> = {
-          Stage: slug,
-          Revalidated: "true",
-          ...gateAskFields(pd, stage, content, undefined, []),
-        };
-        addBlockingSensorOverrideFields(
-          fields,
-          gateSensorEvaluation.issues,
-          true,
-        );
-        emitAudit(pd, "STAGE_AWAITING_APPROVAL", fields);
-        questionId = fields[QUESTION_ID_FIELD];
-      } catch (e) {
-        error(`Audit emission failed: ${errorMessage(e)}`);
-      }
-    } else {
-      questionId = openGateQuestionId(pd, slug, null);
-    }
     console.log(
       JSON.stringify({
         slug,
-        new_state: "awaiting-approval",
-        already_awaiting_approval: true,
-        revalidated: true,
-        ...(questionId !== null ? { question_id: questionId } : {}),
+        new_state: 'awaiting-approval',
+        timestamp,
+        ...(together.length > 0 ? { approves_together: together } : {}),
+        ...(questionId !== undefined ? { question_id: questionId } : {}),
       }),
     );
-    return;
-  }
-
-  const together = approvesTogetherFlag(args.slice(1), content, slug);
-  content = setCheckbox(content, slug, "awaiting-approval");
-  const timestamp = isoTimestamp();
-  content = setField(content, "Last Updated", timestamp);
-
-  let questionId: string | undefined;
-  try {
-    const fields: Record<string, string> = {
-      Stage: slug,
-      ...approvesTogetherFields(together),
-      ...gateAskFields(pd, stage, content, undefined, together),
-    };
-    if (artifacts) fields.Artifacts = artifacts;
-    if (recovered) fields.Recovered = "true";
-    addBlockingSensorOverrideFields(
-      fields,
-      gateSensorEvaluation.issues,
-      overrideBlockingSensors,
-    );
-    emitAudit(pd, "STAGE_AWAITING_APPROVAL", fields);
-    questionId = fields[QUESTION_ID_FIELD];
-  } catch (e) {
-    error(`Audit emission failed: ${errorMessage(e)}`);
-  }
-
-  writeStateFile(pd, content);
-  console.log(JSON.stringify({
-    slug,
-    new_state: "awaiting-approval",
-    timestamp,
-    ...(together.length > 0 ? { approves_together: together } : {}),
-    ...(questionId !== undefined ? { question_id: questionId } : {}),
-  }));
   });
 }
 
 // The stages one late approval covers, as the engine named them in this gate's
 // question. Only that exact list is recorded on the gate.
 function approvesTogetherFlag(args: string[], content: string, slug: string): string[] {
-  const raw = getFlagValue(args, "--approves-together");
+  const raw = getFlagValue(args, '--approves-together');
   if (raw === undefined) return [];
-  const listed = raw.split(",").map((s) => s.trim()).filter((s) => s.length > 0);
+  const listed = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
   const expected = approvesTogetherStages(content, slug);
-  if (expected === null || listed.join(",") !== expected.join(",")) {
+  if (expected === null || listed.join(',') !== expected.join(',')) {
     error(
       `--approves-together for "${slug}" must name exactly the stages its gate covers ` +
-        `(${expected?.join(", ") ?? "none"}).`,
+        `(${expected?.join(', ') ?? 'none'}).`,
     );
   }
   return listed;
@@ -8266,9 +8768,12 @@ function verifyApprovalDecision(
   forceHuman = false,
   unit?: string,
   message?: string,
-): { approvalInput: string | undefined; autonomousDecision: boolean; together: { first: string; row: AuditShardEvent } | null } {
-  const autonomousDecision =
-    !forceHuman && isAutonomousConstructionGate(content, stage, pd);
+): {
+  approvalInput: string | undefined;
+  autonomousDecision: boolean;
+  together: { first: string; row: AuditShardEvent } | null;
+} {
+  const autonomousDecision = !forceHuman && isAutonomousConstructionGate(content, stage, pd);
   // The choice the agent read from the person's reply, recorded as it passed
   // it: "Approve", "Accept as-is", "Add User Stories" alike. The engine reads
   // nothing into it.
@@ -8276,15 +8781,26 @@ function verifyApprovalDecision(
   // A later stage the person's one approval listed stands on that reply, until its
   // latest review since is not ready or leaves open a finding that reply never saw
   // (its gate's brief listed every covered stage's open findings).
-  const together = autonomousDecision || forceHuman || humanPresenceGuardDisabled()
-    ? null
-    : approvedTogetherCover(pd, stage.slug, (review, opened) =>
-      auditBlockField(review.block, "Verdict") !== "READY" || findingNeverShown(pd, stage, opened));
-  if (!autonomousDecision && !humanPresenceGuardDisabled() && approvalInput && isNonAnswer(approvalInput)) {
+  const together =
+    autonomousDecision || forceHuman || humanPresenceGuardDisabled()
+      ? null
+      : approvedTogetherCover(
+          pd,
+          stage.slug,
+          (review, opened) =>
+            auditBlockField(review.block, 'Verdict') !== 'READY' ||
+            findingNeverShown(pd, stage, opened),
+        );
+  if (
+    !autonomousDecision &&
+    !humanPresenceGuardDisabled() &&
+    approvalInput &&
+    isNonAnswer(approvalInput)
+  ) {
     refuseForAgent(
       `Cannot approve "${stage.slug}" because the reply ${formatReceivedReply(approvalInput)} is ` +
-        "cancellation boilerplate, not a decision. Re-present the original held gate with every offered " +
-        "choice and wait for the human to choose one.",
+        'cancellation boilerplate, not a decision. Re-present the original held gate with every offered ' +
+        'choice and wait for the human to choose one.',
     );
   }
   // Presence: a reply of the person's since the last decision and since the
@@ -8297,22 +8813,27 @@ function verifyApprovalDecision(
     // A message the agent names is their reply since the last decision once it
     // is proved, whichever question was on screen when it came.
     if (message !== undefined) {
-      const proof = proveMessage(pd, message, "approval");
-      if ("refusal" in proof) refuseForAgent(proof.refusal);
+      const proof = proveMessage(pd, message, 'approval');
+      if ('refusal' in proof) refuseForAgent(proof.refusal);
       // Sent before the stage's output was last written, it did not see what
       // the gate shows, so it approves nothing there (the summary's rule);
       // gateShownToNamedReply says which writes count.
-      const { step, named, before } = answeredBeforeShownStep(pd, stage.slug, {
-        refused: `Cannot approve "${stage.slug}"`,
-        question: `the "${stage.slug}" gate`,
-        shown: "the gate",
-        command: "report",
-        why: "",
-        shownWriting: gateShownToNamedReply(pd, stage.slug, proof.message.id, unit),
-      }, proof.message);
+      const { step, named, before } = answeredBeforeShownStep(
+        pd,
+        stage.slug,
+        {
+          refused: `Cannot approve "${stage.slug}"`,
+          question: `the "${stage.slug}" gate`,
+          shown: 'the gate',
+          command: 'report',
+          why: '',
+          shownWriting: gateShownToNamedReply(pd, stage.slug, proof.message.id, unit),
+        },
+        proof.message,
+      );
       if (before) refuseForAgent(step, { personDecided: named });
     } else if (!humanRepliedSinceGate(pd)) {
-      const why = "no new human reply has been received for this approval question.";
+      const why = 'no new human reply has been received for this approval question.';
       const retry = openQuestionRetry(pd, stage.slug, why, gateOutputWriting(pd, stage.slug));
       if (retry !== null) refuseForAgent(retry, { personDecided: true });
       refuseForAgent(
@@ -8320,16 +8841,18 @@ function verifyApprovalDecision(
           `approval.${commandTurnHint(pd)}${unattendedHumanPresenceHint(pd)}`,
       );
     }
-    if (!repliedSinceStageStart(pd, stage.slug, message)) refuseForAgent(stageStartFloorRefusal("approve", stage.slug, message));
+    if (!repliedSinceStageStart(pd, stage.slug, message))
+      refuseForAgent(stageStartFloorRefusal('approve', stage.slug, message));
     const gate = { stage: stage.slug, ...(unit !== undefined ? { unit } : {}) };
     const shown = message === undefined ? personRepliedSinceGateShown(pd, gate) : undefined;
-    if (shown === false) refuseGateShownAfterReply(pd, "approve", stage.slug, gate);
+    if (shown === false) refuseGateShownAfterReply(pd, 'approve', stage.slug, gate);
     // A stage gate the record never shows stands on this chat's reply, never
     // on another chat's answer to something else, and never on one sent before
     // what the gate shows was last written.
     if (shown === null && unit === undefined) {
       const shownWriting = gateOutputWriting(pd, stage.slug);
-      if (!unshownGateReplyStands(pd, stage.slug, shownWriting)) refuseUnshownGate(pd, stage.slug, shownWriting);
+      if (!unshownGateReplyStands(pd, stage.slug, shownWriting))
+        refuseUnshownGate(pd, stage.slug, shownWriting);
     }
   }
   // The conductor reports the choice the person made; a report that names none
@@ -8339,7 +8862,7 @@ function verifyApprovalDecision(
     refuseForAgent(
       `Cannot approve "${stage.slug}" because no choice was passed. The person has replied since the last ` +
         'decision: report the choice their reply makes with --user-input (for example "Approve"), or ask ' +
-        "them if their reply is unclear.",
+        'them if their reply is unclear.',
       { personDecided: true },
     );
   }
@@ -8351,19 +8874,20 @@ function verifyApprovalDecision(
 // command the person typed after the gate is said to be one.
 function refuseGateShownAfterReply(
   pd: string,
-  verb: "approve" | "request changes for",
+  verb: 'approve' | 'request changes for',
   slug: string,
   gate: { stage: string; unit?: string },
 ): never {
   const { step, named } = answeredBeforeShownStep(pd, slug, {
     refused: `Cannot ${verb} "${slug}"`,
     question: `the "${slug}" gate`,
-    shown: "the gate",
-    command: "report",
-    why: "no new human reply has been received for this approval question since it was shown.",
-    ...(verb === "approve" ? { shownWriting: gateOutputWriting(pd, slug) } : {}),
+    shown: 'the gate',
+    command: 'report',
+    why: 'no new human reply has been received for this approval question since it was shown.',
+    ...(verb === 'approve' ? { shownWriting: gateOutputWriting(pd, slug) } : {}),
   });
-  const command = personCommandedSinceGateShown(pd, gate) === true ? ` ${COMMAND_TURN_SENTENCE}` : "";
+  const command =
+    personCommandedSinceGateShown(pd, gate) === true ? ` ${COMMAND_TURN_SENTENCE}` : '';
   refuseForAgent(`${step}${command}`, { personDecided: named });
 }
 
@@ -8375,18 +8899,29 @@ function refuseGateShownAfterReply(
 // finished after it and is not READY, or lists a finding as New or still open,
 // goes to them at the gate (reviewVerdictStep): every write counts then, as at
 // a team Unit's gate and when the record cannot be read.
-function gateShownToNamedReply(pd: string, slug: string, message: string, unit?: string): ShownWriting | undefined {
+function gateShownToNamedReply(
+  pd: string,
+  slug: string,
+  message: string,
+  unit?: string,
+): ShownWriting | undefined {
   const shown = gateOutputWriting(pd, slug);
   if (shown === undefined || unit !== undefined) return shown;
   try {
     const { mine } = ownShardRows(pd);
-    const at = mine.findLastIndex((row) => row.event === "HUMAN_TURN");
+    const at = mine.findLastIndex((row) => row.event === 'HUMAN_TURN');
     const turn = mine[at];
-    if (turn === undefined || auditBlockField(turn.block, "Message Id") !== message) return shown;
+    if (turn === undefined || auditBlockField(turn.block, 'Message Id') !== message) return shown;
     if (personRepliedSincePresentation(pd, { stage: slug }) !== true) return shown;
-    const review = mine.slice(at + 1)
-      .findLast((row) => row.event === "REVIEW_COMPLETED" && auditBlockField(row.block, "Stage") === slug);
-    if (review !== undefined && (auditBlockField(review.block, "Verdict") !== "READY" || reviewHasUnseenFinding(pd, slug))) {
+    const review = mine
+      .slice(at + 1)
+      .findLast(
+        (row) => row.event === 'REVIEW_COMPLETED' && auditBlockField(row.block, 'Stage') === slug,
+      );
+    if (
+      review !== undefined &&
+      (auditBlockField(review.block, 'Verdict') !== 'READY' || reviewHasUnseenFinding(pd, slug))
+    ) {
       return shown;
     }
     return { ...shown, until: (row) => row.shard === turn.shard && row.pos === turn.pos };
@@ -8399,19 +8934,23 @@ function gateShownToNamedReply(pd: string, slug: string, message: string, unit?:
 // in this chat to stand on (since what the gate shows was last written, when
 // the record says): the agent names the message that answered it, or shows the
 // gate.
-function refuseUnshownGate(pd: string, slug: string, shownWriting: ShownWriting | undefined): never {
+function refuseUnshownGate(
+  pd: string,
+  slug: string,
+  shownWriting: ShownWriting | undefined,
+): never {
   let written = false;
   try {
     written = shownWriting !== undefined && shownLastWrittenAt(pd, shownWriting) !== null;
   } catch {
     written = false;
   }
-  const since = written ? `${shownWriting?.what} was last written` : "this stage last started";
+  const since = written ? `${shownWriting?.what} was last written` : 'this stage last started';
   const { step, named } = answeredBeforeShownStep(pd, slug, {
     refused: `Cannot approve "${slug}"`,
     question: `the "${slug}" gate`,
-    shown: "the gate",
-    command: "report",
+    shown: 'the gate',
+    command: 'report',
     why: `no reply of the person's in this chat since ${since} answers this gate.`,
     shownWriting,
   });
@@ -8423,25 +8962,34 @@ function refuseUnshownGate(pd: string, slug: string, shownWriting: ShownWriting 
 // agent names the one that answered this gate, if one did. Ids and times only.
 // With `shown` (an approval), one sent by the time the stage's output was last
 // written is left out, as answeredBeforeShownStep leaves it out.
-function openQuestionRetry(pd: string, slug: string, why: string, shown?: ShownWriting): string | null {
+function openQuestionRetry(
+  pd: string,
+  slug: string,
+  why: string,
+  shown?: ShownWriting,
+): string | null {
   let held: Array<{ id: string; at: string }> = [];
   try {
     const writtenAt = shown === undefined ? null : shownLastWrittenAt(pd, shown);
-    held = personsGateReply(pd, resolveInvokingSessionId(pd), slug).elsewhere
-      .filter((entry) => writtenAt === null || entry.at > writtenAt);
+    held = personsGateReply(pd, resolveInvokingSessionId(pd), slug).elsewhere.filter(
+      (entry) => writtenAt === null || entry.at > writtenAt,
+    );
   } catch {
     held = [];
   }
   if (held.length === 0) return null;
-  return messageRetryStep(held, { question: `the "${slug}" gate`, shown: "the gate", command: "report", why },
-    ", sent while another question was on screen,");
+  return messageRetryStep(
+    held,
+    { question: `the "${slug}" gate`, shown: 'the gate', command: 'report', why },
+    ', sent while another question was on screen,',
+  );
 }
 
 function handleApprove(args: string[]): void {
   if (args.length < 1) {
     error(
-      "Usage: aidlc-state.ts approve <slug> [--user-input <text>] [--message <id>] " +
-        "[--fix-finding <review-artifact>#R-NN]...",
+      'Usage: aidlc-state.ts approve <slug> [--user-input <text>] [--message <id>] ' +
+        '[--fix-finding <review-artifact>#R-NN]...',
     );
   }
   const slug = args[0];
@@ -8451,13 +8999,9 @@ function handleApprove(args: string[]): void {
   const preflightContent = readStateFile(pd);
   const preflightStage = findStageBySlug(slug);
   if (!preflightStage) error(`Unknown stage: ${slug}`);
-  const preflightTeamGate = teamGateContext(
-    preflightContent,
-    preflightStage,
-    args.slice(1),
-  );
+  const preflightTeamGate = teamGateContext(preflightContent, preflightStage, args.slice(1));
   if (!preflightTeamGate) {
-    validateSlugInState(preflightContent, slug, "awaiting-approval");
+    validateSlugInState(preflightContent, slug, 'awaiting-approval');
   }
   const preflightDecision = verifyApprovalDecision(
     pd,
@@ -8470,8 +9014,8 @@ function handleApprove(args: string[]): void {
   );
   if (preflightTeamGate) {
     admitStageAction(pd, preflightContent, preflightStage, {
-      action: "complete",
-      entrypoint: "approve",
+      action: 'complete',
+      entrypoint: 'approve',
       unit: preflightTeamGate.unit,
       personCall: { unfinishedReviews: [] },
     });
@@ -8479,14 +9023,10 @@ function handleApprove(args: string[]): void {
     verifyStageArtifacts(
       pd,
       preflightStage,
-      "complete",
+      'complete',
       !preflightDecision.autonomousDecision && !humanPresenceGuardDisabled(),
     );
-    verifySummaryConfirmationPrecondition(
-      pd,
-      preflightContent,
-      preflightStage,
-    );
+    verifySummaryConfirmationPrecondition(pd, preflightContent, preflightStage);
   }
   // Under Guard Policy relaxed or off an edit at the open gate is a change the
   // person's Approve accepts (the review scan names it once), never a Request
@@ -8515,316 +9055,337 @@ function handleApprove(args: string[]): void {
   // advance's re-read. The original ordering is preserved: approve writes its
   // own state (slug → [x]) BEFORE delegating, so the nested re-read sees it.
   withAuditLock(pd, () => {
-  let content = readStateFile(pd);
+    let content = readStateFile(pd);
 
-  const stage = findStageBySlug(slug);
-  if (!stage) error(`Unknown stage: ${slug}`);
-  const teamGate = teamGateContext(content, stage, args.slice(1));
-  if (!teamGate) {
-    validateSlugInState(content, slug, "awaiting-approval");
-  }
-  const { approvalInput, autonomousDecision, together } = verifyApprovalDecision(
-    pd,
-    content,
-    stage,
-    userInput,
-    teamGate !== null,
-    teamGate?.unit,
-    message,
-  );
+    const stage = findStageBySlug(slug);
+    if (!stage) error(`Unknown stage: ${slug}`);
+    const teamGate = teamGateContext(content, stage, args.slice(1));
+    if (!teamGate) {
+      validateSlugInState(content, slug, 'awaiting-approval');
+    }
+    const { approvalInput, autonomousDecision, together } = verifyApprovalDecision(
+      pd,
+      content,
+      stage,
+      userInput,
+      teamGate !== null,
+      teamGate?.unit,
+      message,
+    );
 
-  if (teamGate) {
-    // A team Unit gate is always the person's to approve (checked above and below).
-    const teamPersonCall: PersonApproval = { unfinishedReviews: [] };
+    if (teamGate) {
+      // A team Unit gate is always the person's to approve (checked above and below).
+      const teamPersonCall: PersonApproval = { unfinishedReviews: [] };
+      admitStageAction(pd, content, stage, {
+        action: 'complete',
+        entrypoint: 'approve',
+        unit: teamGate.unit,
+        personCall: teamPersonCall,
+      });
+      const reviewFindingDispositions = approvalDispositionField(
+        pd,
+        teamGate.stages,
+        teamGate.unit,
+        'person',
+        fixFindings,
+      );
+      const status = unitGateStatus(pd, stage.slug, teamGate.unit, teamGate.scope);
+      if (status !== 'awaiting-approval') {
+        error(
+          `Gate for unit "${teamGate.unit}" of "${stage.slug}" is ${status}; ` +
+            'open or revise the gate before approving it.',
+        );
+      }
+      if (!humanPresenceGuardDisabled() && !humanRepliedSinceGate(pd)) {
+        refuseForAgent(
+          `Refusing to approve unit "${teamGate.unit}" for "${slug}": a real human ` +
+            `has not acted at this gate since it opened.${commandTurnHint(pd)}`,
+        );
+      }
+      const timestamp = isoTimestamp();
+      content = setField(content, 'Last Updated', timestamp);
+      try {
+        emitAudit(pd, 'GATE_APPROVED', {
+          ...teamGateFields(stage, teamGate),
+          ...(approvalInput ? { 'User Input': approvalInput } : {}),
+          ...personsWordsFields(pd, slug, message),
+          ...briefDigestField(pd, stage, teamGate.unit),
+          ...decisionsAcceptedOpenField(pd, slug, teamGate.unit),
+          ...(stage.workspace_requires ? sourceWorkFields() : {}),
+          ...(reviewFindingDispositions
+            ? {
+                [REVIEW_FINDING_DISPOSITIONS_FIELD]: reviewFindingDispositions,
+              }
+            : {}),
+          ...(teamPersonCall.unfinishedReviews.length > 0 ? { Review: 'not finished' } : {}),
+          ...personGitNameField(pd),
+        });
+      } catch (e) {
+        error(`Audit emission failed: ${errorMessage(e)}`);
+      }
+      writeStateFile(pd, content);
+      sayChangedBeforeCodeGeneration(pd, slug);
+      console.log(
+        JSON.stringify({
+          slug,
+          unit: teamGate.unit,
+          gate_scope: teamGate.scope,
+          approved: true,
+          timestamp,
+          ...(teamPersonCall.unfinishedReviews.length > 0
+            ? {
+                change_notices: [
+                  unfinishedReviewsNotice(teamPersonCall.unfinishedReviews, teamGate.unit),
+                ],
+              }
+            : {}),
+        }),
+      );
+      return;
+    }
+
+    // Artifact guard (issue #366): a stage cannot be approved without evidence of
+    // work on disk. Runs BEFORE any mutation so a refusal (error() -> exit) leaves
+    // state untouched. The nested handleAdvance / handleCompleteWorkflow below see
+    // the slug as already [x] and skip their own guard, so this is the single
+    // enforcement point on the approve path. Bypass via AIDLC_SKIP_ARTIFACT_GUARD.
+    // Covers per-unit Construction stages (globs the record's
+    // construction/<unit>/<slug>/) and code-producing stages (workspace_requires).
+    verifyStageArtifacts(
+      pd,
+      stage,
+      'complete',
+      !autonomousDecision && !humanPresenceGuardDisabled(),
+    );
+    verifySummaryConfirmationPrecondition(pd, content, stage);
+
+    // The stages the open gate's one question named and that still wait: this
+    // approval records them all, and report approves the rest in order.
+    const listedTogether = ((): string[] => {
+      if (together !== null || autonomousDecision) return [];
+      const waiting = approvesTogetherStages(content, slug);
+      const shown = openGateApprovesTogether(pd, slug);
+      return waiting && shown[0] === slug ? shown.filter((s) => waiting.includes(s)) : [];
+    })();
+
+    // Gate-revision backstop: reconcile a revision the conductor performed at an
+    // open gate but never recorded (it skipped the `reject` verb). When the ledger
+    // proves the human revised this stage's artifact at the open gate with no
+    // recorded reject (unrecordedRevisionSinceGateOpen; a write after the
+    // person's approving turn carries out the approval and does not count),
+    // backfill the missing GATE_REJECTED + STAGE_REVISING pair (tagged Recovered)
+    // and persist [R].
+    // A reviewer-bearing stage must then obtain a fresh post-rejection receipt
+    // before this command may emit the recovered gate re-entry. When that guard
+    // refuses, the durable [R] state routes the conductor through normal `revise`
+    // after review instead of leaving an invalid [?] gate open.
+    // Skipped under the off-switch and in autonomous Construction (no human at the
+    // gate, so no human-driven revision to reconcile).
+    const backstopNow =
+      !revisionBackstopDisabled() &&
+      !autonomousDecision &&
+      !guardPolicyAcceptsChanges(pd, content) &&
+      unrecordedRevisionSinceGateOpen(pd, stage);
+    if (backstopNow && !preflightBackstop) {
+      error(
+        `Refusing to approve "${slug}": revision evidence changed during the gate ` +
+          'preflight. Retry the approval so revised bytes can be checked before re-entry.',
+      );
+    }
+    if (backstopNow) {
+      const priorCount = getField(content, 'Revision Count');
+      const priorParsed = priorCount ? parseInt(priorCount, 10) : 0;
+      const revCount = (Number.isFinite(priorParsed) ? priorParsed : 0) + 1;
+      content = setField(content, 'Revision Count', String(revCount));
+      content = setCheckbox(content, slug, 'revising');
+      content = setField(content, 'Last Updated', isoTimestamp());
+      // Audit-first: a failed emission aborts before any state write (matches the
+      // GATE_APPROVED/STAGE_COMPLETED try/catch below).
+      try {
+        emitAudit(pd, 'GATE_REJECTED', {
+          Stage: slug,
+          Recovered: 'true',
+          Details:
+            'Backfilled by the revision backstop: the artifact was revised at ' +
+            'an open gate with no reject recorded',
+          ...priorAcceptedSourceFields(pd, stage),
+        });
+        emitAudit(pd, 'STAGE_REVISING', {
+          Stage: slug,
+          'Revision count': String(revCount),
+          Recovered: 'true',
+        });
+      } catch (e) {
+        error(`Audit emission failed: ${errorMessage(e)}`);
+      }
+      writeStateFile(pd, content);
+      verifyGateSensorArtifactsUnchanged(slug, backstopSensorEvaluation);
+      verifySummaryConfirmationPrecondition(pd, content, stage);
+      verifyPipelineLinkPrecondition(pd, stage);
+      if (!reviewerGateGuardDisabled()) {
+        verifyReviewerPrecondition(pd, content, stage, 'present-approval-gate');
+      }
+      enforceBlockingGateSensors(
+        pd,
+        content,
+        slug,
+        { kind: 'gate', reportResult: 'revised' },
+        backstopSensorEvaluation.issues,
+        false,
+      );
+      try {
+        emitAudit(pd, 'STAGE_AWAITING_APPROVAL', {
+          Stage: slug,
+          Recovered: 'true',
+          Details: 'Re-entering gate after backfilled revision',
+          ...gateAskFields(pd, stage, content, undefined, []),
+        });
+      } catch (e) {
+        error(`Audit emission failed: ${errorMessage(e)}`);
+      }
+      content = setCheckbox(content, slug, 'awaiting-approval');
+      content = setField(content, 'Last Updated', isoTimestamp());
+      writeStateFile(pd, content);
+    }
+
+    // The shared admission chain for approve: artifacts and summary again (they
+    // ran before the backstop above and are re-read here), then pipeline and
+    // reviewer evidence. The router preflights `approve` through the same call.
+    // The person's own approval goes over a review that never finished.
+    const personCall: PersonApproval | undefined = autonomousDecision
+      ? undefined
+      : { unfinishedReviews: [] };
     admitStageAction(pd, content, stage, {
-      action: "complete",
-      entrypoint: "approve",
-      unit: teamGate.unit,
-      personCall: teamPersonCall,
+      action: 'complete',
+      entrypoint: 'approve',
+      personCall,
     });
     const reviewFindingDispositions = approvalDispositionField(
       pd,
-      teamGate.stages,
-      teamGate.unit,
-      "person",
+      stage,
+      undefined,
+      autonomousDecision ? 'nobody' : 'person',
       fixFindings,
     );
-    const status = unitGateStatus(
-      pd,
-      stage.slug,
-      teamGate.unit,
-      teamGate.scope,
-    );
-    if (status !== "awaiting-approval") {
+
+    // Scope is required for next-stage derivation. Validate it before persisting
+    // approval: a post-write routing failure would otherwise leave `[x]` as a
+    // durable but incomplete approval and make crash recovery security-sensitive.
+    const scope = getField(content, 'Scope');
+    if (!scope) {
       error(
-        `Gate for unit "${teamGate.unit}" of "${stage.slug}" is ${status}; ` +
-          "open or revise the gate before approving it.",
+        `State file has no Scope field. Refusing to advance after approve - fix the state file first.`,
       );
     }
-    if (
-      !humanPresenceGuardDisabled() &&
-      !humanRepliedSinceGate(pd)
-    ) {
-      refuseForAgent(
-        `Refusing to approve unit "${teamGate.unit}" for "${slug}": a real human ` +
-          `has not acted at this gate since it opened.${commandTurnHint(pd)}`,
+    if (!validScopes().has(scope)) {
+      error(
+        `State file has invalid Scope "${scope}". Valid scopes: ${[...validScopes()].join(', ')}.`,
       );
     }
+
     const timestamp = isoTimestamp();
-    content = setField(content, "Last Updated", timestamp);
+
+    content = setCheckbox(content, slug, 'completed');
+    content = setField(content, 'Last Updated', timestamp);
+    const completedCount = countCheckboxes(content, 'completed');
+    content = setField(content, 'Completed', String(completedCount));
+    content = setField(content, 'Last Completed Stage', slug);
+    if (slug === 'units-generation') content = unitPlanApproved(content, approvedUnitPlan(pd));
+
+    // Capture before the first audit append. The lifecycle-facing helper is
+    // fail-open: failures produce a receipt-less completion plus a persistent
+    // warning instead of stranding GATE_APPROVED without STAGE_COMPLETED.
+    const validationFields = stageValidationAuditFields(pd, stage, content);
+    const validationWarning = validationFields[VALIDATION_WARNING_FIELD];
+
+    // Atomic audit emissions (audit-first). GATE_APPROVED records the human
+    // decision; STAGE_COMPLETED records the state transition the approval
+    // implies. Both emit here so the audit trail is correct even if the
+    // downstream advance/complete-workflow fails.
     try {
-      emitAudit(pd, "GATE_APPROVED", {
-        ...teamGateFields(stage, teamGate),
-        ...(approvalInput ? { "User Input": approvalInput } : {}),
-        ...personsWordsFields(pd, slug, message),
-        ...briefDigestField(pd, stage, teamGate.unit),
-        ...decisionsAcceptedOpenField(pd, slug, teamGate.unit),
-        ...(stage.workspace_requires ? sourceWorkFields() : {}),
-        ...(reviewFindingDispositions
-          ? {
-              [REVIEW_FINDING_DISPOSITIONS_FIELD]:
-                reviewFindingDispositions,
-            }
-          : {}),
-        ...(teamPersonCall.unfinishedReviews.length > 0 ? { Review: "not finished" } : {}),
-        ...personGitNameField(pd),
+      const gateFields: Record<string, string> = { Stage: slug };
+      if (approvalInput) gateFields['User Input'] = approvalInput;
+      if (together) {
+        // The person's one reply at the first listed stage approves this one too.
+        Object.assign(
+          gateFields,
+          approvedTogetherWithField(together.first),
+          approvedTogetherWordsFields(together.row),
+        );
+      } else if (!autonomousDecision) {
+        Object.assign(
+          gateFields,
+          personsWordsFields(pd, slug, message),
+          approvesTogetherFields(listedTogether),
+        );
+      }
+      const theirs = together !== null || !autonomousDecision;
+      if (reviewFindingDispositions) {
+        gateFields[REVIEW_FINDING_DISPOSITIONS_FIELD] = reviewFindingDispositions;
+      }
+      if ((personCall?.unfinishedReviews.length ?? 0) > 0) gateFields.Review = 'not finished';
+      Object.assign(
+        gateFields,
+        briefDigestField(pd, stage, undefined),
+        decisionsAcceptedOpenField(pd, slug, undefined),
+      );
+      if (stage.workspace_requires) Object.assign(gateFields, sourceWorkFields());
+      if (theirs) Object.assign(gateFields, personGitNameField(pd));
+      emitAudit(pd, 'GATE_APPROVED', gateFields);
+
+      emitAudit(pd, 'STAGE_COMPLETED', {
+        Stage: slug,
+        ...validationFields,
+        Details: `Stage ${stage.name} approved by gate`,
+        ...usageFields,
       });
     } catch (e) {
       error(`Audit emission failed: ${errorMessage(e)}`);
     }
+
     writeStateFile(pd, content);
     sayChangedBeforeCodeGeneration(pd, slug);
-    console.log(JSON.stringify({
-      slug,
-      unit: teamGate.unit,
-      gate_scope: teamGate.scope,
-      approved: true,
-      timestamp,
-      ...(teamPersonCall.unfinishedReviews.length > 0
-        ? { change_notices: [unfinishedReviewsNotice(teamPersonCall.unfinishedReviews, teamGate.unit)] }
-        : {}),
-    }));
-    return;
-  }
-
-  // Artifact guard (issue #366): a stage cannot be approved without evidence of
-  // work on disk. Runs BEFORE any mutation so a refusal (error() -> exit) leaves
-  // state untouched. The nested handleAdvance / handleCompleteWorkflow below see
-  // the slug as already [x] and skip their own guard, so this is the single
-  // enforcement point on the approve path. Bypass via AIDLC_SKIP_ARTIFACT_GUARD.
-  // Covers per-unit Construction stages (globs the record's
-  // construction/<unit>/<slug>/) and code-producing stages (workspace_requires).
-  verifyStageArtifacts(pd, stage, "complete", !autonomousDecision && !humanPresenceGuardDisabled());
-  verifySummaryConfirmationPrecondition(pd, content, stage);
-
-  // The stages the open gate's one question named and that still wait: this
-  // approval records them all, and report approves the rest in order.
-  const listedTogether = ((): string[] => {
-    if (together !== null || autonomousDecision) return [];
-    const waiting = approvesTogetherStages(content, slug);
-    const shown = openGateApprovesTogether(pd, slug);
-    return waiting && shown[0] === slug ? shown.filter((s) => waiting.includes(s)) : [];
-  })();
-
-  // Gate-revision backstop: reconcile a revision the conductor performed at an
-  // open gate but never recorded (it skipped the `reject` verb). When the ledger
-  // proves the human revised this stage's artifact at the open gate with no
-  // recorded reject (unrecordedRevisionSinceGateOpen; a write after the
-  // person's approving turn carries out the approval and does not count),
-  // backfill the missing GATE_REJECTED + STAGE_REVISING pair (tagged Recovered)
-  // and persist [R].
-  // A reviewer-bearing stage must then obtain a fresh post-rejection receipt
-  // before this command may emit the recovered gate re-entry. When that guard
-  // refuses, the durable [R] state routes the conductor through normal `revise`
-  // after review instead of leaving an invalid [?] gate open.
-  // Skipped under the off-switch and in autonomous Construction (no human at the
-  // gate, so no human-driven revision to reconcile).
-  const backstopNow =
-    !revisionBackstopDisabled() &&
-    !autonomousDecision &&
-    !guardPolicyAcceptsChanges(pd, content) &&
-    unrecordedRevisionSinceGateOpen(pd, stage);
-  if (backstopNow && !preflightBackstop) {
-    error(
-      `Refusing to approve "${slug}": revision evidence changed during the gate ` +
-        "preflight. Retry the approval so revised bytes can be checked before re-entry.",
-    );
-  }
-  if (backstopNow) {
-    const priorCount = getField(content, "Revision Count");
-    const priorParsed = priorCount ? parseInt(priorCount, 10) : 0;
-    const revCount = (Number.isFinite(priorParsed) ? priorParsed : 0) + 1;
-    content = setField(content, "Revision Count", String(revCount));
-    content = setCheckbox(content, slug, "revising");
-    content = setField(content, "Last Updated", isoTimestamp());
-    // Audit-first: a failed emission aborts before any state write (matches the
-    // GATE_APPROVED/STAGE_COMPLETED try/catch below).
-    try {
-      emitAudit(pd, "GATE_REJECTED", {
-        Stage: slug,
-        Recovered: "true",
-        Details:
-          "Backfilled by the revision backstop: the artifact was revised at " +
-          "an open gate with no reject recorded",
-        ...priorAcceptedSourceFields(pd, stage),
-      });
-      emitAudit(pd, "STAGE_REVISING", {
-        Stage: slug,
-        "Revision count": String(revCount),
-        Recovered: "true",
-      });
-    } catch (e) {
-      error(`Audit emission failed: ${errorMessage(e)}`);
+    if (personCall !== undefined && personCall.unfinishedReviews.length > 0) {
+      console.log(
+        JSON.stringify({ change_notices: [unfinishedReviewsNotice(personCall.unfinishedReviews)] }),
+      );
     }
-    writeStateFile(pd, content);
-    verifyGateSensorArtifactsUnchanged(slug, backstopSensorEvaluation);
-    verifySummaryConfirmationPrecondition(pd, content, stage);
-    verifyPipelineLinkPrecondition(pd, stage);
-    if (!reviewerGateGuardDisabled()) {
-      verifyReviewerPrecondition(pd, content, stage, "present-approval-gate");
+
+    // No explicit consume step (ledger-event design): the GATE_APPROVED
+    // emitted by this commit IS the freshness boundary for the next gate. A second
+    // gate auto-cascaded in the same human turn finds the last gate resolution
+    // (this GATE_APPROVED) AFTER the only HUMAN_TURN, so humanActedSinceGate refuses
+    // it — one commit per human turn, from ledger order, with no marker to flip.
+    const next = nextInScopeStage(slug, scope, content);
+    if (next) {
+      // Delegate to handleAdvance. The slug is now [x], so handleAdvance takes
+      // the alreadyMarkedCompleted path and skips re-emitting STAGE_COMPLETED.
+      // Reentrant call — runs under the depth-2 lock without re-acquire.
+      handleAdvance([slug], validationWarning, personCall);
+    } else if (buildWaitsForPush(content)) {
+      // A Unit's build: its push finishes the work (aidlc-unit.ts push).
+      console.log(
+        JSON.stringify({
+          approved: slug,
+          completed_count: completedCount,
+          status: getField(content, 'Status') ?? null,
+        }),
+      );
+    } else {
+      // Final stage — complete the workflow. handleCompleteWorkflow re-sets
+      // the checkbox to [x] (idempotent) and emits PHASE_COMPLETED +
+      // PHASE_VERIFIED + WORKFLOW_COMPLETED. Reentrant call — see above.
+      handleCompleteWorkflow([slug], validationWarning, personCall);
     }
-    enforceBlockingGateSensors(
-      pd,
-      content,
-      slug,
-      { kind: "gate", reportResult: "revised" },
-      backstopSensorEvaluation.issues,
-      false,
-    );
-    try {
-      emitAudit(pd, "STAGE_AWAITING_APPROVAL", {
-        Stage: slug,
-        Recovered: "true",
-        Details: "Re-entering gate after backfilled revision",
-        ...gateAskFields(pd, stage, content, undefined, []),
-      });
-    } catch (e) {
-      error(`Audit emission failed: ${errorMessage(e)}`);
-    }
-    content = setCheckbox(content, slug, "awaiting-approval");
-    content = setField(content, "Last Updated", isoTimestamp());
-    writeStateFile(pd, content);
-  }
-
-  // The shared admission chain for approve: artifacts and summary again (they
-  // ran before the backstop above and are re-read here), then pipeline and
-  // reviewer evidence. The router preflights `approve` through the same call.
-  // The person's own approval goes over a review that never finished.
-  const personCall: PersonApproval | undefined = autonomousDecision
-    ? undefined
-    : { unfinishedReviews: [] };
-  admitStageAction(pd, content, stage, {
-    action: "complete",
-    entrypoint: "approve",
-    personCall,
-  });
-  const reviewFindingDispositions = approvalDispositionField(
-    pd,
-    stage,
-    undefined,
-    autonomousDecision ? "nobody" : "person",
-    fixFindings,
-  );
-
-  // Scope is required for next-stage derivation. Validate it before persisting
-  // approval: a post-write routing failure would otherwise leave `[x]` as a
-  // durable but incomplete approval and make crash recovery security-sensitive.
-  const scope = getField(content, "Scope");
-  if (!scope) {
-    error(
-      `State file has no Scope field. Refusing to advance after approve - fix the state file first.`,
-    );
-  }
-  if (!validScopes().has(scope)) {
-    error(
-      `State file has invalid Scope "${scope}". Valid scopes: ${[...validScopes()].join(", ")}.`,
-    );
-  }
-
-  const timestamp = isoTimestamp();
-
-  content = setCheckbox(content, slug, "completed");
-  content = setField(content, "Last Updated", timestamp);
-  const completedCount = countCheckboxes(content, "completed");
-  content = setField(content, "Completed", String(completedCount));
-  content = setField(content, "Last Completed Stage", slug);
-  if (slug === "units-generation") content = unitPlanApproved(content, approvedUnitPlan(pd));
-
-  // Capture before the first audit append. The lifecycle-facing helper is
-  // fail-open: failures produce a receipt-less completion plus a persistent
-  // warning instead of stranding GATE_APPROVED without STAGE_COMPLETED.
-  const validationFields = stageValidationAuditFields(pd, stage, content);
-  const validationWarning = validationFields[VALIDATION_WARNING_FIELD];
-
-  // Atomic audit emissions (audit-first). GATE_APPROVED records the human
-  // decision; STAGE_COMPLETED records the state transition the approval
-  // implies. Both emit here so the audit trail is correct even if the
-  // downstream advance/complete-workflow fails.
-  try {
-    const gateFields: Record<string, string> = { Stage: slug };
-    if (approvalInput) gateFields["User Input"] = approvalInput;
-    if (together) {
-      // The person's one reply at the first listed stage approves this one too.
-      Object.assign(gateFields, approvedTogetherWithField(together.first), approvedTogetherWordsFields(together.row));
-    } else if (!autonomousDecision) {
-      Object.assign(gateFields, personsWordsFields(pd, slug, message), approvesTogetherFields(listedTogether));
-    }
-    const theirs = together !== null || !autonomousDecision;
-    if (reviewFindingDispositions) {
-      gateFields[REVIEW_FINDING_DISPOSITIONS_FIELD] =
-        reviewFindingDispositions;
-    }
-    if ((personCall?.unfinishedReviews.length ?? 0) > 0) gateFields.Review = "not finished";
-    Object.assign(gateFields, briefDigestField(pd, stage, undefined), decisionsAcceptedOpenField(pd, slug, undefined));
-    if (stage.workspace_requires) Object.assign(gateFields, sourceWorkFields());
-    if (theirs) Object.assign(gateFields, personGitNameField(pd));
-    emitAudit(pd, "GATE_APPROVED", gateFields);
-
-    emitAudit(pd, "STAGE_COMPLETED", {
-      Stage: slug,
-      ...validationFields,
-      Details: `Stage ${stage.name} approved by gate`,
-      ...usageFields,
-    });
-  } catch (e) {
-    error(`Audit emission failed: ${errorMessage(e)}`);
-  }
-
-  writeStateFile(pd, content);
-  sayChangedBeforeCodeGeneration(pd, slug);
-  if (personCall !== undefined && personCall.unfinishedReviews.length > 0) {
-    console.log(JSON.stringify({ change_notices: [unfinishedReviewsNotice(personCall.unfinishedReviews)] }));
-  }
-
-  // No explicit consume step (ledger-event design): the GATE_APPROVED
-  // emitted by this commit IS the freshness boundary for the next gate. A second
-  // gate auto-cascaded in the same human turn finds the last gate resolution
-  // (this GATE_APPROVED) AFTER the only HUMAN_TURN, so humanActedSinceGate refuses
-  // it — one commit per human turn, from ledger order, with no marker to flip.
-  const next = nextInScopeStage(slug, scope, content);
-  if (next) {
-    // Delegate to handleAdvance. The slug is now [x], so handleAdvance takes
-    // the alreadyMarkedCompleted path and skips re-emitting STAGE_COMPLETED.
-    // Reentrant call — runs under the depth-2 lock without re-acquire.
-    handleAdvance([slug], validationWarning, personCall);
-  } else if (buildWaitsForPush(content)) {
-    // A Unit's build: its push finishes the work (aidlc-unit.ts push).
-    console.log(JSON.stringify({ approved: slug, completed_count: completedCount, status: getField(content, "Status") ?? null }));
-  } else {
-    // Final stage — complete the workflow. handleCompleteWorkflow re-sets
-    // the checkbox to [x] (idempotent) and emits PHASE_COMPLETED +
-    // PHASE_VERIFIED + WORKFLOW_COMPLETED. Reentrant call — see above.
-    handleCompleteWorkflow([slug], validationWarning, personCall);
-  }
   });
 }
 
 // The Unit plan as the person approved it; none written yet reads as no plan.
 function approvedUnitPlan(pd: string): string {
   try {
-    return readFileSync(unitDependencyPath(pd), "utf-8");
+    return readFileSync(unitDependencyPath(pd), 'utf-8');
   } catch {
-    return "";
+    return '';
   }
 }
 
@@ -8851,7 +9412,7 @@ function getFlagValue(args: string[], flag: string): string | undefined {
     error(`${flag} expects a value, got end of arguments.`);
   }
   const val = args[idx + 1];
-  if (val.startsWith("--")) {
+  if (val.startsWith('--')) {
     error(`${flag} expects a value, got another flag: "${val}". Did you forget the value?`);
   }
   return val;
@@ -8881,10 +9442,8 @@ function getFlagValues(args: string[], flag: string): string[] {
       error(`${flag} expects a value, got end of arguments.`);
     }
     const value = args[i + 1];
-    if (value.startsWith("--")) {
-      error(
-        `${flag} expects a value, got another flag: "${value}". Did you forget the value?`,
-      );
+    if (value.startsWith('--')) {
+      error(`${flag} expects a value, got another flag: "${value}". Did you forget the value?`);
     }
     values.push(value);
     i++;
@@ -8894,11 +9453,15 @@ function getFlagValues(args: string[], flag: string): string[] {
 
 // Flag parser for approve: --user-input and --message (values), and each
 // --fix-finding (an open finding the person asked to have fixed).
-function parseApproveFlags(args: string[]): { userInput?: string; message?: string; fixFindings: string[] } {
+function parseApproveFlags(args: string[]): {
+  userInput?: string;
+  message?: string;
+  fixFindings: string[];
+} {
   return {
-    userInput: getFlagValue(args, "--user-input"),
-    message: getFlagValue(args, "--message"),
-    fixFindings: getFlagValues(args, "--fix-finding"),
+    userInput: getFlagValue(args, '--user-input'),
+    message: getFlagValue(args, '--message'),
+    fixFindings: getFlagValues(args, '--fix-finding'),
   };
 }
 
@@ -8915,24 +9478,18 @@ function handleReject(args: string[]): void {
   if (args.length < 1) {
     error(
       'Usage: aidlc-state.ts reject <slug> [--user-input "Request Changes"] ' +
-        "[--feedback <text>] [--message <id>] " +
-        "[--reject-finding <review-artifact>#R-NN=<human reason>]... " +
-        "[--reopen-finding <review-artifact>#R-NN=<human reason>]...",
+        '[--feedback <text>] [--message <id>] ' +
+        '[--reject-finding <review-artifact>#R-NN=<human reason>]... ' +
+        '[--reopen-finding <review-artifact>#R-NN=<human reason>]...',
     );
   }
   const slug = args[0];
-  let feedback =
-    (getTextFlagValue(args.slice(1), "--feedback") ??
-      getTextFlagValue(args.slice(1), "--reason"))?.trim();
-  const rejectedFindings = getFlagValues(
-    args.slice(1),
-    "--reject-finding",
-  );
-  const reopenedFindings = getFlagValues(
-    args.slice(1),
-    "--reopen-finding",
-  );
-  const message = getFlagValue(args.slice(1), "--message");
+  let feedback = (
+    getTextFlagValue(args.slice(1), '--feedback') ?? getTextFlagValue(args.slice(1), '--reason')
+  )?.trim();
+  const rejectedFindings = getFlagValues(args.slice(1), '--reject-finding');
+  const reopenedFindings = getFlagValues(args.slice(1), '--reopen-finding');
+  const message = getFlagValue(args.slice(1), '--message');
 
   const pd = resolveProjectDir(projectDir);
   // C2b lost-update safety: validate→increment Revision Count→emit-audit→write
@@ -8942,267 +9499,261 @@ function handleReject(args: string[]): void {
   // serialises, and re-running the same input recomputes from the locked
   // snapshot rather than double-incrementing a stale value.
   withAuditLock(pd, () => {
-  let content = readStateFile(pd);
+    let content = readStateFile(pd);
 
-  const stage = findStageBySlug(slug);
-  if (!stage) error(`Unknown stage: ${slug}`);
-  const teamGate = teamGateContext(content, stage, args.slice(1));
-  if (!teamGate) {
-    validateSlugInState(content, slug, ["awaiting-approval", "in-progress"]);
-  }
-  const feedbackStatus = guardRecoveryFeedbackStatus(pd, content, slug, teamGate?.unit);
-  if (feedbackStatus === "other-remedy") {
-    const selectedAction = selectedGuardRecoveryRemedyAction(
-      pd,
-      content,
-      slug,
-      teamGate?.unit,
-    );
-    // No remedy on the person's latest reply (none recorded yet, or a reply of
-    // theirs came after one was): the agent records the one it read from it.
-    refuseForAgent(
-      selectedAction
-        ? `Refusing to reject "${slug}": the recovery-question choice was not Request Changes. The selected action ` +
-          `was "${selectedAction}". Carry it out, or re-present the recovery question and wait for the human to ` +
-          "choose Request Changes."
-        : `Refusing to reject "${slug}": no recovery choice is recorded on the person's latest reply yet. ` +
-          "Record the one you read from it with " +
-          `\`${aidlcToolInvocation("log")} answer --stage ${slug} --checkpoint guard-recovery ` +
-          "--details 'Request Changes: <their words>'` (or the remedy they chose), then retry.",
-      { personDecided: true },
-    );
-  }
-  if (feedbackStatus === "awaiting-feedback") {
-    refuseForAgent(
-      `Refusing to reject "${slug}": what the person asked to change is not on the recovery record yet. ` +
-        "When they have said it, record it with " +
-        `\`${aidlcToolInvocation("log")} answer --stage ${slug} --checkpoint guard-recovery ` +
-        "--details 'Request Changes: <their words>'` and retry; when they have not, ask \"What should change?\" " +
-        "and end the turn.",
-    );
-  }
-  const autonomousDecision =
-    !teamGate &&
-    getField(content, "Construction Checkpoints") !== "enabled" &&
-    isAutonomousConstructionGate(content, stage, pd);
-  // The person's own words. Their replies since the last decision and since
-  // the stage started (or the one message the agent named), kept whole by the
-  // human-turn hook, are the feedback, and the conductor's text is kept beside
-  // them as the Conductor Summary: at a gate and after a guard-recovery Request
-  // Changes alike. Autonomous Construction has no person at the gate. With no
-  // recorded words the conductor's text is the feedback.
-  const conductorFeedback = feedback;
-  let personsWords: string | null = null;
-  let personsMessage: string | null = null;
-  let personsMessages: Record<string, string> = {};
-  if (!autonomousDecision && (feedbackStatus === "not-applicable" || feedbackStatus === "ready")) {
-    if (message !== undefined && !humanPresenceGuardDisabled()) {
-      const proof = proveMessage(pd, message, "change request");
-      if ("refusal" in proof) refuseForAgent(proof.refusal);
+    const stage = findStageBySlug(slug);
+    if (!stage) error(`Unknown stage: ${slug}`);
+    const teamGate = teamGateContext(content, stage, args.slice(1));
+    if (!teamGate) {
+      validateSlugInState(content, slug, ['awaiting-approval', 'in-progress']);
     }
-    try {
-      if (message !== undefined) {
-        const named = readMessage(pd, message);
-        const words = named?.words ? personsWordsText(named.words) : null;
-        personsWords = words && !isNonAnswer(words) ? words : null;
-        personsMessage = message;
-      } else {
-        const reply = personsGateReply(pd, resolveInvokingSessionId(pd), slug);
-        personsWords = reply.words;
-        personsMessage = reply.messageId;
-        personsMessages = windowMessageIds(reply);
-      }
-    } catch {
-      personsWords = null;
-    }
-  }
-  // Beside their words the agent's text is its own, kept whole: nothing
-  // compares the two.
-  const conductorSummary = personsWords !== null && conductorFeedback ? conductorFeedback : undefined;
-  if (personsWords !== null) feedback = personsWords;
-  if (!feedback) {
-    refuseForAgent(
-      `Refusing to reject "${slug}": Request Changes requires nonblank revision feedback in ` +
-        "--feedback (or --reason through aidlc-orchestrate.ts report). Ask \"What should change?\", " +
-        "end the turn, and pass their answer.",
-    );
-  }
-  if (isNonAnswer(feedback)) {
-    refuseForAgent(
-      `Refusing to reject "${slug}": revision feedback ${formatReceivedReply(feedback)} is ` +
-        "cancellation boilerplate. Re-present the original held gate with every offered choice " +
-        "and wait for the human to choose one.",
-    );
-  }
-
-  const autonomousMode = isAutonomousMode(content);
-  const recoveryResetNeedsHuman =
-    !teamGate &&
-    autonomousMode &&
-    reviewRecoverySpentInCurrentAttempt(pd, content, stage);
-  // A change request stands on a reply of the person's since the last decision
-  // and since the stage started, as an approval does: the request that started
-  // the work asked for no change to what the stage made. A guard-recovery
-  // choice binds its own reply above.
-  const sinceStageStart = feedbackStatus !== "not-applicable" || repliedSinceStageStart(pd, slug, message);
-  // A message the agent named (proved above) is their reply since the last
-  // decision, whichever question was on screen when it came.
-  const repliedHere = (message !== undefined && feedbackStatus === "not-applicable" && !autonomousDecision) ||
-    humanRepliedSinceGate(pd);
-  if (
-    !autonomousDecision && !humanPresenceGuardDisabled() && repliedHere && !sinceStageStart
-  ) {
-    refuseForAgent(stageStartFloorRefusal("request changes for", slug, message));
-  }
-  // Once the gate is shown, a change request stands on a reply after it, unless
-  // the agent names the message it read the request from. A stage still
-  // running ("that's wrong, redo it" mid-stage) and a guard-recovery choice
-  // (it binds its own reply above) need only the checks around this one.
-  const gate = { stage: slug, ...(teamGate ? { unit: teamGate.unit } : {}) };
-  if (
-    !autonomousDecision && !humanPresenceGuardDisabled() && repliedHere &&
-    feedbackStatus === "not-applicable" && message === undefined &&
-    personRepliedSinceGateShown(pd, gate) === false
-  ) {
-    refuseGateShownAfterReply(pd, "request changes for", slug, gate);
-  }
-  if (
-    (!autonomousDecision || recoveryResetNeedsHuman) &&
-    !humanPresenceGuardDisabled() &&
-    !repliedHere
-  ) {
-    if (recoveryResetNeedsHuman) {
+    const feedbackStatus = guardRecoveryFeedbackStatus(pd, content, slug, teamGate?.unit);
+    if (feedbackStatus === 'other-remedy') {
+      const selectedAction = selectedGuardRecoveryRemedyAction(pd, content, slug, teamGate?.unit);
+      // No remedy on the person's latest reply (none recorded yet, or a reply of
+      // theirs came after one was): the agent records the one it read from it.
       refuseForAgent(
-        `Cannot request changes for "${slug}" because its recovery review has already ` +
-          `been used and only a new human choice can start another review attempt. Present ` +
-          `the situation at the approval question and wait for a typed Request Changes choice.${unattendedHumanPresenceHint(pd)}`,
+        selectedAction
+          ? `Refusing to reject "${slug}": the recovery-question choice was not Request Changes. The selected action ` +
+              `was "${selectedAction}". Carry it out, or re-present the recovery question and wait for the human to ` +
+              'choose Request Changes.'
+          : `Refusing to reject "${slug}": no recovery choice is recorded on the person's latest reply yet. ` +
+              'Record the one you read from it with ' +
+              `\`${aidlcToolInvocation('log')} answer --stage ${slug} --checkpoint guard-recovery ` +
+              "--details 'Request Changes: <their words>'` (or the remedy they chose), then retry.",
+        { personDecided: true },
       );
     }
-    const why = "no new human reply has been received for this approval question.";
-    const retry = feedbackStatus === "not-applicable" ? openQuestionRetry(pd, slug, why) : null;
-    if (retry !== null) refuseForAgent(retry, { personDecided: true });
-    refuseForAgent(
-      `Cannot request changes for "${slug}" because ${why} Wait for the human to type Request Changes and their ` +
-        `feedback, then retry.${commandTurnHint(pd)}${unattendedHumanPresenceHint(pd)}`,
-    );
-  }
-
-  let reviewFindingDispositions: string | undefined;
-  try {
-    reviewFindingDispositions = rejectedFindingDispositionField(
-      pd,
-      teamGate?.stages ?? stage,
-      rejectedFindings,
-      teamGate?.unit,
-      reopenedFindings,
-    );
-  } catch (e) {
-    if (e instanceof LaterStageFindingRejection) refuseForAgent(e.message);
-    throw e;
-  }
-
-  if (teamGate) {
-    const priorStatus = unitGateStatus(
-      pd,
-      stage.slug,
-      teamGate.unit,
-      teamGate.scope,
-    );
+    if (feedbackStatus === 'awaiting-feedback') {
+      refuseForAgent(
+        `Refusing to reject "${slug}": what the person asked to change is not on the recovery record yet. ` +
+          'When they have said it, record it with ' +
+          `\`${aidlcToolInvocation('log')} answer --stage ${slug} --checkpoint guard-recovery ` +
+          '--details \'Request Changes: <their words>\'` and retry; when they have not, ask "What should change?" ' +
+          'and end the turn.',
+      );
+    }
+    const autonomousDecision =
+      !teamGate &&
+      getField(content, 'Construction Checkpoints') !== 'enabled' &&
+      isAutonomousConstructionGate(content, stage, pd);
+    // The person's own words. Their replies since the last decision and since
+    // the stage started (or the one message the agent named), kept whole by the
+    // human-turn hook, are the feedback, and the conductor's text is kept beside
+    // them as the Conductor Summary: at a gate and after a guard-recovery Request
+    // Changes alike. Autonomous Construction has no person at the gate. With no
+    // recorded words the conductor's text is the feedback.
+    const conductorFeedback = feedback;
+    let personsWords: string | null = null;
+    let personsMessage: string | null = null;
+    let personsMessages: Record<string, string> = {};
     if (
-      priorStatus !== "awaiting-approval" &&
-      priorStatus !== "pending"
+      !autonomousDecision &&
+      (feedbackStatus === 'not-applicable' || feedbackStatus === 'ready')
     ) {
-      error(
-        `Gate for unit "${teamGate.unit}" of "${stage.slug}" is ${priorStatus}; ` +
-          "only a pending or awaiting gate can be rejected.",
+      if (message !== undefined && !humanPresenceGuardDisabled()) {
+        const proof = proveMessage(pd, message, 'change request');
+        if ('refusal' in proof) refuseForAgent(proof.refusal);
+      }
+      try {
+        if (message !== undefined) {
+          const named = readMessage(pd, message);
+          const words = named?.words ? personsWordsText(named.words) : null;
+          personsWords = words && !isNonAnswer(words) ? words : null;
+          personsMessage = message;
+        } else {
+          const reply = personsGateReply(pd, resolveInvokingSessionId(pd), slug);
+          personsWords = reply.words;
+          personsMessage = reply.messageId;
+          personsMessages = windowMessageIds(reply);
+        }
+      } catch {
+        personsWords = null;
+      }
+    }
+    // Beside their words the agent's text is its own, kept whole: nothing
+    // compares the two.
+    const conductorSummary =
+      personsWords !== null && conductorFeedback ? conductorFeedback : undefined;
+    if (personsWords !== null) feedback = personsWords;
+    if (!feedback) {
+      refuseForAgent(
+        `Refusing to reject "${slug}": Request Changes requires nonblank revision feedback in ` +
+          '--feedback (or --reason through aidlc-orchestrate.ts report). Ask "What should change?", ' +
+          'end the turn, and pass their answer.',
       );
     }
-    const current = getField(content, "Revision Count");
+    if (isNonAnswer(feedback)) {
+      refuseForAgent(
+        `Refusing to reject "${slug}": revision feedback ${formatReceivedReply(feedback)} is ` +
+          'cancellation boilerplate. Re-present the original held gate with every offered choice ' +
+          'and wait for the human to choose one.',
+      );
+    }
+
+    const autonomousMode = isAutonomousMode(content);
+    const recoveryResetNeedsHuman =
+      !teamGate && autonomousMode && reviewRecoverySpentInCurrentAttempt(pd, content, stage);
+    // A change request stands on a reply of the person's since the last decision
+    // and since the stage started, as an approval does: the request that started
+    // the work asked for no change to what the stage made. A guard-recovery
+    // choice binds its own reply above.
+    const sinceStageStart =
+      feedbackStatus !== 'not-applicable' || repliedSinceStageStart(pd, slug, message);
+    // A message the agent named (proved above) is their reply since the last
+    // decision, whichever question was on screen when it came.
+    const repliedHere =
+      (message !== undefined && feedbackStatus === 'not-applicable' && !autonomousDecision) ||
+      humanRepliedSinceGate(pd);
+    if (!autonomousDecision && !humanPresenceGuardDisabled() && repliedHere && !sinceStageStart) {
+      refuseForAgent(stageStartFloorRefusal('request changes for', slug, message));
+    }
+    // Once the gate is shown, a change request stands on a reply after it, unless
+    // the agent names the message it read the request from. A stage still
+    // running ("that's wrong, redo it" mid-stage) and a guard-recovery choice
+    // (it binds its own reply above) need only the checks around this one.
+    const gate = { stage: slug, ...(teamGate ? { unit: teamGate.unit } : {}) };
+    if (
+      !autonomousDecision &&
+      !humanPresenceGuardDisabled() &&
+      repliedHere &&
+      feedbackStatus === 'not-applicable' &&
+      message === undefined &&
+      personRepliedSinceGateShown(pd, gate) === false
+    ) {
+      refuseGateShownAfterReply(pd, 'request changes for', slug, gate);
+    }
+    if (
+      (!autonomousDecision || recoveryResetNeedsHuman) &&
+      !humanPresenceGuardDisabled() &&
+      !repliedHere
+    ) {
+      if (recoveryResetNeedsHuman) {
+        refuseForAgent(
+          `Cannot request changes for "${slug}" because its recovery review has already ` +
+            `been used and only a new human choice can start another review attempt. Present ` +
+            `the situation at the approval question and wait for a typed Request Changes choice.${unattendedHumanPresenceHint(pd)}`,
+        );
+      }
+      const why = 'no new human reply has been received for this approval question.';
+      const retry = feedbackStatus === 'not-applicable' ? openQuestionRetry(pd, slug, why) : null;
+      if (retry !== null) refuseForAgent(retry, { personDecided: true });
+      refuseForAgent(
+        `Cannot request changes for "${slug}" because ${why} Wait for the human to type Request Changes and their ` +
+          `feedback, then retry.${commandTurnHint(pd)}${unattendedHumanPresenceHint(pd)}`,
+      );
+    }
+
+    let reviewFindingDispositions: string | undefined;
+    try {
+      reviewFindingDispositions = rejectedFindingDispositionField(
+        pd,
+        teamGate?.stages ?? stage,
+        rejectedFindings,
+        teamGate?.unit,
+        reopenedFindings,
+      );
+    } catch (e) {
+      if (e instanceof LaterStageFindingRejection) refuseForAgent(e.message);
+      throw e;
+    }
+
+    if (teamGate) {
+      const priorStatus = unitGateStatus(pd, stage.slug, teamGate.unit, teamGate.scope);
+      if (priorStatus !== 'awaiting-approval' && priorStatus !== 'pending') {
+        error(
+          `Gate for unit "${teamGate.unit}" of "${stage.slug}" is ${priorStatus}; ` +
+            'only a pending or awaiting gate can be rejected.',
+        );
+      }
+      const current = getField(content, 'Revision Count');
+      const parsed = current ? parseInt(current, 10) : 0;
+      const revCount = (Number.isFinite(parsed) ? parsed : 0) + 1;
+      content = setField(content, 'Revision Count', String(revCount));
+      const timestamp = isoTimestamp();
+      content = setField(content, 'Last Updated', timestamp);
+      const fields = teamGateFields(stage, teamGate);
+      try {
+        emitAudit(pd, 'GATE_REJECTED', {
+          ...fields,
+          Feedback: feedback,
+          ...(conductorSummary ? { [CONDUCTOR_SUMMARY_FIELD]: conductorSummary } : {}),
+          ...(personsMessage ? { [PERSONS_MESSAGE_FIELD]: personsMessage } : {}),
+          ...personsMessages,
+          ...(reviewFindingDispositions
+            ? {
+                [REVIEW_FINDING_DISPOSITIONS_FIELD]: reviewFindingDispositions,
+              }
+            : {}),
+          ...personGitNameField(pd),
+        });
+        emitAudit(pd, 'STAGE_REVISING', {
+          ...fields,
+          'Revision count': String(revCount),
+          Feedback: feedback,
+        });
+      } catch (e) {
+        error(`Audit emission failed: ${errorMessage(e)}`);
+      }
+      writeStateFile(pd, content);
+      console.log(
+        JSON.stringify({
+          slug,
+          unit: teamGate.unit,
+          gate_scope: teamGate.scope,
+          new_state: 'revising',
+          revision_count: revCount,
+          timestamp,
+          ...personsFeedbackOutput(personsWords),
+        }),
+      );
+      return;
+    }
+
+    // Increment Revision Count. Guard against non-numeric values (missing field,
+    // manual edits, legacy state files) by coercing non-integers to 0.
+    const current = getField(content, 'Revision Count');
     const parsed = current ? parseInt(current, 10) : 0;
     const revCount = (Number.isFinite(parsed) ? parsed : 0) + 1;
-    content = setField(content, "Revision Count", String(revCount));
+    content = setField(content, 'Revision Count', String(revCount));
+
+    content = setCheckbox(content, slug, 'revising');
     const timestamp = isoTimestamp();
-    content = setField(content, "Last Updated", timestamp);
-    const fields = teamGateFields(stage, teamGate);
+    content = setField(content, 'Last Updated', timestamp);
+
     try {
-      emitAudit(pd, "GATE_REJECTED", {
-        ...fields,
+      const rejFields: Record<string, string> = {
+        Stage: slug,
         Feedback: feedback,
         ...(conductorSummary ? { [CONDUCTOR_SUMMARY_FIELD]: conductorSummary } : {}),
         ...(personsMessage ? { [PERSONS_MESSAGE_FIELD]: personsMessage } : {}),
         ...personsMessages,
-        ...(reviewFindingDispositions
-          ? {
-              [REVIEW_FINDING_DISPOSITIONS_FIELD]:
-                reviewFindingDispositions,
-            }
-          : {}),
-        ...personGitNameField(pd),
-      });
-      emitAudit(pd, "STAGE_REVISING", {
-        ...fields,
-        "Revision count": String(revCount),
+        ...priorAcceptedSourceFields(pd, stage),
+      };
+      if (reviewFindingDispositions) {
+        rejFields[REVIEW_FINDING_DISPOSITIONS_FIELD] = reviewFindingDispositions;
+      }
+      if (!autonomousDecision) Object.assign(rejFields, personGitNameField(pd));
+      emitAudit(pd, 'GATE_REJECTED', rejFields);
+      emitAudit(pd, 'STAGE_REVISING', {
+        Stage: slug,
+        'Revision count': String(revCount),
         Feedback: feedback,
       });
     } catch (e) {
       error(`Audit emission failed: ${errorMessage(e)}`);
     }
+
     writeStateFile(pd, content);
-    console.log(JSON.stringify({
-      slug,
-      unit: teamGate.unit,
-      gate_scope: teamGate.scope,
-      new_state: "revising",
-      revision_count: revCount,
-      timestamp,
-      ...personsFeedbackOutput(personsWords),
-    }));
-    return;
-  }
-
-  // Increment Revision Count. Guard against non-numeric values (missing field,
-  // manual edits, legacy state files) by coercing non-integers to 0.
-  const current = getField(content, "Revision Count");
-  const parsed = current ? parseInt(current, 10) : 0;
-  const revCount = (Number.isFinite(parsed) ? parsed : 0) + 1;
-  content = setField(content, "Revision Count", String(revCount));
-
-  content = setCheckbox(content, slug, "revising");
-  const timestamp = isoTimestamp();
-  content = setField(content, "Last Updated", timestamp);
-
-  try {
-    const rejFields: Record<string, string> = {
-      Stage: slug,
-      Feedback: feedback,
-      ...(conductorSummary ? { [CONDUCTOR_SUMMARY_FIELD]: conductorSummary } : {}),
-      ...(personsMessage ? { [PERSONS_MESSAGE_FIELD]: personsMessage } : {}),
-      ...personsMessages,
-      ...priorAcceptedSourceFields(pd, stage),
-    };
-    if (reviewFindingDispositions) {
-      rejFields[REVIEW_FINDING_DISPOSITIONS_FIELD] =
-        reviewFindingDispositions;
-    }
-    if (!autonomousDecision) Object.assign(rejFields, personGitNameField(pd));
-    emitAudit(pd, "GATE_REJECTED", rejFields);
-    emitAudit(pd, "STAGE_REVISING", {
-      Stage: slug,
-      "Revision count": String(revCount),
-      Feedback: feedback,
-    });
-  } catch (e) {
-    error(`Audit emission failed: ${errorMessage(e)}`);
-  }
-
-  writeStateFile(pd, content);
-  console.log(JSON.stringify({
-    slug,
-    new_state: "revising",
-    revision_count: revCount,
-    timestamp,
-    ...personsFeedbackOutput(personsWords),
-  }));
+    console.log(
+      JSON.stringify({
+        slug,
+        new_state: 'revising',
+        revision_count: revCount,
+        timestamp,
+        ...personsFeedbackOutput(personsWords),
+      }),
+    );
   });
 }
 
@@ -9210,7 +9761,7 @@ function handleReject(args: string[]): void {
 // `report` can say they need no rewording; the words stay on the record, never
 // in an engine print.
 function personsFeedbackOutput(personsWords: string | null): Record<string, string> {
-  return personsWords === null ? {} : { feedback_source: "person" };
+  return personsWords === null ? {} : { feedback_source: 'person' };
 }
 
 // revise <slug> — fire gate-bound sensors, then transition [R] → [?]
@@ -9218,13 +9769,13 @@ function personsFeedbackOutput(personsWords: string | null): Record<string, stri
 function handleRevise(args: string[]): void {
   if (args.length < 1) {
     error(
-      "Usage: aidlc-state.ts revise <slug> [--override-blocking-sensors] " +
-        "[--user-input <choice>] [--approves-together <csv>]",
+      'Usage: aidlc-state.ts revise <slug> [--override-blocking-sensors] ' +
+        '[--user-input <choice>] [--approves-together <csv>]',
     );
   }
   const slug = args[0];
-  const overrideBlockingSensors = args.includes("--override-blocking-sensors");
-  const overrideInput = getFlagValue(args.slice(1), "--user-input");
+  const overrideBlockingSensors = args.includes('--override-blocking-sensors');
+  const overrideInput = getFlagValue(args.slice(1), '--user-input');
 
   const pd = resolveProjectDir(projectDir);
   // Sensor dispatch MUST stay outside the state transaction: aidlc-sensor.ts
@@ -9232,11 +9783,7 @@ function handleRevise(args: string[]): void {
   const preflightContent = readStateFile(pd);
   const preflightStage = findStageBySlug(slug);
   if (!preflightStage) error(`Unknown stage: ${slug}`);
-  const preflightTeamGate = teamGateContext(
-    preflightContent,
-    preflightStage,
-    args.slice(1),
-  );
+  const preflightTeamGate = teamGateContext(preflightContent, preflightStage, args.slice(1));
   if (preflightTeamGate) {
     const status = unitGateStatus(
       pd,
@@ -9244,17 +9791,17 @@ function handleRevise(args: string[]): void {
       preflightTeamGate.unit,
       preflightTeamGate.scope,
     );
-    if (status !== "revising") {
+    if (status !== 'revising') {
       error(
         `Gate for unit "${preflightTeamGate.unit}" of "${preflightStage.slug}" is ${status}; ` +
-          "only a revising gate can re-enter approval.",
+          'only a revising gate can re-enter approval.',
       );
     }
   } else {
-    validateSlugInState(preflightContent, slug, "revising");
+    validateSlugInState(preflightContent, slug, 'revising');
   }
   admitStageAction(pd, preflightContent, preflightStage, {
-    action: "revise",
+    action: 'revise',
     ...(preflightTeamGate ? { unit: preflightTeamGate.unit } : {}),
   });
   const gateSensorEvaluation = fireGateSensors(
@@ -9268,7 +9815,7 @@ function handleRevise(args: string[]): void {
     pd,
     preflightContent,
     slug,
-    { kind: "gate", reportResult: "revised" },
+    { kind: 'gate', reportResult: 'revised' },
     gateSensorEvaluation.issues,
     overrideBlockingSensors,
     overrideInput,
@@ -9276,84 +9823,79 @@ function handleRevise(args: string[]): void {
 
   // C2b lost-update safety: validate→transition→emit-audit→write under one lock.
   withAuditLock(pd, () => {
-  let content = readStateFile(pd);
+    let content = readStateFile(pd);
 
-  const stage = findStageBySlug(slug);
-  if (!stage) error(`Unknown stage: ${slug}`);
-  const teamGate = teamGateContext(content, stage, args.slice(1));
-  if (teamGate) {
-    const status = unitGateStatus(
-      pd,
-      stage.slug,
-      teamGate.unit,
-      teamGate.scope,
-    );
-    if (status !== "revising") {
-      error(
-        `Gate for unit "${teamGate.unit}" of "${stage.slug}" is ${status}; ` +
-          "only a revising gate can re-enter approval.",
-      );
-    }
-    admitStageAction(pd, content, stage, {
-      action: "revise",
-      unit: teamGate.unit,
-    });
-    const timestamp = isoTimestamp();
-    content = setField(content, "Last Updated", timestamp);
-    try {
-      emitAudit(pd, "STAGE_AWAITING_APPROVAL", {
-        ...teamGateFields(stage, teamGate),
-        Details: "Re-entering unit gate after revision",
-        ...gateAskFields(pd, stage, content, teamGate.unit, []),
+    const stage = findStageBySlug(slug);
+    if (!stage) error(`Unknown stage: ${slug}`);
+    const teamGate = teamGateContext(content, stage, args.slice(1));
+    if (teamGate) {
+      const status = unitGateStatus(pd, stage.slug, teamGate.unit, teamGate.scope);
+      if (status !== 'revising') {
+        error(
+          `Gate for unit "${teamGate.unit}" of "${stage.slug}" is ${status}; ` +
+            'only a revising gate can re-enter approval.',
+        );
+      }
+      admitStageAction(pd, content, stage, {
+        action: 'revise',
+        unit: teamGate.unit,
       });
+      const timestamp = isoTimestamp();
+      content = setField(content, 'Last Updated', timestamp);
+      try {
+        emitAudit(pd, 'STAGE_AWAITING_APPROVAL', {
+          ...teamGateFields(stage, teamGate),
+          Details: 'Re-entering unit gate after revision',
+          ...gateAskFields(pd, stage, content, teamGate.unit, []),
+        });
+      } catch (e) {
+        error(`Audit emission failed: ${errorMessage(e)}`);
+      }
+      writeStateFile(pd, content);
+      console.log(
+        JSON.stringify({
+          slug,
+          unit: teamGate.unit,
+          gate_scope: teamGate.scope,
+          new_state: 'awaiting-approval',
+          timestamp,
+        }),
+      );
+      return;
+    }
+    validateSlugInState(content, slug, 'revising');
+    const keptReview: KeptReview = {};
+    admitStageAction(pd, content, stage, { action: 'revise', keptReview });
+    verifyGateSensorArtifactsUnchanged(slug, gateSensorEvaluation);
+
+    const together = approvesTogetherFlag(args.slice(1), content, slug);
+    content = setCheckbox(content, slug, 'awaiting-approval');
+    const timestamp = isoTimestamp();
+    content = setField(content, 'Last Updated', timestamp);
+
+    try {
+      const fields: Record<string, string> = {
+        Stage: slug,
+        Details: 'Re-entering gate after revision',
+        ...(keptReview.rejection ? { [REVIEW_KEPT_FIELD]: keptReview.rejection.timestamp } : {}),
+        ...approvesTogetherFields(together),
+        ...gateAskFields(pd, stage, content, undefined, together),
+      };
+      addBlockingSensorOverrideFields(fields, gateSensorEvaluation.issues, overrideBlockingSensors);
+      emitAudit(pd, 'STAGE_AWAITING_APPROVAL', fields);
     } catch (e) {
       error(`Audit emission failed: ${errorMessage(e)}`);
     }
+
     writeStateFile(pd, content);
-    console.log(JSON.stringify({
-      slug,
-      unit: teamGate.unit,
-      gate_scope: teamGate.scope,
-      new_state: "awaiting-approval",
-      timestamp,
-    }));
-    return;
-  }
-  validateSlugInState(content, slug, "revising");
-  const keptReview: KeptReview = {};
-  admitStageAction(pd, content, stage, { action: "revise", keptReview });
-  verifyGateSensorArtifactsUnchanged(slug, gateSensorEvaluation);
-
-  const together = approvesTogetherFlag(args.slice(1), content, slug);
-  content = setCheckbox(content, slug, "awaiting-approval");
-  const timestamp = isoTimestamp();
-  content = setField(content, "Last Updated", timestamp);
-
-  try {
-    const fields: Record<string, string> = {
-      Stage: slug,
-      Details: "Re-entering gate after revision",
-      ...(keptReview.rejection ? { [REVIEW_KEPT_FIELD]: keptReview.rejection.timestamp } : {}),
-      ...approvesTogetherFields(together),
-      ...gateAskFields(pd, stage, content, undefined, together),
-    };
-    addBlockingSensorOverrideFields(
-      fields,
-      gateSensorEvaluation.issues,
-      overrideBlockingSensors,
+    console.log(
+      JSON.stringify({
+        slug,
+        new_state: 'awaiting-approval',
+        timestamp,
+        ...(together.length > 0 ? { approves_together: together } : {}),
+      }),
     );
-    emitAudit(pd, "STAGE_AWAITING_APPROVAL", fields);
-  } catch (e) {
-    error(`Audit emission failed: ${errorMessage(e)}`);
-  }
-
-  writeStateFile(pd, content);
-  console.log(JSON.stringify({
-    slug,
-    new_state: "awaiting-approval",
-    timestamp,
-    ...(together.length > 0 ? { approves_together: together } : {}),
-  }));
   });
 }
 
@@ -9379,339 +9921,339 @@ function handleRevise(args: string[]): void {
 // receipt, which travels with the Unit's published work.
 function handleSkip(args: string[]): void {
   if (args.length < 1) {
-    error("Usage: aidlc-state.ts skip <slug> [--reason <text>] [--route | --unit <name>]");
+    error('Usage: aidlc-state.ts skip <slug> [--reason <text>] [--route | --unit <name>]');
   }
   const slug = args[0];
-  let reason = getFlagValue(args.slice(1), "--reason")?.trim();
-  let route = args.includes("--route");
-  const unit = getFlagValue(args.slice(1), "--unit")?.trim();
+  let reason = getFlagValue(args.slice(1), '--reason')?.trim();
+  let route = args.includes('--route');
+  const unit = getFlagValue(args.slice(1), '--unit')?.trim();
   if (route && unit !== undefined) {
-    error("aidlc-state.ts skip takes --route or --unit, not both.");
+    error('aidlc-state.ts skip takes --route or --unit, not both.');
   }
 
   const pd = resolveProjectDir(projectDir);
   const workflowUsageFields = workflowRollupFields(pd);
   // C2b lost-update safety: validate→transition→emit-audit→write under one lock.
   withAuditLock(pd, () => {
-  let content = readStateFile(pd);
+    let content = readStateFile(pd);
 
-  const stage = findStageBySlug(slug);
-  if (!stage) error(`Unknown stage: ${slug}`);
-  if (unit !== undefined) {
-    if (!reason) {
-      error("aidlc-state.ts skip --unit requires a nonblank --reason <text>.");
-    }
-    const unitNameError = validateUnitName(unit);
-    if (unitNameError) error(unitNameError);
-    const currentStage = getField(content, "Current Stage") ?? "";
-    const graph = loadStageGraph();
-    const currentIndex = graph.findIndex((s) => s.slug === currentStage);
-    // A Unit's step reopened behind its stage approval (#1411): the stage
-    // stays approved for every other Unit, so only this Unit's skip is
-    // recorded and the checkbox and Current Stage are left as they are.
-    const approvedBehind = currentIndex > graph.findIndex((s) => s.slug === slug) &&
-      getSlugState(content, slug) === "completed";
-    if (!approvedBehind) validateSlugInState(content, slug, ["pending", "in-progress", "revising"]);
-    const perUnitConstruction = (s: { phase: string; for_each?: string } | undefined) =>
-      s?.phase === "construction" && s.for_each === "unit-of-work";
-    const teamOwned = isTeamUnitOwnership(content);
-    if (
-      getField(content, "Construction Iteration")?.trim() !== "unit-major" ||
-      !perUnitConstruction(stage) ||
-      !perUnitConstruction(graph[currentIndex]) ||
-      (!approvedBehind && currentIndex > graph.findIndex((s) => s.slug === slug))
-    ) {
-      error(
-        `Cannot skip "${slug}" for unit "${unit}": a one-unit skip needs Construction Iteration: ` +
-          `unit-major, and a per-unit Construction stage at or after Current Stage "${currentStage}", ` +
-          "or one approved before it.",
-      );
-    }
-    const dag = resolveBoltDag(pd);
-    if (dag.state !== "ok" || !dag.units.includes(unit)) {
-      error(`Cannot skip "${slug}" for unit "${unit}": it is not in the authoritative unit DAG.`);
-    }
-    const owes = (name: string): boolean =>
-      filterProducesByKind(
-        stage.produces_kinds,
-        stage.produces ?? [],
-        dag.unitKinds?.get(name) ?? null,
-      ).length > 0;
-    if (!owes(unit)) {
-      error(`Cannot skip "${slug}" for unit "${unit}": that unit owes nothing for this stage.`);
-    }
-    // Floored per Unit wherever its other lifecycle rows are, as the Unit's
-    // UNIT_STARTED and UNIT_COMPLETED rows are.
-    const checkpoints = unitScopedLifecycleFloors(content);
-    try {
-      const name = isPersonAskedSkipReason(reason) ? personGitNameField(pd) : {};
-      emitAudit(pd, "UNIT_SKIPPED", unitSkippedFields(pd, slug, unit, reason, checkpoints, claimAttemptFields(pd, unit), name));
-    } catch (e) {
-      error(`Audit emission failed: ${errorMessage(e)}`);
-    }
-    // A Unit's step the person asked to skip spends what they typed for it:
-    // their words were the skip. The agent's own skip leaves them kept.
-    if (isPersonAskedSkipReason(reason)) clearGateWords(pd);
-    // A team's Unit is skipped for itself only: the stage's own checkbox is
-    // derived from every team's Units, so it is never marked or routed here.
-    if (teamOwned) {
-      console.log(JSON.stringify({ slug, unit, new_state: "unit-skipped" }));
-      return;
-    }
-    if (approvedBehind) {
-      console.log(JSON.stringify({ slug, unit, new_state: "unit-skipped", stage_state: "completed" }));
-      return;
-    }
-    const skipped = unitSkippedUnits(pd, slug, undefined, content);
-    const stillOwed = dag.units.filter((name) => owes(name) && !skipped.has(name));
-    if (stillOwed.length > 0) {
-      console.log(JSON.stringify({ slug, unit, new_state: "unit-skipped", owed_by: stillOwed }));
-      return;
-    }
-    // No Unit owes the stage now: the stage itself is skipped.
-    reason = `No unit needs this stage; the last, "${unit}", was skipped: ${reason}`;
-    if (slug === currentStage) {
-      route = true;
-    } else {
-      const scope = getField(content, "Scope") ?? "";
-      content = setCheckbox(content, slug, "skipped");
-      const nextStage = nextInScopeStage(currentStage, scope, content);
-      content = setField(content, "Next Stage", nextStage ? nextStage.slug : "none");
-      const timestamp = isoTimestamp();
-      content = setField(content, "Last Updated", timestamp);
+    const stage = findStageBySlug(slug);
+    if (!stage) error(`Unknown stage: ${slug}`);
+    if (unit !== undefined) {
+      if (!reason) {
+        error('aidlc-state.ts skip --unit requires a nonblank --reason <text>.');
+      }
+      const unitNameError = validateUnitName(unit);
+      if (unitNameError) error(unitNameError);
+      const currentStage = getField(content, 'Current Stage') ?? '';
+      const graph = loadStageGraph();
+      const currentIndex = graph.findIndex((s) => s.slug === currentStage);
+      // A Unit's step reopened behind its stage approval (#1411): the stage
+      // stays approved for every other Unit, so only this Unit's skip is
+      // recorded and the checkbox and Current Stage are left as they are.
+      const approvedBehind =
+        currentIndex > graph.findIndex((s) => s.slug === slug) &&
+        getSlugState(content, slug) === 'completed';
+      if (!approvedBehind)
+        validateSlugInState(content, slug, ['pending', 'in-progress', 'revising']);
+      const perUnitConstruction = (s: { phase: string; for_each?: string } | undefined) =>
+        s?.phase === 'construction' && s.for_each === 'unit-of-work';
+      const teamOwned = isTeamUnitOwnership(content);
+      if (
+        getField(content, 'Construction Iteration')?.trim() !== 'unit-major' ||
+        !perUnitConstruction(stage) ||
+        !perUnitConstruction(graph[currentIndex]) ||
+        (!approvedBehind && currentIndex > graph.findIndex((s) => s.slug === slug))
+      ) {
+        error(
+          `Cannot skip "${slug}" for unit "${unit}": a one-unit skip needs Construction Iteration: ` +
+            `unit-major, and a per-unit Construction stage at or after Current Stage "${currentStage}", ` +
+            'or one approved before it.',
+        );
+      }
+      const dag = resolveBoltDag(pd);
+      if (dag.state !== 'ok' || !dag.units.includes(unit)) {
+        error(`Cannot skip "${slug}" for unit "${unit}": it is not in the authoritative unit DAG.`);
+      }
+      const owes = (name: string): boolean =>
+        filterProducesByKind(
+          stage.produces_kinds,
+          stage.produces ?? [],
+          dag.unitKinds?.get(name) ?? null,
+        ).length > 0;
+      if (!owes(unit)) {
+        error(`Cannot skip "${slug}" for unit "${unit}": that unit owes nothing for this stage.`);
+      }
+      // Floored per Unit wherever its other lifecycle rows are, as the Unit's
+      // UNIT_STARTED and UNIT_COMPLETED rows are.
+      const checkpoints = unitScopedLifecycleFloors(content);
       try {
-        emitAudit(pd, "STAGE_SKIPPED", {
-          Stage: slug,
-          Reason: reason,
-          "Skip Kind": "conditional-runtime",
-        });
+        const name = isPersonAskedSkipReason(reason) ? personGitNameField(pd) : {};
+        emitAudit(
+          pd,
+          'UNIT_SKIPPED',
+          unitSkippedFields(
+            pd,
+            slug,
+            unit,
+            reason,
+            checkpoints,
+            claimAttemptFields(pd, unit),
+            name,
+          ),
+        );
       } catch (e) {
         error(`Audit emission failed: ${errorMessage(e)}`);
       }
+      // A Unit's step the person asked to skip spends what they typed for it:
+      // their words were the skip. The agent's own skip leaves them kept.
+      if (isPersonAskedSkipReason(reason)) clearGateWords(pd);
+      // A team's Unit is skipped for itself only: the stage's own checkbox is
+      // derived from every team's Units, so it is never marked or routed here.
+      if (teamOwned) {
+        console.log(JSON.stringify({ slug, unit, new_state: 'unit-skipped' }));
+        return;
+      }
+      if (approvedBehind) {
+        console.log(
+          JSON.stringify({ slug, unit, new_state: 'unit-skipped', stage_state: 'completed' }),
+        );
+        return;
+      }
+      const skipped = unitSkippedUnits(pd, slug, undefined, content);
+      const stillOwed = dag.units.filter((name) => owes(name) && !skipped.has(name));
+      if (stillOwed.length > 0) {
+        console.log(JSON.stringify({ slug, unit, new_state: 'unit-skipped', owed_by: stillOwed }));
+        return;
+      }
+      // No Unit owes the stage now: the stage itself is skipped.
+      reason = `No unit needs this stage; the last, "${unit}", was skipped: ${reason}`;
+      if (slug === currentStage) {
+        route = true;
+      } else {
+        const scope = getField(content, 'Scope') ?? '';
+        content = setCheckbox(content, slug, 'skipped');
+        const nextStage = nextInScopeStage(currentStage, scope, content);
+        content = setField(content, 'Next Stage', nextStage ? nextStage.slug : 'none');
+        const timestamp = isoTimestamp();
+        content = setField(content, 'Last Updated', timestamp);
+        try {
+          emitAudit(pd, 'STAGE_SKIPPED', {
+            Stage: slug,
+            Reason: reason,
+            'Skip Kind': 'conditional-runtime',
+          });
+        } catch (e) {
+          error(`Audit emission failed: ${errorMessage(e)}`);
+        }
+        writeStateFile(pd, content);
+        console.log(JSON.stringify({ slug, unit, new_state: 'skipped', timestamp }));
+        return;
+      }
+    }
+    if (!route) {
+      validateSlugInState(content, slug, ['pending', 'in-progress', 'revising']);
+
+      content = setCheckbox(content, slug, 'skipped');
+      const timestamp = isoTimestamp();
+      content = setField(content, 'Last Updated', timestamp);
+
+      try {
+        const fields: Record<string, string> = { Stage: slug };
+        if (reason) fields.Reason = reason;
+        if (isPersonAskedSkipReason(reason)) Object.assign(fields, personGitNameField(pd));
+        emitAudit(pd, 'STAGE_SKIPPED', fields);
+      } catch (e) {
+        error(`Audit emission failed: ${errorMessage(e)}`);
+      }
+
       writeStateFile(pd, content);
-      console.log(JSON.stringify({ slug, unit, new_state: "skipped", timestamp }));
+      console.log(JSON.stringify({ slug, new_state: 'skipped', timestamp }));
       return;
     }
-  }
-  if (!route) {
-    validateSlugInState(content, slug, ["pending", "in-progress", "revising"]);
 
-    content = setCheckbox(content, slug, "skipped");
+    if (!reason) {
+      error('aidlc-state.ts skip --route requires a nonblank --reason <text>.');
+    }
+    // A stage waiting at its approval gate may be skipped only once its plan
+    // row says SKIP (the person decided it no longer applies: they said the
+    // work is a new project) or the person asked to skip it, so the gate
+    // closes as skipped, not approved.
+    const personDecided =
+      parseStateStageSuffixes(content).get(slug) === 'SKIP' || isPersonAskedSkipReason(reason);
+    validateSlugInState(content, slug, [
+      'in-progress',
+      'revising',
+      'skipped',
+      ...(personDecided ? ['awaiting-approval' as const] : []),
+    ]);
+    const currentStage = getField(content, 'Current Stage');
+    if (currentStage !== slug) {
+      error(`Cannot route skipped stage "${slug}": Current Stage is "${currentStage ?? ''}".`);
+    }
+    const scope = getField(content, 'Scope');
+    if (!scope) {
+      error('State file has no Scope field. Refusing to route skip - fix the state file first.');
+    }
+    if (!validScopes().has(scope)) {
+      error(
+        `State file has invalid Scope "${scope}". Valid scopes: ${[...validScopes()].join(', ')}.`,
+      );
+    }
+
+    const wasSkipped = getSlugState(content, slug) === 'skipped';
+    const skipAuditTail = wasSkipped ? currentRoutedSkipAuditTail(pd, slug) : null;
+    const skipAlreadyAudited = skipAuditTail !== null;
+    content = setCheckbox(content, slug, 'skipped');
     const timestamp = isoTimestamp();
-    content = setField(content, "Last Updated", timestamp);
+    const nextStage = nextInScopeStage(slug, scope, content);
+    const crossesPhaseBoundary = nextStage !== null && stage.phase !== nextStage.phase;
+    const boundaryTarget = nextStage?.phase ?? '(end)';
+    const boundary = `${stage.phase} → ${nextStage?.phase ?? 'end'}`;
+    const phaseCompletedAlreadyAudited =
+      skipAuditTail !== null &&
+      auditTailHasFields(skipAuditTail, 'PHASE_COMPLETED', {
+        'From phase': stage.phase,
+        'To phase': boundaryTarget,
+      });
+    const phaseVerifiedAlreadyAudited =
+      skipAuditTail !== null &&
+      auditTailHasFields(skipAuditTail, 'PHASE_VERIFIED', { 'Phase boundary': boundary });
+    const phaseStartedAlreadyAudited = nextStage
+      ? skipAuditTail !== null &&
+        auditTailHasFields(skipAuditTail, 'PHASE_STARTED', {
+          Phase: nextStage.phase,
+          Scope: scope,
+        })
+      : false;
+    const stageStartedAlreadyAudited = nextStage
+      ? skipAuditTail !== null &&
+        auditTailHasFields(skipAuditTail, 'STAGE_STARTED', {
+          Stage: nextStage.slug,
+        })
+      : false;
+    const workflowCompletedAlreadyAudited =
+      nextStage === null
+        ? skipAuditTail !== null &&
+          auditTailHasFields(skipAuditTail, 'WORKFLOW_COMPLETED', {
+            Scope: scope,
+            Details: `Scope: ${scope}, final stage ${slug} skipped`,
+          })
+        : false;
+
+    if (nextStage) {
+      content = setCheckbox(
+        withStageProgressRow(content, nextStage.slug),
+        nextStage.slug,
+        'in-progress',
+      );
+      const nextAfterNext = nextInScopeStage(nextStage.slug, scope, content);
+      content = setField(content, 'Current Stage', nextStage.slug);
+      content = setField(content, 'Lifecycle Phase', nextStage.phase.toUpperCase());
+      content = setField(content, 'Next Stage', nextAfterNext ? nextAfterNext.slug : 'none');
+      content = setField(content, 'In Progress', nextStage.slug);
+      content = setField(content, 'Active Agent', nextStage.lead_agent);
+      content = setField(content, 'Status', 'Running');
+      content = setField(content, 'Next Action', `Execute ${nextStage.name}`);
+      if (crossesPhaseBoundary) {
+        content = setPhaseProgress(content, stage.phase, 'Verified');
+        content = setPhaseProgress(content, nextStage.phase, 'Active');
+      }
+    } else {
+      content = setField(content, 'Status', 'Completed');
+      content = setField(content, 'In Progress', 'none');
+      content = setField(content, 'Next Stage', 'none');
+      content = setField(content, 'Next Action', 'Workflow complete');
+      content = setPhaseProgress(content, stage.phase, 'Verified');
+    }
+    content = setField(content, 'Completed', String(countCheckboxes(content, 'completed')));
+    content = setField(content, 'Last Updated', timestamp);
 
     try {
-      const fields: Record<string, string> = { Stage: slug };
-      if (reason) fields.Reason = reason;
-      if (isPersonAskedSkipReason(reason)) Object.assign(fields, personGitNameField(pd));
-      emitAudit(pd, "STAGE_SKIPPED", fields);
-    } catch (e) {
-      error(`Audit emission failed: ${errorMessage(e)}`);
-    }
-
-    writeStateFile(pd, content);
-    console.log(JSON.stringify({ slug, new_state: "skipped", timestamp }));
-    return;
-  }
-
-  if (!reason) {
-    error("aidlc-state.ts skip --route requires a nonblank --reason <text>.");
-  }
-  // A stage waiting at its approval gate may be skipped only once its plan
-  // row says SKIP (the person decided it no longer applies: they said the
-  // work is a new project) or the person asked to skip it, so the gate
-  // closes as skipped, not approved.
-  const personDecided = parseStateStageSuffixes(content).get(slug) === "SKIP" ||
-    isPersonAskedSkipReason(reason);
-  validateSlugInState(content, slug, [
-    "in-progress",
-    "revising",
-    "skipped",
-    ...(personDecided ? ["awaiting-approval" as const] : []),
-  ]);
-  const currentStage = getField(content, "Current Stage");
-  if (currentStage !== slug) {
-    error(
-      `Cannot route skipped stage "${slug}": Current Stage is "${currentStage ?? ""}".`,
-    );
-  }
-  const scope = getField(content, "Scope");
-  if (!scope) {
-    error(
-      "State file has no Scope field. Refusing to route skip - fix the state file first.",
-    );
-  }
-  if (!validScopes().has(scope)) {
-    error(
-      `State file has invalid Scope "${scope}". Valid scopes: ${[...validScopes()].join(", ")}.`,
-    );
-  }
-
-  const wasSkipped = getSlugState(content, slug) === "skipped";
-  const skipAuditTail = wasSkipped
-    ? currentRoutedSkipAuditTail(pd, slug)
-    : null;
-  const skipAlreadyAudited = skipAuditTail !== null;
-  content = setCheckbox(content, slug, "skipped");
-  const timestamp = isoTimestamp();
-  const nextStage = nextInScopeStage(slug, scope, content);
-  const crossesPhaseBoundary =
-    nextStage !== null && stage.phase !== nextStage.phase;
-  const boundaryTarget = nextStage?.phase ?? "(end)";
-  const boundary = `${stage.phase} → ${nextStage?.phase ?? "end"}`;
-  const phaseCompletedAlreadyAudited = skipAuditTail !== null && auditTailHasFields(
-    skipAuditTail,
-    "PHASE_COMPLETED",
-    {
-      "From phase": stage.phase,
-      "To phase": boundaryTarget,
-    },
-  );
-  const phaseVerifiedAlreadyAudited = skipAuditTail !== null && auditTailHasFields(
-    skipAuditTail,
-    "PHASE_VERIFIED",
-    { "Phase boundary": boundary },
-  );
-  const phaseStartedAlreadyAudited = nextStage
-    ? skipAuditTail !== null && auditTailHasFields(skipAuditTail, "PHASE_STARTED", {
-        Phase: nextStage.phase,
-        Scope: scope,
-      })
-    : false;
-  const stageStartedAlreadyAudited = nextStage
-    ? skipAuditTail !== null && auditTailHasFields(skipAuditTail, "STAGE_STARTED", {
-        Stage: nextStage.slug,
-      })
-    : false;
-  const workflowCompletedAlreadyAudited = nextStage === null
-    ? skipAuditTail !== null && auditTailHasFields(skipAuditTail, "WORKFLOW_COMPLETED", {
-        Scope: scope,
-        Details: `Scope: ${scope}, final stage ${slug} skipped`,
-      })
-    : false;
-
-  if (nextStage) {
-    content = setCheckbox(withStageProgressRow(content, nextStage.slug), nextStage.slug, "in-progress");
-    const nextAfterNext = nextInScopeStage(nextStage.slug, scope, content);
-    content = setField(content, "Current Stage", nextStage.slug);
-    content = setField(content, "Lifecycle Phase", nextStage.phase.toUpperCase());
-    content = setField(
-      content,
-      "Next Stage",
-      nextAfterNext ? nextAfterNext.slug : "none",
-    );
-    content = setField(content, "In Progress", nextStage.slug);
-    content = setField(content, "Active Agent", nextStage.lead_agent);
-    content = setField(content, "Status", "Running");
-    content = setField(content, "Next Action", `Execute ${nextStage.name}`);
-    if (crossesPhaseBoundary) {
-      content = setPhaseProgress(content, stage.phase, "Verified");
-      content = setPhaseProgress(content, nextStage.phase, "Active");
-    }
-  } else {
-    content = setField(content, "Status", "Completed");
-    content = setField(content, "In Progress", "none");
-    content = setField(content, "Next Stage", "none");
-    content = setField(content, "Next Action", "Workflow complete");
-    content = setPhaseProgress(content, stage.phase, "Verified");
-  }
-  content = setField(
-    content,
-    "Completed",
-    String(countCheckboxes(content, "completed")),
-  );
-  content = setField(content, "Last Updated", timestamp);
-
-  try {
-    if (!skipAlreadyAudited) {
-      emitAudit(pd, "STAGE_SKIPPED", {
-        Stage: slug,
-        Reason: reason,
-        "Skip Kind": "conditional-runtime",
-        ...(isPersonAskedSkipReason(reason) ? personGitNameField(pd) : {}),
-      });
-    }
-    if (nextStage) {
-      if (crossesPhaseBoundary) {
+      if (!skipAlreadyAudited) {
+        emitAudit(pd, 'STAGE_SKIPPED', {
+          Stage: slug,
+          Reason: reason,
+          'Skip Kind': 'conditional-runtime',
+          ...(isPersonAskedSkipReason(reason) ? personGitNameField(pd) : {}),
+        });
+      }
+      if (nextStage) {
+        if (crossesPhaseBoundary) {
+          if (!phaseCompletedAlreadyAudited) {
+            emitAudit(pd, 'PHASE_COMPLETED', {
+              'From phase': stage.phase,
+              'To phase': nextStage.phase,
+              'Stages completed': String(countCheckboxes(content, 'completed')),
+            });
+          }
+          if (!phaseVerifiedAlreadyAudited) {
+            emitAudit(pd, 'PHASE_VERIFIED', {
+              'Phase boundary': boundary,
+            });
+          }
+          if (!phaseStartedAlreadyAudited) {
+            emitAudit(pd, 'PHASE_STARTED', {
+              Phase: nextStage.phase,
+              Scope: scope,
+            });
+          }
+        }
+        if (!stageStartedAlreadyAudited) {
+          emitAudit(pd, 'STAGE_STARTED', {
+            Stage: nextStage.slug,
+            Agent: nextStage.lead_agent,
+            ...answerModeStageStartedFields(pd),
+            ...(nextStage.workspace_requires ? sourceBaselineAuditFields(pd, nextStage.slug) : {}),
+          });
+        }
+      } else {
         if (!phaseCompletedAlreadyAudited) {
-          emitAudit(pd, "PHASE_COMPLETED", {
-            "From phase": stage.phase,
-            "To phase": nextStage.phase,
-            "Stages completed": String(countCheckboxes(content, "completed")),
+          emitAudit(pd, 'PHASE_COMPLETED', {
+            'From phase': stage.phase,
+            'To phase': '(end)',
+            'Stages completed': String(countCheckboxes(content, 'completed')),
           });
         }
         if (!phaseVerifiedAlreadyAudited) {
-          emitAudit(pd, "PHASE_VERIFIED", {
-            "Phase boundary": boundary,
+          emitAudit(pd, 'PHASE_VERIFIED', {
+            'Phase boundary': boundary,
           });
         }
-        if (!phaseStartedAlreadyAudited) {
-          emitAudit(pd, "PHASE_STARTED", {
-            Phase: nextStage.phase,
+        if (!workflowCompletedAlreadyAudited) {
+          emitAudit(pd, 'WORKFLOW_COMPLETED', {
             Scope: scope,
+            Details: `Scope: ${scope}, final stage ${slug} skipped`,
+            Reason: reason,
+            ...workflowUsageFields,
           });
         }
       }
-      if (!stageStartedAlreadyAudited) {
-        emitAudit(pd, "STAGE_STARTED", {
-          Stage: nextStage.slug,
-          Agent: nextStage.lead_agent,
-          ...answerModeStageStartedFields(pd),
-          ...(nextStage.workspace_requires
-            ? sourceBaselineAuditFields(pd, nextStage.slug)
-            : {}),
-        });
-      }
-    } else {
-      if (!phaseCompletedAlreadyAudited) {
-        emitAudit(pd, "PHASE_COMPLETED", {
-          "From phase": stage.phase,
-          "To phase": "(end)",
-          "Stages completed": String(countCheckboxes(content, "completed")),
-        });
-      }
-      if (!phaseVerifiedAlreadyAudited) {
-        emitAudit(pd, "PHASE_VERIFIED", {
-          "Phase boundary": boundary,
-        });
-      }
-      if (!workflowCompletedAlreadyAudited) {
-        emitAudit(pd, "WORKFLOW_COMPLETED", {
-          Scope: scope,
-          Details: `Scope: ${scope}, final stage ${slug} skipped`,
-          Reason: reason,
-          ...workflowUsageFields,
-        });
-      }
+    } catch (e) {
+      error(`Audit emission failed: ${errorMessage(e)}`);
     }
-  } catch (e) {
-    error(`Audit emission failed: ${errorMessage(e)}`);
-  }
-  // The stage the person asked to skip spends what they typed for it, as a
-  // Unit's step does.
-  if (isPersonAskedSkipReason(reason)) clearGateWords(pd);
+    // The stage the person asked to skip spends what they typed for it, as a
+    // Unit's step does.
+    if (isPersonAskedSkipReason(reason)) clearGateWords(pd);
 
-  writeStateFile(pd, content);
-  if (!nextStage) {
-    const completedSelection = resolveWorkflowSelection(pd);
-    const completedIntentDir = completedSelection.intent;
-    if (completedIntentDir) {
-      updateIntentStatus(
-        pd,
-        completedIntentDir,
-        "complete",
-        completedSelection.space,
-      );
+    writeStateFile(pd, content);
+    if (!nextStage) {
+      const completedSelection = resolveWorkflowSelection(pd);
+      const completedIntentDir = completedSelection.intent;
+      if (completedIntentDir) {
+        updateIntentStatus(pd, completedIntentDir, 'complete', completedSelection.space);
+      }
     }
-  }
-  console.log(JSON.stringify({
-    slug,
-    new_state: "skipped",
-    started: nextStage?.slug ?? null,
-    workflow_completed: nextStage === null,
-    recovered: wasSkipped || skipAlreadyAudited,
-    timestamp,
-  }));
+    console.log(
+      JSON.stringify({
+        slug,
+        new_state: 'skipped',
+        started: nextStage?.slug ?? null,
+        workflow_completed: nextStage === null,
+        recovered: wasSkipped || skipAlreadyAudited,
+        timestamp,
+      }),
+    );
   });
 }
 
@@ -9723,18 +10265,18 @@ function handleSkip(args: string[]): void {
 function handleResume(_args: string[]): void {
   const pd = resolveProjectDir(projectDir);
   const content = readStateFile(pd);
-  const currentStage = getField(content, "Current Stage") || "unknown";
-  const status = getField(content, "Status") || "unknown";
-  const phase = getField(content, "Lifecycle Phase") || "unknown";
-  const scope = getField(content, "Scope") || "unknown";
-  const activeAgent = getField(content, "Active Agent") || "unknown";
-  const nextStage = getField(content, "Next Stage") || "none";
+  const currentStage = getField(content, 'Current Stage') || 'unknown';
+  const status = getField(content, 'Status') || 'unknown';
+  const phase = getField(content, 'Lifecycle Phase') || 'unknown';
+  const scope = getField(content, 'Scope') || 'unknown';
+  const activeAgent = getField(content, 'Active Agent') || 'unknown';
+  const nextStage = getField(content, 'Next Stage') || 'none';
 
   // Stage-level gate awareness — tells the orchestrator whether the user is
   // the blocker on this stage (awaiting approval / revising).
   const checkboxes = parseCheckboxes(content);
   const currentCb = checkboxes.find((c) => c.slug === currentStage);
-  const gateState = currentCb?.state ?? "unknown";
+  const gateState = currentCb?.state ?? 'unknown';
 
   // Compaction detection — scan the tail of audit.md for a SESSION_COMPACTED
   // event that has no subsequent stage activity. The orchestrator uses this
@@ -9745,10 +10287,10 @@ function handleResume(_args: string[]): void {
     const raw = readAllAuditShards(pd);
     if (raw.length > 0) {
       // Read last ~400 lines (enough to cover ~30 events' worth of blocks)
-      const tailLines = raw.split("\n").slice(-400);
-      const tail = tailLines.join("\n");
+      const tailLines = raw.split('\n').slice(-400);
+      const tail = tailLines.join('\n');
       // Find the index of the last SESSION_COMPACTED event
-      const lastCompactIdx = tail.lastIndexOf("**Event**: SESSION_COMPACTED");
+      const lastCompactIdx = tail.lastIndexOf('**Event**: SESSION_COMPACTED');
       if (lastCompactIdx !== -1) {
         const after = tail.slice(lastCompactIdx);
         // Any stage activity OR explicit recovery after the compaction?
@@ -9757,7 +10299,7 @@ function handleResume(_args: string[]): void {
         // the compaction prompt and chose how to proceed" signal.
         const hasActivity =
           /\*\*Event\*\*: (STAGE_STARTED|STAGE_COMPLETED|GATE_APPROVED|SESSION_RESUMED|RECOVERY_COMPLETED)/.test(
-            after
+            after,
           );
         compactionPending = !hasActivity;
       }
@@ -9770,8 +10312,8 @@ function handleResume(_args: string[]): void {
   // Unit-level checkpoint (issue 681 claim 2): a resumed session must land on
   // the exact unit stopping point, not just the stage. Read from the runtime
   // mirror fields the `unit` verb maintains; absent on stage-level workflows.
-  const activeUnit = getField(content, "Active Unit");
-  const unitState = getField(content, "Unit State");
+  const activeUnit = getField(content, 'Active Unit');
+  const unitState = getField(content, 'Unit State');
 
   console.log(
     JSON.stringify({
@@ -9787,12 +10329,12 @@ function handleResume(_args: string[]): void {
       ...(activeUnit
         ? {
             active_unit: activeUnit,
-            unit_state: unitState ?? "in-progress",
-            unit_pause_reason: getField(content, "Unit Pause Reason") ?? undefined,
-            unit_next_action: getField(content, "Unit Next Action") ?? undefined,
+            unit_state: unitState ?? 'in-progress',
+            unit_pause_reason: getField(content, 'Unit Pause Reason') ?? undefined,
+            unit_next_action: getField(content, 'Unit Next Action') ?? undefined,
           }
         : {}),
-    })
+    }),
   );
 }
 
@@ -9806,24 +10348,22 @@ function handleResume(_args: string[]): void {
 // so the event is only emitted when the flow is genuinely recovering.
 function handleAcknowledgeCompaction(args: string[]): void {
   const pd = resolveProjectDir(projectDir);
-  let choice = "";
+  let choice = '';
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--choice" && i + 1 < args.length) {
+    if (args[i] === '--choice' && i + 1 < args.length) {
       choice = args[i + 1];
       i++;
     }
   }
   if (!choice) {
-    error(
-      "Usage: aidlc-state.ts acknowledge-compaction --choice <continue|review|restart>"
-    );
+    error('Usage: aidlc-state.ts acknowledge-compaction --choice <continue|review|restart>');
   }
-  if (!["continue", "review", "restart"].includes(choice)) {
+  if (!['continue', 'review', 'restart'].includes(choice)) {
     error(`Invalid --choice: ${choice}. Valid: continue, review, restart`);
   }
 
   const content = readStateFile(pd);
-  const currentStage = getField(content, "Current Stage") || "unknown";
+  const currentStage = getField(content, 'Current Stage') || 'unknown';
 
   // Only emit if compaction is pending. This prevents spurious
   // RECOVERY_COMPLETED events when the orchestrator calls acknowledge unnecessarily.
@@ -9831,13 +10371,13 @@ function handleAcknowledgeCompaction(args: string[]): void {
   try {
     const raw = readAllAuditShards(pd);
     if (raw.length > 0) {
-      const tail = raw.split("\n").slice(-400).join("\n");
-      const lastCompactIdx = tail.lastIndexOf("**Event**: SESSION_COMPACTED");
+      const tail = raw.split('\n').slice(-400).join('\n');
+      const lastCompactIdx = tail.lastIndexOf('**Event**: SESSION_COMPACTED');
       if (lastCompactIdx !== -1) {
         const after = tail.slice(lastCompactIdx);
         compactionPending =
           !/\*\*Event\*\*: (STAGE_STARTED|STAGE_COMPLETED|GATE_APPROVED|SESSION_RESUMED|RECOVERY_COMPLETED)/.test(
-            after
+            after,
           );
       }
     }
@@ -9847,18 +10387,16 @@ function handleAcknowledgeCompaction(args: string[]): void {
 
   if (!compactionPending) {
     error(
-      "No pending compaction to acknowledge (latest SESSION_COMPACTED already followed by stage activity or recovery)."
+      'No pending compaction to acknowledge (latest SESSION_COMPACTED already followed by stage activity or recovery).',
     );
   }
 
-  emitAudit(pd, "RECOVERY_COMPLETED", {
+  emitAudit(pd, 'RECOVERY_COMPLETED', {
     Choice: choice,
-    "Current Stage": currentStage,
+    'Current Stage': currentStage,
   });
 
-  console.log(
-    JSON.stringify({ acknowledged: true, choice, current_stage: currentStage })
-  );
+  console.log(JSON.stringify({ acknowledged: true, choice, current_stage: currentStage }));
 }
 
 // practices-event --type <discovered|override|empty> [--field "K: V"]...
@@ -9870,15 +10408,15 @@ function handleAcknowledgeCompaction(args: string[]): void {
 // it with the state timestamp after both memory targets are written.
 function handlePracticesEvent(args: string[]): void {
   const pd = resolveProjectDir(projectDir);
-  let eventTypeArg = "";
+  let eventTypeArg = '';
   const fields: Record<string, string> = {};
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--type" && i + 1 < args.length) {
+    if (args[i] === '--type' && i + 1 < args.length) {
       eventTypeArg = args[i + 1];
       i++;
-    } else if (args[i] === "--field" && i + 1 < args.length) {
+    } else if (args[i] === '--field' && i + 1 < args.length) {
       const kv = args[i + 1];
-      const idx = kv.indexOf(":");
+      const idx = kv.indexOf(':');
       if (idx > 0) {
         const key = kv.slice(0, idx).trim();
         const value = kv.slice(idx + 1).trim();
@@ -9889,7 +10427,7 @@ function handlePracticesEvent(args: string[]): void {
   }
   if (!eventTypeArg) {
     error(
-      'Usage: aidlc-state.ts practices-event --type <discovered|override|empty> [--field "Key: Value"]...'
+      'Usage: aidlc-state.ts practices-event --type <discovered|override|empty> [--field "Key: Value"]...',
     );
   }
   // Explicit literal-string emitAudit calls per --type so t48's
@@ -9908,32 +10446,28 @@ function handlePracticesEvent(args: string[]): void {
   // audit-count bump).
   let emittedEvent: string;
   switch (eventTypeArg) {
-    case "discovered":
-      emitAudit(pd, "PRACTICES_DISCOVERED", fields);
-      emittedEvent = "PRACTICES_DISCOVERED";
+    case 'discovered':
+      emitAudit(pd, 'PRACTICES_DISCOVERED', fields);
+      emittedEvent = 'PRACTICES_DISCOVERED';
       break;
-    case "affirmed":
+    case 'affirmed':
       error(
-        "PRACTICES_AFFIRMED is reserved for practices-promote so the audit receipt cannot be minted without successful memory promotion."
+        'PRACTICES_AFFIRMED is reserved for practices-promote so the audit receipt cannot be minted without successful memory promotion.',
       );
       return;
-    case "override":
-      emitAudit(pd, "PRACTICES_OVERRIDE", fields);
-      emittedEvent = "PRACTICES_OVERRIDE";
+    case 'override':
+      emitAudit(pd, 'PRACTICES_OVERRIDE', fields);
+      emittedEvent = 'PRACTICES_OVERRIDE';
       break;
-    case "empty":
-      emitAudit(pd, "PRACTICES_SECTION_EMPTY", fields);
-      emittedEvent = "PRACTICES_SECTION_EMPTY";
+    case 'empty':
+      emitAudit(pd, 'PRACTICES_SECTION_EMPTY', fields);
+      emittedEvent = 'PRACTICES_SECTION_EMPTY';
       break;
     default:
-      error(
-        `Invalid --type: ${eventTypeArg}. Must be discovered, override, or empty.`
-      );
+      error(`Invalid --type: ${eventTypeArg}. Must be discovered, override, or empty.`);
       return;
   }
-  console.log(
-    JSON.stringify({ emitted: emittedEvent, fields_count: Object.keys(fields).length })
-  );
+  console.log(JSON.stringify({ emitted: emittedEvent, fields_count: Object.keys(fields).length }));
 }
 
 // The rules Approve at Practices Discovery adds to project.md: the list items
@@ -9947,27 +10481,31 @@ export function practicesRulesToAdd(
   discoveredRules: string,
   projectMd: string,
 ): { mandated: string[]; forbidden: string[] } {
-  const ruleText = (text: string): string => text.replace(/(?: \(affirmed \d{4}-\d{2}-\d{2}\))+$/, "");
+  const ruleText = (text: string): string =>
+    text.replace(/(?: \(affirmed \d{4}-\d{2}-\d{2}\))+$/, '');
   const draftRules = (section: string): string[] => {
     const blocks = markdownBlocks(section);
     const visible = projectVisibleMarkdownLines(section, blocks, { preserveIndentedCode: true });
     const items = new Map<number, string[]>();
     blocks.lines.forEach((line, index) => {
       const item = line.containers[0];
-      if (line.kind !== "paragraph" || line.containers.length !== 1 || item?.kind !== "listItem") return;
+      if (line.kind !== 'paragraph' || line.containers.length !== 1 || item?.kind !== 'listItem')
+        return;
       const text = visible[index].slice(line.contentStart).trim();
-      if (text !== "") items.set(item.id, [...(items.get(item.id) ?? []), text]);
+      if (text !== '') items.set(item.id, [...(items.get(item.id) ?? []), text]);
     });
-    return [...items.values()].map((parts) => ruleText(parts.join(" "))).filter((rule) => rule !== "");
+    return [...items.values()]
+      .map((parts) => ruleText(parts.join(' ')))
+      .filter((rule) => rule !== '');
   };
   // project.md as its writers have left it: one rule a line, with or without a
   // list marker.
   const heldRules = (section: string): string[] =>
     section
-      .split("\n")
+      .split('\n')
       .map((l) => l.trim())
-      .filter((l) => l.length > 0 && !l.startsWith("<!--") && !l.startsWith("#"))
-      .map((l) => ruleText(l.replace(/^(?:[-*+]|\d+[.)])\s+/, "")));
+      .filter((l) => l.length > 0 && !l.startsWith('<!--') && !l.startsWith('#'))
+      .map((l) => ruleText(l.replace(/^(?:[-*+]|\d+[.)])\s+/, '')));
   const toAdd = (heading: string): string[] => {
     const held = new Set(heldRules(extractMarkdownSection(projectMd, heading)));
     const rules: string[] = [];
@@ -9978,7 +10516,7 @@ export function practicesRulesToAdd(
     }
     return rules;
   };
-  return { mandated: toAdd("## Mandated"), forbidden: toAdd("## Forbidden") };
+  return { mandated: toAdd('## Mandated'), forbidden: toAdd('## Forbidden') };
 }
 
 // practices-branch --file <project.md|team.md|org.md> (--branch <name> | --none):
@@ -9987,14 +10525,20 @@ export function practicesRulesToAdd(
 // (recordIntegrationBranch, aidlc-unit.ts). Rides no event: a branch is the
 // team's own words as one exact line, and git keeps the file.
 function handlePracticesBranch(args: string[]): void {
-  const none = args.includes("--none");
-  const flags = parseFlags(args.filter((arg) => arg !== "--none"));
+  const none = args.includes('--none');
+  const flags = parseFlags(args.filter((arg) => arg !== '--none'));
   if (!flags.file || none === (flags.branch !== undefined)) {
-    error("Usage: aidlc-state.ts practices-branch --file <project.md|team.md|org.md> (--branch <name> | --none)");
+    error(
+      'Usage: aidlc-state.ts practices-branch --file <project.md|team.md|org.md> (--branch <name> | --none)',
+    );
   }
   let recorded: ReturnType<typeof recordIntegrationBranch>;
   try {
-    recorded = recordIntegrationBranch(resolveProjectDir(projectDir), flags.file, none ? null : flags.branch);
+    recorded = recordIntegrationBranch(
+      resolveProjectDir(projectDir),
+      flags.file,
+      none ? null : flags.branch,
+    );
   } catch (e) {
     error(errorMessage(e));
   }
@@ -10042,14 +10586,14 @@ function handlePracticesPromote(args: string[]): void {
   const flags: Record<string, string> = {};
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (a.startsWith("--") && i + 1 < args.length) {
+    if (a.startsWith('--') && i + 1 < args.length) {
       flags[a.slice(2)] = args[i + 1];
       i++;
     }
   }
-  if (!flags["team-practices"] || !flags["discovered-rules"]) {
+  if (!flags['team-practices'] || !flags['discovered-rules']) {
     error(
-      'Usage: aidlc-state.ts practices-promote --team-practices <path> --discovered-rules <path> [--affirming-user <name>] [--target-dir <path>]'
+      'Usage: aidlc-state.ts practices-promote --team-practices <path> --discovered-rules <path> [--affirming-user <name>] [--target-dir <path>]',
     );
   }
 
@@ -10061,9 +10605,9 @@ function handlePracticesPromote(args: string[]): void {
   // never drift (P5 relocated the reader; P6 closes the seam here). --target-dir
   // lets tests point the writes at a fixture memory dir; it defaults to the
   // project's resolved memory dir.
-  const targetRoot = flags["target-dir"] ?? memoryDirFor(pd);
-  const teamMdPath = join(targetRoot, "team.md");
-  const guardrailsPath = join(targetRoot, "project.md");
+  const targetRoot = flags['target-dir'] ?? memoryDirFor(pd);
+  const teamMdPath = join(targetRoot, 'team.md');
+  const guardrailsPath = join(targetRoot, 'project.md');
 
   const today = isoTimestamp().slice(0, 10);
   const sectionsWritten: string[] = [];
@@ -10071,7 +10615,7 @@ function handlePracticesPromote(args: string[]): void {
 
   const fail = (reason: string): never => {
     try {
-      emitAudit(pd, "PRACTICES_OVERRIDE", {
+      emitAudit(pd, 'PRACTICES_OVERRIDE', {
         Reason: reason,
       });
     } catch {
@@ -10085,15 +10629,15 @@ function handlePracticesPromote(args: string[]): void {
   // cross-row memory write. The gate-open report checks the same contract
   // before asking the human, but files can be deleted or malformed while the
   // gate is open. Promotion is the irreversible seam, so it fails closed too.
-  const teamPracticesPath = flags["team-practices"];
-  const discoveredRulesPath = flags["discovered-rules"];
-  const practicesStage = findStageBySlug("practices-discovery");
+  const teamPracticesPath = flags['team-practices'];
+  const discoveredRulesPath = flags['discovered-rules'];
+  const practicesStage = findStageBySlug('practices-discovery');
   if (!practicesStage) {
-    fail("practices-discovery is absent from the compiled stage graph");
+    fail('practices-discovery is absent from the compiled stage graph');
   }
   const draftDir = dirname(teamPracticesPath);
   if (dirname(discoveredRulesPath) !== draftDir) {
-    fail("team-practices and discovered-rules drafts must share one stage directory");
+    fail('team-practices and discovered-rules drafts must share one stage directory');
   }
   // Honour the collaborators switch: a lead-only practices-discovery run (the
   // `collaborators` ceremony off for this scope) has no spokes and therefore no
@@ -10101,10 +10645,10 @@ function handlePracticesPromote(args: string[]): void {
   // read, so promotion can never demand evidence the stage never produced.
   const missingContributions: string[] = [];
   for (const agent of effectiveSupportAgentsForProject(pd, practicesStage!)) {
-    const contribution = join(draftDir, "contributions", `${agent}.md`);
-    let firstLine = "";
+    const contribution = join(draftDir, 'contributions', `${agent}.md`);
+    let firstLine = '';
     try {
-      firstLine = readFileSync(contribution, "utf-8").split("\n", 1)[0].trim();
+      firstLine = readFileSync(contribution, 'utf-8').split('\n', 1)[0].trim();
     } catch {
       missingContributions.push(`${agent} (no contribution file)`);
       continue;
@@ -10114,22 +10658,19 @@ function handlePracticesPromote(args: string[]): void {
     }
   }
   if (missingContributions.length > 0) {
-    fail(
-      "ensemble evidence is incomplete: " + missingContributions.join("; "),
-    );
+    fail('ensemble evidence is incomplete: ' + missingContributions.join('; '));
   }
 
   // Step 2: Read both drafts.
-  if (!existsSync(teamPracticesPath))
-    fail(`team-practices draft not found: ${teamPracticesPath}`);
+  if (!existsSync(teamPracticesPath)) fail(`team-practices draft not found: ${teamPracticesPath}`);
   if (!existsSync(discoveredRulesPath))
     fail(`discovered-rules draft not found: ${discoveredRulesPath}`);
 
   let teamPracticesDraft: string;
   let discoveredRulesDraft: string;
   try {
-    teamPracticesDraft = readFileSync(teamPracticesPath, "utf-8").replaceAll("\r\n", "\n");
-    discoveredRulesDraft = readFileSync(discoveredRulesPath, "utf-8").replaceAll("\r\n", "\n");
+    teamPracticesDraft = readFileSync(teamPracticesPath, 'utf-8').replaceAll('\r\n', '\n');
+    discoveredRulesDraft = readFileSync(discoveredRulesPath, 'utf-8').replaceAll('\r\n', '\n');
   } catch (e) {
     fail(`could not read drafts: ${errorMessage(e)}`);
     return;
@@ -10137,20 +10678,19 @@ function handlePracticesPromote(args: string[]): void {
 
   // Step 3: Read both target files. Fail closed if either is missing.
   if (!existsSync(teamMdPath)) fail(`team.md not found at ${teamMdPath}`);
-  if (!existsSync(guardrailsPath))
-    fail(`project.md not found at ${guardrailsPath}`);
+  if (!existsSync(guardrailsPath)) fail(`project.md not found at ${guardrailsPath}`);
 
   let teamMd: string;
   let guardrailsMd: string;
   let teamNewline: string;
   let guardrailsNewline: string;
   try {
-    teamMd = readFileSync(teamMdPath, "utf-8");
-    guardrailsMd = readFileSync(guardrailsPath, "utf-8");
+    teamMd = readFileSync(teamMdPath, 'utf-8');
+    guardrailsMd = readFileSync(guardrailsPath, 'utf-8');
     teamNewline = newlineOf(teamMd);
     guardrailsNewline = newlineOf(guardrailsMd);
-    teamMd = teamMd.replaceAll("\r\n", "\n");
-    guardrailsMd = guardrailsMd.replaceAll("\r\n", "\n");
+    teamMd = teamMd.replaceAll('\r\n', '\n');
+    guardrailsMd = guardrailsMd.replaceAll('\r\n', '\n');
   } catch (e) {
     fail(`could not read targets: ${errorMessage(e)}`);
     return;
@@ -10160,16 +10700,16 @@ function handlePracticesPromote(args: string[]): void {
   // sections. team.md uses Title Case headings; the draft mirrors that
   // shape.
   const TEAM_SECTIONS = [
-    "## Way of Working",
-    "## Walking Skeleton",
-    "## Testing Posture",
-    "## Deployment",
-    "## Code Style",
+    '## Way of Working',
+    '## Walking Skeleton',
+    '## Testing Posture',
+    '## Deployment',
+    '## Code Style',
   ];
   let newTeamMd = teamMd;
   for (const heading of TEAM_SECTIONS) {
     let draftSection = extractMarkdownSection(teamPracticesDraft, heading);
-    if (draftSection === "") {
+    if (draftSection === '') {
       // Section absent from draft → leave the live file's section alone.
       // Useful for partial re-runs that only change one practice area.
       continue;
@@ -10178,7 +10718,7 @@ function handlePracticesPromote(args: string[]): void {
     // a Methodology given with its reasons is split into the bare value and a
     // `Methodology evidence` line; one that cannot be read stops here, before
     // any write.
-    if (heading === "## Testing Posture") {
+    if (heading === '## Testing Posture') {
       const promotable = promotableTestingPosture(draftSection);
       if (promotable.problem !== null) {
         fail(promotable.problem);
@@ -10190,9 +10730,7 @@ function handlePracticesPromote(args: string[]): void {
       newTeamMd = replaceSection(ensureHeading(newTeamMd, heading), heading, draftSection);
       sectionsWritten.push(heading.slice(3));
     } catch (e) {
-      fail(
-        `replaceSection failed on team.md for "${heading}": ${errorMessage(e)}`
-      );
+      fail(`replaceSection failed on team.md for "${heading}": ${errorMessage(e)}`);
       return;
     }
   }
@@ -10200,17 +10738,24 @@ function handlePracticesPromote(args: string[]): void {
   // added section leaves no blank line at the end of the file.
   const lastHeading = [...newTeamMd.matchAll(/^## ([^\n]*)$/gm)].at(-1)?.[1];
   if (lastHeading !== undefined && sectionsWritten.includes(lastHeading)) {
-    newTeamMd = newTeamMd.replace(/\n+$/, "\n");
+    newTeamMd = newTeamMd.replace(/\n+$/, '\n');
   }
 
   // Step 4b: Build new project-guardrails.md by appending, under the matching
   // heading with a date stamp, exactly the rules the gate named.
   const rulesToAdd = practicesRulesToAdd(discoveredRulesDraft, guardrailsMd);
   let newGuardrailsMd = guardrailsMd;
-  for (const [heading, kind] of [["## Mandated", "mandated"], ["## Forbidden", "forbidden"]] as const) {
+  for (const [heading, kind] of [
+    ['## Mandated', 'mandated'],
+    ['## Forbidden', 'forbidden'],
+  ] as const) {
     for (const rule of rulesToAdd[kind]) {
       try {
-        newGuardrailsMd = appendUnderHeading(ensureHeading(newGuardrailsMd, heading), heading, `- ${rule} (affirmed ${today})\n`);
+        newGuardrailsMd = appendUnderHeading(
+          ensureHeading(newGuardrailsMd, heading),
+          heading,
+          `- ${rule} (affirmed ${today})\n`,
+        );
         rulesAppended[kind]++;
       } catch (e) {
         fail(`appendUnderHeading failed on ${heading.slice(3)}: ${errorMessage(e)}`);
@@ -10225,17 +10770,15 @@ function handlePracticesPromote(args: string[]): void {
   // the user re-enters the gate. Identical project rules are deduplicated
   // above, so a retry cannot accumulate copies after this partial-write path.
   try {
-    writeFileSync(guardrailsPath, newGuardrailsMd.replaceAll("\n", guardrailsNewline), "utf-8");
+    writeFileSync(guardrailsPath, newGuardrailsMd.replaceAll('\n', guardrailsNewline), 'utf-8');
   } catch (e) {
     fail(`writing project.md failed: ${errorMessage(e)}`);
     return;
   }
   try {
-    writeFileSync(teamMdPath, newTeamMd.replaceAll("\n", teamNewline), "utf-8");
+    writeFileSync(teamMdPath, newTeamMd.replaceAll('\n', teamNewline), 'utf-8');
   } catch (e) {
-    fail(
-      `writing team.md failed AFTER project.md was written: ${errorMessage(e)}`
-    );
+    fail(`writing team.md failed AFTER project.md was written: ${errorMessage(e)}`);
     return;
   }
 
@@ -10243,15 +10786,15 @@ function handlePracticesPromote(args: string[]): void {
   // one audit-locked transaction. The promotion tool owns both facts; leaving a
   // follow-up generic `set` to stage prose would let the timestamp be omitted or
   // forged independently of a successful promotion.
-  let affirmedAt = "";
+  let affirmedAt = '';
   try {
     withAuditLock(pd, () => {
       let state = readStateFile(pd);
-      affirmedAt = emitAudit(pd, "PRACTICES_AFFIRMED", {
-        "Affirming User": flags["affirming-user"] ?? "unknown",
-        "Sections Written": sectionsWritten.join(", "),
-        "Mandated Rules Appended": String(rulesAppended.mandated),
-        "Forbidden Rules Appended": String(rulesAppended.forbidden),
+      affirmedAt = emitAudit(pd, 'PRACTICES_AFFIRMED', {
+        'Affirming User': flags['affirming-user'] ?? 'unknown',
+        'Sections Written': sectionsWritten.join(', '),
+        'Mandated Rules Appended': String(rulesAppended.mandated),
+        'Forbidden Rules Appended': String(rulesAppended.forbidden),
       });
       // setOrInsertField, not setField: on a state file missing the row (a
       // hand-edited or pre-field file) setField silently no-ops, and the
@@ -10259,30 +10802,28 @@ function handlePracticesPromote(args: string[]): void {
       // while its remediation ("run practices-promote") keeps no-opping.
       state = setOrInsertField(
         state,
-        "## Project Information",
-        "Practices Affirmed Timestamp",
+        '## Project Information',
+        'Practices Affirmed Timestamp',
         affirmedAt,
       );
-      state = setField(state, "Last Updated", affirmedAt);
+      state = setField(state, 'Last Updated', affirmedAt);
       writeStateFile(pd, state);
     });
   } catch (e) {
-    fail(
-      `audit/state commit failed AFTER both files were written: ${errorMessage(e)}`
-    );
+    fail(`audit/state commit failed AFTER both files were written: ${errorMessage(e)}`);
     return;
   }
 
   console.log(
     JSON.stringify({
-      emitted: "PRACTICES_AFFIRMED",
+      emitted: 'PRACTICES_AFFIRMED',
       sections_written: sectionsWritten,
       mandated_appended: rulesAppended.mandated,
       forbidden_appended: rulesAppended.forbidden,
       affirmed_at: affirmedAt,
       team_md: teamMdPath,
       project_guardrails: guardrailsPath,
-    })
+    }),
   );
 }
 
@@ -10290,21 +10831,24 @@ function handlePracticesPromote(args: string[]): void {
 //   [--unit <unit>] [--repo <repo>] [--single]
 function handleReuseArtifact(args: string[]): void {
   if (args.length < 1)
-    error("Usage: aidlc-state.ts reuse-artifact <slug> --decision <keep|modify|redo> --artifacts <csv> [--unit <unit>] [--repo <repo>] [--single]");
+    error(
+      'Usage: aidlc-state.ts reuse-artifact <slug> --decision <keep|modify|redo> --artifacts <csv> [--unit <unit>] [--repo <repo>] [--single]',
+    );
   const slug = args[0];
   const rest = args.slice(1);
-  const decision = getFlagValue(rest, "--decision");
-  const artifacts = getFlagValue(rest, "--artifacts");
-  const repoFlag = getFlagValue(rest, "--repo");
+  const decision = getFlagValue(rest, '--decision');
+  const artifacts = getFlagValue(rest, '--artifacts');
+  const repoFlag = getFlagValue(rest, '--repo');
   // The engine's own {unit-name}, as an isolated step leaves it, names no Unit.
-  const unitGiven = getFlagValue(rest, "--unit");
+  const unitGiven = getFlagValue(rest, '--unit');
   const unitFlag = unitGiven === UNIT_NAME_PLACEHOLDER ? undefined : unitGiven;
-  const singleRun = rest.includes("--single");
-  if (unitFlag !== undefined && unitFlag !== null && !UNIT_NAME_REGEX.test(unitFlag)) error(`Invalid Unit name: ${unitFlag}`);
-  if (!decision) error("Missing --decision <keep|modify|redo>");
-  if (!artifacts) error("Missing --artifacts <csv>");
+  const singleRun = rest.includes('--single');
+  if (unitFlag !== undefined && unitFlag !== null && !UNIT_NAME_REGEX.test(unitFlag))
+    error(`Invalid Unit name: ${unitFlag}`);
+  if (!decision) error('Missing --decision <keep|modify|redo>');
+  if (!artifacts) error('Missing --artifacts <csv>');
 
-  if (!["keep", "modify", "redo"].includes(decision)) {
+  if (!['keep', 'modify', 'redo'].includes(decision)) {
     error(`Invalid decision: ${decision}. Must be keep, modify, or redo.`);
   }
 
@@ -10317,20 +10861,18 @@ function handleReuseArtifact(args: string[]): void {
   const pd = resolveProjectDir(projectDir);
   // With no registered repo, the project root's store goes by the name
   // codekb-path prints; that name as --repo is the root.
-  const repo = repoFlag && slug === "reverse-engineering" && intentRepos(pd).length === 0 &&
-      repoFlag === codekbRepoName(pd)
-    ? undefined
-    : repoFlag;
+  const repo =
+    repoFlag &&
+    slug === 'reverse-engineering' &&
+    intentRepos(pd).length === 0 &&
+    repoFlag === codekbRepoName(pd)
+      ? undefined
+      : repoFlag;
   if (singleRun) {
     if (!singleStageAttemptIsOpen(pd, slug)) {
-      error(
-        `Cannot record isolated reuse for "${slug}": run next --stage ${slug} --single first.`,
-      );
+      error(`Cannot record isolated reuse for "${slug}": run next --stage ${slug} --single first.`);
     }
-    if (
-      slug === "reverse-engineering" &&
-      decision === "keep"
-    ) {
+    if (slug === 'reverse-engineering' && decision === 'keep') {
       const repos = intentRepos(pd);
       if (repos.length > 0) {
         if (!repo) {
@@ -10340,17 +10882,17 @@ function handleReuseArtifact(args: string[]): void {
         }
         if (!repos.includes(repo)) {
           error(
-            `Cannot record isolated reverse-engineering reuse: repo "${repo}" is not registered for this intent (${repos.join(", ")}).`,
+            `Cannot record isolated reverse-engineering reuse: repo "${repo}" is not registered for this intent (${repos.join(', ')}).`,
           );
         }
       } else if (repo) {
         error(
-          "Cannot record isolated reverse-engineering reuse: this intent has no registered repo identity; omit --repo.",
+          'Cannot record isolated reverse-engineering reuse: this intent has no registered repo identity; omit --repo.',
         );
       }
       const resolvedRepo = repo ?? codekbRepoName(pd);
       const expected = `${relativeCodekbDir(pd, resolvedRepo)}/`;
-      if (artifacts.trim().replaceAll("\\", "/") !== expected) {
+      if (artifacts.trim().replaceAll('\\', '/') !== expected) {
         error(
           `Cannot record isolated reverse-engineering reuse: --artifacts must be the exact current store ${expected}.`,
         );
@@ -10360,15 +10902,13 @@ function handleReuseArtifact(args: string[]): void {
           `Cannot record isolated reverse-engineering reuse for "${resolvedRepo}": the CodeKB store is not CURRENT. Rescan it instead.`,
         );
       }
-      const artifactInspection = inspectRequiredArtifactInstances(
-        pd,
-        stage,
-        { codekbRepos: [resolvedRepo] },
-      );
+      const artifactInspection = inspectRequiredArtifactInstances(pd, stage, {
+        codekbRepos: [resolvedRepo],
+      });
       if (!artifactInspection.ok) {
         error(
           `Cannot record isolated reverse-engineering reuse for "${resolvedRepo}": ` +
-            `the required CodeKB artifact set is incomplete or invalid (${artifactInspection.failures.map((failure) => failure.path).join(", ")}). Rescan it instead.`,
+            `the required CodeKB artifact set is incomplete or invalid (${artifactInspection.failures.map((failure) => failure.path).join(', ')}). Rescan it instead.`,
         );
       }
     }
@@ -10385,7 +10925,7 @@ function handleReuseArtifact(args: string[]): void {
     // Keep records what it keeps under the current summary confirmation, so
     // the kept documents need no save the host may not record. Anything it
     // cannot read leaves the row as it was.
-    if (decision === "keep") {
+    if (decision === 'keep') {
       if (unitFlag) fields.Unit = unitFlag;
       try {
         const kept = keptSummaryOutputs(pd, stage, {
@@ -10395,42 +10935,44 @@ function handleReuseArtifact(args: string[]): void {
         });
         if (kept !== null && kept.outputs.length > 0) {
           fields[SUMMARY_AUTHORIZATION_FIELD] = kept.authorization;
-          fields[KEPT_OUTPUTS_FIELD] = kept.outputs.join("; ");
+          fields[KEPT_OUTPUTS_FIELD] = kept.outputs.join('; ');
         }
       } catch {
         // The row records the pick as before.
       }
     }
-    emitAudit(pd, "ARTIFACT_REUSED", fields);
+    emitAudit(pd, 'ARTIFACT_REUSED', fields);
   } catch (e) {
     error(`Audit emission failed: ${errorMessage(e)}`);
   }
 
-  console.log(JSON.stringify({
-    slug,
-    decision,
-    artifacts,
-    ...(repo ? { repo } : {}),
-    ...(singleRun ? { single: true } : {}),
-    emitted: "ARTIFACT_REUSED",
-  }));
+  console.log(
+    JSON.stringify({
+      slug,
+      decision,
+      artifacts,
+      ...(repo ? { repo } : {}),
+      ...(singleRun ? { single: true } : {}),
+      emitted: 'ARTIFACT_REUSED',
+    }),
+  );
 }
 
 function handleLookup(args: string[]): void {
-  if (args.length < 1) error("Usage: aidlc-state.ts lookup <subcommand> [args...]");
+  if (args.length < 1) error('Usage: aidlc-state.ts lookup <subcommand> [args...]');
   const sub = args[0];
   const subArgs = args.slice(1);
 
   switch (sub) {
-    case "phase-of": {
-      if (subArgs.length < 1) error("Usage: lookup phase-of <slug>");
+    case 'phase-of': {
+      if (subArgs.length < 1) error('Usage: lookup phase-of <slug>');
       const stage = resolveStage(subArgs[0]);
       if (!stage) error(`Unknown stage: ${subArgs[0]}`);
       console.log(stage.phase);
       break;
     }
-    case "next-stage": {
-      if (subArgs.length < 2) error("Usage: lookup next-stage <slug> <scope>");
+    case 'next-stage': {
+      if (subArgs.length < 2) error('Usage: lookup next-stage <slug> <scope>');
       // Thread the live state file (when one exists) so the projection honours
       // per-stage suffix overrides (a recomposed plan) and [x]/[S] checkboxes,
       // matching the advance/finalize walks. A stateless workspace still
@@ -10443,38 +10985,38 @@ function handleLookup(args: string[]): void {
         stateForWalk = undefined;
       }
       const next = nextInScopeStage(subArgs[0], subArgs[1], stateForWalk);
-      console.log(next ? next.slug : "none");
+      console.log(next ? next.slug : 'none');
       break;
     }
-    case "agent-for": {
-      if (subArgs.length < 1) error("Usage: lookup agent-for <slug>");
+    case 'agent-for': {
+      if (subArgs.length < 1) error('Usage: lookup agent-for <slug>');
       const stage = resolveStage(subArgs[0]);
       if (!stage) error(`Unknown stage: ${subArgs[0]}`);
       console.log(stage.lead_agent);
       break;
     }
-    case "number-of": {
-      if (subArgs.length < 1) error("Usage: lookup number-of <slug>");
+    case 'number-of': {
+      if (subArgs.length < 1) error('Usage: lookup number-of <slug>');
       const stage = resolveStage(subArgs[0]);
       if (!stage) error(`Unknown stage: ${subArgs[0]}`);
       console.log(stage.number);
       break;
     }
-    case "stages-in-scope": {
-      if (subArgs.length < 1) error("Usage: lookup stages-in-scope <scope>");
+    case 'stages-in-scope': {
+      if (subArgs.length < 1) error('Usage: lookup stages-in-scope <scope>');
       const stages = stagesInScope(subArgs[0]);
       if (stages.length === 0) error(`Unknown scope: ${subArgs[0]}`);
       console.log(JSON.stringify(stages));
       break;
     }
-    case "first-in-phase": {
-      if (subArgs.length < 2) error("Usage: lookup first-in-phase <phase> <scope>");
+    case 'first-in-phase': {
+      if (subArgs.length < 2) error('Usage: lookup first-in-phase <phase> <scope>');
       const stage = firstInScopeStageOfPhase(subArgs[0], subArgs[1]);
-      console.log(stage ? stage.slug : "none");
+      console.log(stage ? stage.slug : 'none');
       break;
     }
-    case "validate-stage": {
-      if (subArgs.length < 1) error("Usage: lookup validate-stage <slug-or-number>");
+    case 'validate-stage': {
+      if (subArgs.length < 1) error('Usage: lookup validate-stage <slug-or-number>');
       const stage = resolveStage(subArgs[0]);
       if (!stage) {
         console.log(JSON.stringify({ valid: false, input: subArgs[0] }));
@@ -10487,17 +11029,16 @@ function handleLookup(args: string[]): void {
             name: stage.name,
             phase: stage.phase,
             lead_agent: stage.lead_agent,
-          })
+          }),
         );
       }
       break;
     }
-    case "validate-phase": {
-      if (subArgs.length < 1) error("Usage: lookup validate-phase <phase-or-number>");
+    case 'validate-phase': {
+      if (subArgs.length < 1) error('Usage: lookup validate-phase <phase-or-number>');
       const input = subArgs[0].toLowerCase();
       const phase =
-        PHASE_NUMBERS[input] ||
-        ((PHASES as readonly string[]).includes(input) ? input : null);
+        PHASE_NUMBERS[input] || ((PHASES as readonly string[]).includes(input) ? input : null);
       if (!phase) {
         console.log(JSON.stringify({ valid: false, input: subArgs[0] }));
       } else {
@@ -10508,13 +11049,13 @@ function handleLookup(args: string[]): void {
             canonical: phase,
             number: phaseNumber,
             display: phase.toUpperCase(),
-          })
+          }),
         );
       }
       break;
     }
-    case "source-changes": {
-      if (subArgs.length > 1) error("Usage: lookup source-changes [<unit>]");
+    case 'source-changes': {
+      if (subArgs.length > 1) error('Usage: lookup source-changes [<unit>]');
       const unit = subArgs[0] ?? null;
       const pd = resolveProjectDir(projectDir);
       if (unit !== null) {
@@ -10522,8 +11063,8 @@ function handleLookup(args: string[]): void {
         if (unitNameError) error(unitNameError);
         // A name that is no Unit of this work would be answered from the stage's start.
         const dag = resolveBoltDag(pd);
-        if (dag.state === "ok" && !dag.units.includes(unit)) {
-          error(`No Unit named ${unit} in this work. Its Units: ${dag.units.join(", ")}.`);
+        if (dag.state === 'ok' && !dag.units.includes(unit)) {
+          error(`No Unit named ${unit} in this work. Its Units: ${dag.units.join(', ')}.`);
         }
       }
       console.log(JSON.stringify(sourceChangesSinceBuildStart(pd, unit)));
@@ -10531,7 +11072,7 @@ function handleLookup(args: string[]): void {
     }
     default:
       error(
-        `Unknown lookup subcommand: ${sub}. Valid: phase-of, next-stage, agent-for, number-of, stages-in-scope, first-in-phase, validate-stage, validate-phase, source-changes`
+        `Unknown lookup subcommand: ${sub}. Valid: phase-of, next-stage, agent-for, number-of, stages-in-scope, first-in-phase, validate-stage, validate-phase, source-changes`,
       );
   }
 }
@@ -10606,7 +11147,7 @@ function handleFork(args: string[]): void {
   // to the selected intent's canonical Bolt directory.
   let wtPath: string;
   try {
-    wtPath = flags["target-dir"] ?? resolveBoltIdentity(pd, slug, selection).dir;
+    wtPath = flags['target-dir'] ?? resolveBoltIdentity(pd, slug, selection).dir;
   } catch (e) {
     if (e instanceof BoltIdentityError) errorWithSlug(slug, e.message);
     throw e;
@@ -10614,11 +11155,14 @@ function handleFork(args: string[]): void {
   requireLiveClaimForTeamUnit(pd, slug, {
     intent,
     space,
-    walkingSkeletonMain: args.includes("--walking-skeleton-main"),
+    walkingSkeletonMain: args.includes('--walking-skeleton-main'),
   });
 
   if (!existsSync(wtPath)) {
-    errorWithSlug(slug, `worktree directory does not exist: ${wtPath}. Run aidlc-worktree create first.`);
+    errorWithSlug(
+      slug,
+      `worktree directory does not exist: ${wtPath}. Run aidlc-worktree create first.`,
+    );
   }
 
   // mkdir BEFORE acquiring the lock. A read-only-fs mkdir failure must not
@@ -10648,81 +11192,104 @@ function handleFork(args: string[]): void {
     // (the P3 shared-lock cliff) and intent-create/migration would block unrelated
     // forks. resolvedIntent (not raw flags.intent) makes LOCK == WRITE even when
     // --intent is omitted (both resolve to the active record).
-    srcSha = withAuditLock(pd, () => {
-    enteredAuditTransaction = true;
-    let mainContent: string;
-    try {
-      mainContent = readStateFile(pd, resolvedIntent, space);
-    } catch (e) {
-      errorWithSlug(slug, `failed to read main state: ${errorMessage(e)}`);
-      return ""; // unreachable
-    }
-    assertWorkflowNotArchived(mainContent, "fork");
-    const sha = sha256(mainContent);
+    srcSha = withAuditLock(
+      pd,
+      () => {
+        enteredAuditTransaction = true;
+        let mainContent: string;
+        try {
+          mainContent = readStateFile(pd, resolvedIntent, space);
+        } catch (e) {
+          errorWithSlug(slug, `failed to read main state: ${errorMessage(e)}`);
+          return ''; // unreachable
+        }
+        assertWorkflowNotArchived(mainContent, 'fork');
+        const sha = sha256(mainContent);
 
-    // Dedup BEFORE emit: if the slug is already in Bolt Refs, fail without
-    // emitting a phantom audit row. Neither merge nor worktree discard clears
-    // a stale entry (merge needs the slug's worktree), so the line names the
-    // hand edit only.
-    const currentRefs = getField(mainContent, "Bolt Refs") ?? "";
-    if (parseRefsList(currentRefs).includes(slug)) {
-      errorWithSlug(slug, `slug already in Bolt Refs (current: ${currentRefs.trim()}). If a prior fork failed mid-operation, remove the stale entry from main state, then retry.`);
-    }
+        // Dedup BEFORE emit: if the slug is already in Bolt Refs, fail without
+        // emitting a phantom audit row. Neither merge nor worktree discard clears
+        // a stale entry (merge needs the slug's worktree), so the line names the
+        // hand edit only.
+        const currentRefs = getField(mainContent, 'Bolt Refs') ?? '';
+        if (parseRefsList(currentRefs).includes(slug)) {
+          errorWithSlug(
+            slug,
+            `slug already in Bolt Refs (current: ${currentRefs.trim()}). If a prior fork failed mid-operation, remove the stale entry from main state, then retry.`,
+          );
+        }
 
-    // Append slug to main's Bolt Refs first (the side effect that "registers"
-    // the fork). If this fails, no audit, no worktree state — clean recovery.
-    let mainNow = mainContent;
-    try {
-      mainNow = setFieldStrict(mainNow, "Bolt Refs", appendSlug(currentRefs, slug));
-    } catch (e) {
-      errorWithSlug(slug, `failed to compute updated Bolt Refs: ${errorMessage(e)}`);
-    }
+        // Append slug to main's Bolt Refs first (the side effect that "registers"
+        // the fork). If this fails, no audit, no worktree state — clean recovery.
+        let mainNow = mainContent;
+        try {
+          mainNow = setFieldStrict(mainNow, 'Bolt Refs', appendSlug(currentRefs, slug));
+        } catch (e) {
+          errorWithSlug(slug, `failed to compute updated Bolt Refs: ${errorMessage(e)}`);
+        }
 
-    // Audit-first within the locked critical section. Use the unlocked
-    // variant since we already hold the lock.
-    try {
-      appendAuditEntryUnlocked("STATE_FORKED", {
-        "Bolt slug": slug,
-        "Worktree path": relative(pd, wtPath).replaceAll("\\", "/"),
-        "Source state hash": sha,
-        "Target state hash": sha, // fork = byte-identical copy
-        ...claimAttemptFields(pd, slug),
-      }, pd, resolvedIntent, space);
-    } catch (e) {
-      throw new StateAuditUnavailableError(`[slug=${slug}] audit emission failed: ${errorMessage(e)}`);
-    }
+        // Audit-first within the locked critical section. Use the unlocked
+        // variant since we already hold the lock.
+        try {
+          appendAuditEntryUnlocked(
+            'STATE_FORKED',
+            {
+              'Bolt slug': slug,
+              'Worktree path': relative(pd, wtPath).replaceAll('\\', '/'),
+              'Source state hash': sha,
+              'Target state hash': sha, // fork = byte-identical copy
+              ...claimAttemptFields(pd, slug),
+            },
+            pd,
+            resolvedIntent,
+            space,
+          );
+        } catch (e) {
+          throw new StateAuditUnavailableError(
+            `[slug=${slug}] audit emission failed: ${errorMessage(e)}`,
+          );
+        }
 
-    // Write main state with updated Bolt Refs.
-    try {
-      writeStateFile(pd, mainNow, resolvedIntent, space);
-    } catch (e) {
-      errorWithSlug(slug, `failed to write main state with updated Bolt Refs: ${errorMessage(e)}`);
-    }
+        // Write main state with updated Bolt Refs.
+        try {
+          writeStateFile(pd, mainNow, resolvedIntent, space);
+        } catch (e) {
+          errorWithSlug(
+            slug,
+            `failed to write main state with updated Bolt Refs: ${errorMessage(e)}`,
+          );
+        }
 
-    // Write worktree state with the decorative Worktree Path breadcrumb.
-    // Done last so a write failure here leaves a recoverable surface: main's
-    // Bolt Refs has the slug, audit has the row, but the worktree's state
-    // file is missing — doctor reconciles by checking
-    // `<worktreePath>/aidlc-docs/aidlc-state.md` existence against Bolt Refs.
-    let wtContent = mainContent;
-    try {
-      wtContent = setFieldStrict(wtContent, "Worktree Path", relative(pd, wtPath).replaceAll("\\", "/"));
-    } catch (e) {
-      errorWithSlug(slug, `failed to set Worktree Path on worktree state: ${errorMessage(e)}`);
-    }
-    try {
-      // The worktree mirror lives under the SAME record (wtRecord/space) the
-      // main side resolved — NOT the worktree's own cursor — so fork and merge
-      // read/write one file. wtRecord===undefined -> the flat legacy mirror.
-      writeStateFile(wtPath, wtContent, wtRecord, space);
-      const scopeStamp = readUnitScopeStamp(pd);
-      if (scopeStamp) writeUnitScopeStamp(wtPath, scopeStamp);
-    } catch (e) {
-      errorWithSlug(slug, `failed to write worktree state at ${wtPath}: ${errorMessage(e)}`);
-    }
+        // Write worktree state with the decorative Worktree Path breadcrumb.
+        // Done last so a write failure here leaves a recoverable surface: main's
+        // Bolt Refs has the slug, audit has the row, but the worktree's state
+        // file is missing — doctor reconciles by checking
+        // `<worktreePath>/aidlc-docs/aidlc-state.md` existence against Bolt Refs.
+        let wtContent = mainContent;
+        try {
+          wtContent = setFieldStrict(
+            wtContent,
+            'Worktree Path',
+            relative(pd, wtPath).replaceAll('\\', '/'),
+          );
+        } catch (e) {
+          errorWithSlug(slug, `failed to set Worktree Path on worktree state: ${errorMessage(e)}`);
+        }
+        try {
+          // The worktree mirror lives under the SAME record (wtRecord/space) the
+          // main side resolved — NOT the worktree's own cursor — so fork and merge
+          // read/write one file. wtRecord===undefined -> the flat legacy mirror.
+          writeStateFile(wtPath, wtContent, wtRecord, space);
+          const scopeStamp = readUnitScopeStamp(pd);
+          if (scopeStamp) writeUnitScopeStamp(wtPath, scopeStamp);
+        } catch (e) {
+          errorWithSlug(slug, `failed to write worktree state at ${wtPath}: ${errorMessage(e)}`);
+        }
 
-    return sha;
-    }, resolvedIntent, space);
+        return sha;
+      },
+      resolvedIntent,
+      space,
+    );
   } catch (e) {
     if (e instanceof StateAuditUnavailableError) throw e;
     if (!enteredAuditTransaction) {
@@ -10740,11 +11307,11 @@ function handleFork(args: string[]): void {
 
   process.stdout.write(
     `${JSON.stringify({
-      status: "forked",
+      status: 'forked',
       slug,
       worktree_path: wtPath,
       source_state_hash: srcSha,
-    })}\n`
+    })}\n`,
   );
 }
 
@@ -10784,7 +11351,7 @@ function handleMerge(args: string[]): void {
 
   let wtPath: string;
   try {
-    wtPath = flags["target-dir"] ?? resolveBoltIdentity(pd, slug, selection).dir;
+    wtPath = flags['target-dir'] ?? resolveBoltIdentity(pd, slug, selection).dir;
   } catch (e) {
     if (e instanceof BoltIdentityError) errorWithSlug(slug, e.message);
     throw e;
@@ -10792,7 +11359,7 @@ function handleMerge(args: string[]): void {
   requireLiveClaimForTeamUnit(pd, slug, {
     intent,
     space,
-    walkingSkeletonMain: args.includes("--walking-skeleton-main"),
+    walkingSkeletonMain: args.includes('--walking-skeleton-main'),
   });
   if (!existsSync(wtPath)) {
     errorWithSlug(slug, `worktree directory does not exist: ${wtPath}.`);
@@ -10824,81 +11391,94 @@ function handleMerge(args: string[]): void {
     // serialize all intents' merges and let intent-create block an unrelated
     // merge (P3 shared-lock cliff). resolvedIntent (not raw flags.intent) makes
     // LOCK == WRITE on the omitted-intent path.
-    result = withAuditLock(pd, () => {
-    enteredAuditTransaction = true;
-    const mainContent = readStateFile(pd, resolvedIntent, space);
-    assertWorkflowNotArchived(mainContent, "merge");
+    result = withAuditLock(
+      pd,
+      () => {
+        enteredAuditTransaction = true;
+        const mainContent = readStateFile(pd, resolvedIntent, space);
+        assertWorkflowNotArchived(mainContent, 'merge');
 
-    // Idempotency: if slug is not in main's Bolt Refs, this is a re-run after
-    // a prior successful merge (or a never-forked slug). Either way, no work
-    // to do; emit no second audit row.
-    const currentRefs = getField(mainContent, "Bolt Refs") ?? "";
-    const refsList = parseRefsList(currentRefs);
-    if (!refsList.includes(slug)) {
-      errorWithSlug(slug, `already merged: not in Bolt Refs (current: ${currentRefs.trim()})`);
-    }
-
-    // Per-field merge rule, computed against the LOCKED snapshot:
-    //  - Workflow-level singletons (Project, Project Type, Scope, Start Date,
-    //    State Version, Active Agent, Practices Affirmed Timestamp): main
-    //    wins. These come straight from `mainContent` untouched.
-    //  - Construction Stage Progress checkboxes: take the worktree's value
-    //    when the worktree advanced past main's, IF this slug is the
-    //    alphabetically-lowest active ref. Workflow-level fields stay from
-    //    main automatically because we start from mainContent and only
-    //    overwrite the per-stage cells.
-    //  - Tiebreak (alphabetical-slug, defence-in-depth): if multiple slugs
-    //    in Bolt Refs would compete for the same cell, the lower
-    //    alphabetical slug wins.
-    let merged = mainContent;
-    const conflictResolution: string[] = [];
-    const mainCheckboxes = parseCheckboxes(mainContent);
-    const mainStateMap = new Map(mainCheckboxes.map((c) => [c.slug, c.state]));
-    const candidateSlugs = [...refsList].sort();
-    const winningSlug = candidateSlugs[0];
-
-    for (const wtCb of wtCheckboxes) {
-      const mainCbState = mainStateMap.get(wtCb.slug);
-      if (!mainCbState) continue;
-      if (mainCbState === wtCb.state) continue;
-
-      if (winningSlug === slug) {
-        merged = setCheckbox(merged, wtCb.slug, wtCb.state);
-        if (refsList.length > 1) {
-          conflictResolution.push(`${wtCb.slug}:slug-precedence:${slug}`);
+        // Idempotency: if slug is not in main's Bolt Refs, this is a re-run after
+        // a prior successful merge (or a never-forked slug). Either way, no work
+        // to do; emit no second audit row.
+        const currentRefs = getField(mainContent, 'Bolt Refs') ?? '';
+        const refsList = parseRefsList(currentRefs);
+        if (!refsList.includes(slug)) {
+          errorWithSlug(slug, `already merged: not in Bolt Refs (current: ${currentRefs.trim()})`);
         }
-      } else {
-        conflictResolution.push(`${wtCb.slug}:deferred-to:${winningSlug}`);
-      }
-    }
 
-    // Remove slug from Bolt Refs.
-    merged = setFieldStrict(merged, "Bolt Refs", removeSlug(currentRefs, slug));
+        // Per-field merge rule, computed against the LOCKED snapshot:
+        //  - Workflow-level singletons (Project, Project Type, Scope, Start Date,
+        //    State Version, Active Agent, Practices Affirmed Timestamp): main
+        //    wins. These come straight from `mainContent` untouched.
+        //  - Construction Stage Progress checkboxes: take the worktree's value
+        //    when the worktree advanced past main's, IF this slug is the
+        //    alphabetically-lowest active ref. Workflow-level fields stay from
+        //    main automatically because we start from mainContent and only
+        //    overwrite the per-stage cells.
+        //  - Tiebreak (alphabetical-slug, defence-in-depth): if multiple slugs
+        //    in Bolt Refs would compete for the same cell, the lower
+        //    alphabetical slug wins.
+        let merged = mainContent;
+        const conflictResolution: string[] = [];
+        const mainCheckboxes = parseCheckboxes(mainContent);
+        const mainStateMap = new Map(mainCheckboxes.map((c) => [c.slug, c.state]));
+        const candidateSlugs = [...refsList].sort();
+        const winningSlug = candidateSlugs[0];
 
-    const conflictResolutionField =
-      conflictResolution.length === 0 ? "clean" : conflictResolution.join("; ");
-    // Target hash matches the actual post-write content — computed inside the
-    // lock against the final `merged` value so doctor can verify by
-    // re-hashing the file at observation time.
-    const postMergeSha = sha256(merged);
+        for (const wtCb of wtCheckboxes) {
+          const mainCbState = mainStateMap.get(wtCb.slug);
+          if (!mainCbState) continue;
+          if (mainCbState === wtCb.state) continue;
 
-    // Strict audit-first within the locked critical section.
-    try {
-      appendAuditEntryUnlocked("STATE_MERGED", {
-        "Bolt slug": slug,
-        "Worktree path": relative(pd, wtPath).replaceAll("\\", "/"),
-        "Source state hash": wtSha,
-        "Target state hash": postMergeSha,
-        "Conflict resolution": conflictResolutionField,
-      }, pd, resolvedIntent, space);
-    } catch (e) {
-      throw new StateAuditUnavailableError(`[slug=${slug}] audit emission failed: ${errorMessage(e)}`);
-    }
+          if (winningSlug === slug) {
+            merged = setCheckbox(merged, wtCb.slug, wtCb.state);
+            if (refsList.length > 1) {
+              conflictResolution.push(`${wtCb.slug}:slug-precedence:${slug}`);
+            }
+          } else {
+            conflictResolution.push(`${wtCb.slug}:deferred-to:${winningSlug}`);
+          }
+        }
 
-    writeStateFile(pd, merged, resolvedIntent, space);
+        // Remove slug from Bolt Refs.
+        merged = setFieldStrict(merged, 'Bolt Refs', removeSlug(currentRefs, slug));
 
-    return { postMergeSha, conflictResolutionField };
-    }, resolvedIntent, space);
+        const conflictResolutionField =
+          conflictResolution.length === 0 ? 'clean' : conflictResolution.join('; ');
+        // Target hash matches the actual post-write content — computed inside the
+        // lock against the final `merged` value so doctor can verify by
+        // re-hashing the file at observation time.
+        const postMergeSha = sha256(merged);
+
+        // Strict audit-first within the locked critical section.
+        try {
+          appendAuditEntryUnlocked(
+            'STATE_MERGED',
+            {
+              'Bolt slug': slug,
+              'Worktree path': relative(pd, wtPath).replaceAll('\\', '/'),
+              'Source state hash': wtSha,
+              'Target state hash': postMergeSha,
+              'Conflict resolution': conflictResolutionField,
+            },
+            pd,
+            resolvedIntent,
+            space,
+          );
+        } catch (e) {
+          throw new StateAuditUnavailableError(
+            `[slug=${slug}] audit emission failed: ${errorMessage(e)}`,
+          );
+        }
+
+        writeStateFile(pd, merged, resolvedIntent, space);
+
+        return { postMergeSha, conflictResolutionField };
+      },
+      resolvedIntent,
+      space,
+    );
   } catch (e) {
     if (!enteredAuditTransaction) {
       throw new StateAuditUnavailableError(`[slug=${slug}] ${errorMessage(e)}`);
@@ -10915,13 +11495,13 @@ function handleMerge(args: string[]): void {
 
   process.stdout.write(
     `${JSON.stringify({
-      status: "merged",
+      status: 'merged',
       slug,
       worktree_path: wtPath,
       source_state_hash: wtSha,
       target_state_hash: result.postMergeSha,
       conflict_resolution: result.conflictResolutionField,
-    })}\n`
+    })}\n`,
   );
 }
 
@@ -10939,10 +11519,10 @@ function exitWithError(msg: EmitErrorMessage): never {
   // Honor module-level projectDir (set from --project-dir in main) so test
   // fixtures and explicit overrides propagate to ERROR_LOGGED.
   const pd = resolveProjectDir(projectDir);
-  const command = `aidlc-state ${process.argv.slice(2).join(" ")}`.trim();
+  const command = `aidlc-state ${process.argv.slice(2).join(' ')}`.trim();
   // Thread the per-intent lock context fork/merge set before their per-intent
   // withAuditLock. The throw released the lock on its way here, so emitError
   // keys and briefly re-acquires the SAME bucket the transaction used; every
   // sentinel-locked handler leaves these unset and keys the sentinel.
-  emitError(pd, "aidlc-state", command, msg, lockIntent, lockSpace);
+  emitError(pd, 'aidlc-state', command, msg, lockIntent, lockSpace);
 }

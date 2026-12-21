@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawnSync } from 'node:child_process';
 
 // Who is at the keyboard, as far as AI-DLC can tell without asking. aidlc-lib.ts
 // re-exports these and imports them, so nothing here may import it.
@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 // event did not originate from a person. Withhold the authority-bearing ledger
 // mint while retaining non-authority turn markers used by forwarding hooks.
 export function humanTurnMintAllowed(): boolean {
-  return process.env.AIDLC_UNATTENDED !== "1";
+  return process.env.AIDLC_UNATTENDED !== '1';
 }
 
 // The person's name as their own git reports it for this project: `git config
@@ -16,10 +16,10 @@ export function humanTurnMintAllowed(): boolean {
 // no email. Null when git is missing, fails, or has no name. The Unit board's
 // claim owner and the audit's Git Name both read it here (#1395 decision 31).
 export function gitUserName(projectDir: string): string | null {
-  const result = spawnSync("git", ["config", "user.name"], { cwd: projectDir, encoding: "utf-8" });
+  const result = spawnSync('git', ['config', 'user.name'], { cwd: projectDir, encoding: 'utf-8' });
   if (result.error || result.status !== 0) return null;
-  const name = (result.stdout ?? "").trim();
-  return name === "" ? null : name;
+  const name = (result.stdout ?? '').trim();
+  return name === '' ? null : name;
 }
 
 // The Git Name field of a row that records a decision of the person's: who was
@@ -31,5 +31,5 @@ export function gitUserName(projectDir: string): string | null {
 export function personGitNameField(projectDir: string): Record<string, string> {
   if (!humanTurnMintAllowed()) return {};
   const name = gitUserName(projectDir);
-  return name === null ? {} : { "Git Name": name };
+  return name === null ? {} : { 'Git Name': name };
 }

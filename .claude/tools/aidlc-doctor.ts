@@ -1,49 +1,45 @@
 #!/usr/bin/env bun
-import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from "./aidlc-runtime-budget.ts";
-import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from './aidlc-runtime-budget.ts';
+import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
   errorMessage,
   harnessDir,
   isoTimestamp,
   parseArgs,
   resolveProjectDir,
-} from "./aidlc-lib.ts";
+} from './aidlc-lib.ts';
 import {
   adaptLegacyResult,
   buildBundle,
   mergeFindings,
   runDoctorAnalysis,
   type DoctorAnalysis,
-} from "./aidlc-doctor-bundle.ts";
+} from './aidlc-doctor-bundle.ts';
+import { collectDoctorReport, type DoctorCheck, type DoctorReport } from './aidlc-utility.ts';
+import { cachedUpdateState, refreshUpdateState, type UpdateState } from './aidlc-update.ts';
+import { collectPluginStatus } from './aidlc-plugin.ts';
 import {
-  collectDoctorReport,
-  type DoctorCheck,
-  type DoctorReport,
-} from "./aidlc-utility.ts";
-import {
-  cachedUpdateState,
-  refreshUpdateState,
-  type UpdateState,
-} from "./aidlc-update.ts";
-import { collectPluginStatus } from "./aidlc-plugin.ts";
-import { isKiroPreset, kiroAgentModelDoctorFindings, kiroSessionDoctorFindings } from "./aidlc-kiro-session.ts";
+  isKiroPreset,
+  kiroAgentModelDoctorFindings,
+  kiroSessionDoctorFindings,
+} from './aidlc-kiro-session.ts';
 import {
   describeWindowsUninstallFailure,
   planPathKey,
   scanWindowsUninstallJournals,
   windowsUninstallContinuationState,
   type WindowsUninstallJournal,
-} from "./aidlc-windows-uninstall.ts";
-import { transactionState } from "./aidlc-transaction.ts";
+} from './aidlc-windows-uninstall.ts';
+import { transactionState } from './aidlc-transaction.ts';
 import {
   aidlcInvocation,
   discoverProjectHarnesses,
   typedHarnessName,
-} from "./aidlc-runtime-paths.ts";
-import { installRoot, windowsGitBashLauncherState } from "./aidlc-install-paths.ts";
-import { deepFolder } from "./aidlc-folder-depth.ts";
-import { versionChannel } from "./aidlc-channel.ts";
+} from './aidlc-runtime-paths.ts';
+import { installRoot, windowsGitBashLauncherState } from './aidlc-install-paths.ts';
+import { deepFolder } from './aidlc-folder-depth.ts';
+import { versionChannel } from './aidlc-channel.ts';
 import {
   configureColor,
   dim,
@@ -53,7 +49,7 @@ import {
   okVerdict,
   success,
   warnVerdict,
-} from "./aidlc-color.ts";
+} from './aidlc-color.ts';
 import {
   HARNESS_PRODUCT_NAMES,
   isModelHarness,
@@ -63,7 +59,7 @@ import {
   presetsChangeNothing,
   sessionModelsDetail,
   type ModelHarness,
-} from "./aidlc-model-policy.ts";
+} from './aidlc-model-policy.ts';
 import {
   flagsDoctorCheck,
   frameworkFilesDoctorCheck,
@@ -76,41 +72,41 @@ import {
   vscodeRequestCapDoctorCheck,
   vscodeWorkspaceRequestCapDoctorCheck,
   workspaceSiblingDoctorCheck,
-} from "./aidlc-config-diagnostics.ts";
-import {
-  modelPolicyForHarness,
-  resolveAidlcSettings,
-} from "./aidlc-settings.ts";
-import { switchesOffLines } from "./aidlc-recorded-switches.ts";
+} from './aidlc-config-diagnostics.ts';
+import { modelPolicyForHarness, resolveAidlcSettings } from './aidlc-settings.ts';
+import { switchesOffLines } from './aidlc-recorded-switches.ts';
 
 function windowsRecoveryCheck(): DoctorCheck | null {
-  if (process.platform !== "win32") return null;
+  if (process.platform !== 'win32') return null;
   const recovery = scanWindowsUninstallJournals();
-  const failed = recovery.pending.filter(({ journal }) =>
-    windowsUninstallContinuationState(journal) === "failed"
+  const failed = recovery.pending.filter(
+    ({ journal }) => windowsUninstallContinuationState(journal) === 'failed',
   );
   const waiting = recovery.pending.length - failed.length + recovery.finished.length;
   if (waiting + failed.length + recovery.invalid.length === 0) {
-    return { pass: true, label: "Windows uninstall recovery: no pending continuations" };
+    return { pass: true, label: 'Windows uninstall recovery: no pending continuations' };
   }
   // The failure message can quote file paths; keep it escaped and on one line.
   const details = [
-    ...failed.map(({ journal }) => journal.failure
-      ? describeWindowsUninstallFailure(journal.failure)
-      : "stopped without a result after repeated attempts"),
+    ...failed.map(({ journal }) =>
+      journal.failure
+        ? describeWindowsUninstallFailure(journal.failure)
+        : 'stopped without a result after repeated attempts',
+    ),
     ...recovery.invalid.map((path) => `invalid: ${JSON.stringify(path)}`),
   ];
   return {
     pass: false,
     label: `Windows uninstall recovery: ${waiting} pending, ${failed.length} failed, and ${recovery.invalid.length} invalid continuation(s)${
-      details.length > 0 ? `; ${details.join("; ")}` : ""
+      details.length > 0 ? `; ${details.join('; ')}` : ''
     }`,
     // By full path: a failed PATH or final step can leave aidlc off PATH.
-    fix: failed.length > 0
-      ? windowsUninstallRetryFix(failed[0].journal)
-      : recovery.invalid.length > 0
-        ? "the last uninstall stopped and its record is gone or unreadable: run `aidlc uninstall` or the installer; either one clears the listed files"
-        : "finish active AI-DLC commands, then run `aidlc version` to resume cleanup",
+    fix:
+      failed.length > 0
+        ? windowsUninstallRetryFix(failed[0].journal)
+        : recovery.invalid.length > 0
+          ? 'the last uninstall stopped and its record is gone or unreadable: run `aidlc uninstall` or the installer; either one clears the listed files'
+          : 'finish active AI-DLC commands, then run `aidlc version` to resume cleanup',
   };
 }
 
@@ -121,7 +117,7 @@ function windowsRecoveryCheck(): DoctorCheck | null {
 // which a Group Policy execution policy (AllSigned, Restricted) refuses.
 // Otherwise the recorded command is printed.
 export function windowsUninstallRetryFix(
-  journal: Pick<WindowsUninstallJournal, "commandPath" | "purge" | "files">,
+  journal: Pick<WindowsUninstallJournal, 'commandPath' | 'purge' | 'files'>,
 ): string {
   const unchanged = (path: string): boolean => {
     const planned = journal.files?.find((file) => planPathKey(file.path) === planPathKey(path));
@@ -131,9 +127,9 @@ export function windowsUninstallRetryFix(
       return false;
     }
   };
-  const exe = join(dirname(journal.commandPath), "aidlc.exe");
+  const exe = join(dirname(journal.commandPath), 'aidlc.exe');
   const command = unchanged(exe) && unchanged(journal.commandPath) ? exe : journal.commandPath;
-  return `resolve the reported problem, then run \`& '${command.replaceAll("'", "''")}' uninstall${journal.purge ? " --purge" : ""}\` to retry (or reinstall if that command no longer runs); a cleanup that stopped before removing files is planned again from what is on disk`;
+  return `resolve the reported problem, then run \`& '${command.replaceAll("'", "''")}' uninstall${journal.purge ? ' --purge' : ''}\` to retry (or reinstall if that command no longer runs); a cleanup that stopped before removing files is planned again from what is on disk`;
 }
 
 // An earlier release's launcher helper forwards @args, so Windows PowerShell
@@ -141,24 +137,32 @@ export function windowsUninstallRetryFix(
 // doctor and uninstall replaces it; this row says it is still there, and why
 // it cannot be replaced when that is so.
 async function windowsLauncherHelperCheck(): Promise<DoctorCheck | null> {
-  if (process.platform !== "win32") return null;
+  if (process.platform !== 'win32') return null;
   let helper: string;
   try {
-    helper = readFileSync(join(installRoot(), "aidlc-shim.ps1"), "utf-8");
+    helper = readFileSync(join(installRoot(), 'aidlc-shim.ps1'), 'utf-8');
   } catch {
     return null;
   }
-  if (!helper.includes("& $executable @args")) return null;
-  const { previousWindowsShimHelperState } = await import("./aidlc-lifecycle.ts");
+  if (!helper.includes('& $executable @args')) return null;
+  const { previousWindowsShimHelperState } = await import('./aidlc-lifecycle.ts');
   const state = previousWindowsShimHelperState();
   if (!state) return null;
   const label =
-    "Windows launcher: aidlc-shim.ps1 passes arguments the old way, so a value with spaces reaches aidlc as separate words";
-  return state.kind === "install"
-    ? { pass: false, label: `Windows launcher: not checked, because ${state.reason}`, fix: state.fix }
-    : state.kind === "blocked"
-    ? { pass: false, label: `${label}; AI-DLC cannot replace it because ${state.reason}`, fix: state.fix }
-    : { pass: false, severity: "warn", label: `${label}; ${state.reason}`, fix: state.fix };
+    'Windows launcher: aidlc-shim.ps1 passes arguments the old way, so a value with spaces reaches aidlc as separate words';
+  return state.kind === 'install'
+    ? {
+        pass: false,
+        label: `Windows launcher: not checked, because ${state.reason}`,
+        fix: state.fix,
+      }
+    : state.kind === 'blocked'
+      ? {
+          pass: false,
+          label: `${label}; AI-DLC cannot replace it because ${state.reason}`,
+          fix: state.fix,
+        }
+      : { pass: false, severity: 'warn', label: `${label}; ${state.reason}`, fix: state.fix };
 }
 
 // Git Bash, where Claude Code runs its hooks on Windows, finds a bare `aidlc`
@@ -169,12 +173,13 @@ async function windowsLauncherHelperCheck(): Promise<DoctorCheck | null> {
 function windowsGitBashLauncherCheck(): DoctorCheck | null {
   const state = windowsGitBashLauncherState();
   if (state === null) return null;
-  if (state.ok) return { pass: true, label: "Windows launcher (Git Bash): a bare `aidlc` runs in Git Bash" };
+  if (state.ok)
+    return { pass: true, label: 'Windows launcher (Git Bash): a bare `aidlc` runs in Git Bash' };
   return {
     pass: false,
     label: state.foreign
       ? `Windows launcher (Git Bash): ${state.launcher} is not AI-DLC's launcher, so a bare \`aidlc\` in Git Bash does not run AI-DLC`
-      : "Windows launcher (Git Bash): a bare `aidlc` does not run in Git Bash, so hooks that call it fail there",
+      : 'Windows launcher (Git Bash): a bare `aidlc` does not run in Git Bash, so hooks that call it fail there',
     fix: state.fix,
   };
 }
@@ -186,34 +191,35 @@ function projectFolderDepthCheck(projectDir: string): DoctorCheck | null {
   const deep = deepFolder(projectDir, process.platform, undefined, {
     harnesses: discoverProjectHarnesses(projectDir).map((harness) => harness.distribution),
   });
-  return deep && { pass: false, severity: "warn", label: `Project folder: ${deep.facts}`, fix: deep.fix };
+  return (
+    deep && { pass: false, severity: 'warn', label: `Project folder: ${deep.facts}`, fix: deep.fix }
+  );
 }
 
 export async function doctorUpdateState(
   flags: Record<string, string>,
   interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY),
 ): Promise<UpdateState> {
-  const explicit = flags["check-updates"] === "true";
+  const explicit = flags['check-updates'] === 'true';
   // An export is a report someone asked for, often run by a script or an agent
   // with no terminal, and it is passed on: it refreshes an old check too.
-  const mayRefresh = (interactive || "export" in flags) &&
-    flags.json !== "true" &&
-    flags.quiet !== "true";
+  const mayRefresh =
+    (interactive || 'export' in flags) && flags.json !== 'true' && flags.quiet !== 'true';
   let update = cachedUpdateState();
   if (
     explicit ||
     (mayRefresh &&
-      (update.stale === true ||
-        ["stale", "absent", "unavailable"].includes(update.state)))
+      (update.stale === true || ['stale', 'absent', 'unavailable'].includes(update.state)))
   ) {
     // An automatic refresh is opportunistic UI work. Its short fallback keeps
     // doctor responsive; a requested --check-updates is required network work.
     const refreshed = await refreshUpdateState(explicit ? DEFAULT_SUBPROCESS_TIMEOUT_MS : 750, {
-      offline: flags.offline === "true" ? true : undefined,
-      baseUrl: flags["release-base-url"],
-      caBundle: flags["ca-bundle"],
+      offline: flags.offline === 'true' ? true : undefined,
+      baseUrl: flags['release-base-url'],
+      caBundle: flags['ca-bundle'],
     });
-    const keepNeverChecked = !explicit && update.state === "absent" && refreshed.state === "unavailable";
+    const keepNeverChecked =
+      !explicit && update.state === 'absent' && refreshed.state === 'unavailable';
     if (!keepNeverChecked) update = refreshed;
   }
   return update;
@@ -224,78 +230,84 @@ export function updateCheck(state: UpdateState): DoctorCheck {
   // A binary of the other channel: an update goes to the channel the machine
   // follows, which may be older, so the fix names both ways.
   const running = versionChannel(state.currentVersion);
-  const otherChannel = state.state === "behind" && running !== state.channel;
+  const otherChannel = state.state === 'behind' && running !== state.channel;
   // A machine that has never checked is not behind: doctor refreshes the cache
   // only in a terminal or for --export, so the first doctor from a chat tool
   // would otherwise warn on every fresh install. The row passes and names the
   // check.
-  const neverChecked = state.state === "absent";
+  const neverChecked = state.state === 'absent';
   return {
-    pass: state.state === "current" || neverChecked,
-    severity: state.state === "current" || state.state === "invalid-config" || neverChecked
-      ? undefined
-      : "warn",
+    pass: state.state === 'current' || neverChecked,
+    severity:
+      state.state === 'current' || state.state === 'invalid-config' || neverChecked
+        ? undefined
+        : 'warn',
     // A passing row prints no fix line, so the hint rides in the label.
-    label: neverChecked ? `Update: not checked yet (run \`${invoke} update --check\` to check)` : `Update: ${state.message}`,
+    label: neverChecked
+      ? `Update: not checked yet (run \`${invoke} update --check\` to check)`
+      : `Update: ${state.message}`,
     fix: otherChannel
       ? `run \`${invoke} update\` to go to the newest ${state.channel} release, or ` +
         `\`${invoke} config --channel ${running}\` to keep ${running} releases`
-      : state.state === "behind"
-      ? `run \`${invoke} update\``
-      : state.state === "invalid-config"
-      ? `run \`${invoke} config list --global\` and correct the invalid update setting`
-      : state.state === "current"
-      ? undefined
-      : `run \`${invoke} update --check\``,
+      : state.state === 'behind'
+        ? `run \`${invoke} update\``
+        : state.state === 'invalid-config'
+          ? `run \`${invoke} config list --global\` and correct the invalid update setting`
+          : state.state === 'current'
+            ? undefined
+            : `run \`${invoke} update --check\``,
   };
 }
 
 function pluginCheck(projectDir: string, verbose: boolean): DoctorCheck {
   const { inventory, statuses } = collectPluginStatus(projectDir);
-  const attention = statuses.filter((status) => status.action === "attention");
-  const drift = statuses.filter((status) => status.action === "sync");
-  const detail = verbose && statuses.length > 0
-    ? ` - ${statuses.map((status) => `${status.key ?? "host"}:${status.state}`).join(", ")}`
-    : "";
+  const attention = statuses.filter((status) => status.action === 'attention');
+  const drift = statuses.filter((status) => status.action === 'sync');
+  const detail =
+    verbose && statuses.length > 0
+      ? ` - ${statuses.map((status) => `${status.key ?? 'host'}:${status.state}`).join(', ')}`
+      : '';
   // A paused plugin is the person's own choice: information, never a fix.
   const paused = statuses
-    .filter((status) => status.state === "paused")
+    .filter((status) => status.state === 'paused')
     .map((status) => `; ${status.key} ${status.message}`)
-    .join("");
+    .join('');
   if (attention.length > 0) {
     return {
       pass: false,
-      severity: "warn",
+      severity: 'warn',
       label: `Plugins: ${attention.length} need attention${paused}${detail}`,
-      fix: attention.map((status) => status.message).join("; "),
+      fix: attention.map((status) => status.message).join('; '),
     };
   }
   if (drift.length > 0) {
     return {
       pass: false,
-      severity: "warn",
+      severity: 'warn',
       label: `Plugins: ${drift.length} require sync${paused}${detail}`,
       fix: `run \`${aidlcInvocation()} engine plugin sync\``,
     };
   }
-  if (inventory.capability !== "full-inventory") {
+  if (inventory.capability !== 'full-inventory') {
     // No host plugin list to compare against: report what this project has.
     // A warning here could never be cleared by anything the person does.
-    const composed = statuses.filter((status) => status.state !== "paused").map((status) =>
-      [status.key, status.composedVersion].filter(Boolean).join(" ")
-    );
+    const composed = statuses
+      .filter((status) => status.state !== 'paused')
+      .map((status) => [status.key, status.composedVersion].filter(Boolean).join(' '));
     return {
       pass: true,
-      label: composed.length === 0
-        ? "Plugins: none in this project"
-        : `Plugins: ${composed.join(", ")} in this project (no host plugin list to compare versions with)${paused}${detail}`,
+      label:
+        composed.length === 0
+          ? 'Plugins: none in this project'
+          : `Plugins: ${composed.join(', ')} in this project (no host plugin list to compare versions with)${paused}${detail}`,
     };
   }
   return {
     pass: true,
-    label: statuses.length === 0
-      ? "Plugins: no AIDLC plugins installed"
-      : `Plugins: composed state is current${paused}${detail}`,
+    label:
+      statuses.length === 0
+        ? 'Plugins: no AIDLC plugins installed'
+        : `Plugins: composed state is current${paused}${detail}`,
   };
 }
 
@@ -308,7 +320,7 @@ export function modelsPolicyCheck(projectDir: string, verbose: boolean): DoctorC
   if (harnesses.length === 0) {
     return {
       pass: true,
-      label: "Models: no installed project harness",
+      label: 'Models: no installed project harness',
     };
   }
   const resolved = resolveAidlcSettings(projectDir);
@@ -324,8 +336,7 @@ export function modelsPolicyCheck(projectDir: string, verbose: boolean): DoctorC
           harness.root,
           harness.distribution,
           modelPolicyForHarness(resolved.models, harness.distribution),
-        )
-          .map((issue) => `${typedHarnessName(harness.distribution)}: ${issue}`),
+        ).map((issue) => `${typedHarnessName(harness.distribution)}: ${issue}`),
       );
     } catch (error) {
       issues.push(
@@ -335,13 +346,13 @@ export function modelsPolicyCheck(projectDir: string, verbose: boolean): DoctorC
       );
     }
   }
-  const detail = verbose && issues.length > 0 ? ` - ${issues.join("; ")}` : "";
+  const detail = verbose && issues.length > 0 ? ` - ${issues.join('; ')}` : '';
   if (issues.length > 0) {
     return {
       pass: false,
-      severity: "warn",
+      severity: 'warn',
       label: `Models: ${issues.length} policy issue(s)${detail}`,
-      fix: issues.join("; "),
+      fix: issues.join('; '),
     };
   }
   // Where the session sets every agent, say where the lever is instead. A
@@ -355,30 +366,34 @@ export function modelsPolicyCheck(projectDir: string, verbose: boolean): DoctorC
     const others = installed.filter((distribution) => !sessionSet.includes(distribution));
     const policyFor = (distribution: ModelHarness) =>
       modelPolicyForHarness(resolved.models, distribution);
-    const named = (list: ModelHarness[]) => list.map(productName).join(", ");
-    const configured = others.filter((distribution) => !modelPolicyIsEmpty(policyFor(distribution)));
+    const named = (list: ModelHarness[]) => list.map(productName).join(', ');
+    const configured = others.filter(
+      (distribution) => !modelPolicyIsEmpty(policyFor(distribution)),
+    );
     const unconfigured = others.filter((distribution) => !configured.includes(distribution));
     const parts = [
       ...(configured.length > 0 ? [`recorded policy is expressible on ${named(configured)}`] : []),
       ...(unconfigured.length > 0 ? [`no recorded policy for ${named(unconfigured)}`] : []),
       ...sessionSet.map((distribution) =>
-        sessionModelsDetail(distribution, others.length === 0 ? policyFor(distribution) : null)
+        sessionModelsDetail(distribution, others.length === 0 ? policyFor(distribution) : null),
       ),
     ];
-    return { pass: true, label: `Models: ${parts.join("; ")}` };
+    return { pass: true, label: `Models: ${parts.join('; ')}` };
   }
   return {
     pass: true,
-    label: "Models: recorded policy is expressible",
+    label: 'Models: recorded policy is expressible',
   };
 }
 
 // Kiro CLI runs each session on one model from the person's personal Kiro
 // settings; these lines check that session against the recorded preset.
 export async function kiroSessionDoctorChecks(projectDir: string): Promise<DoctorCheck[]> {
-  const kiro = discoverProjectHarnesses(projectDir).find((harness) => harness.distribution === "kiro");
+  const kiro = discoverProjectHarnesses(projectDir).find(
+    (harness) => harness.distribution === 'kiro',
+  );
   if (!kiro) return [];
-  const policy = modelPolicyForHarness(resolveAidlcSettings(projectDir).models, "kiro");
+  const policy = modelPolicyForHarness(resolveAidlcSettings(projectDir).models, 'kiro');
   const invoke = aidlcInvocation();
   let findings: Awaited<ReturnType<typeof kiroSessionDoctorFindings>>;
   try {
@@ -390,22 +405,29 @@ export async function kiroSessionDoctorChecks(projectDir: string): Promise<Docto
       configCommand: `${invoke} config`,
     });
   } catch (error) {
-    return [{
-      pass: true,
-      label: `Session model: not checked (${error instanceof Error ? error.message : String(error)})`,
-    }];
+    return [
+      {
+        pass: true,
+        label: `Session model: not checked (${error instanceof Error ? error.message : String(error)})`,
+      },
+    ];
   }
   return findings.map((finding) =>
     finding.pass
       ? { pass: true, label: finding.label }
-      : { pass: false, severity: "warn", label: finding.label, ...(finding.fix ? { fix: finding.fix } : {}) }
+      : {
+          pass: false,
+          severity: 'warn',
+          label: finding.label,
+          ...(finding.fix ? { fix: finding.fix } : {}),
+        },
   );
 }
 
 // On Kiro's row an agent's own model runs only when the account offers it.
 export function kiroAgentModelDoctorChecks(projectDir: string): DoctorCheck[] {
   const harnesses = discoverProjectHarnesses(projectDir);
-  const kiro = harnesses.find((harness) => harness.distribution === "kiro-ide");
+  const kiro = harnesses.find((harness) => harness.distribution === 'kiro-ide');
   if (!kiro) return [];
   let models: ReturnType<typeof kiroIdeAgentFileModels>;
   try {
@@ -413,11 +435,17 @@ export function kiroAgentModelDoctorChecks(projectDir: string): DoctorCheck[] {
   } catch {
     return [];
   }
-  const harness = harnesses.length > 1 ? ` --harness ${typedHarnessName("kiro-ide")}` : "";
-  return kiroAgentModelDoctorFindings(models, `${aidlcInvocation()} config models${harness}`).map((finding) =>
-    finding.pass
-      ? { pass: true, label: finding.label }
-      : { pass: false, severity: "warn", label: finding.label, ...(finding.fix ? { fix: finding.fix } : {}) }
+  const harness = harnesses.length > 1 ? ` --harness ${typedHarnessName('kiro-ide')}` : '';
+  return kiroAgentModelDoctorFindings(models, `${aidlcInvocation()} config models${harness}`).map(
+    (finding) =>
+      finding.pass
+        ? { pass: true, label: finding.label }
+        : {
+            pass: false,
+            severity: 'warn',
+            label: finding.label,
+            ...(finding.fix ? { fix: finding.fix } : {}),
+          },
   );
 }
 
@@ -427,21 +455,21 @@ export function kiroAgentModelDoctorChecks(projectDir: string): DoctorCheck[] {
 // collected.
 function withWorkflowFindings(report: DoctorReport, analysis: DoctorAnalysis): DoctorReport {
   const rows: DoctorCheck[] = analysis.findings
-    .filter((finding) => finding.severity !== "info")
+    .filter((finding) => finding.severity !== 'info')
     .map((finding) => ({
       pass: false,
-      severity: "warn",
+      severity: 'warn',
       label: `[${finding.id}] ${finding.summary}`,
       fix: finding.remedy,
     }));
-  return { ...report, checks: [...report.checks, ...rows], warnings: report.warnings + rows.length };
+  return {
+    ...report,
+    checks: [...report.checks, ...rows],
+    warnings: report.warnings + rows.length,
+  };
 }
 
-function humanReport(
-  report: DoctorReport,
-  projectDir: string,
-  verbose: boolean,
-): string {
+function humanReport(report: DoctorReport, projectDir: string, verbose: boolean): string {
   const harness = discoverProjectHarnesses(projectDir)[0];
   const frameworkPattern =
     /^(?:Agent filename|Scope filename|Cycle detection|Orphan stage|Uncompiled stage|Enabled stage compile coverage|Scope validation|Schema validation|Graph references|Keyword overlap|Rule drift|Paired sensor coverage|Stage graph|Scope grid|Sensor |Required sections|Upstream coverage|Traceability|Linter|Type check)/i;
@@ -449,63 +477,62 @@ function humanReport(
     /^(?:Update:|Windows uninstall|Windows launcher|Runtime hook PATH|Harness CLI|Installed runtime|Command pointer|Rollback target|Plugin marketplace|Project pin registry|Transaction staging|Transaction recovery|Settings global)/i;
   const machine = report.checks.filter((check) => machinePattern.test(check.label));
   const framework = report.checks.filter((check) => frameworkPattern.test(check.label));
-  const project = report.checks.filter((check) =>
-    !machine.includes(check) && !framework.includes(check)
+  const project = report.checks.filter(
+    (check) => !machine.includes(check) && !framework.includes(check),
   );
-  const status = (check: DoctorCheck): "ok" | "warn" | "fail" =>
-    check.severity === "warn" ? "warn" : check.pass ? "ok" : "fail";
+  const status = (check: DoctorCheck): 'ok' | 'warn' | 'fail' =>
+    check.severity === 'warn' ? 'warn' : check.pass ? 'ok' : 'fail';
   const out = process.stdout;
-  const colorVerdict = (verdict: "ok" | "warn" | "fail"): string => {
+  const colorVerdict = (verdict: 'ok' | 'warn' | 'fail'): string => {
     const padded = verdict.padEnd(5);
-    return verdict === "warn"
+    return verdict === 'warn'
       ? warnVerdict(padded, out)
-      : verdict === "fail"
-      ? failVerdict(padded, out)
-      : okVerdict(padded, out);
+      : verdict === 'fail'
+        ? failVerdict(padded, out)
+        : okVerdict(padded, out);
   };
   // Never quote the doctor command itself: VS Code's terminal tool deletes a
   // command's output up to the line that repeats it, so the agent got nothing (#1411).
   const fallbackFix =
-    "add --verbose to see the details, correct the named condition, then run doctor again";
+    'add --verbose to see the details, correct the named condition, then run doctor again';
   const renderCheck = (check: DoctorCheck): string => {
     const verdict = status(check);
     // Labels can carry project-derived text (file names); never relay control
     // characters to the terminal.
-    const label = check.label.replace(/\p{Cc}/gu, "?");
+    const label = check.label.replace(/\p{Cc}/gu, '?');
     let row = `  ${colorVerdict(verdict)} ${label}\n`;
-    if (verdict !== "ok") {
-      const fix = (check.fix ?? fallbackFix).replace(/\p{Cc}/gu, "?");
-      row += `        ${fixLabel("fix:", out)} ${fix}\n`;
+    if (verdict !== 'ok') {
+      const fix = (check.fix ?? fallbackFix).replace(/\p{Cc}/gu, '?');
+      row += `        ${fixLabel('fix:', out)} ${fix}\n`;
     }
     return row;
   };
   const renderSection = (checks: readonly DoctorCheck[]): string => {
-    if (verbose) return checks.map(renderCheck).join("");
-    const passing = checks.filter((check) => status(check) === "ok");
-    const attention = checks.filter((check) => status(check) !== "ok");
-    let rows = attention.map(renderCheck).join("");
+    if (verbose) return checks.map(renderCheck).join('');
+    const passing = checks.filter((check) => status(check) === 'ok');
+    const attention = checks.filter((check) => status(check) !== 'ok');
+    let rows = attention.map(renderCheck).join('');
     if (passing.length > 0) {
       const allClean = attention.length === 0;
-      rows += `  ${okVerdict("ok   ", out)} ${allClean ? "all " : ""}${passing.length} checks passed\n`;
+      rows += `  ${okVerdict('ok   ', out)} ${allClean ? 'all ' : ''}${passing.length} checks passed\n`;
     }
     return rows;
   };
-  let output = `${heading("AI-DLC doctor", out)}\n\n`;
-  const elsewhere = otherFolderLine(projectDir, "doctor");
+  let output = `${heading('AI-DLC doctor', out)}\n\n`;
+  const elsewhere = otherFolderLine(projectDir, 'doctor');
   if (elsewhere) output += `${elsewhere}\n\n`;
-  output += `${heading("Machine", out)}\n`;
+  output += `${heading('Machine', out)}\n`;
   output += renderSection(machine);
-  output += `\n${heading(`Project${
-    harness
-      ? ` (${harness.harnessDir}, ${productName(harness.distribution)})`
-      : ""
-  }`, out)}\n`;
+  output += `\n${heading(
+    `Project${harness ? ` (${harness.harnessDir}, ${productName(harness.distribution)})` : ''}`,
+    out,
+  )}\n`;
   output += renderSection(project);
   if (report.parked_attempts.length > 0) {
-    output += `\n${heading("Parked attempts", out)}\n`;
+    output += `\n${heading('Parked attempts', out)}\n`;
     for (const attempt of report.parked_attempts) {
-      output += `  ${okVerdict("ok   ", out)} ${attempt.slug} / ${attempt.stamp} (repo ${attempt.repo ?? "."}, age ${attempt.age_days ?? "unknown"} days, mode ${attempt.mode})\n`;
-      output += `        restored checkout: ${attempt.restored_exists ? "present" : "absent"} - ${attempt.restored_path}\n`;
+      output += `  ${okVerdict('ok   ', out)} ${attempt.slug} / ${attempt.stamp} (repo ${attempt.repo ?? '.'}, age ${attempt.age_days ?? 'unknown'} days, mode ${attempt.mode})\n`;
+      output += `        restored checkout: ${attempt.restored_exists ? 'present' : 'absent'} - ${attempt.restored_path}\n`;
       if (attempt.restore_command !== undefined) {
         output += `        restore: ${attempt.restore_command}\n`;
       } else if (attempt.restore_command_error !== undefined) {
@@ -518,21 +545,21 @@ function humanReport(
       }
     }
   }
-  output += `\n${heading("Framework integrity", out)}\n`;
+  output += `\n${heading('Framework integrity', out)}\n`;
   output += renderSection(framework);
-  const problems = `${report.failed} problem${report.failed === 1 ? "" : "s"}`;
-  const warnings = `${report.warnings} warning${report.warnings === 1 ? "" : "s"}`;
+  const problems = `${report.failed} problem${report.failed === 1 ? '' : 's'}`;
+  const warnings = `${report.warnings} warning${report.warnings === 1 ? '' : 's'}`;
   output += `\n${
     report.failed > 0 ? failVerdict(problems, out) : problems
   }, ${report.warnings > 0 ? warnVerdict(warnings, out) : warnings}.\n`;
   if (report.warnings > 0) {
-    output += "Warnings are advisory - if everything works, ignore them.\n";
+    output += 'Warnings are advisory - if everything works, ignore them.\n';
   }
   if (report.failed === 0 && report.warnings === 0) {
-    output += `${success("Your install is ready.", out)}\n`;
+    output += `${success('Your install is ready.', out)}\n`;
   }
   if (!verbose) {
-    output += `${dim("Add --verbose to see every check.", out)}\n`;
+    output += `${dim('Add --verbose to see every check.', out)}\n`;
   }
   return output;
 }
@@ -540,7 +567,7 @@ function humanReport(
 // A filesystem-safe UTC timestamp token (isoTimestamp has colons that some
 // filesystems reject in names): 2026-07-14T15:26:31Z \u2192 20260714T152631Z.
 function fsSafeTimestamp(): string {
-  return isoTimestamp().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  return isoTimestamp().replace(/[-:]/g, '').replace(/\.\d+/, '');
 }
 
 function canonicalFuturePath(path: string): string {
@@ -558,38 +585,34 @@ function canonicalFuturePath(path: string): string {
 
 function withinRoot(path: string, root: string): boolean {
   const rel = relative(root, path);
-  return rel === "" ||
-    (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`));
+  return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`));
 }
 
-function resolveExportParent(
-  projectDir: string,
-  flags: Record<string, string>,
-): string {
-  if (flags.output === "true") {
-    throw new Error("--output requires a directory path (e.g. --output ./aidlc-report)");
+function resolveExportParent(projectDir: string, flags: Record<string, string>): string {
+  if (flags.output === 'true') {
+    throw new Error('--output requires a directory path (e.g. --output ./aidlc-report)');
   }
   const projectRoot = canonicalFuturePath(projectDir);
   const output = canonicalFuturePath(
-    flags.output
-      ? flags.output
-      : join(projectDir, "aidlc", "diagnostics"),
+    flags.output ? flags.output : join(projectDir, 'aidlc', 'diagnostics'),
   );
   if (!withinRoot(output, projectRoot)) {
-    throw new Error("--output must stay inside the selected project directory");
+    throw new Error('--output must stay inside the selected project directory');
   }
   return output;
 }
 
 function emitDoctorUsage(flags: Record<string, string>, message: string): void {
-  if (flags.json === "true") {
-    process.stdout.write(`${JSON.stringify({
-      schemaVersion: 1,
-      ok: false,
-      code: 2,
-      status: "usage",
-      message,
-    })}\n`);
+  if (flags.json === 'true') {
+    process.stdout.write(
+      `${JSON.stringify({
+        schemaVersion: 1,
+        ok: false,
+        code: 2,
+        status: 'usage',
+        message,
+      })}\n`,
+    );
   } else {
     process.stdout.write(`${message}\n`);
   }
@@ -602,11 +625,7 @@ function emitDoctorUsage(flags: Record<string, string>, message: string): void {
 // `--export` is a bare boolean flag; accept it whether the arg parser recorded
 // it as "true" (bare) or a stray token followed it, so a trailing word can
 // never silently disable the export.
-function writeExport(
-  outParent: string,
-  report: DoctorReport,
-  analysis: DoctorAnalysis,
-): void {
+function writeExport(outParent: string, report: DoctorReport, analysis: DoctorAnalysis): void {
   try {
     const tsToken = fsSafeTimestamp();
     mkdirSync(outParent, { recursive: true });
@@ -621,16 +640,16 @@ function writeExport(
       findings: mergeFindings(report.checks.map(adaptLegacyResult), analysis.findings),
     };
     const exported = buildBundle(outParent, analysisForExport, tsToken);
-    let out = "\nDiagnostic report created:\n";
+    let out = '\nDiagnostic report created:\n';
     out += `  ${exported.archivePath ?? exported.bundleDir}\n\n`;
-    out += "Findings:\n";
-    const topFindings = exported.findings.filter((f) => f.severity !== "info").slice(0, 20);
+    out += 'Findings:\n';
+    const topFindings = exported.findings.filter((f) => f.severity !== 'info').slice(0, 20);
     if (topFindings.length === 0) {
-      out += "  (no errors or warnings)\n";
+      out += '  (no errors or warnings)\n';
     } else {
       for (const f of topFindings) out += `  ${f.severity.toUpperCase()} ${f.id}\n`;
     }
-    out += "\nNo source files or artifact bodies were included.\n";
+    out += '\nNo source files or artifact bodies were included.\n';
     if (exported.manualShareNote) out += `\n${exported.manualShareNote}\n`;
     process.stdout.write(out);
   } catch (e) {
@@ -642,17 +661,14 @@ function writeExport(
 export async function main(argv: string[]): Promise<void> {
   configureColor(argv);
   const { flags } = parseArgs(argv);
-  const projectDir = resolveProjectDir(flags["project-dir"]);
-  const exporting = "export" in flags;
+  const projectDir = resolveProjectDir(flags['project-dir']);
+  const exporting = 'export' in flags;
   if (flags.output !== undefined && !exporting) {
-    emitDoctorUsage(flags, "--output requires --export");
+    emitDoctorUsage(flags, '--output requires --export');
     return;
   }
-  if (
-    exporting &&
-    (flags.json === "true" || flags.quiet === "true")
-  ) {
-    emitDoctorUsage(flags, "--export cannot be combined with --json or --quiet");
+  if (exporting && (flags.json === 'true' || flags.quiet === 'true')) {
+    emitDoctorUsage(flags, '--export cannot be combined with --json or --quiet');
     return;
   }
   let exportParent: string | undefined;
@@ -673,10 +689,10 @@ export async function main(argv: string[]): Promise<void> {
   const gitBashLauncher = windowsGitBashLauncherCheck();
   if (gitBashLauncher) checks.push(gitBashLauncher);
   checks.push(updateCheck(update));
-  checks.push(pluginCheck(projectDir, flags.verbose === "true"));
+  checks.push(pluginCheck(projectDir, flags.verbose === 'true'));
   checks.push(...settingsDoctorChecks(projectDir));
-  checks.push(modelsPolicyCheck(projectDir, flags.verbose === "true"));
-  checks.push(...await kiroSessionDoctorChecks(projectDir));
+  checks.push(modelsPolicyCheck(projectDir, flags.verbose === 'true'));
+  checks.push(...(await kiroSessionDoctorChecks(projectDir)));
   checks.push(...kiroAgentModelDoctorChecks(projectDir));
   const kiroWorkflows = kiroIdeWorkflowsDoctorCheck(projectDir, harnessDir());
   if (kiroWorkflows) checks.push(kiroWorkflows);
@@ -684,7 +700,13 @@ export async function main(argv: string[]): Promise<void> {
   if (kiroCliWorkflows) checks.push(kiroCliWorkflows);
   const kiroTerminal = kiroIdeTerminalDoctorCheck(projectDir, harnessDir());
   if (kiroTerminal) checks.push(kiroTerminal);
-  checks.push(flagsDoctorCheck(projectDir, harnessDir(), switchesOffLines(projectDir, process.env, "command")));
+  checks.push(
+    flagsDoctorCheck(
+      projectDir,
+      harnessDir(),
+      switchesOffLines(projectDir, process.env, 'command'),
+    ),
+  );
   checks.push(providerDoctorCheck(projectDir, harnessDir()));
   checks.push(workspaceSiblingDoctorCheck(projectDir, harnessDir()));
   const folderDepth = projectFolderDepthCheck(projectDir);
@@ -700,35 +722,27 @@ export async function main(argv: string[]): Promise<void> {
   // reconstructed timeline are computed ONCE here, so the live output and the
   // export can never diverge. The analysis performs no writes.
   const analysis = runDoctorAnalysis(projectDir);
-  const code = update.state === "invalid-config"
-    ? 2
-    : report.failed > 0
-    ? 1
-    : 0;
+  const code = update.state === 'invalid-config' ? 2 : report.failed > 0 ? 1 : 0;
 
   const shown = withWorkflowFindings(report, analysis);
-  if (flags.json === "true") {
-    const elsewhere = otherFolderLine(projectDir, "doctor");
-    process.stdout.write(`${JSON.stringify({
-      schemaVersion: 1,
-      ok: code === 0,
-      code,
-      status: shown.failed > 0
-        ? "failed"
-        : shown.warnings > 0
-        ? "warning"
-        : "ok",
-      message: `${shown.passed} passed, ${shown.warnings} warnings, ${shown.failed} failed`,
-      data: elsewhere ? { ...shown, notes: [elsewhere] } : shown,
-    })}\n`);
-  } else if (flags.quiet === "true") {
+  if (flags.json === 'true') {
+    const elsewhere = otherFolderLine(projectDir, 'doctor');
+    process.stdout.write(
+      `${JSON.stringify({
+        schemaVersion: 1,
+        ok: code === 0,
+        code,
+        status: shown.failed > 0 ? 'failed' : shown.warnings > 0 ? 'warning' : 'ok',
+        message: `${shown.passed} passed, ${shown.warnings} warnings, ${shown.failed} failed`,
+        data: elsewhere ? { ...shown, notes: [elsewhere] } : shown,
+      })}\n`,
+    );
+  } else if (flags.quiet === 'true') {
     process.stdout.write(
       `${shown.passed} passed, ${shown.warnings} warnings, ${shown.failed} failed\n`,
     );
   } else {
-    process.stdout.write(
-      humanReport(shown, projectDir, flags.verbose === "true"),
-    );
+    process.stdout.write(humanReport(shown, projectDir, flags.verbose === 'true'));
   }
   if (exportParent) writeExport(exportParent, report, analysis);
   process.exitCode = code;

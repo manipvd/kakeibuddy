@@ -3,12 +3,12 @@
 // on), which Units the lead's own walk leaves for takes, and a Unit's build. Built on
 // aidlc-lib.ts, which requires it lazily where its own functions need it.
 
-import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { artifactFilename } from "./aidlc-artifact-vocabulary.ts";
-import { validateUnitName } from "./aidlc-unit-dag.ts";
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { artifactFilename } from './aidlc-artifact-vocabulary.ts';
+import { validateUnitName } from './aidlc-unit-dag.ts';
 import {
   type AuditShardEvent,
   auditBlockField,
@@ -58,18 +58,37 @@ import {
   validSessionId,
   workspaceSourceState,
   writeEngineFileNoFollow,
-} from "./aidlc-lib.ts";
-import { visibleMarkdownLines } from "./aidlc-markdown.ts";
-import { gitUserName } from "./aidlc-git-name.ts";
-import { projectInRepo } from "./aidlc-git.ts";
-import { applicableTeamUnitScopeStamp, idSuffix, listIntents, onlyOwnLookRows, resolveWorkflowSelection, setCheckbox, UNIT_BUILD_FIELD, UNIT_PUSH_FIELD } from "./aidlc-record-core.ts";
-import { UNIT_PROGRESS_NOTE, unitProgressSectionRange } from "./aidlc-unit-landing.ts";
-import { isReadOnlyEngineProbe, writeFileAtomic } from "./aidlc-locks.ts";
-import { gitAddressKey } from "./aidlc-workspace-repos.ts";
-import type { UnitClaimPayload, UnitClaimView } from "./aidlc-unit.ts";
-import { homeCopyName, planRecordRef } from "./aidlc-unit-holders.ts";
-import { displayRepoPath, readWorkspaceRepos, UPDATE_COMMIT_MESSAGE, withoutCredentials } from "./aidlc-workspace-manifest.ts";
-import { aidlcDispatcherInvocation, aidlcInvocation, aidlcToolInvocation, quoteCommandArgument } from "./aidlc-runtime-paths.ts";
+} from './aidlc-lib.ts';
+import { visibleMarkdownLines } from './aidlc-markdown.ts';
+import { gitUserName } from './aidlc-git-name.ts';
+import { projectInRepo } from './aidlc-git.ts';
+import {
+  applicableTeamUnitScopeStamp,
+  idSuffix,
+  listIntents,
+  onlyOwnLookRows,
+  resolveWorkflowSelection,
+  setCheckbox,
+  UNIT_BUILD_FIELD,
+  UNIT_PUSH_FIELD,
+} from './aidlc-record-core.ts';
+import { UNIT_PROGRESS_NOTE, unitProgressSectionRange } from './aidlc-unit-landing.ts';
+import { isReadOnlyEngineProbe, writeFileAtomic } from './aidlc-locks.ts';
+import { gitAddressKey } from './aidlc-workspace-repos.ts';
+import type { UnitClaimPayload, UnitClaimView } from './aidlc-unit.ts';
+import { homeCopyName, planRecordRef } from './aidlc-unit-holders.ts';
+import {
+  displayRepoPath,
+  readWorkspaceRepos,
+  UPDATE_COMMIT_MESSAGE,
+  withoutCredentials,
+} from './aidlc-workspace-manifest.ts';
+import {
+  aidlcDispatcherInvocation,
+  aidlcInvocation,
+  aidlcToolInvocation,
+  quoteCommandArgument,
+} from './aidlc-runtime-paths.ts';
 
 // Where the home of team-built work is: the address of the code repository its
 // plan is shared in (with any user and token left out), or "local" while there
@@ -77,12 +96,12 @@ import { aidlcDispatcherInvocation, aidlcInvocation, aidlcToolInvocation, quoteC
 // another repository; every copy of the workspace reads it. Its presence puts the work on teams building each Unit as a piece of
 // work of their own; team work without it keeps the claim, publish, pin, gate
 // and land flow it started on.
-export const HOME_LOCATION_FIELD = "Home Location";
+export const HOME_LOCATION_FIELD = 'Home Location';
 
 // Who settled a piece of work's project type (aidlc-utility.ts reads it); a
 // Unit's build takes the type its home settled.
-export const PROJECT_TYPE_SOURCE_FIELD = "Project Type Source";
-export const PROJECT_TYPE_SOURCE_HOME = "the home";
+export const PROJECT_TYPE_SOURCE_FIELD = 'Project Type Source';
+export const PROJECT_TYPE_SOURCE_HOME = 'the home';
 
 export function homeLocation(stateContent: string | null): string | null {
   const value = stateContent === null ? null : getField(stateContent, HOME_LOCATION_FIELD)?.trim();
@@ -94,13 +113,22 @@ export function homeLocation(stateContent: string | null): string | null {
 // and is not a Unit's build; every other work's claims are records (work that
 // records Home Location, a Unit's build, solo work one Unit at a time).
 export function claimsOnBranches(stateContent: string | null): boolean {
-  return isTeamUnitOwnership(stateContent) && homeLocation(stateContent) === null && unitBuildOf(stateContent) === null;
+  return (
+    isTeamUnitOwnership(stateContent) &&
+    homeLocation(stateContent) === null &&
+    unitBuildOf(stateContent) === null
+  );
 }
 
 // The same for a work of `space` by its id: one not here is a home elsewhere,
 // whose claims are records.
-export function claimsOnBranchesFor(projectDir: string, space: string, intentUuid: string): boolean {
-  const dirName = listIntents(projectDir, space).find((intent) => intent.uuid === intentUuid)?.dirName ?? null;
+export function claimsOnBranchesFor(
+  projectDir: string,
+  space: string,
+  intentUuid: string,
+): boolean {
+  const dirName =
+    listIntents(projectDir, space).find((intent) => intent.uuid === intentUuid)?.dirName ?? null;
   if (dirName === null) return false;
   try {
     return claimsOnBranches(readStateFile(projectDir, dirName, space));
@@ -112,7 +140,8 @@ export function claimsOnBranchesFor(projectDir: string, space: string, intentUui
 // The offer to approve each team's Unit once at its end instead of after every
 // stage, said with the step of a Unit the lead's walk builds and put on the
 // lead's board, while it can still change (unitGateRhythmCanBe).
-export const TEAM_RHYTHM_OFFER = "Whoever builds a Unit will approve it after every stage. Do you want them to approve once " +
+export const TEAM_RHYTHM_OFFER =
+  'Whoever builds a Unit will approve it after every stage. Do you want them to approve once ' +
   "at the end of each Unit instead? I'd keep after every stage, so a wrong turn is caught at the stage where it happens.";
 
 // The offer is put only until the lead answers it: either answer runs the
@@ -121,7 +150,10 @@ export const TEAM_RHYTHM_OFFER = "Whoever builds a Unit will approve it after ev
 // at the end counts as the answer (`plan`, read only when the state has none):
 // there the offer's first sentence is no longer true.
 export function unitGateRhythmChosen(stateContent: string, plan?: () => PlanJson | null): boolean {
-  return getField(stateContent, UNIT_GATE_RHYTHM_FIELD) !== null || plan?.()?.settings[UNIT_GATE_RHYTHM_FIELD] === "unit-end";
+  return (
+    getField(stateContent, UNIT_GATE_RHYTHM_FIELD) !== null ||
+    plan?.()?.settings[UNIT_GATE_RHYTHM_FIELD] === 'unit-end'
+  );
 }
 
 // Which team flow new team work takes, decided once as teams are chosen: the
@@ -144,9 +176,9 @@ export function buildOutHomeLocation(
   if (teammateTook) return home;
   if (intentRepos(projectDir).length > 0) {
     const { intent, space } = resolveWorkflowSelection(projectDir);
-    return (intent === null ? null : planAddress(intent, space)) ?? "local";
+    return (intent === null ? null : planAddress(intent, space)) ?? 'local';
   }
-  return home === "local" || hasAnyUnitClaimRefs(projectDir, true) ? null : home;
+  return home === 'local' || hasAnyUnitClaimRefs(projectDir, true) ? null : home;
 }
 
 // Why teams cannot each own a Unit of the work here, or null when they can:
@@ -155,13 +187,15 @@ export function buildOutHomeLocation(
 export function buildOutBlockedLine(projectDir: string, unitCount?: number): string | null {
   const repos = intentRepos(projectDir);
   const at = projectInRepo(projectDir);
-  const inFolder = at !== null && at.prefix !== "";
+  const inFolder = at !== null && at.prefix !== '';
   if (repos.length === 0 ? !inFolder : workspaceHomeLocation(projectDir) !== null) return null;
   if (at === null || !inFolder) return teamsAcrossReposLine(repos.length, unitCount);
-  const units = unitCount === undefined ? "its Units" : `its ${unitCount} Units`;
-  return `This project sits in ${at.prefix.replace(/\/$/, "")} of ${at.top}, not at the top of its git repository, so ` +
+  const units = unitCount === undefined ? 'its Units' : `its ${unitCount} Units`;
+  return (
+    `This project sits in ${at.prefix.replace(/\/$/, '')} of ${at.top}, not at the top of its git repository, so ` +
     `this session builds ${units}: to leave them open for a person or a team to take, start the work in a workspace of its own beside ` +
-    "that repository, with repos.json giving its path.";
+    'that repository, with repos.json giving its path.'
+  );
 }
 
 // What to record as the home's location for a workspace: its repository's
@@ -170,25 +204,40 @@ export function buildOutBlockedLine(projectDir: string, unitCount?: number): str
 // where a take reads it (teams then keep today's flow in one checkout).
 export function workspaceHomeLocation(projectDir: string): string | null {
   const at = projectInRepo(projectDir);
-  if (at === null || at.prefix !== "") return null;
+  if (at === null || at.prefix !== '') return null;
   const remote = soleRemote(projectDir);
-  const address = remote === null ? "" : spawnSync("git", ["remote", "get-url", remote], { cwd: projectDir, encoding: "utf-8" }).stdout?.trim() ?? "";
-  return address ? withoutCredentials(address) : "local";
+  const address =
+    remote === null
+      ? ''
+      : (spawnSync('git', ['remote', 'get-url', remote], {
+          cwd: projectDir,
+          encoding: 'utf-8',
+        }).stdout?.trim() ?? '');
+  return address ? withoutCredentials(address) : 'local';
 }
 
 // A repository's own remote: origin, else its one remote; null with none or several.
 export function soleRemote(dir: string): string | null {
-  const listed = spawnSync("git", ["remote"], { cwd: dir, encoding: "utf-8" }).stdout ?? "";
-  const remotes = listed.split(/\r?\n/).map((name) => name.trim()).filter(Boolean);
-  return remotes.includes("origin") ? "origin" : remotes.length === 1 ? remotes[0] : null;
+  const listed = spawnSync('git', ['remote'], { cwd: dir, encoding: 'utf-8' }).stdout ?? '';
+  const remotes = listed
+    .split(/\r?\n/)
+    .map((name) => name.trim())
+    .filter(Boolean);
+  return remotes.includes('origin') ? 'origin' : remotes.length === 1 ? remotes[0] : null;
 }
 
 // Each Unit's likely repos, as Units Generation proposed them (a guide only),
 // read from the authored units block. Empty when the block names none or
 // cannot be read.
-export function unitLikelyRepos(projectDir: string, intent?: string, space?: string): Map<string, string[]> {
+export function unitLikelyRepos(
+  projectDir: string,
+  intent?: string,
+  space?: string,
+): Map<string, string[]> {
   try {
-    return unitLikelyReposFrom(readFileSync(unitDependencyPath(projectDir, intent, space), "utf-8"));
+    return unitLikelyReposFrom(
+      readFileSync(unitDependencyPath(projectDir, intent, space), 'utf-8'),
+    );
   } catch {
     // No units block yet.
     return new Map();
@@ -207,10 +256,16 @@ export function unitLikelyReposFrom(dependencyBody: string): Map<string, string[
 }
 
 // Each Unit's direct dependencies, from the authored units block.
-export function unitDependencies(projectDir: string, intent?: string, space?: string): Map<string, string[]> {
+export function unitDependencies(
+  projectDir: string,
+  intent?: string,
+  space?: string,
+): Map<string, string[]> {
   const deps = new Map<string, string[]>();
   try {
-    const parsed = parseBoltDag(readFileSync(unitDependencyPath(projectDir, intent, space), "utf-8"));
+    const parsed = parseBoltDag(
+      readFileSync(unitDependencyPath(projectDir, intent, space), 'utf-8'),
+    );
     if (parsed.ok) for (const unit of parsed.units) deps.set(unit.name, unit.depends_on);
   } catch {
     // No units block yet.
@@ -220,16 +275,25 @@ export function unitDependencies(projectDir: string, intent?: string, space?: st
 
 // The given Units in the order the person's plan writes them.
 export function unitsInPlanOrder(projectDir: string, units: readonly string[]): string[] {
-  return [...unitDependencies(projectDir).keys(), ...units].filter((unit, at, all) =>
-    units.includes(unit) && all.indexOf(unit) === at);
+  return [...unitDependencies(projectDir).keys(), ...units].filter(
+    (unit, at, all) => units.includes(unit) && all.indexOf(unit) === at,
+  );
 }
 
 // Work that keeps its code in the workspace folder itself (it records no
 // repos) once Construction has started records no repos from here: the one
 // rule add-repo's refusal, a Unit's push and its review request read.
-export function recordsNoReposFromHere(projectDir: string, work: { dirName: string; space: string; repos: readonly string[] }): boolean {
-  return work.repos.length === 0 &&
-    constructionHasStarted(readStateFile(projectDir, work.dirName, work.space), recordDir(projectDir, work.dirName, work.space));
+export function recordsNoReposFromHere(
+  projectDir: string,
+  work: { dirName: string; space: string; repos: readonly string[] },
+): boolean {
+  return (
+    work.repos.length === 0 &&
+    constructionHasStarted(
+      readStateFile(projectDir, work.dirName, work.space),
+      recordDir(projectDir, work.dirName, work.space),
+    )
+  );
 }
 
 // A repository of its own that a Unit's record names, in the work here when it
@@ -239,9 +303,21 @@ export function recordsNoReposFromHere(projectDir: string, work: { dirName: stri
 // on disk (a record spelt wrongly), a plain folder, or the workspace's own
 // folder keeps their own lines. `folder` is where the name is, a recorded
 // checkout's own for one.
-export function namesRepoOfItsOwn(projectDir: string, repo: string, folder = repoDir(projectDir, repo)): boolean {
+export function namesRepoOfItsOwn(
+  projectDir: string,
+  repo: string,
+  folder = repoDir(projectDir, repo),
+): boolean {
   const { intent, space } = resolveWorkflowSelection(projectDir);
-  if (!intent || !recordsNoReposFromHere(projectDir, { dirName: intent, space, repos: intentRepos(projectDir, intent, space) })) return false;
+  if (
+    !intent ||
+    !recordsNoReposFromHere(projectDir, {
+      dirName: intent,
+      space,
+      repos: intentRepos(projectDir, intent, space),
+    })
+  )
+    return false;
   const dir = resolve(folder);
   return dir !== resolve(projectDir) && isGitRepoDir(dir);
 }
@@ -251,21 +327,43 @@ export function namesRepoOfItsOwn(projectDir: string, repo: string, folder = rep
 // else the workspace's child of that name when it is a Git checkout); with no
 // folder to give, the one the person named. add-repo's refusal and the step a
 // review request and a push return (ownRepoStep) say it.
-export function addCheckoutRun(projectDir: string, names: readonly string[], typed?: string): string {
+export function addCheckoutRun(
+  projectDir: string,
+  names: readonly string[],
+  typed?: string,
+): string {
   const folders = names.map((name) => {
     const mapped = typed ?? readWorkspaceRepos(projectDir).entries.get(name)?.path;
-    return mapped !== undefined ? displayRepoPath(mapped) : isGitRepoDir(join(projectDir, name)) ? name : null;
+    return mapped !== undefined
+      ? displayRepoPath(mapped)
+      : isGitRepoDir(join(projectDir, name))
+        ? name
+        : null;
   });
   return folders.every((folder) => folder !== null)
-    ? folders.map((folder) => `\`${aidlcDispatcherInvocation(`intent add-checkout ${quoteCommandArgument(folder!)}`)}\``).join(", then ")
+    ? folders
+        .map(
+          (folder) =>
+            `\`${aidlcDispatcherInvocation(`intent add-checkout ${quoteCommandArgument(folder!)}`)}\``,
+        )
+        .join(', then ')
     : `\`${aidlcDispatcherInvocation("intent add-checkout '<folder>'")}\` with the folder the person named`;
 }
 
 // Whether the review's walk of the work already reaches a folder (its real
 // path): add-checkout's own test, which the step below reads too.
-export function reviewReaches(projectDir: string, real: string, dirName: string, space: string,
-  checkouts = readRecordedSourceCheckouts(projectDir, dirName, space)): boolean {
-  return sourceWalkReach(projectDir, workspaceSourceState(projectDir, dirName, space)?.listing ?? null, checkouts)(real);
+export function reviewReaches(
+  projectDir: string,
+  real: string,
+  dirName: string,
+  space: string,
+  checkouts = readRecordedSourceCheckouts(projectDir, dirName, space),
+): boolean {
+  return sourceWalkReach(
+    projectDir,
+    workspaceSourceState(projectDir, dirName, space)?.listing ?? null,
+    checkouts,
+  )(real);
 }
 
 // The step, to the agent, for a Unit whose Code Generation changed a repository
@@ -274,58 +372,83 @@ export function reviewReaches(projectDir: string, real: string, dirName: string,
 // them, by their path from the project where the review already reaches a folder
 // inside it, else by the checkout add-checkout records (or has recorded: its
 // line then says the name).
-export function ownRepoStep(projectDir: string, unit: string, repo: string, at: "review" | "push"): string {
+export function ownRepoStep(
+  projectDir: string,
+  unit: string,
+  repo: string,
+  at: 'review' | 'push',
+): string {
   const { intent, space } = resolveWorkflowSelection(projectDir);
   const folder = repoDir(projectDir, repo);
-  let real = "";
+  let real = '';
   try {
     real = realpathSync(folder);
   } catch {
     // No folder to read: the checkout's step, with the folder the person named.
   }
-  const opening = `${unit}'s Code Generation changed ${repo}, a repository of its own, and this piece of work records no repos ` +
-    `from here${at === "push" ? ", so nothing was pushed" : ""}.`;
-  const again = at === "push" ? `push ${unit} again` : "request the review again";
+  const opening =
+    `${unit}'s Code Generation changed ${repo}, a repository of its own, and this piece of work records no repos ` +
+    `from here${at === 'push' ? ', so nothing was pushed' : ''}.`;
+  const again = at === 'push' ? `push ${unit} again` : 'request the review again';
   // The folder's path from the project as the walk lists it: from the two real
   // paths, never as repos.json spells it.
-  const inside = real === "" ? "" : relative(realpathSync(projectDir), real);
-  if (intent && inside !== "" && inside !== ".." && !inside.startsWith(`..${sep}`) && !isAbsolute(inside) &&
-    reviewReaches(projectDir, real, intent, space)) {
-    const byPath = `name those files in the manifest by their path from the project (\`${inside.split(sep).join("/")}/<path>\`, ` +
+  const inside = real === '' ? '' : relative(realpathSync(projectDir), real);
+  if (
+    intent &&
+    inside !== '' &&
+    inside !== '..' &&
+    !inside.startsWith(`..${sep}`) &&
+    !isAbsolute(inside) &&
+    reviewReaches(projectDir, real, intent, space)
+  ) {
+    const byPath =
+      `name those files in the manifest by their path from the project (\`${inside.split(sep).join('/')}/<path>\`, ` +
       `leaving "repo" out) and ${again}.`;
-    return at === "push"
+    return at === 'push'
       ? `${opening} For the push to leave that code where it is, ${byPath}`
       : `${opening} The review already covers that code where it is: ${byPath}`;
   }
-  return `${opening} ${at === "push" ? "For the push to leave that code where it is" : "To have the review cover that code where it is"}, ` +
+  return (
+    `${opening} ${at === 'push' ? 'For the push to leave that code where it is' : 'To have the review cover that code where it is'}, ` +
     `run ${addCheckoutRun(projectDir, [repo])}, then name those files in the manifest by the name its line gives ` +
-    `(\`<name>@checkout/<path>\`, leaving "repo" out) and ${again}.`;
+    `(\`<name>@checkout/<path>\`, leaving "repo" out) and ${again}.`
+  );
 }
 
 // The way back at the push, to the agent, for a Unit pushed before whose redo
 // left all its code in such a repository, nothing of it here: its Code
 // Generation done again in the workspace's own repository only.
 export function ownRepoWayBack(unit: string, repo: string): string {
-  return `${unit}'s Code Generation changed ${repo}, a repository of its own, and this piece of work builds its Units in ` +
+  return (
+    `${unit}'s Code Generation changed ${repo}, a repository of its own, and this piece of work builds its Units in ` +
     "the workspace's own repository only, so nothing was pushed. Ask the person whether to take " +
     `${unit} back to Code Generation so it changes only the workspace's own repository, with the change in ${repo} made ` +
-    "as a piece of work of its own; on their yes, run " +
-    `\`${aidlcToolInvocation("orchestrate")} report --result resumed --choice redo --target code-generation\` and follow what it returns.`;
+    'as a piece of work of its own; on their yes, run ' +
+    `\`${aidlcToolInvocation('orchestrate')} report --result resumed --choice redo --target code-generation\` and follow what it returns.`
+  );
 }
 
 // The rows since the person last chose teams, in time order.
 function sinceTeams(rows: readonly AuditShardEvent[]): AuditShardEvent[] {
-  const ordered = [...rows].sort((a, b) => (a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : 0));
+  const ordered = [...rows].sort((a, b) =>
+    a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : 0,
+  );
   let teamsAt = -1;
   ordered.forEach((row, at) => {
-    if (row.event === "UNIT_OWNERSHIP_SET" && auditBlockField(row.block, "Mode") === "team") teamsAt = at;
+    if (row.event === 'UNIT_OWNERSHIP_SET' && auditBlockField(row.block, 'Mode') === 'team')
+      teamsAt = at;
   });
   return ordered.slice(teamsAt + 1);
 }
 
 function listField(block: string, name: string): string[] {
   const value = auditBlockField(block, name);
-  return value === null || value === "none" ? [] : value.split(",").map((entry) => entry.trim()).filter(Boolean);
+  return value === null || value === 'none'
+    ? []
+    : value
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean);
 }
 
 // The Units the lead asked to build at the lead's project (`assign --here`)
@@ -333,7 +456,8 @@ function listField(block: string, name: string): string[] {
 export function unitsAskedHere(rows: readonly AuditShardEvent[]): Set<string> {
   const here = new Set<string>();
   for (const row of sinceTeams(rows)) {
-    if (row.event === "UNITS_ASSIGNED") for (const unit of listField(row.block, "Here")) here.add(unit);
+    if (row.event === 'UNITS_ASSIGNED')
+      for (const unit of listField(row.block, 'Here')) here.add(unit);
   }
   return here;
 }
@@ -357,10 +481,19 @@ export function unitsLeftForTakes(
 ): Set<string> {
   const here = unitsAskedHere(rows);
   if (keepsWalk) {
-    return new Set(units.filter((unit) => here.has(unit) && claims.get(unit)?.status === "released"));
+    return new Set(
+      units.filter((unit) => here.has(unit) && claims.get(unit)?.status === 'released'),
+    );
   }
-  return new Set(units.filter((unit) => unit !== skeleton && !own.has(unit) && !(here.has(unit) && !claims.has(unit)) &&
-    !leadBuildsWithoutClaim(rows, unit, claims.get(unit))));
+  return new Set(
+    units.filter(
+      (unit) =>
+        unit !== skeleton &&
+        !own.has(unit) &&
+        !(here.has(unit) && !claims.has(unit)) &&
+        !leadBuildsWithoutClaim(rows, unit, claims.get(unit)),
+    ),
+  );
 }
 
 // A Unit the lead's project started and builds with no claim of its own: none
@@ -371,7 +504,7 @@ export function leadBuildsWithoutClaim(
   unit: string,
   claim: { status: string } | null | undefined,
 ): boolean {
-  if (claim?.status === "claimed" || !unitsStartedAtLeadsProject(rows).has(unit)) return false;
+  if (claim?.status === 'claimed' || !unitsStartedAtLeadsProject(rows).has(unit)) return false;
   return claim === null || claim === undefined || !unitsAskedHere(rows).has(unit);
 }
 
@@ -380,7 +513,7 @@ export function leadBuildsWithoutClaim(
 // each read where it is and never written from the build, and loaded before
 // the team's own file of the same name, so the team's own are on top. The
 // field lists the lead's files that hold any.
-export const LEAD_RULES_FIELD = "Lead Project Rules";
+export const LEAD_RULES_FIELD = 'Lead Project Rules';
 
 // The lead's rules a team's take can follow: the files, as LEAD_RULES_FIELD
 // records them, and the headings of each that hold one of the lead's own, not
@@ -390,14 +523,18 @@ export const LEAD_RULES_FIELD = "Lead Project Rules";
 export function leadRules(
   projectDir: string,
   homeSpace: string,
-  read: (rel: string) => string | null = (rel) => readTextOrNull(join(projectDir, ...rel.split("/"))),
+  read: (rel: string) => string | null = (rel) =>
+    readTextOrNull(join(projectDir, ...rel.split('/'))),
   // Where each file is: the lead's space's memory, or the plan's rules/.
   path: (file: string) => string = (file) => `aidlc/spaces/${homeSpace}/memory/${file}`,
 ): { paths: string[]; practices: string[]; project: string[] } {
-  const practices = memoryRuleNames(read(path("team.md")));
-  const project = memoryRuleNames(read(path("project.md")));
+  const practices = memoryRuleNames(read(path('team.md')));
+  const project = memoryRuleNames(read(path('project.md')));
   return {
-    paths: [...(practices.length > 0 ? [path("team.md")] : []), ...(project.length > 0 ? [path("project.md")] : [])],
+    paths: [
+      ...(practices.length > 0 ? [path('team.md')] : []),
+      ...(project.length > 0 ? [path('project.md')] : []),
+    ],
     practices,
     project,
   };
@@ -405,7 +542,7 @@ export function leadRules(
 
 function readTextOrNull(path: string): string | null {
   try {
-    return readFileSync(path, "utf-8");
+    return readFileSync(path, 'utf-8');
   } catch {
     return null;
   }
@@ -438,7 +575,13 @@ export interface PlanJson {
   // The repository this plan is in: a copy of it anywhere else is not the plan.
   plan_repo: { name: string; address: string };
   repos: Array<{ name: string; address: string | null; branch: string | null }>;
-  units: Array<{ name: string; waits_on: string[]; repos: string[]; record: string; word: Record<string, unknown> }>;
+  units: Array<{
+    name: string;
+    waits_on: string[];
+    repos: string[];
+    record: string;
+    word: Record<string, unknown>;
+  }>;
   skeleton: string | null;
   settings: Record<string, string>;
   stages: Record<string, string>;
@@ -452,9 +595,20 @@ export interface PlanJson {
 // Every setting a build copies from the lead's state, by the state's own field
 // name; the ceremonies' and the Guard Policy's are read as their parsed value.
 export const PLAN_SETTINGS = [
-  "Scope", "Depth", "Test Strategy", "Review Override", "Construction Autonomy Mode", "Guard Policy",
-  "Sensors", "Learnings", "Summary Confirmation", "Plan Approval", "Collaborators",
-  "Project Type", UNIT_GATE_RHYTHM_FIELD, "Lead Sign-off",
+  'Scope',
+  'Depth',
+  'Test Strategy',
+  'Review Override',
+  'Construction Autonomy Mode',
+  'Guard Policy',
+  'Sensors',
+  'Learnings',
+  'Summary Confirmation',
+  'Plan Approval',
+  'Collaborators',
+  'Project Type',
+  UNIT_GATE_RHYTHM_FIELD,
+  'Lead Sign-off',
 ] as const;
 
 // The one reading of plan.json: the format its text carries (0 when it has
@@ -467,12 +621,16 @@ export const PLAN_SETTINGS = [
 // name, and an address with no sign-in).
 export interface PlanPointer {
   format: number;
-  work: PlanJson["work"];
+  work: PlanJson['work'];
   moved_to: { name: string; address: string };
 }
 
 // `moved`: the text is a moved plan's pointer (plan is null then).
-export function planJsonOf(text: string): { format: number; plan: PlanJson | null; moved?: PlanPointer } {
+export function planJsonOf(text: string): {
+  format: number;
+  plan: PlanJson | null;
+  moved?: PlanPointer;
+} {
   let read: unknown;
   try {
     read = JSON.parse(text);
@@ -480,11 +638,13 @@ export function planJsonOf(text: string): { format: number; plan: PlanJson | nul
     return { format: 0, plan: null };
   }
   const value = read as Record<string, unknown> | null;
-  const format = typeof value?.format === "number" && Number.isInteger(value.format) ? value.format : 0;
+  const format =
+    typeof value?.format === 'number' && Number.isInteger(value.format) ? value.format : 0;
   if (format >= 1 && format <= PLAN_FORMAT && value !== null && pointerShaped(value)) {
     return { format, plan: null, moved: value as unknown as PlanPointer };
   }
-  if (!(format >= 1 && format <= PLAN_FORMAT && value !== null && planShaped(value))) return { format, plan: null };
+  if (!(format >= 1 && format <= PLAN_FORMAT && value !== null && planShaped(value)))
+    return { format, plan: null };
   const plan = value as PlanJson;
   // An amendment's text is written at its input in a build: kept only for one
   // of this plan's own inputs, by its full object id.
@@ -492,32 +652,49 @@ export function planJsonOf(text: string): { format: number; plan: PlanJson | nul
   for (const unit of plan.units) {
     const amendments = unit.word.amendments;
     if (Array.isArray(amendments)) {
-      unit.word.amendments = amendments.filter((entry: { input: string; blob: unknown }) => inputs.has(entry.input) && isOid(entry.blob));
+      unit.word.amendments = amendments.filter(
+        (entry: { input: string; blob: unknown }) => inputs.has(entry.input) && isOid(entry.blob),
+      );
     }
   }
   return { format, plan };
 }
 
-const isString = (value: unknown): value is string => typeof value === "string";
+const isString = (value: unknown): value is string => typeof value === 'string';
 const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 // A branch git is given as a name, never an option or a refspec.
 const isPlainBranch = (value: unknown): boolean =>
-  isString(value) && value !== "" && !value.startsWith("-") && !/[\s:~^?*[\\]|\.\.|@\{/.test(value) && !value.endsWith("/");
+  isString(value) &&
+  value !== '' &&
+  !value.startsWith('-') &&
+  !/[\s:~^?*[\\]|\.\.|@\{/.test(value) &&
+  !value.endsWith('/');
 // A path inside a build's record, as homeInputPaths writes it: under ideation/
 // or inception/ only, so no file system's own reading of a name (case, a
 // trailing dot or space) reaches the record's state, audit or engine folder.
 const isRecordPath = (value: unknown): boolean =>
-  isLine(value) && /^(ideation|inception)\//.test(value) && !/[\\:]/.test(value) &&
-  value.split("/").every((part) => part !== "" && part !== "." && part !== ".." && part.trim() === part && !part.endsWith("."));
+  isLine(value) &&
+  /^(ideation|inception)\//.test(value) &&
+  !/[\\:]/.test(value) &&
+  value
+    .split('/')
+    .every(
+      (part) =>
+        part !== '' && part !== '.' && part !== '..' && part.trim() === part && !part.endsWith('.'),
+    );
 
 // One line of text: a value that goes into a state field or a message.
 const isLine = (value: unknown): value is string => isString(value) && !/[\r\n]/.test(value);
 const isRepo = (value: unknown): value is string => isString(value) && isValidRepoName(value);
-const isUnit = (value: unknown): value is string => isString(value) && validateUnitName(value) === null;
-const isStage = (value: unknown): value is string => isString(value) && /^[a-z0-9][a-z0-9-]*$/.test(value);
-const isAddress = (value: unknown): value is string => isLine(value) && value !== "" && !value.startsWith("-");
-const isOid = (value: unknown): boolean => isString(value) && /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(value);
+const isUnit = (value: unknown): value is string =>
+  isString(value) && validateUnitName(value) === null;
+const isStage = (value: unknown): value is string =>
+  isString(value) && /^[a-z0-9][a-z0-9-]*$/.test(value);
+const isAddress = (value: unknown): value is string =>
+  isLine(value) && value !== '' && !value.startsWith('-');
+const isOid = (value: unknown): boolean =>
+  isString(value) && /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(value);
 
 // The lead's word on a Unit as UnitWord holds it: each field
 // of its shape, or absent; a field this release does not know is carried. A
@@ -525,71 +702,157 @@ const isOid = (value: unknown): boolean => isString(value) && /^[0-9a-f]{40}(?:[
 // Build and Test send-back names none; the lead's words may hold line breaks.
 function isWord(word: unknown): boolean {
   if (!isObject(word)) return false;
-  const isWordRepo = (value: unknown): boolean => value === "." || isRepo(value);
-  const may = (value: unknown, check: (value: unknown) => boolean): boolean => value === undefined || check(value);
+  const isWordRepo = (value: unknown): boolean => value === '.' || isRepo(value);
+  const may = (value: unknown, check: (value: unknown) => boolean): boolean =>
+    value === undefined || check(value);
   const each = (list: unknown, check: (entry: Record<string, unknown>) => boolean): boolean =>
-    list === undefined || (Array.isArray(list) && list.every((entry) => isObject(entry) && check(entry)));
-  return may(word.generation, Number.isInteger) && may(word.done, (value) => value === true) &&
-    each(word.verdicts, (entry) => isWordRepo(entry.repo) && typeof entry.merged === "boolean" &&
-      may(entry.head, isLine) && may(entry.commit, isLine) && may(entry.how, isString)) &&
-    may(word.turned_down, (down) => isObject(down) && (isWordRepo(down.repo) || (down.repo === "" && down.from === "build-and-test")) &&
-      isObject(down.heads) &&
-      Object.entries(down.heads).every(([repo, head]) => isWordRepo(repo) && isLine(head)) && isString(down.words) && isLine(down.at) &&
-      may(down.from, (from) => from === "build-and-test") && may(down.person_reply, isString)) &&
-    may(word.signoff, (signoff) => isObject(signoff) && isString(signoff.words) && isLine(signoff.at)) &&
-    each(word.said_merged, (entry) => isWordRepo(entry.repo) && may(entry.head, isLine) && isString(entry.words) && isLine(entry.at)) &&
+    list === undefined ||
+    (Array.isArray(list) && list.every((entry) => isObject(entry) && check(entry)));
+  return (
+    may(word.generation, Number.isInteger) &&
+    may(word.done, (value) => value === true) &&
+    each(
+      word.verdicts,
+      (entry) =>
+        isWordRepo(entry.repo) &&
+        typeof entry.merged === 'boolean' &&
+        may(entry.head, isLine) &&
+        may(entry.commit, isLine) &&
+        may(entry.how, isString),
+    ) &&
+    may(
+      word.turned_down,
+      (down) =>
+        isObject(down) &&
+        (isWordRepo(down.repo) || (down.repo === '' && down.from === 'build-and-test')) &&
+        isObject(down.heads) &&
+        Object.entries(down.heads).every(([repo, head]) => isWordRepo(repo) && isLine(head)) &&
+        isString(down.words) &&
+        isLine(down.at) &&
+        may(down.from, (from) => from === 'build-and-test') &&
+        may(down.person_reply, isString),
+    ) &&
+    may(
+      word.signoff,
+      (signoff) => isObject(signoff) && isString(signoff.words) && isLine(signoff.at),
+    ) &&
+    each(
+      word.said_merged,
+      (entry) =>
+        isWordRepo(entry.repo) &&
+        may(entry.head, isLine) &&
+        isString(entry.words) &&
+        isLine(entry.at),
+    ) &&
     // An answer's time is the proposal's, as its builder's record gave it.
-    each(word.answers, (entry) => isLine(entry.input) && isString(entry.at) &&
-      (entry.answer === "approved" || entry.answer === "turned down") && may(entry.words, isString)) &&
-    each(word.amendments, (entry) => isLine(entry.input) && isLine(entry.at) && isString(entry.words) && isString(entry.blob)) &&
-    each(word.pull_requests, (entry) => isWordRepo(entry.repo) && Number.isInteger(entry.number) && (entry.number as number) > 0 &&
-      isString(entry.words) && isLine(entry.at)) &&
-    may(word.open_again, (open) => isObject(open) && isLine(open.at));
+    each(
+      word.answers,
+      (entry) =>
+        isLine(entry.input) &&
+        isString(entry.at) &&
+        (entry.answer === 'approved' || entry.answer === 'turned down') &&
+        may(entry.words, isString),
+    ) &&
+    each(
+      word.amendments,
+      (entry) =>
+        isLine(entry.input) && isLine(entry.at) && isString(entry.words) && isString(entry.blob),
+    ) &&
+    each(
+      word.pull_requests,
+      (entry) =>
+        isWordRepo(entry.repo) &&
+        Number.isInteger(entry.number) &&
+        (entry.number as number) > 0 &&
+        isString(entry.words) &&
+        isLine(entry.at),
+    ) &&
+    may(word.open_again, (open) => isObject(open) && isLine(open.at))
+  );
 }
 
 const isWork = (work: unknown): boolean =>
-  isObject(work) && isLine(work.id) && isLine(work.label) && isString(work.space) && SPACE_NAME_REGEX.test(work.space);
+  isObject(work) &&
+  isLine(work.id) &&
+  isLine(work.label) &&
+  isString(work.space) &&
+  SPACE_NAME_REGEX.test(work.space);
 
 // Exactly a pointer's three keys, so no plan reads as one and no pointer as a plan.
 function pointerShaped(value: Record<string, unknown>): boolean {
   const to = value.moved_to;
-  return Object.keys(value).sort().join(",") === "format,moved_to,work" && isWork(value.work) &&
-    isObject(to) && Object.keys(to).sort().join(",") === "address,name" && isRepo(to.name) &&
-    isAddress(to.address) && withoutCredentials(to.address) === to.address;
+  return (
+    Object.keys(value).sort().join(',') === 'format,moved_to,work' &&
+    isWork(value.work) &&
+    isObject(to) &&
+    Object.keys(to).sort().join(',') === 'address,name' &&
+    isRepo(to.name) &&
+    isAddress(to.address) &&
+    withoutCredentials(to.address) === to.address
+  );
 }
 
 function planShaped(plan: Record<string, unknown>): boolean {
   const work = plan.work;
   const home = plan.plan_repo;
-  return Number.isInteger(plan.version) &&
+  return (
+    Number.isInteger(plan.version) &&
     isWork(work) &&
-    isObject(home) && isRepo(home.name) && isAddress(home.address) &&
-    Array.isArray(plan.repos) && plan.repos.every((repo) => isObject(repo) && isRepo(repo.name) &&
-      (repo.address === null || isAddress(repo.address)) && (repo.branch === null || isPlainBranch(repo.branch))) &&
-    Array.isArray(plan.units) && plan.units.every((unit) => isObject(unit) && isUnit(unit.name) &&
-      Array.isArray(unit.waits_on) && unit.waits_on.every(isUnit) && Array.isArray(unit.repos) && unit.repos.every(isRepo) &&
-      isRepo(unit.record) && isWord(unit.word)) &&
+    isObject(home) &&
+    isRepo(home.name) &&
+    isAddress(home.address) &&
+    Array.isArray(plan.repos) &&
+    plan.repos.every(
+      (repo) =>
+        isObject(repo) &&
+        isRepo(repo.name) &&
+        (repo.address === null || isAddress(repo.address)) &&
+        (repo.branch === null || isPlainBranch(repo.branch)),
+    ) &&
+    Array.isArray(plan.units) &&
+    plan.units.every(
+      (unit) =>
+        isObject(unit) &&
+        isUnit(unit.name) &&
+        Array.isArray(unit.waits_on) &&
+        unit.waits_on.every(isUnit) &&
+        Array.isArray(unit.repos) &&
+        unit.repos.every(isRepo) &&
+        isRepo(unit.record) &&
+        isWord(unit.word),
+    ) &&
     (plan.skeleton === null || isUnit(plan.skeleton)) &&
-    isObject(plan.settings) && Object.values(plan.settings).every(isLine) &&
-    isObject(plan.stages) && Object.keys(plan.stages).every(isStage) && Object.values(plan.stages).every(isStage) &&
-    Array.isArray(plan.unit_stages) && plan.unit_stages.every(isStage) &&
-    Array.isArray(plan.inputs) && plan.inputs.every((input) => isObject(input) && isRecordPath(input.path) && isLine(input.fingerprint) &&
-      (input.approved === undefined || isLine(input.approved))) &&
-    (plan.closed === undefined || (isObject(plan.closed) && isLine(plan.closed.at)));
+    isObject(plan.settings) &&
+    Object.values(plan.settings).every(isLine) &&
+    isObject(plan.stages) &&
+    Object.keys(plan.stages).every(isStage) &&
+    Object.values(plan.stages).every(isStage) &&
+    Array.isArray(plan.unit_stages) &&
+    plan.unit_stages.every(isStage) &&
+    Array.isArray(plan.inputs) &&
+    plan.inputs.every(
+      (input) =>
+        isObject(input) &&
+        isRecordPath(input.path) &&
+        isLine(input.fingerprint) &&
+        (input.approved === undefined || isLine(input.approved)),
+    ) &&
+    (plan.closed === undefined || (isObject(plan.closed) && isLine(plan.closed.at)))
+  );
 }
 
 // One folder per repository read under refs/aidlc/home/<id8>/: the same for
 // every spelling of one repository's address (gitAddressKey), so a fetch with
 // prune on into one never removes another's copies.
 export function repoCopyKey(address: string): string {
-  return createHash("sha256").update(gitAddressKey(address)).digest("hex").slice(0, 12);
+  return createHash('sha256').update(gitAddressKey(address)).digest('hex').slice(0, 12);
 }
 
 // This workspace's copy of a ref read at `address`, never pushed: the plan, a
 // Unit's record, or a work's records folder (ending in "/").
 export function copyOf(address: string, ref: string): string {
   const plan = /^refs\/aidlc\/plans\/([^/]+)$/.exec(ref);
-  if (plan !== null) return homeCopyName(plan[1], repoCopyKey(address), "plan");
+  if (plan !== null) return homeCopyName(plan[1], repoCopyKey(address), 'plan');
   const record = /^refs\/aidlc\/claims\/([^/]+)\/([^/]*)$/.exec(ref);
   if (record !== null) return homeCopyName(record[1], repoCopyKey(address), `claims/${record[2]}`);
   throw new Error(`No copy is kept for ${ref}.`);
@@ -597,7 +860,10 @@ export function copyOf(address: string, ref: string): string {
 
 // A path of the lead's workspace at a commit here, or null.
 export function textAt(projectDir: string, commit: string, rel: string): string | null {
-  const shown = spawnSync("git", ["show", `${commit}:${rel}`, "--"], { cwd: projectDir, encoding: "utf-8" });
+  const shown = spawnSync('git', ['show', `${commit}:${rel}`, '--'], {
+    cwd: projectDir,
+    encoding: 'utf-8',
+  });
   return shown.status === 0 ? shown.stdout : null;
 }
 
@@ -606,10 +872,19 @@ export function textAt(projectDir: string, commit: string, rel: string): string 
 // that cannot follow the note yet still reads what it took its rules and the
 // lead's word from. Empty when there is no copy.
 export function planCommitOf(projectDir: string, copy: string): string {
-  const tip = spawnSync("git", ["rev-parse", "--verify", "--quiet", copy], { cwd: projectDir, encoding: "utf-8" }).stdout?.trim() ?? "";
-  const text = tip === "" ? null : textAt(projectDir, tip, "plan.json");
+  const tip =
+    spawnSync('git', ['rev-parse', '--verify', '--quiet', copy], {
+      cwd: projectDir,
+      encoding: 'utf-8',
+    }).stdout?.trim() ?? '';
+  const text = tip === '' ? null : textAt(projectDir, tip, 'plan.json');
   if (text === null || planJsonOf(text).moved === undefined) return tip;
-  return spawnSync("git", ["rev-parse", "--verify", "--quiet", `${tip}^`], { cwd: projectDir, encoding: "utf-8" }).stdout?.trim() ?? "";
+  return (
+    spawnSync('git', ['rev-parse', '--verify', '--quiet', `${tip}^`], {
+      cwd: projectDir,
+      encoding: 'utf-8',
+    }).stdout?.trim() ?? ''
+  );
 }
 
 // The lead's files a team's build follows (LEAD_RULES_FIELD), each read where
@@ -617,31 +892,57 @@ export function planCommitOf(projectDir: string, copy: string): string {
 // workspace's copy of the plan (rules/...), so the team's own default memory is
 // never read as the lead's. `text` is null for a file that cannot be read now;
 // `fromCopy` marks one read from the copy.
-export function leadRuleFiles(projectDir: string, stateContent: string): Array<{ path: string; text: string | null; fromCopy: boolean }> {
-  const paths = (getField(stateContent, LEAD_RULES_FIELD) ?? "").split(",").map((entry) => entry.trim()).filter(Boolean);
+export function leadRuleFiles(
+  projectDir: string,
+  stateContent: string,
+): Array<{ path: string; text: string | null; fromCopy: boolean }> {
+  const paths = (getField(stateContent, LEAD_RULES_FIELD) ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
   if (paths.length === 0) return [];
   const build = unitBuildOf(stateContent);
   if (build === null || !takenFromPlan(projectDir, build)) {
-    return paths.map((path) => ({ path, text: readTextOrNull(join(projectDir, ...path.split("/"))), fromCopy: false }));
+    return paths.map((path) => ({
+      path,
+      text: readTextOrNull(join(projectDir, ...path.split('/'))),
+      fromCopy: false,
+    }));
   }
-  const at = planCommitOf(projectDir, copyOf(build.homeLocation, planRecordRef(idSuffix(build.homeWork))));
-  return paths.map((path) => ({ path, text: at === "" ? null : textAt(projectDir, at, path), fromCopy: true }));
+  const at = planCommitOf(
+    projectDir,
+    copyOf(build.homeLocation, planRecordRef(idSuffix(build.homeWork))),
+  );
+  return paths.map((path) => ({
+    path,
+    text: at === '' ? null : textAt(projectDir, at, path),
+    fromCopy: true,
+  }));
 }
 
 // The lead's work a build is of, when its record is in this workspace (a clone
 // of a workspace several teams share, or solo work's second person): found by
 // the work's id in any space.
-export function leadWorkHere(projectDir: string, homeWork: string): { space: string; dirName: string } | null {
-  if (homeWork === "") return null;
+export function leadWorkHere(
+  projectDir: string,
+  homeWork: string,
+): { space: string; dirName: string } | null {
+  if (homeWork === '') return null;
   let spaces: string[] = [];
   try {
-    spaces = readdirSync(join(projectDir, "aidlc", "spaces"));
+    spaces = readdirSync(join(projectDir, 'aidlc', 'spaces'));
   } catch {
     return null;
   }
   for (const space of spaces) {
-    const row = listIntents(projectDir, space).find((intent) => intent.uuid === homeWork && intent.dirName);
-    if (row?.dirName && existsSync(join(intentsDir(projectDir, space), row.dirName, "aidlc-state.md"))) return { space, dirName: row.dirName };
+    const row = listIntents(projectDir, space).find(
+      (intent) => intent.uuid === homeWork && intent.dirName,
+    );
+    if (
+      row?.dirName &&
+      existsSync(join(intentsDir(projectDir, space), row.dirName, 'aidlc-state.md'))
+    )
+      return { space, dirName: row.dirName };
   }
   return null;
 }
@@ -655,20 +956,28 @@ export function leadWorkHere(projectDir: string, homeWork: string): { space: str
 export function takenFromPlan(projectDir: string, build: UnitBuild): boolean {
   if (!isGitAddress(build.homeLocation)) return false;
   const here = leadWorkHere(projectDir, build.homeWork);
-  return here === null || isTeamUnitOwnership(readStateFile(projectDir, here.dirName, here.space)) ||
-    planCommitOf(projectDir, copyOf(build.homeLocation, planRecordRef(idSuffix(build.homeWork)))) !== "";
+  return (
+    here === null ||
+    isTeamUnitOwnership(readStateFile(projectDir, here.dirName, here.space)) ||
+    planCommitOf(
+      projectDir,
+      copyOf(build.homeLocation, planRecordRef(idSuffix(build.homeWork))),
+    ) !== ''
+  );
 }
 
 // The line said once when a lead's file the build follows cannot be read: the
 // step goes on under the team's own rules. Null when every one was read.
 export function leadRulesUnreadLine(projectDir: string, stateContent: string): string | null {
-  const unread = leadRuleFiles(projectDir, stateContent).filter((file) => file.text === null).map((file) => file.path);
+  const unread = leadRuleFiles(projectDir, stateContent)
+    .filter((file) => file.text === null)
+    .map((file) => file.path);
   if (unread.length === 0) return null;
   const kinds = [
-    ...(unread.some((path) => path.endsWith("/team.md")) ? ["practices"] : []),
-    ...(unread.some((path) => path.endsWith("/project.md")) ? ["project rules"] : []),
+    ...(unread.some((path) => path.endsWith('/team.md')) ? ['practices'] : []),
+    ...(unread.some((path) => path.endsWith('/project.md')) ? ['project rules'] : []),
   ];
-  return `The lead's ${kinds.length > 0 ? kinds.join(" and ") : "rules"} could not be read just now, so this step follows your team's own rules.`;
+  return `The lead's ${kinds.length > 0 ? kinds.join(' and ') : 'rules'} could not be read just now, so this step follows your team's own rules.`;
 }
 
 // The headings of one of the lead's memory files that hold a rule of its own.
@@ -683,29 +992,55 @@ function memoryRuleNames(text: string | null): string[] {
       heading = named[1];
       continue;
     }
-    if (heading !== null && line.trim() !== "" && !line.trim().startsWith(">") && !names.includes(heading)) names.push(heading);
+    if (
+      heading !== null &&
+      line.trim() !== '' &&
+      !line.trim().startsWith('>') &&
+      !names.includes(heading)
+    )
+      names.push(heading);
   }
   return names;
 }
 
 function inAuditOrder(rows: readonly AuditShardEvent[]): AuditShardEvent[] {
-  return [...rows].sort((a, b) => (a.timestamp !== b.timestamp ? (a.timestamp < b.timestamp ? -1 : 1)
-    : a.shardIndex !== b.shardIndex ? a.shardIndex - b.shardIndex : a.pos - b.pos));
+  return [...rows].sort((a, b) =>
+    a.timestamp !== b.timestamp
+      ? a.timestamp < b.timestamp
+        ? -1
+        : 1
+      : a.shardIndex !== b.shardIndex
+        ? a.shardIndex - b.shardIndex
+        : a.pos - b.pos,
+  );
 }
 
 // The lead's word to build a Unit at the lead's project (`assign --here`).
 function assignedHere(row: AuditShardEvent, unit: string): boolean {
-  return row.event === "UNITS_ASSIGNED" && (auditBlockField(row.block, "Here") ?? "").split(",").some((name) => name.trim() === unit);
+  return (
+    row.event === 'UNITS_ASSIGNED' &&
+    (auditBlockField(row.block, 'Here') ?? '').split(',').some((name) => name.trim() === unit)
+  );
 }
 
 // A Unit's UNIT_MERGED rows that still stand: none recorded before the lead's
 // Build and Test last sent it back (UNIT_SENT_BACK), the lead took it back to
 // build here (assign --here), or the lead took back a merge counted by their
 // word or a pull request they named (UNIT_MERGE_TAKEN_BACK), in audit order.
-export function unitMergesStanding(rows: readonly AuditShardEvent[], unit: string): AuditShardEvent[] {
-  const mine = inAuditOrder(rows).filter((row) => auditBlockField(row.block, "Unit") === unit || assignedHere(row, unit));
-  const back = mine.findLastIndex((row) => row.event === "UNIT_SENT_BACK" || row.event === "UNIT_MERGE_TAKEN_BACK" || row.event === "UNITS_ASSIGNED");
-  return mine.slice(back + 1).filter((row) => row.event === "UNIT_MERGED");
+export function unitMergesStanding(
+  rows: readonly AuditShardEvent[],
+  unit: string,
+): AuditShardEvent[] {
+  const mine = inAuditOrder(rows).filter(
+    (row) => auditBlockField(row.block, 'Unit') === unit || assignedHere(row, unit),
+  );
+  const back = mine.findLastIndex(
+    (row) =>
+      row.event === 'UNIT_SENT_BACK' ||
+      row.event === 'UNIT_MERGE_TAKEN_BACK' ||
+      row.event === 'UNITS_ASSIGNED',
+  );
+  return mine.slice(back + 1).filter((row) => row.event === 'UNIT_MERGED');
 }
 
 // The Units a team built and merged that the lead then took back to build at
@@ -716,15 +1051,19 @@ export function unitsTakenBackHere(rows: readonly AuditShardEvent[]): Map<string
   const taken = new Map<string, string[]>();
   const merged = new Set<string>();
   for (const row of inAuditOrder(rows)) {
-    const unit = auditBlockField(row.block, "Unit");
-    if (row.event === "UNIT_MERGED" && unit && auditBlockField(row.block, "Built By") !== null) merged.add(unit);
-    else if ((row.event === "UNIT_SENT_BACK" || row.event === "UNIT_MERGE_TAKEN_BACK") && unit) merged.delete(unit);
-    else if (row.event === "UNITS_ASSIGNED") {
-      for (const name of (auditBlockField(row.block, "Here") ?? "").split(",").map((entry) => entry.trim())) {
+    const unit = auditBlockField(row.block, 'Unit');
+    if (row.event === 'UNIT_MERGED' && unit && auditBlockField(row.block, 'Built By') !== null)
+      merged.add(unit);
+    else if ((row.event === 'UNIT_SENT_BACK' || row.event === 'UNIT_MERGE_TAKEN_BACK') && unit)
+      merged.delete(unit);
+    else if (row.event === 'UNITS_ASSIGNED') {
+      for (const name of (auditBlockField(row.block, 'Here') ?? '')
+        .split(',')
+        .map((entry) => entry.trim())) {
         if (merged.delete(name)) taken.set(name, []);
       }
-    } else if (row.event === "GATE_REJECTED" && unit) {
-      const stage = auditBlockField(row.block, "Stage");
+    } else if (row.event === 'GATE_REJECTED' && unit) {
+      const stage = auditBlockField(row.block, 'Stage');
       if (stage) taken.get(unit)?.push(stage);
     }
   }
@@ -734,18 +1073,24 @@ export function unitsTakenBackHere(rows: readonly AuditShardEvent[]): Map<string
 // At a lead's project whose Units others take, a project learning is offered
 // to whoever takes a Unit (its project rules, at the take), and the learnings
 // choice says so (Arden's call).
-export const LEARNINGS_PROJECT_CHOICE_AT_HOME = "Yes, for this project, and offered to whoever takes a Unit";
+export const LEARNINGS_PROJECT_CHOICE_AT_HOME =
+  'Yes, for this project, and offered to whoever takes a Unit';
 export function learningsCorrectionChoices(stateContent: string): string[] {
   const home = homeLocation(stateContent) !== null && unitBuildOf(stateContent) === null;
-  return home ? [LEARNINGS_PROJECT_CHOICE_AT_HOME, ...LEARNINGS_CORRECTION_CHOICES.slice(1)] : [...LEARNINGS_CORRECTION_CHOICES];
+  return home
+    ? [LEARNINGS_PROJECT_CHOICE_AT_HOME, ...LEARNINGS_CORRECTION_CHOICES.slice(1)]
+    : [...LEARNINGS_CORRECTION_CHOICES];
 }
 
 // Whether the options offered are the learnings correction question's, in either wording.
 export function offersLearningsCorrectionChoices(has: (choice: string) => boolean): boolean {
-  return LEARNINGS_CORRECTION_CHOICES.slice(1).every(has) &&
-    (has(LEARNINGS_CORRECTION_CHOICES[0]) || has(LEARNINGS_PROJECT_CHOICE_AT_HOME) ||
+  return (
+    LEARNINGS_CORRECTION_CHOICES.slice(1).every(has) &&
+    (has(LEARNINGS_CORRECTION_CHOICES[0]) ||
+      has(LEARNINGS_PROJECT_CHOICE_AT_HOME) ||
       // A question logged before an update still reads by the words it was logged with.
-      has("Yes, for this project, and offered to any team that takes a Unit"));
+      has('Yes, for this project, and offered to any team that takes a Unit'))
+  );
 }
 
 // The line for likely repos the work does not record: said once, kept as
@@ -757,12 +1102,14 @@ export function unknownLikelyReposLine(projectDir: string): string | null {
   const unknown: string[] = [];
   for (const [unit, repos] of unitLikelyRepos(projectDir)) {
     for (const repo of repos) {
-      if (!recorded.includes(repo.split("/")[0])) unknown.push(`${repo} for ${unit}`);
+      if (!recorded.includes(repo.split('/')[0])) unknown.push(`${repo} for ${unit}`);
     }
   }
   if (unknown.length === 0) return null;
-  return `The Unit plan names ${unknown.join(", ")}, which is not one of this work's repos (${recorded.join(", ")}). ` +
-    "It stays as written, as a guide.";
+  return (
+    `The Unit plan names ${unknown.join(', ')}, which is not one of this work's repos (${recorded.join(', ')}). ` +
+    'It stays as written, as a guide.'
+  );
 }
 
 // A per-Unit stage runs for a Unit of this kind when it produces something
@@ -780,7 +1127,11 @@ export function teamUnitStageApplies(
 // last gate (its checkpoint, or its stage's gate) was still open is not done:
 // the home's own walk puts that gate to the person here. None in main's own
 // team flow (no Home Location), which reads its Units as main does.
-export function unitsBuiltBeforeTeams(stateContent: string, rows: readonly AuditShardEvent[], finalStage: string): Set<string> {
+export function unitsBuiltBeforeTeams(
+  stateContent: string,
+  rows: readonly AuditShardEvent[],
+  finalStage: string,
+): Set<string> {
   if (homeLocation(stateContent) === null) return new Set();
   return builtBeforeTeams(rows, finalStage).approved;
 }
@@ -795,30 +1146,51 @@ export function unitsBuiltHereGateOpen(
   finalStage: string,
   rows?: readonly AuditShardEvent[],
 ): Set<string> {
-  if (homeLocation(stateContent) === null || applicableTeamUnitScopeStamp(projectDir, stateContent) !== null) return new Set();
+  if (
+    homeLocation(stateContent) === null ||
+    applicableTeamUnitScopeStamp(projectDir, stateContent) !== null
+  )
+    return new Set();
   return builtBeforeTeams(rows ?? readAuditShardEvents(projectDir), finalStage).open;
 }
 
-function builtBeforeTeams(rows: readonly AuditShardEvent[], finalStage: string): { approved: Set<string>; open: Set<string> } {
-  const ordered = [...rows].sort((a, b) => (a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : 0));
+function builtBeforeTeams(
+  rows: readonly AuditShardEvent[],
+  finalStage: string,
+): { approved: Set<string>; open: Set<string> } {
+  const ordered = [...rows].sort((a, b) =>
+    a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : 0,
+  );
   let teamsAt = -1;
   ordered.forEach((row, at) => {
-    if (row.event === "UNIT_OWNERSHIP_SET" && auditBlockField(row.block, "Mode") === "team") teamsAt = at;
+    if (row.event === 'UNIT_OWNERSHIP_SET' && auditBlockField(row.block, 'Mode') === 'team')
+      teamsAt = at;
   });
   if (teamsAt < 0) return { approved: new Set(), open: new Set() };
   const before = ordered.slice(0, teamsAt);
-  const gates = new Set<string | null>(before
-    .filter((row) => row.event === "GATE_APPROVED" && auditBlockField(row.block, "Stage") === finalStage)
-    .map((row) => auditBlockField(row.block, "Unit")));
+  const gates = new Set<string | null>(
+    before
+      .filter(
+        (row) =>
+          row.event === 'GATE_APPROVED' && auditBlockField(row.block, 'Stage') === finalStage,
+      )
+      .map((row) => auditBlockField(row.block, 'Unit')),
+  );
   const built = [...soloUnitsProgress(before, finalStage).done];
   const approved = (unit: string) => gates.has(unit) || gates.has(null);
-  return { approved: new Set(built.filter(approved)), open: new Set(built.filter((unit) => !approved(unit))) };
+  return {
+    approved: new Set(built.filter(approved)),
+    open: new Set(built.filter((unit) => !approved(unit))),
+  };
 }
 
 // Who builds a Unit, as its claim has it: the person who took it (a pushed
 // result's own `by` first), else the claim's owner. A line names a person,
 // never a team.
-export function builderOf(claim: { owner: string; payload: { taken_by?: string; result?: { by?: string } } }): string {
+export function builderOf(claim: {
+  owner: string;
+  payload: { taken_by?: string; result?: { by?: string } };
+}): string {
   return claim.payload.result?.by ?? claim.payload.taken_by ?? claim.owner;
 }
 
@@ -826,7 +1198,7 @@ export function builderOf(claim: { owner: string; payload: { taken_by?: string; 
 // pay"). A default space is never named: anywhere but a workspace teams share,
 // it reads as the reader's own.
 export function spaceWords(space: string, short = false): string {
-  return space === "default" ? "" : short ? ` in ${space}` : ` in the ${space} space`;
+  return space === 'default' ? '' : short ? ` in ${space}` : ` in the ${space} space`;
 }
 
 // --- A Unit's build -----------------------------------------------------------
@@ -837,7 +1209,7 @@ export function spaceWords(space: string, short = false): string {
 export { UNIT_BUILD_FIELD, UNIT_PUSH_FIELD };
 // The branch the build's code goes on in each repo: the name the person gave
 // (`push --branch`, a team's own branch rule), else the Unit's name.
-export const UNIT_BRANCH_FIELD = "Unit Branch";
+export const UNIT_BRANCH_FIELD = 'Unit Branch';
 
 export function unitBranchOf(stateContent: string, unit: string): string {
   return getField(stateContent, UNIT_BRANCH_FIELD)?.trim() || unit;
@@ -856,9 +1228,9 @@ export function unitBuildOf(stateContent: string | null): UnitBuild | null {
   if (!unit) return null;
   return {
     unit,
-    homeLocation: getField(stateContent, HOME_LOCATION_FIELD)?.trim() ?? "",
-    homeWork: getField(stateContent, "Home Work")?.trim() ?? "",
-    attempt: Number.parseInt(getField(stateContent, "Home Attempt")?.trim() ?? "1", 10) || 1,
+    homeLocation: getField(stateContent, HOME_LOCATION_FIELD)?.trim() ?? '',
+    homeWork: getField(stateContent, 'Home Work')?.trim() ?? '',
+    attempt: Number.parseInt(getField(stateContent, 'Home Attempt')?.trim() ?? '1', 10) || 1,
   };
 }
 
@@ -866,7 +1238,10 @@ export function unitBuildOf(stateContent: string | null): UnitBuild | null {
 // the push or the person's Not now: whatever the push then asks of them (a
 // way back to Code Generation, say) is still their move inside the work.
 export function buildWaitsForPush(stateContent: string): boolean {
-  return unitBuildOf(stateContent) !== null && getField(stateContent, UNIT_PUSH_FIELD)?.trim() !== "later";
+  return (
+    unitBuildOf(stateContent) !== null &&
+    getField(stateContent, UNIT_PUSH_FIELD)?.trim() !== 'later'
+  );
 }
 
 // A Unit's build whose last stage, Code Generation, is approved ([x] in its
@@ -880,7 +1255,11 @@ export function unitPastCodeGeneration(stateContent: string | null): string | nu
 
 // The build of a home's Unit in this workspace, in any space: what taking that
 // Unit again here carries on. A build given back (archived) is not carried on.
-export function findUnitBuild(projectDir: string, homeWork: string, unit: string): { space: string; dirName: string } | null {
+export function findUnitBuild(
+  projectDir: string,
+  homeWork: string,
+  unit: string,
+): { space: string; dirName: string } | null {
   return findBuild(projectDir, (build) => isBuildOfUnit(build, homeWork, unit));
 }
 
@@ -893,15 +1272,22 @@ export function isBuildOfUnit(build: UnitBuild, homeWork: string, unit: string):
 // A build's record while it is live: one given back (archived) is left out.
 export function liveBuildOf(state: string): UnitBuild | null {
   const build = unitBuildOf(state);
-  return build === null || getField(state, "Status")?.trim() === "Archived" ? null : build;
+  return build === null || getField(state, 'Status')?.trim() === 'Archived' ? null : build;
 }
 
 // The build here of a Unit of the work with this id, in any space.
-export function findUnitBuildOfWork(projectDir: string, id8: string, unit: string): { space: string; dirName: string } | null {
+export function findUnitBuildOfWork(
+  projectDir: string,
+  id8: string,
+  unit: string,
+): { space: string; dirName: string } | null {
   return findBuild(projectDir, (build) => build.unit === unit && idSuffix(build.homeWork) === id8);
 }
 
-function findBuild(projectDir: string, matches: (build: UnitBuild) => boolean): { space: string; dirName: string } | null {
+function findBuild(
+  projectDir: string,
+  matches: (build: UnitBuild) => boolean,
+): { space: string; dirName: string } | null {
   const found = unitBuildsHere(projectDir, matches, true)[0];
   return found === undefined ? null : { space: found.space, dirName: found.dirName };
 }
@@ -916,7 +1302,7 @@ export function unitBuildsHere(
   const found: Array<{ space: string; dirName: string; build: UnitBuild }> = [];
   let spaces: string[];
   try {
-    spaces = readdirSync(join(projectDir, "aidlc", "spaces"));
+    spaces = readdirSync(join(projectDir, 'aidlc', 'spaces'));
   } catch {
     return found;
   }
@@ -941,7 +1327,12 @@ export function unitBuildsHere(
 // each taker's build: the check-in reads their boxes as the engine's
 // (teamsReadOfState). Null elsewhere.
 function unitStagesOfTeams(stateContent: string, scope: string): Set<string> | null {
-  if (!isTeamUnitOwnership(stateContent) || homeLocation(stateContent) === null || unitBuildOf(stateContent) !== null) return null;
+  if (
+    !isTeamUnitOwnership(stateContent) ||
+    homeLocation(stateContent) === null ||
+    unitBuildOf(stateContent) !== null
+  )
+    return null;
   return new Set(unitMajorConstructionStageSlugs(scope, stateContent, true));
 }
 
@@ -950,16 +1341,19 @@ function unitStagesOfTeams(stateContent: string, scope: string): Set<string> | n
 // for it; a checkout that merge left ahead and behind hears the command that
 // brings it level, losing nothing (levelByContent).
 export function checkInStatus(state: CheckIn): string | null {
-  if (state === "ignored") return "Checked in:     no, git ignores aidlc/ here";
-  if (typeof state === "string") return null;
-  if ("pushedOn" in state) return `Checked in:     pushed on ${state.pushedOn}, not in ${state.into} yet`;
+  if (state === 'ignored') return 'Checked in:     no, git ignores aidlc/ here';
+  if (typeof state === 'string') return null;
+  if ('pushedOn' in state)
+    return `Checked in:     pushed on ${state.pushedOn}, not in ${state.into} yet`;
   const yes = `Checked in:     yes, aidlc/ is in ${state.into} on ${state.remote}`;
   if (state.split === null) return yes;
   const theirs = `${state.remote}/${state.into}`;
   // Loaded only here, as checkInState loads it: aidlc-unit.ts imports this file.
-  const { CHECKOUT_STEPS } = require("./aidlc-unit.ts") as typeof import("./aidlc-unit.ts");
-  return `${yes}\n${`Your ${state.into}:`.padEnd(15)} ${theirs} already has your work, merged as commits of its own, so yours is ` +
-    `${state.split.ahead} ahead and ${state.split.behind} behind. \`${CHECKOUT_STEPS.level.terminal()}\` brings it level; nothing of yours is lost.`;
+  const { CHECKOUT_STEPS } = require('./aidlc-unit.ts') as typeof import('./aidlc-unit.ts');
+  return (
+    `${yes}\n${`Your ${state.into}:`.padEnd(15)} ${theirs} already has your work, merged as commits of its own, so yours is ` +
+    `${state.split.ahead} ahead and ${state.split.behind} behind. \`${CHECKOUT_STEPS.level.terminal()}\` brings it level; nothing of yours is lost.`
+  );
 }
 
 // The work's checkout on its branch that a squash or rebase merge left ahead
@@ -967,17 +1361,21 @@ export function checkInStatus(state: CheckIn): string | null {
 // split): what the offer to bring it level names, and this commit of theirs,
 // its once. The branch is read against its upstream first, so a look that is
 // not split reads nothing more. Null when it is not so.
-export function levelDue(projectDir: string, stateContent: string):
-  { head: string; remote: string; branch: string; ahead: number; behind: number } | null {
-  const run = (args: string[]) => spawnSync("git", ["-C", projectDir, ...args], { encoding: "utf-8", timeout: 10_000 });
-  const counted = run(["rev-list", "--left-right", "--count", "HEAD...@{upstream}"]);
+export function levelDue(
+  projectDir: string,
+  stateContent: string,
+): { head: string; remote: string; branch: string; ahead: number; behind: number } | null {
+  const run = (args: string[]) =>
+    spawnSync('git', ['-C', projectDir, ...args], { encoding: 'utf-8', timeout: 10_000 });
+  const counted = run(['rev-list', '--left-right', '--count', 'HEAD...@{upstream}']);
   // With no upstream, checkInState reads the work's own branch.
-  const [ahead = 0, behind = 0] = counted.status === 0 ? counted.stdout.trim().split(/\s+/).map(Number) : [1, 1];
+  const [ahead = 0, behind = 0] =
+    counted.status === 0 ? counted.stdout.trim().split(/\s+/).map(Number) : [1, 1];
   if (!(ahead > 0 && behind > 0) || !checkInApplies(projectDir, stateContent)) return null;
   const state = checkInState(projectDir, stateContent);
-  if (typeof state !== "object" || !("split" in state) || state.split === null) return null;
-  const head = run(["rev-parse", "HEAD"]).stdout.trim();
-  return head === "" ? null : { head, remote: state.remote, branch: state.into, ...state.split };
+  if (typeof state !== 'object' || !('split' in state) || state.split === null) return null;
+  const head = run(['rev-parse', 'HEAD']).stdout.trim();
+  return head === '' ? null : { head, remote: state.remote, branch: state.into, ...state.split };
 }
 
 export function checkInApplies(projectDir: string, stateContent?: string): boolean {
@@ -989,9 +1387,13 @@ export function checkInApplies(projectDir: string, stateContent?: string): boole
       return false;
     }
   }
-  if (unitBuildOf(state) === null && !(isTeamUnitOwnership(state) && homeLocation(state) !== null)) return false;
-  const remotes = spawnSync("git", ["-C", projectDir, "remote"], { encoding: "utf-8", timeout: 10_000 });
-  return remotes.status === 0 && remotes.stdout.trim() !== "";
+  if (unitBuildOf(state) === null && !(isTeamUnitOwnership(state) && homeLocation(state) !== null))
+    return false;
+  const remotes = spawnSync('git', ['-C', projectDir, 'remote'], {
+    encoding: 'utf-8',
+    timeout: 10_000,
+  });
+  return remotes.status === 0 && remotes.stdout.trim() !== '';
 }
 
 // A state file at a lead's project that teams build for, as the teams read it
@@ -1005,20 +1407,25 @@ export function checkInApplies(projectDir: string, stateContent?: string): boole
 // names its own Units' stages, so two texts that differ in them differ. Null
 // elsewhere, where every change counts.
 function teamsReadOfState(content: string): string | null {
-  const text = content.replaceAll("\r\n", "\n");
-  const unitStages = unitStagesOfTeams(text, getField(text, "Scope") ?? "");
+  const text = content.replaceAll('\r\n', '\n');
+  const unitStages = unitStagesOfTeams(text, getField(text, 'Scope') ?? '');
   if (unitStages === null) return null;
   let kept = text;
   const range = unitProgressSectionRange(kept);
   if (range !== null) {
-    const others = kept.slice(range.start, range.end).split("\n")
-      .filter((line, at) => at !== 0 && line !== UNIT_PROGRESS_NOTE && !line.startsWith("|"));
-    kept = `${kept.slice(0, range.start)}${others.join("\n")}\n${kept.slice(range.end)}`;
+    const others = kept
+      .slice(range.start, range.end)
+      .split('\n')
+      .filter((line, at) => at !== 0 && line !== UNIT_PROGRESS_NOTE && !line.startsWith('|'));
+    kept = `${kept.slice(0, range.start)}${others.join('\n')}\n${kept.slice(range.end)}`;
   }
-  for (const slug of unitStages) kept = setCheckbox(kept, slug, "pending");
-  kept = removeField(removeField(kept, "Completed"), UNIT_GATE_RHYTHM_FIELD);
-  return [`rhythm ${readUnitGateRhythm(text)}`, `unit stages ${[...unitStages].sort().join(" ")}`,
-    ...kept.split("\n").filter((line) => line.trim() !== "")].join("\n");
+  for (const slug of unitStages) kept = setCheckbox(kept, slug, 'pending');
+  kept = removeField(removeField(kept, 'Completed'), UNIT_GATE_RHYTHM_FIELD);
+  return [
+    `rhythm ${readUnitGateRhythm(text)}`,
+    `unit stages ${[...unitStages].sort().join(' ')}`,
+    ...kept.split('\n').filter((line) => line.trim() !== ''),
+  ].join('\n');
 }
 
 // A change git status lists under aidlc/ that is only the engine's own writes
@@ -1027,17 +1434,24 @@ function teamsReadOfState(content: string): string | null {
 // answer the teams read the same. Unstaged only, a file and never a link;
 // anything git or the file cannot tell counts. `change.path` is git's, from the
 // repository root; `prefix` is the project folder's place under it.
-export function onlyEngineStateWrites(projectDir: string, prefix: string, change: { status: string; path: string }): boolean {
-  if (change.status !== " M" || !change.path.startsWith(prefix)) return false;
+export function onlyEngineStateWrites(
+  projectDir: string,
+  prefix: string,
+  change: { status: string; path: string },
+): boolean {
+  if (change.status !== ' M' || !change.path.startsWith(prefix)) return false;
   const rel = change.path.slice(prefix.length);
   if (!/^aidlc\/spaces\/[^/]+\/intents\/[^/]+\/aidlc-state\.md$/.test(rel)) return false;
   try {
-    const file = join(projectDir, ...rel.split("/"));
+    const file = join(projectDir, ...rel.split('/'));
     if (!lstatSync(file).isFile()) return false;
-    const blob = spawnSync("git", ["-C", projectDir, "cat-file", "blob", `HEAD:${change.path}`], { encoding: "utf-8", timeout: 10_000 });
+    const blob = spawnSync('git', ['-C', projectDir, 'cat-file', 'blob', `HEAD:${change.path}`], {
+      encoding: 'utf-8',
+      timeout: 10_000,
+    });
     if (blob.status !== 0) return false;
     const was = teamsReadOfState(blob.stdout);
-    return was !== null && was === teamsReadOfState(readFileSync(file, "utf-8"));
+    return was !== null && was === teamsReadOfState(readFileSync(file, 'utf-8'));
   } catch {
     return false;
   }
@@ -1048,9 +1462,9 @@ export function onlyEngineStateWrites(projectDir: string, prefix: string, change
 // it, everything it has in it by content), or pushed on a branch of its own
 // that is not in it yet.
 export type CheckIn =
-  | "not-checked-in"
-  | "unknown"
-  | "ignored"
+  | 'not-checked-in'
+  | 'unknown'
+  | 'ignored'
   | { pushedOn: string; into: string }
   | { into: string; remote: string; split: { ahead: number; behind: number } | null };
 
@@ -1059,18 +1473,38 @@ export type CheckIn =
 // (checkInState, the plan's own branch). The person's diff.relative would
 // narrow a whole-repo compare to this folder; -c rather than --no-relative,
 // which git before 2.28 does not know. Null when git cannot tell.
-export function diffNames(projectDir: string, range: string[], paths: string[]): Set<string> | null {
-  const listed = spawnSync("git", ["-C", projectDir, "-c", "diff.relative=false", "diff", "--name-only", "-z", "--no-renames", ...range, "--", ...paths], {
-    encoding: "utf-8",
-    timeout: 10_000,
-  });
-  return listed.status === 0 ? new Set(listed.stdout.split("\0").filter(Boolean)) : null;
+export function diffNames(
+  projectDir: string,
+  range: string[],
+  paths: string[],
+): Set<string> | null {
+  const listed = spawnSync(
+    'git',
+    [
+      '-C',
+      projectDir,
+      '-c',
+      'diff.relative=false',
+      'diff',
+      '--name-only',
+      '-z',
+      '--no-renames',
+      ...range,
+      '--',
+      ...paths,
+    ],
+    {
+      encoding: 'utf-8',
+      timeout: 10_000,
+    },
+  );
+  return listed.status === 0 ? new Set(listed.stdout.split('\0').filter(Boolean)) : null;
 }
 
 // Everything `from` (HEAD unless named) changed since it left `into` is the
 // same in `into`: there by ancestry, or by a squash or rebase merge that took
 // the same files in. Null when git cannot tell.
-export function headInByContent(projectDir: string, into: string, from = "HEAD"): boolean | null {
+export function headInByContent(projectDir: string, into: string, from = 'HEAD'): boolean | null {
   const mine = diffNames(projectDir, [`${into}...${from}`], []);
   const differ = diffNames(projectDir, [into, from], []);
   return mine === null || differ === null ? null : ![...mine].some((path) => differ.has(path));
@@ -1079,10 +1513,10 @@ export function headInByContent(projectDir: string, into: string, from = "HEAD")
 // Why `git reset --keep` would lose something of theirs bringing a branch level
 // (levelByContent), for the line the person reads.
 export type LevelBlock =
-  | { why: "staged" }
-  | { why: "changed"; path: string }
-  | { why: "replaced"; path: string }
-  | { why: "own-work" };
+  | { why: 'staged' }
+  | { why: 'changed'; path: string }
+  | { why: 'replaced'; path: string }
+  | { why: 'own-work' };
 
 // A checkout on `branch` that a squash or rebase merge left ahead and behind
 // `remote`'s copy of it (as this clone last fetched it), and whether `git reset
@@ -1094,39 +1528,59 @@ export type LevelBlock =
 // `block` names the first that stands, null when none does. Null when the
 // branch is not checked out here, it is not both ahead and behind, or git
 // cannot tell. The one proof status's line and bringBranchLevel's reset read.
-export function levelByContent(dir: string, remote: string, branch: string):
-  { ahead: number; behind: number; theirs: string; block: LevelBlock | null } | null {
-  const run = (args: string[]) => spawnSync("git", ["-C", dir, ...args], { encoding: "utf-8", timeout: 10_000 });
-  if (run(["symbolic-ref", "--quiet", "HEAD"]).stdout.trim() !== `refs/heads/${branch}`) return null;
-  const theirs = run(["rev-parse", "--verify", "--quiet", `refs/remotes/${remote}/${branch}^{commit}`]).stdout.trim();
-  if (theirs === "") return null;
-  const counted = run(["rev-list", "--left-right", "--count", `HEAD...${theirs}`]);
+export function levelByContent(
+  dir: string,
+  remote: string,
+  branch: string,
+): { ahead: number; behind: number; theirs: string; block: LevelBlock | null } | null {
+  const run = (args: string[]) =>
+    spawnSync('git', ['-C', dir, ...args], { encoding: 'utf-8', timeout: 10_000 });
+  if (run(['symbolic-ref', '--quiet', 'HEAD']).stdout.trim() !== `refs/heads/${branch}`)
+    return null;
+  const theirs = run([
+    'rev-parse',
+    '--verify',
+    '--quiet',
+    `refs/remotes/${remote}/${branch}^{commit}`,
+  ]).stdout.trim();
+  if (theirs === '') return null;
+  const counted = run(['rev-list', '--left-right', '--count', `HEAD...${theirs}`]);
   const [ahead = 0, behind = 0] = counted.stdout.trim().split(/\s+/).map(Number);
   if (counted.status !== 0 || !(ahead > 0 && behind > 0)) return null;
   const mine = diffNames(dir, [`${theirs}...HEAD`], []);
-  const differ = diffNames(dir, [theirs, "HEAD"], []);
-  const added = diffNames(dir, ["--diff-filter=A", "HEAD", theirs], []);
-  const top = run(["rev-parse", "--show-toplevel"]);
-  const staged = run(["diff", "--cached", "--quiet"]);
-  const dirty = run(["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
-  if (mine === null || mine.size === 0 || differ === null || added === null || top.status !== 0 || dirty.status !== 0 ||
-    (staged.status !== 0 && staged.status !== 1)) {
+  const differ = diffNames(dir, [theirs, 'HEAD'], []);
+  const added = diffNames(dir, ['--diff-filter=A', 'HEAD', theirs], []);
+  const top = run(['rev-parse', '--show-toplevel']);
+  const staged = run(['diff', '--cached', '--quiet']);
+  const dirty = run(['status', '--porcelain=v1', '-z', '--untracked-files=all']);
+  if (
+    mine === null ||
+    mine.size === 0 ||
+    differ === null ||
+    added === null ||
+    top.status !== 0 ||
+    dirty.status !== 0 ||
+    (staged.status !== 0 && staged.status !== 1)
+  ) {
     return null;
   }
   const level = { ahead, behind, theirs };
-  if ([...mine].some((path) => differ.has(path))) return { ...level, block: { why: "own-work" } };
-  if (staged.status === 1) return { ...level, block: { why: "staged" } };
+  if ([...mine].some((path) => differ.has(path))) return { ...level, block: { why: 'own-work' } };
+  if (staged.status === 1) return { ...level, block: { why: 'staged' } };
   // -z entries: "XY path", a rename's or copy's source path after it on its own.
-  for (const entry of dirty.stdout.split("\0").filter(Boolean)) {
+  for (const entry of dirty.stdout.split('\0').filter(Boolean)) {
     const path = differ.has(entry) ? entry : entry.slice(3);
     if (!differ.has(path)) continue;
-    return { ...level, block: entry.startsWith("??") ? { why: "replaced", path } : { why: "changed", path } };
+    return {
+      ...level,
+      block: entry.startsWith('??') ? { why: 'replaced', path } : { why: 'changed', path },
+    };
   }
   // An ignored file git status does not list, where the copy adds one.
   for (const path of added) {
     try {
-      lstatSync(join(top.stdout.trim(), ...path.split("/")));
-      return { ...level, block: { why: "replaced", path } };
+      lstatSync(join(top.stdout.trim(), ...path.split('/')));
+      return { ...level, block: { why: 'replaced', path } };
     } catch {
       // Not there: nothing of theirs in its way.
     }
@@ -1147,7 +1601,8 @@ export function levelByContent(dir: string, remote: string, branch: string):
 // main), a detached HEAD, or git failing. Ignored where git ignores aidlc/ and
 // HEAD has none of it.
 export function checkInState(projectDir: string, stateContent?: string): CheckIn {
-  const run = (args: string[]) => spawnSync("git", ["-C", projectDir, ...args], { encoding: "utf-8", timeout: 10_000 });
+  const run = (args: string[]) =>
+    spawnSync('git', ['-C', projectDir, ...args], { encoding: 'utf-8', timeout: 10_000 });
   let target: { remote: string; branch: string } | null;
   try {
     // A build's branch is the one its take read the plan from: the home's
@@ -1160,24 +1615,33 @@ export function checkInState(projectDir: string, stateContent?: string): CheckIn
     }
     const here = build === null ? null : leadWorkHere(projectDir, build.homeWork);
     // Loaded only here: aidlc-unit.ts imports this file, and the hooks' own tool set leaves it out.
-    const { checkInTarget } = require("./aidlc-unit.ts") as typeof import("./aidlc-unit.ts");
+    const { checkInTarget } = require('./aidlc-unit.ts') as typeof import('./aidlc-unit.ts');
     target = checkInTarget(projectDir, here?.space);
   } catch {
-    return "unknown";
+    return 'unknown';
   }
-  if (target === null) return "unknown";
+  if (target === null) return 'unknown';
   // An aidlc/ that git ignores, with none of it in HEAD, is in no commit at all,
   // whatever the branch's log shows.
-  if (run(["check-ignore", "-q", "--", "aidlc/"]).status === 0 && run(["cat-file", "-e", "HEAD:./aidlc"]).status !== 0) return "ignored";
+  if (
+    run(['check-ignore', '-q', '--', 'aidlc/']).status === 0 &&
+    run(['cat-file', '-e', 'HEAD:./aidlc']).status !== 0
+  )
+    return 'ignored';
   // Narrowed once, for the closures below.
   const integration = target;
   const into = `refs/remotes/${target.remote}/${target.branch}`;
-  const prefix = run(["rev-parse", "--show-prefix"]);
-  const changed = run(["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", "aidlc"]);
-  if (prefix.status !== 0 || changed.status !== 0 || run(["rev-parse", "--verify", "--quiet", into]).status !== 0) return "unknown";
+  const prefix = run(['rev-parse', '--show-prefix']);
+  const changed = run(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', 'aidlc']);
+  if (
+    prefix.status !== 0 ||
+    changed.status !== 0 ||
+    run(['rev-parse', '--verify', '--quiet', into]).status !== 0
+  )
+    return 'unknown';
   const root = prefix.stdout.trim();
   // -z entries: "XY path", a rename's or copy's source path after it.
-  const entries = changed.stdout.split("\0").filter(Boolean);
+  const entries = changed.stdout.split('\0').filter(Boolean);
   const changes: Array<{ status: string; path: string }> = [];
   for (let at = 0; at < entries.length; at++) {
     changes.push({ status: entries[at].slice(0, 2), path: entries[at].slice(3) });
@@ -1185,34 +1649,52 @@ export function checkInState(projectDir: string, stateContent?: string): CheckIn
   }
   // The rows each look adds to this clone's own audit file, and the engine's own
   // writes to a lead's state file, do not count.
-  if (!changes.every((change) => onlyOwnLookRows(projectDir, root, change) || onlyEngineStateWrites(projectDir, root, change))) {
-    return "not-checked-in";
+  if (
+    !changes.every(
+      (change) =>
+        onlyOwnLookRows(projectDir, root, change) ||
+        onlyEngineStateWrites(projectDir, root, change),
+    )
+  ) {
+    return 'not-checked-in';
   }
   // A squash or rebase merge puts the same files in as commits of its own.
-  const names = (range: string[], paths = ["aidlc"]): Set<string> | null => diffNames(projectDir, range, paths);
+  const names = (range: string[], paths = ['aidlc']): Set<string> | null =>
+    diffNames(projectDir, range, paths);
   // This checkout on the integration branch itself, ahead and behind it, that
   // AI-DLC can bring level losing nothing (levelByContent).
   const split = (): { ahead: number; behind: number } | null => {
     const level = levelByContent(projectDir, integration.remote, integration.branch);
-    return level === null || level.block !== null ? null : { ahead: level.ahead, behind: level.behind };
+    return level === null || level.block !== null
+      ? null
+      : { ahead: level.ahead, behind: level.behind };
   };
-  const checkedIn = () => ({ into: integration.branch, remote: integration.remote, split: split() });
-  const ahead = run(["log", "--format=%H", `${into}..HEAD`, "--", "aidlc"]);
-  if (ahead.status !== 0) return "unknown";
-  if (ahead.stdout.trim() === "") return checkedIn();
+  const checkedIn = () => ({
+    into: integration.branch,
+    remote: integration.remote,
+    split: split(),
+  });
+  const ahead = run(['log', '--format=%H', `${into}..HEAD`, '--', 'aidlc']);
+  if (ahead.status !== 0) return 'unknown';
+  if (ahead.stdout.trim() === '') return checkedIn();
   const mine = names([`${into}...HEAD`]);
-  const differ = names([into, "HEAD"]);
-  if (mine === null || differ === null) return "unknown";
+  const differ = names([into, 'HEAD']);
+  if (mine === null || differ === null) return 'unknown';
   if (![...mine].some((path) => differ.has(path))) return checkedIn();
-  const head = run(["symbolic-ref", "--quiet", "HEAD"]);
-  if (head.status !== 0) return "unknown";
-  const upstream = run(["for-each-ref", "--format=%(upstream:remotename) %(upstream:remoteref)", head.stdout.trim()]);
-  const [remote = "", ref = ""] = upstream.status === 0 ? upstream.stdout.trim().split(" ") : [];
-  const pushedOn = ref.replace(/^refs\/heads\//, "");
-  if (remote === "" || remote === "." || pushedOn === ref || pushedOn === target.branch) return "unknown";
-  const unpushed = run(["log", "--format=%H", "@{upstream}..HEAD", "--", "aidlc"]);
-  if (unpushed.status !== 0) return "unknown";
-  return unpushed.stdout.trim() === "" ? { pushedOn, into: target.branch } : "not-checked-in";
+  const head = run(['symbolic-ref', '--quiet', 'HEAD']);
+  if (head.status !== 0) return 'unknown';
+  const upstream = run([
+    'for-each-ref',
+    '--format=%(upstream:remotename) %(upstream:remoteref)',
+    head.stdout.trim(),
+  ]);
+  const [remote = '', ref = ''] = upstream.status === 0 ? upstream.stdout.trim().split(' ') : [];
+  const pushedOn = ref.replace(/^refs\/heads\//, '');
+  if (remote === '' || remote === '.' || pushedOn === ref || pushedOn === target.branch)
+    return 'unknown';
+  const unpushed = run(['log', '--format=%H', '@{upstream}..HEAD', '--', 'aidlc']);
+  if (unpushed.status !== 0) return 'unknown';
+  return unpushed.stdout.trim() === '' ? { pushedOn, into: target.branch } : 'not-checked-in';
 }
 
 // What the person's last `git pull` here that brought changes brought from
@@ -1228,21 +1710,42 @@ export function arrivedAtLastPull(
   projectDir: string,
   standing?: (built: { space: string; dirName: string }) => string | null,
 ): string | null {
-  const reflog = spawnSync("git", ["-C", projectDir, "reflog", "-n", "200", "--format=%H%x00%gs"], { encoding: "utf-8", timeout: 10_000 });
+  const reflog = spawnSync('git', ['-C', projectDir, 'reflog', '-n', '200', '--format=%H%x00%gs'], {
+    encoding: 'utf-8',
+    timeout: 10_000,
+  });
   if (reflog.status !== 0) return null;
-  const rows = reflog.stdout.split("\n").filter((row) => row.includes("\u0000")).map((row) => row.split("\u0000") as [string, string]);
+  const rows = reflog.stdout
+    .split('\n')
+    .filter((row) => row.includes('\u0000'))
+    .map((row) => row.split('\u0000') as [string, string]);
   // Newest first. A pull is one entry; a rebase pull writes its steps
   // ("pull --rebase (finish)", "(pick)") back to its "(start)" entry.
   const first = rows.findIndex(([, subject]) => /^pull\b/.test(subject));
   if (first === -1) return null;
   let last = first;
   if (/^pull\b[^:]*\((?!start\))[^)]*\):/.test(rows[first][1])) {
-    const start = rows.findIndex(([, subject], at) => at > first && /^pull\b[^:]*\(start\):/.test(subject));
+    const start = rows.findIndex(
+      ([, subject], at) => at > first && /^pull\b[^:]*\(start\):/.test(subject),
+    );
     if (start !== -1) last = start;
   }
   if (last + 1 >= rows.length) return null;
-  const log = spawnSync("git", ["-C", projectDir, "log", "--no-merges", "--name-only", "--format=%x01%an",
-    `${rows[last + 1][0]}..${rows[first][0]}`, "--", "aidlc/spaces"], { encoding: "utf-8", timeout: 10_000 });
+  const log = spawnSync(
+    'git',
+    [
+      '-C',
+      projectDir,
+      'log',
+      '--no-merges',
+      '--name-only',
+      '--format=%x01%an',
+      `${rows[last + 1][0]}..${rows[first][0]}`,
+      '--',
+      'aidlc/spaces',
+    ],
+    { encoding: 'utf-8', timeout: 10_000 },
+  );
   if (log.status !== 0) return null;
   const me = gitUserName(projectDir);
   // Each record once per person who changed it, newest first as git lists them.
@@ -1251,10 +1754,10 @@ export function arrivedAtLastPull(
   // files the pull brought: where a build stands is a look at its repos, and a
   // second look could answer differently.
   const byRecord = new Map<string, string>();
-  for (const commit of log.stdout.split("\u0001").slice(1)) {
-    const [author, ...paths] = commit.split("\n");
+  for (const commit of log.stdout.split('\u0001').slice(1)) {
+    const [author, ...paths] = commit.split('\n');
     const who = author.trim();
-    if (who === "" || who === me) continue;
+    if (who === '' || who === me) continue;
     for (const path of paths) {
       const match = /^aidlc\/spaces\/([^/]+)\/intents\/([^/]+)\//.exec(path.trim());
       if (match === null) continue;
@@ -1267,8 +1770,15 @@ export function arrivedAtLastPull(
           const state = readStateFile(projectDir, dirName, space);
           const entry = listIntents(projectDir, space).find((intent) => intent.dirName === dirName);
           const unit = unitBuildOf(state)?.unit;
-          const where = unit === undefined ? null : standing?.({ space, dirName }) ?? null;
-          label = unit === undefined ? (entry !== undefined ? intentDisplayLabel(entry) : dirName) : where === null ? unit : `${unit} (${where})`;
+          const where = unit === undefined ? null : (standing?.({ space, dirName }) ?? null);
+          label =
+            unit === undefined
+              ? entry !== undefined
+                ? intentDisplayLabel(entry)
+                : dirName
+              : where === null
+                ? unit
+                : `${unit} (${where})`;
         } catch {
           // A record no longer here keeps its folder name.
         }
@@ -1278,7 +1788,9 @@ export function arrivedAtLastPull(
       if (!theirs.includes(label)) byPerson.set(who, [...theirs, label]);
     }
   }
-  return byPerson.size === 0 ? null : [...byPerson].map(([who, labels]) => `${who}: ${labels.join(", ")}`).join("; ");
+  return byPerson.size === 0
+    ? null
+    : [...byPerson].map(([who, labels]) => `${who}: ${labels.join(', ')}`).join('; ');
 }
 
 // A build walks only its own Unit: its copy of the home's plan names every
@@ -1289,7 +1801,7 @@ export function onlyTheBuildsUnit(
   intent?: string,
   space?: string,
 ): BoltDagResolution {
-  if (resolution.state !== "ok") return resolution;
+  if (resolution.state !== 'ok') return resolution;
   let unit: string | null = null;
   try {
     unit = unitBuildOf(readStateFile(projectDir, intent, space))?.unit ?? null;
@@ -1298,7 +1810,12 @@ export function onlyTheBuildsUnit(
   }
   if (unit === null || !resolution.units.includes(unit)) return resolution;
   const kind = resolution.unitKinds?.get(unit);
-  return { state: "ok", batches: [[unit]], units: [unit], unitKinds: kind === undefined ? null : new Map([[unit, kind]]) };
+  return {
+    state: 'ok',
+    batches: [[unit]],
+    units: [unit],
+    unitKinds: kind === undefined ? null : new Map([[unit, kind]]),
+  };
 }
 
 // Two spellings of one git address (gitAddressKey).
@@ -1317,7 +1834,9 @@ export function unitWordsArg(verb: string, unit?: string): string {
 // The file in the request-text folder for a Unit verb's words: one name rule
 // for each file the agent writes there for a Unit command.
 export function unitWordsFile(verb: string, name?: string): string {
-  const named = [verb, ...(name === undefined ? [] : [name])].join("-").replace(/[^A-Za-z0-9._-]+/g, "-");
+  const named = [verb, ...(name === undefined ? [] : [name])]
+    .join('-')
+    .replace(/[^A-Za-z0-9._-]+/g, '-');
   return `${REQUEST_TEXT_DIR}/unit-${named}.txt`;
 }
 
@@ -1327,16 +1846,25 @@ export function unitWordsFile(verb: string, name?: string): string {
 // session-start hook too, which never loads aidlc-unit.ts.
 export const RECORD_COMMIT_MESSAGE = "Update AI-DLC's record";
 
-export const OWN_MESSAGE_SENTENCE = "when they give their own commit message, write it to that file first, with your file " +
-  "tool, never a shell, exactly as they gave it";
+export const OWN_MESSAGE_SENTENCE =
+  'when they give their own commit message, write it to that file first, with your file ' +
+  'tool, never a shell, exactly as they gave it';
 
 // The agent's draft, said to nobody: over `today`, the message the commit
 // carries if the draft never comes, in `file`.
-export function commitDraftSentence(whose: string, repos: string, about: string, file: string, today: string): string {
-  return `Draft ${whose} the way ${repos}'s own commits are written (their recent ` +
+export function commitDraftSentence(
+  whose: string,
+  repos: string,
+  about: string,
+  file: string,
+  today: string,
+): string {
+  return (
+    `Draft ${whose} the way ${repos}'s own commits are written (their recent ` +
     `commits, a commitlint config or a contributing guide say how), about ${about}. Write it with your file ` +
     `tool, never a shell, over the message in \`${file}\`, which holds \`${today}\` now; leave that as it is when it ` +
-    "already fits.";
+    'already fits.'
+  );
 }
 
 // `today` written into the message file for the agent to draft over: true once
@@ -1358,26 +1886,50 @@ export function writeCommitDraft(projectDir: string, file: string, today: string
 // `update` names what the update's own commit is about (null: the move alone,
 // committed with AI-DLC's record); `leave`, the files its yes leaves.
 export function catchUpAsk(
-  offer: { asked: string; messageFile: string | null; update: string | null; leave: readonly string[] },
+  offer: {
+    asked: string;
+    messageFile: string | null;
+    update: string | null;
+    leave: readonly string[];
+  },
   reply: string,
 ): string {
-  const command = `${aidlcInvocation()} unit commit-record` +
-    (offer.update === null ? "" : ` --update${offer.leave.map((path) => ` --leave ${shellArg(path)}`).join("")}`);
-  const yes = "and tell them in plain words what it reports. On no, leave it. Do not ask again.";
-  if (offer.messageFile === null) return `in ${reply}, ask the person this in their language: "${offer.asked}" On yes, run \`${command}\` ${yes}`;
-  const draft = offer.update !== null
-    ? commitDraftSentence("the commit message for AI-DLC's update", "the repo", offer.update, offer.messageFile, UPDATE_COMMIT_MESSAGE)
-    : commitDraftSentence("the commit message for AI-DLC's record", "the repo", "the move of repos.json into aidlc/", offer.messageFile, RECORD_COMMIT_MESSAGE);
-  return `first, without telling the person: ${draft.charAt(0).toLowerCase()}${draft.slice(1)} Then in ${reply}, ask the person this in their language, with the message from that file ` +
+  const command =
+    `${aidlcInvocation()} unit commit-record` +
+    (offer.update === null
+      ? ''
+      : ` --update${offer.leave.map((path) => ` --leave ${shellArg(path)}`).join('')}`);
+  const yes = 'and tell them in plain words what it reports. On no, leave it. Do not ask again.';
+  if (offer.messageFile === null)
+    return `in ${reply}, ask the person this in their language: "${offer.asked}" On yes, run \`${command}\` ${yes}`;
+  const draft =
+    offer.update !== null
+      ? commitDraftSentence(
+          "the commit message for AI-DLC's update",
+          'the repo',
+          offer.update,
+          offer.messageFile,
+          UPDATE_COMMIT_MESSAGE,
+        )
+      : commitDraftSentence(
+          "the commit message for AI-DLC's record",
+          'the repo',
+          'the move of repos.json into aidlc/',
+          offer.messageFile,
+          RECORD_COMMIT_MESSAGE,
+        );
+  return (
+    `first, without telling the person: ${draft.charAt(0).toLowerCase()}${draft.slice(1)} Then in ${reply}, ask the person this in their language, with the message from that file ` +
     `after it: "${offer.asked}" ${OWN_MESSAGE_SENTENCE.charAt(0).toUpperCase()}${OWN_MESSAGE_SENTENCE.slice(1)}. On yes, run ` +
-    `\`${command} --commit-message-file ${offer.messageFile}\` ${yes}`;
+    `\`${command} --commit-message-file ${offer.messageFile}\` ${yes}`
+  );
 }
 
 // The question after an update is an engine question of its own: the reply to it names it on its row (Open Question),
 // so no question beneath takes it. The mark under the work's .aidlc-engine/ says it was put to `chat` (the shape
 // noteEngineAskMark writes), from the chat's start or opencode's step until that chat's reply
 // (handedEngineQuestion); a chat id that is not already safe as a file name gets none.
-export const UPDATE_COMMIT_ASK = "update-commit";
+export const UPDATE_COMMIT_ASK = 'update-commit';
 export function updateCommitAskedMark(chat: string | null | undefined): string | null {
   const id = chat ? validSessionId(chat) : null;
   return id === null ? null : `${UPDATE_COMMIT_ASK}-asked-${id}.json`;
@@ -1385,11 +1937,12 @@ export function updateCommitAskedMark(chat: string | null | undefined): string |
 
 // The clause of the line solo work's switch to teams says, while the lead's
 // sign-off is off: the step carrying it carries the setter too.
-export const SIGN_OFF_CLAUSE = "and you can ask to sign off each taken Unit's result yourself before it counts as done";
+export const SIGN_OFF_CLAUSE =
+  "and you can ask to sign off each taken Unit's result yourself before it counts as done";
 
 export const UNIT_WORDS_NOTE =
   "Where a command names a --request-file, write the person's words to it first, as they typed them, with your " +
-  "file tool, never a shell, then run the command.";
+  'file tool, never a shell, then run the command.';
 
 // --- A Unit's result, and whether it merged -----------------------------------
 //
@@ -1421,9 +1974,22 @@ export interface UnitResult {
   kept_edits?: string[];
 }
 
-function gitIn(dir: string, args: string[], input?: string): { ok: boolean; out: string; err: string } {
-  const result = spawnSync("git", args, { cwd: dir, encoding: "utf-8", input, maxBuffer: 64 * 1024 * 1024 });
-  return { ok: result.status === 0, out: result.stdout ?? "", err: result.stderr || result.error?.message || "" };
+function gitIn(
+  dir: string,
+  args: string[],
+  input?: string,
+): { ok: boolean; out: string; err: string } {
+  const result = spawnSync('git', args, {
+    cwd: dir,
+    encoding: 'utf-8',
+    input,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return {
+    ok: result.status === 0,
+    out: result.stdout ?? '',
+    err: result.stderr || result.error?.message || '',
+  };
 }
 
 // A Unit's paths in runs of at most 16,000 characters, under the 32,767
@@ -1434,7 +2000,11 @@ export function pathRuns(paths: readonly string[]): string[][] {
   const runs: string[][] = [];
   for (let at = 0; at < paths.length;) {
     const run: string[] = [];
-    for (let size = 0; at < paths.length && (run.length === 0 || size + paths[at].length < 16_000); at++) {
+    for (
+      let size = 0;
+      at < paths.length && (run.length === 0 || size + paths[at].length < 16_000);
+      at++
+    ) {
       run.push(paths[at]);
       size += paths[at].length + 3;
     }
@@ -1446,28 +2016,37 @@ export function pathRuns(paths: readonly string[]): string[][] {
 // Each path's blob at a commit; a path the commit does not have is left out.
 // Where git could not list them, its first line (`said`), never an empty list
 // read as every path gone.
-export function blobsAt(dir: string, commit: string, paths: readonly string[]): Map<string, string> | { said: string } {
+export function blobsAt(
+  dir: string,
+  commit: string,
+  paths: readonly string[],
+): Map<string, string> | { said: string } {
   const blobs = new Map<string, string>();
   for (const run of pathRuns(paths)) {
-    const listed = gitIn(dir, ["ls-tree", "-r", "--full-tree", commit, "--", ...run]);
-    if (!listed.ok) return { said: listed.err.trim().split(/\r?\n/)[0] ?? "" };
-    for (const line of listed.out.split("\n").filter(Boolean)) {
-      const tab = line.indexOf("\t");
-      blobs.set(line.slice(tab + 1), line.slice(0, tab).split(" ")[2]);
+    const listed = gitIn(dir, ['ls-tree', '-r', '--full-tree', commit, '--', ...run]);
+    if (!listed.ok) return { said: listed.err.trim().split(/\r?\n/)[0] ?? '' };
+    for (const line of listed.out.split('\n').filter(Boolean)) {
+      const tab = line.indexOf('\t');
+      blobs.set(line.slice(tab + 1), line.slice(0, tab).split(' ')[2]);
     }
   }
   return blobs;
 }
 
 // The stable patch-id of the change from one commit to another over the paths.
-export function patchIdOf(dir: string, from: string, to: string, paths: readonly string[]): string | null {
-  const diff = gitIn(dir, ["diff", "--no-ext-diff", "--no-textconv", from, to, "--", ...paths]);
+export function patchIdOf(
+  dir: string,
+  from: string,
+  to: string,
+  paths: readonly string[],
+): string | null {
+  const diff = gitIn(dir, ['diff', '--no-ext-diff', '--no-textconv', from, to, '--', ...paths]);
   if (!diff.ok || diff.out.length === 0) return null;
-  return gitIn(dir, ["patch-id", "--stable"], diff.out).out.split(" ")[0] || null;
+  return gitIn(dir, ['patch-id', '--stable'], diff.out).out.split(' ')[0] || null;
 }
 
 export type MergeVerdict =
-  | { merged: true; commit: string; how: "ancestry" | "same content" | "same change" }
+  | { merged: true; commit: string; how: 'ancestry' | 'same content' | 'same change' }
   | { merged: false };
 
 // Whether a repo's part of a Unit is in its integration branch: the last head
@@ -1482,35 +2061,50 @@ export type MergeVerdict =
 // integration branch: a squash or rebase merge further back than that is not found
 // and reads as not merged yet.
 const MERGE_RUN_MAX = 50;
-export function unitMergeVerdict(dir: string, integration: string, result: RepoResult): MergeVerdict {
+export function unitMergeVerdict(
+  dir: string,
+  integration: string,
+  result: RepoResult,
+): MergeVerdict {
   const head = result.heads.at(-1);
-  if (head && gitIn(dir, ["merge-base", "--is-ancestor", head, integration]).ok) {
-    return { merged: true, commit: head, how: "ancestry" };
+  if (head && gitIn(dir, ['merge-base', '--is-ancestor', head, integration]).ok) {
+    return { merged: true, commit: head, how: 'ancestry' };
   }
   const paths = Object.keys(result.paths);
   if (paths.length === 0) return { merged: false };
   const range = mergeWalkRange(dir, integration, result);
-  const commits = gitIn(dir, ["rev-list", "--first-parent", "--reverse", "--max-count=500", range])
-    .out.split("\n").filter(Boolean);
+  const commits = gitIn(dir, ['rev-list', '--first-parent', '--reverse', '--max-count=500', range])
+    .out.split('\n')
+    .filter(Boolean);
   for (const commit of commits) {
     // A commit git could not list is no merge.
     const at = blobsAt(dir, commit, paths);
-    if (at instanceof Map && paths.every((path) => (result.paths[path] === null ? !at.has(path) : at.get(path) === result.paths[path]))) {
-      return { merged: true, commit, how: "same content" };
+    if (
+      at instanceof Map &&
+      paths.every((path) =>
+        result.paths[path] === null ? !at.has(path) : at.get(path) === result.paths[path],
+      )
+    ) {
+      return { merged: true, commit, how: 'same content' };
     }
   }
   if (result.patch_id) {
     for (const commit of commits) {
-      if (patchIdOf(dir, `${commit}^`, commit, paths) === result.patch_id) return { merged: true, commit, how: "same change" };
+      if (patchIdOf(dir, `${commit}^`, commit, paths) === result.patch_id)
+        return { merged: true, commit, how: 'same change' };
     }
     // A run starts and ends at a commit that changes the Unit's files.
-    const touching = new Set(gitIn(dir, ["rev-list", "--first-parent", "--max-count=500", range, "--", ...paths]).out.split("\n").filter(Boolean));
+    const touching = new Set(
+      gitIn(dir, ['rev-list', '--first-parent', '--max-count=500', range, '--', ...paths])
+        .out.split('\n')
+        .filter(Boolean),
+    );
     const ends = commits.flatMap((commit, at) => (touching.has(commit) ? [at] : []));
     for (const [n, from] of ends.entries()) {
       for (const to of ends.slice(n + 1)) {
         if (to - from >= MERGE_RUN_MAX) break;
         if (patchIdOf(dir, `${commits[from]}^`, commits[to], paths) === result.patch_id) {
-          return { merged: true, commit: commits[to], how: "same change" };
+          return { merged: true, commit: commits[to], how: 'same change' };
         }
       }
     }
@@ -1521,7 +2115,7 @@ export function unitMergeVerdict(dir: string, integration: string, result: RepoR
 // The first-parent commits the merge check walks: those after the base, or
 // all of them when the base is not here.
 function mergeWalkRange(dir: string, integration: string, result: RepoResult): string {
-  const known = gitIn(dir, ["rev-parse", "--verify", "--quiet", `${result.base}^{commit}`]).ok;
+  const known = gitIn(dir, ['rev-parse', '--verify', '--quiet', `${result.base}^{commit}`]).ok;
   return known ? `${result.base}..${integration}` : integration;
 }
 
@@ -1529,15 +2123,32 @@ function mergeWalkRange(dir: string, integration: string, result: RepoResult): s
 // after the base that changes every file of the Unit's part there, by name (a
 // merge the check cannot see: a fix, a squash and the branch's deletion all
 // between two looks). The board asks the lead once whether it is the merge.
-export function mergeCandidate(dir: string, integration: string, result: RepoResult): { commit: string; subject: string } | null {
+export function mergeCandidate(
+  dir: string,
+  integration: string,
+  result: RepoResult,
+): { commit: string; subject: string } | null {
   const paths = Object.keys(result.paths);
   if (paths.length === 0) return null;
-  const commits = gitIn(dir, ["rev-list", "--first-parent", "--reverse", "--max-count=500", mergeWalkRange(dir, integration, result), "--", ...paths])
-    .out.split("\n").filter(Boolean);
+  const commits = gitIn(dir, [
+    'rev-list',
+    '--first-parent',
+    '--reverse',
+    '--max-count=500',
+    mergeWalkRange(dir, integration, result),
+    '--',
+    ...paths,
+  ])
+    .out.split('\n')
+    .filter(Boolean);
   for (const commit of commits) {
-    const changed = new Set(gitIn(dir, ["diff", "--name-only", "--no-renames", `${commit}^`, commit, "--", ...paths]).out.split("\n").filter(Boolean));
+    const changed = new Set(
+      gitIn(dir, ['diff', '--name-only', '--no-renames', `${commit}^`, commit, '--', ...paths])
+        .out.split('\n')
+        .filter(Boolean),
+    );
     if (paths.every((path) => changed.has(path))) {
-      return { commit, subject: gitIn(dir, ["log", "-1", "--format=%s", commit]).out.trim() };
+      return { commit, subject: gitIn(dir, ['log', '-1', '--format=%s', commit]).out.trim() };
     }
   }
   return null;
@@ -1545,9 +2156,15 @@ export function mergeCandidate(dir: string, integration: string, result: RepoRes
 
 // The board's line for it, said once in a chat; the lead's yes is their word
 // that the repo merged (unit merged).
-export function mergeCandidateLine(unit: string, repo: string, candidate: { commit: string; subject: string }): string {
-  return `${repo === "." ? "The repo" : repo} has ${candidate.commit.slice(0, 7)} "${candidate.subject}" changing every file of ` +
-    `${unit}; if that is ${unit} merged, say so.`;
+export function mergeCandidateLine(
+  unit: string,
+  repo: string,
+  candidate: { commit: string; subject: string },
+): string {
+  return (
+    `${repo === '.' ? 'The repo' : repo} has ${candidate.commit.slice(0, 7)} "${candidate.subject}" changing every file of ` +
+    `${unit}; if that is ${unit} merged, say so.`
+  );
 }
 
 // The host's refs for the pull request a commit that may be the merge names,
@@ -1558,10 +2175,17 @@ export function mergeCandidateLine(unit: string, repo: string, candidate: { comm
 // merge check reads; whether it is the Unit's, and the merge its content, is
 // the check's.
 export function pullRequestHeadRefs(message: string): string[] {
-  const [subject = "", ...body] = message.split(/\r?\n/);
-  const number = / \(#(\d+)\)$/.exec(subject.trimEnd())?.[1] ??
-    body.map((line) => /(?:[\w.-]+\/[\w./-]*[\w.-]!|\/-\/merge_requests\/)(\d+)$/.exec(line.trim())?.[1]).find(Boolean);
-  return number === undefined ? [] : [`refs/pull/${number}/head`, `refs/merge-requests/${number}/head`];
+  const [subject = '', ...body] = message.split(/\r?\n/);
+  const number =
+    / \(#(\d+)\)$/.exec(subject.trimEnd())?.[1] ??
+    body
+      .map(
+        (line) => /(?:[\w.-]+\/[\w./-]*[\w.-]!|\/-\/merge_requests\/)(\d+)$/.exec(line.trim())?.[1],
+      )
+      .find(Boolean);
+  return number === undefined
+    ? []
+    : [`refs/pull/${number}/head`, `refs/merge-requests/${number}/head`];
 }
 
 // A result as at a later tip of its Unit branch that AI-DLC did not push (a
@@ -1569,15 +2193,27 @@ export function pullRequestHeadRefs(message: string): string[] {
 // its last head, and the files changed from where the tip leaves the
 // integration branch to the tip, each at the tip's blob. Null unless the tip
 // is here and descends from the last head.
-export function resultAtTip(dir: string, integration: string, result: RepoResult, tip: string): RepoResult | null {
+export function resultAtTip(
+  dir: string,
+  integration: string,
+  result: RepoResult,
+  tip: string,
+): RepoResult | null {
   const head = result.heads.at(-1);
-  if (!head || tip === head || !gitIn(dir, ["merge-base", "--is-ancestor", head, tip]).ok) return null;
+  if (!head || tip === head || !gitIn(dir, ['merge-base', '--is-ancestor', head, tip]).ok)
+    return null;
   // On the workspace's own repository, AI-DLC's record that went with the
   // Unit's code (its second commit) is never the Unit's work.
-  const code = (paths: string[]): string[] => result.repo === "." ? paths.filter((path) => !path.startsWith("aidlc/")) : paths;
-  const names = (from: string): string[] => code(gitIn(dir, ["diff", "--name-only", "--no-renames", from, tip]).out.split("\n").filter(Boolean));
+  const code = (paths: string[]): string[] =>
+    result.repo === '.' ? paths.filter((path) => !path.startsWith('aidlc/')) : paths;
+  const names = (from: string): string[] =>
+    code(
+      gitIn(dir, ['diff', '--name-only', '--no-renames', from, tip])
+        .out.split('\n')
+        .filter(Boolean),
+    );
   if (names(head).length === 0) return null;
-  const from = gitIn(dir, ["merge-base", tip, integration]).out.trim() || result.base;
+  const from = gitIn(dir, ['merge-base', tip, integration]).out.trim() || result.base;
   const changed = names(from);
   const blobs = blobsAt(dir, tip, changed);
   // A tip git could not list is read as no later tip.
@@ -1602,19 +2238,23 @@ export function unitOutputsHomeReads(unit: string, scope: string): string[] {
   const perUnit = graph.filter((stage) => isPerUnitStage(stage));
   const outputs = new Set<string>();
   for (const stage of graph) {
-    if ((stage.phase !== "construction" && stage.phase !== "operation") || isPerUnitStage(stage)) continue;
-    if (grid[stage.slug] !== "EXECUTE") continue;
+    if ((stage.phase !== 'construction' && stage.phase !== 'operation') || isPerUnitStage(stage))
+      continue;
+    if (grid[stage.slug] !== 'EXECUTE') continue;
     for (const consume of stage.consumes ?? []) {
       const producer = perUnit.find((entry) =>
-        [...(entry.produces ?? []), ...(entry.optional_produces ?? [])].includes(consume.artifact)
+        [...(entry.produces ?? []), ...(entry.optional_produces ?? [])].includes(consume.artifact),
       );
-      if (producer) outputs.add(`construction/${unit}/${producer.slug}/${artifactFilename(consume.artifact)}`);
+      if (producer)
+        outputs.add(`construction/${unit}/${producer.slug}/${artifactFilename(consume.artifact)}`);
     }
     // What the stage's own checks read of each Unit, beside what it consumes.
     // Loaded here only: this module also runs beside the library in hooks.
-    const coverage = require("./aidlc-sensor-traceability.ts") as typeof import("./aidlc-sensor-traceability.ts");
+    const coverage =
+      require('./aidlc-sensor-traceability.ts') as typeof import('./aidlc-sensor-traceability.ts');
     if (stage.slug === coverage.CROSS_UNIT_COVERAGE_STAGE) {
-      for (const rel of coverage.crossUnitCoverageReads()) outputs.add(`construction/${unit}/${rel}`);
+      for (const rel of coverage.crossUnitCoverageReads())
+        outputs.add(`construction/${unit}/${rel}`);
     }
   }
   return [...outputs].sort();
@@ -1633,7 +2273,9 @@ export function unitWriteTargets(
   writes: ReadonlyArray<{ path: string; repo?: string }>,
 ): Map<string, { dir: string; paths: string[]; listedAs: string }> {
   const recorded = intentRepos(projectDir);
-  const checkouts = writes.some((write) => write.repo === undefined) ? readRecordedSourceCheckouts(projectDir) : [];
+  const checkouts = writes.some((write) => write.repo === undefined)
+    ? readRecordedSourceCheckouts(projectDir)
+    : [];
   const repoOf = checkoutRepoReader(projectDir, recorded);
   const targets = new Map<string, { dir: string; paths: string[]; listedAs: string }>();
   const add = (repo: string, dir: string, listedAs: string, path: string): void => {
@@ -1642,8 +2284,9 @@ export function unitWriteTargets(
     targets.set(repo, at);
   };
   for (const write of writes) {
-    const inCheckout = write.repo === undefined ? recordedCheckoutOfListingPath(write.path, checkouts) : null;
-    if (inCheckout !== null && inCheckout.rest !== "") {
+    const inCheckout =
+      write.repo === undefined ? recordedCheckoutOfListingPath(write.path, checkouts) : null;
+    if (inCheckout !== null && inCheckout.rest !== '') {
       const { checkout, rest } = inCheckout;
       const repo = repoOf(checkout.real);
       if (repo) {
@@ -1651,21 +2294,32 @@ export function unitWriteTargets(
         continue;
       }
     }
-    const repo = write.repo ?? (recorded.length === 1 ? recorded[0] : ".");
-    add(repo, repo === "." ? projectDir : repoDir(projectDir, repo), repo === "." ? "\0" : `${repo}\0`, write.path);
+    const repo = write.repo ?? (recorded.length === 1 ? recorded[0] : '.');
+    add(
+      repo,
+      repo === '.' ? projectDir : repoDir(projectDir, repo),
+      repo === '.' ? '\0' : `${repo}\0`,
+      write.path,
+    );
   }
   return targets;
 }
 
 // Which recorded repo a recorded checkout's folder is of: a worktree shares
 // its repo's own git folder, a clone of it its origin; null for neither.
-function checkoutRepoReader(projectDir: string, recorded: readonly string[]): (real: string) => string | null {
+function checkoutRepoReader(
+  projectDir: string,
+  recorded: readonly string[],
+): (real: string) => string | null {
   const commonDir = (dir: string): string | null => {
-    const read = spawnSync("git", ["rev-parse", "--git-common-dir"], { cwd: dir, encoding: "utf-8" });
+    const read = spawnSync('git', ['rev-parse', '--git-common-dir'], {
+      cwd: dir,
+      encoding: 'utf-8',
+    });
     return read.status === 0 && read.stdout.trim() ? resolve(dir, read.stdout.trim()) : null;
   };
   const originOf = (dir: string): string | null => {
-    const read = spawnSync("git", ["remote", "get-url", "origin"], { cwd: dir, encoding: "utf-8" });
+    const read = spawnSync('git', ['remote', 'get-url', 'origin'], { cwd: dir, encoding: 'utf-8' });
     return read.status === 0 && read.stdout.trim() ? read.stdout.trim() : null;
   };
   const seen = new Map<string, string | null>();
@@ -1673,13 +2327,15 @@ function checkoutRepoReader(projectDir: string, recorded: readonly string[]): (r
     if (!seen.has(real)) {
       const own = commonDir(real);
       const origin = originOf(real);
-      seen.set(real,
+      seen.set(
+        real,
         recorded.find((repo) => own !== null && commonDir(repoDir(projectDir, repo)) === own) ??
           recorded.find((repo) => {
             const theirs = origin === null ? null : originOf(repoDir(projectDir, repo));
             return theirs !== null && sameGitAddress(origin!, theirs);
           }) ??
-          null);
+          null,
+      );
     }
     return seen.get(real) ?? null;
   };
@@ -1692,30 +2348,36 @@ function checkoutRepoReader(projectDir: string, recorded: readonly string[]): (r
 // own record stays as written. Anything else, or a table that does not read,
 // as it is.
 export function outputForLead(projectDir: string, rel: string, text: string): string {
-  if (!rel.endsWith("/traceability.json")) return text;
+  if (!rel.endsWith('/traceability.json')) return text;
   try {
     const table = JSON.parse(text) as { coverage?: Array<{ target?: unknown }> };
     if (!Array.isArray(table.coverage)) return text;
-    const recorded = intentRepos(projectDir).filter((repo) => repo !== ".");
+    const recorded = intentRepos(projectDir).filter((repo) => repo !== '.');
     const checkouts = readRecordedSourceCheckouts(projectDir);
     if (checkouts.length === 0 && recorded.length === 0) return text;
     const repoOf = checkoutRepoReader(projectDir, recorded);
     // Each folder a target may sit in, with the repo it is of.
     const roots: Array<{ roots: string[]; repo: () => string | null }> = [
-      ...checkouts.map((checkout) => ({ roots: [checkout.real, resolve(projectDir, checkout.path)], repo: () => repoOf(checkout.real) })),
-      ...recorded.map((repo) => ({ roots: [resolve(repoDir(projectDir, repo))], repo: () => repo })),
+      ...checkouts.map((checkout) => ({
+        roots: [checkout.real, resolve(projectDir, checkout.path)],
+        repo: () => repoOf(checkout.real),
+      })),
+      ...recorded.map((repo) => ({
+        roots: [resolve(repoDir(projectDir, repo))],
+        repo: () => repo,
+      })),
     ];
     let changed = false;
     for (const entry of table.coverage) {
-      if (typeof entry?.target !== "string") continue;
-      const at = resolve(projectDir, entry.target.trim().replace(/\\/g, "/"));
+      if (typeof entry?.target !== 'string') continue;
+      const at = resolve(projectDir, entry.target.trim().replace(/\\/g, '/'));
       for (const root of roots) {
         const within = root.roots
           .map((folder) => relative(folder, at))
-          .find((path) => path !== "" && !path.startsWith("..") && !isAbsolute(path));
+          .find((path) => path !== '' && !path.startsWith('..') && !isAbsolute(path));
         const repo = within === undefined ? null : root.repo();
         if (within !== undefined && repo) {
-          const spelled = `${repo}/${within.split(sep).join("/")}`;
+          const spelled = `${repo}/${within.split(sep).join('/')}`;
           if (spelled !== entry.target) {
             entry.target = spelled;
             changed = true;
@@ -1731,8 +2393,13 @@ export function outputForLead(projectDir: string, rel: string, text: string): st
 }
 
 // The same, by repo only.
-export function writesByRepo(projectDir: string, writes: ReadonlyArray<{ path: string; repo?: string }>): Map<string, string[]> {
-  return new Map([...unitWriteTargets(projectDir, writes)].map(([repo, target]) => [repo, target.paths]));
+export function writesByRepo(
+  projectDir: string,
+  writes: ReadonlyArray<{ path: string; repo?: string }>,
+): Map<string, string[]> {
+  return new Map(
+    [...unitWriteTargets(projectDir, writes)].map(([repo, target]) => [repo, target.paths]),
+  );
 }
 
 // --- The board ----------------------------------------------------------------
@@ -1749,12 +2416,19 @@ export interface UnitBoardRow {
 // The pull requests the lead named as a Unit's build, in the board's and the
 // take offer's words: "its build is pull request 7 in reports".
 export function namedBuildWords(named: ReadonlyArray<{ repo: string; number: number }>): string {
-  const parts = named.map((entry) => `pull request ${entry.number} in ${entry.repo === "." ? "the repo" : entry.repo}`);
-  return `its build is ${parts.length <= 1 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`}`;
+  const parts = named.map(
+    (entry) => `pull request ${entry.number} in ${entry.repo === '.' ? 'the repo' : entry.repo}`,
+  );
+  return `its build is ${parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`}`;
 }
 
 export function renderUnitBoard(label: string, rows: readonly UnitBoardRow[]): string {
-  return [`Units of ${label}:`, ...rows.map((row) => `- ${row.unit}${row.team === "" ? "" : `, ${row.team ?? "open"}`}: ${row.status}`)].join("\n");
+  return [
+    `Units of ${label}:`,
+    ...rows.map(
+      (row) => `- ${row.unit}${row.team === '' ? '' : `, ${row.team ?? 'open'}`}: ${row.status}`,
+    ),
+  ].join('\n');
 }
 
 // --- The lead's project waits on the teams ------------------------------------
@@ -1772,12 +2446,19 @@ export interface WaitingUnit {
   team: string | null;
 }
 
-const TEAMS_WAIT_FILE = "teams-wait.json";
+const TEAMS_WAIT_FILE = 'teams-wait.json';
 
-export function noteLeadWaitsOnTeams(projectDir: string, stateContent: string, waiting: readonly WaitingUnit[]): void {
+export function noteLeadWaitsOnTeams(
+  projectDir: string,
+  stateContent: string,
+  waiting: readonly WaitingUnit[],
+): void {
   try {
-    writeEngineFileNoFollow(projectDir, TEAMS_WAIT_FILE,
-      `${JSON.stringify({ state_sha256: stateDigest(stateContent), waiting })}\n`);
+    writeEngineFileNoFollow(
+      projectDir,
+      TEAMS_WAIT_FILE,
+      `${JSON.stringify({ state_sha256: stateDigest(stateContent), waiting })}\n`,
+    );
   } catch {
     // Without it a write at the wait is refused as before, with `next`, which records it again.
   }
@@ -1798,13 +2479,18 @@ export function leadWaitsOnTeams(projectDir: string, stateContent: string): Wait
   try {
     const path = join(engineDir(projectDir), TEAMS_WAIT_FILE);
     if (!existsSync(path)) return null;
-    const record = JSON.parse(readAtomicReplacedFileNoFollowOrThrow(path, "teams wait").toString("utf-8")) as {
+    const record = JSON.parse(
+      readAtomicReplacedFileNoFollowOrThrow(path, 'teams wait').toString('utf-8'),
+    ) as {
       state_sha256?: unknown;
       waiting?: unknown;
     };
-    if (record.state_sha256 !== stateDigest(stateContent) || !Array.isArray(record.waiting)) return null;
-    const waiting = record.waiting.filter((entry): entry is WaitingUnit =>
-      typeof entry?.unit === "string" && (entry.team === null || typeof entry.team === "string"));
+    if (record.state_sha256 !== stateDigest(stateContent) || !Array.isArray(record.waiting))
+      return null;
+    const waiting = record.waiting.filter(
+      (entry): entry is WaitingUnit =>
+        typeof entry?.unit === 'string' && (entry.team === null || typeof entry.team === 'string'),
+    );
     return waiting.length > 0 && waiting.length === record.waiting.length ? waiting : null;
   } catch {
     return null;
@@ -1818,39 +2504,64 @@ export function leadWaitsOnTeams(projectDir: string, stateContent: string): Wait
 export function leadWaitSentence(waiting: readonly WaitingUnit[], planNotShared = false): string {
   if (planNotShared && waiting.length > 0 && waiting.every(({ team }) => team === null)) {
     const names = waiting.map(({ unit }) => unit);
-    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
-    return `The plan is not shared yet, so nobody can take ${list}, and nothing is built here meanwhile: ` +
-      "the files here change only when you ask for a change.";
+    const list =
+      names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
+    return (
+      `The plan is not shared yet, so nobody can take ${list}, and nothing is built here meanwhile: ` +
+      'the files here change only when you ask for a change.'
+    );
   }
-  const parts = waiting.map(({ unit, team }, at) =>
-    `${unit}${at === 0 ? " waits" : ""} ${team === null ? "for someone to take it" : `on its build${spaceWords(team)}`}`);
-  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+  const parts = waiting.map(
+    ({ unit, team }, at) =>
+      `${unit}${at === 0 ? ' waits' : ''} ${team === null ? 'for someone to take it' : `on its build${spaceWords(team)}`}`,
+  );
+  const list =
+    parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
   return `${list}, so nothing is built here meanwhile: the files here change only when you ask for a change.`;
 }
 
 /** The waiting Units as a row names them: `unit=team`, an open one as `unit=open`. */
 export function waitingField(waiting: readonly WaitingUnit[]): string {
-  return waiting.map(({ unit, team }) => `${unit}=${team ?? "open"}`).join(", ");
+  return waiting.map(({ unit, team }) => `${unit}=${team ?? 'open'}`).join(', ');
 }
 
 // How far a pushed Unit's repos are merged, in words: "checkout-api merged,
 // billing not merged yet (1 of 2 merged)".
 export function mergedStatus(verdicts: ReadonlyArray<{ repo: string; merged: boolean }>): string {
   const merged = verdicts.filter((verdict) => verdict.merged).length;
-  const parts = verdicts.map((verdict) => `${verdict.repo === "." ? "the repo" : verdict.repo} ${verdict.merged ? "merged" : "not merged yet"}`);
-  return verdicts.length === 1 ? parts[0] : `${parts.join(", ")} (${merged} of ${verdicts.length} merged)`;
+  const parts = verdicts.map(
+    (verdict) =>
+      `${verdict.repo === '.' ? 'the repo' : verdict.repo} ${verdict.merged ? 'merged' : 'not merged yet'}`,
+  );
+  return verdicts.length === 1
+    ? parts[0]
+    : `${parts.join(', ')} (${merged} of ${verdicts.length} merged)`;
 }
 
 // A text's fingerprint, the same for its LF and CRLF spellings.
 export function textFingerprint(text: string): string {
-  return `sha256:${createHash("sha256").update(committedTextBytes(Buffer.from(text, "utf-8"))).digest("hex")}`;
+  return `sha256:${createHash('sha256')
+    .update(committedTextBytes(Buffer.from(text, 'utf-8')))
+    .digest('hex')}`;
 }
 
 // A table's rows as cells, from markdownBlocks: the one reading of Markdown structure.
-function tableRows(lines: readonly string[], blocks: ReturnType<typeof markdownBlocks>["lines"]): string[][] {
-  return lines.flatMap((line, at) => blocks[at]?.kind === "table" && blocks[at].containers.length === 0
-    ? [line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim())]
-    : []);
+function tableRows(
+  lines: readonly string[],
+  blocks: ReturnType<typeof markdownBlocks>['lines'],
+): string[][] {
+  return lines.flatMap((line, at) =>
+    blocks[at]?.kind === 'table' && blocks[at].containers.length === 0
+      ? [
+          line
+            .trim()
+            .replace(/^\|/, '')
+            .replace(/\|$/, '')
+            .split('|')
+            .map((cell) => cell.trim()),
+        ]
+      : [],
+  );
 }
 
 // --- A shared input a team proposes to change -------------------------------------
@@ -1865,7 +2576,7 @@ export interface Proposal {
   by: string;
   words: string;
   at: string;
-  answer?: "approved" | "turned down";
+  answer?: 'approved' | 'turned down';
   answer_words?: string;
 }
 
@@ -1879,18 +2590,18 @@ export interface Amendment {
 export function approvedInputsOf(recordDir: string): Array<{ path: string; fingerprint: string }> {
   let text: string;
   try {
-    text = readFileSync(join(recordDir, "approved-inputs.md"), "utf-8");
+    text = readFileSync(join(recordDir, 'approved-inputs.md'), 'utf-8');
   } catch {
     return [];
   }
-  const normalized = text.replace(/\r\n?/g, "\n");
-  return tableRows(normalized.split("\n"), markdownBlocks(normalized).lines)
-    .filter((cells) => /^sha256:[0-9a-f]+$/.test(cells[1] ?? ""))
+  const normalized = text.replace(/\r\n?/g, '\n');
+  return tableRows(normalized.split('\n'), markdownBlocks(normalized).lines)
+    .filter((cells) => /^sha256:[0-9a-f]+$/.test(cells[1] ?? ''))
     .map((cells) => ({ path: cells[0], fingerprint: cells[1] }));
 }
 
 // The contract summary teams build with (Contract Design's output).
-export const CONTRACT_SUMMARY_INPUT = "inception/contract-design/contract-summary.md";
+export const CONTRACT_SUMMARY_INPUT = 'inception/contract-design/contract-summary.md';
 
 // Who a change to the contract summary is for: the Units that are a party to a
 // contract it changed (the Provider Unit and the Consumer cells of its row in
@@ -1901,7 +2612,11 @@ export const CONTRACT_SUMMARY_INPUT = "inception/contract-design/contract-summar
 // exactly one row. Null, so every Unit that reads it hears, when either text
 // has no Contracts table, a change cannot be tied to one row, or a tied row
 // names no Unit on one side.
-export function contractPartiesChanged(before: string, after: string, units: readonly string[]): Set<string> | null {
+export function contractPartiesChanged(
+  before: string,
+  after: string,
+  units: readonly string[],
+): Set<string> | null {
   const was = contractStructure(before);
   const now = contractStructure(after);
   if (was === null || now === null) return null;
@@ -1914,7 +2629,8 @@ export function contractPartiesChanged(before: string, after: string, units: rea
   for (const id of new Set([...rowsBefore.keys(), ...rowsAfter.keys()])) {
     const left = rowsBefore.get(id);
     const right = rowsAfter.get(id);
-    if (left?.cells.join("|") !== right?.cells.join("|")) changedRows.push(...[left, right].filter((row): row is ContractRow => row !== undefined));
+    if (left?.cells.join('|') !== right?.cells.join('|'))
+      changedRows.push(...[left, right].filter((row): row is ContractRow => row !== undefined));
   }
   const rows = now.rows.length > 0 ? now.rows : was.rows;
   const partiesOf = (row: ContractRow): string[] | null => {
@@ -1926,7 +2642,9 @@ export function contractPartiesChanged(before: string, after: string, units: rea
     for (const heading of [...path].reverse()) {
       const named = tokens(heading);
       const hits = rows.filter((row) => {
-        const parties = [...tokens(row.provider), ...tokens(row.consumer)].filter((token) => known.has(token));
+        const parties = [...tokens(row.provider), ...tokens(row.consumer)].filter((token) =>
+          known.has(token),
+        );
         const both = parties.length >= 2 && parties.every((unit) => named.has(unit));
         return both || (named.has(row.id) && parties.some((unit) => named.has(unit)));
       });
@@ -1960,48 +2678,66 @@ interface ContractRow {
 
 // The Contracts table's rows (header cells #, Provider Unit and Consumer) and
 // every section's text outside that table, keyed by its heading path.
-function contractStructure(text: string): { rows: ContractRow[]; sections: Map<string, { path: string[]; body: string }> } | null {
-  const normalized = text.replace(/\r\n?/g, "\n");
-  const lines = normalized.split("\n");
+function contractStructure(
+  text: string,
+): { rows: ContractRow[]; sections: Map<string, { path: string[]; body: string }> } | null {
+  const normalized = text.replace(/\r\n?/g, '\n');
+  const lines = normalized.split('\n');
   const blocks = markdownBlocks(normalized).lines;
-  const cellsAt = (at: number) => lines[at].trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+  const cellsAt = (at: number) =>
+    lines[at]
+      .trim()
+      .replace(/^\|/, '')
+      .replace(/\|$/, '')
+      .split('|')
+      .map((cell) => cell.trim());
   let header: { block: number; id: number; provider: number; consumer: number } | null = null;
   const rows: ContractRow[] = [];
   const tableLines = new Set<number>();
   for (let at = 0; at < lines.length; at++) {
     const line = blocks[at];
-    if (line?.kind !== "table" || line.containers.length > 0) continue;
+    if (line?.kind !== 'table' || line.containers.length > 0) continue;
     const cells = cellsAt(at);
     const lower = cells.map((cell) => cell.toLowerCase());
     if (header === null || header.block !== line.block) {
-      const id = lower.indexOf("#");
-      const provider = lower.indexOf("provider unit");
-      const consumer = lower.indexOf("consumer");
+      const id = lower.indexOf('#');
+      const provider = lower.indexOf('provider unit');
+      const consumer = lower.indexOf('consumer');
       if (id < 0 || provider < 0 || consumer < 0) continue;
       header = { block: line.block, id, provider, consumer };
     }
     tableLines.add(at);
-    if (cells.every((cell) => /^:?-+:?$/.test(cell)) || cells[header.id]?.toLowerCase() === "#") continue;
-    rows.push({ id: cells[header.id] ?? "", provider: cells[header.provider] ?? "", consumer: cells[header.consumer] ?? "", cells });
+    if (cells.every((cell) => /^:?-+:?$/.test(cell)) || cells[header.id]?.toLowerCase() === '#')
+      continue;
+    rows.push({
+      id: cells[header.id] ?? '',
+      provider: cells[header.provider] ?? '',
+      consumer: cells[header.consumer] ?? '',
+      cells,
+    });
   }
   if (header === null) return null;
   const sections = new Map<string, { path: string[]; body: string }>();
   const path: Array<{ level: number; title: string }> = [];
-  let key = "";
+  let key = '';
   let body: string[] = [];
   const close = () => {
-    if (body.join("\n").trim() !== "" || sections.has(key)) sections.set(key, { path: path.map((entry) => entry.title), body: body.join("\n").trim() });
+    if (body.join('\n').trim() !== '' || sections.has(key))
+      sections.set(key, { path: path.map((entry) => entry.title), body: body.join('\n').trim() });
     body = [];
   };
   for (let at = 0; at < lines.length; at++) {
     const line = blocks[at];
-    const atx = line?.kind === "heading" && line.containers.length === 0 ? /^ {0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$/.exec(lines[at]) : null;
+    const atx =
+      line?.kind === 'heading' && line.containers.length === 0
+        ? /^ {0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$/.exec(lines[at])
+        : null;
     if (atx !== null) {
       close();
       const level = atx[1].length;
       while (path.length > 0 && path[path.length - 1].level >= level) path.pop();
       path.push({ level, title: atx[2] });
-      key = path.map((entry) => entry.title).join("\u0000");
+      key = path.map((entry) => entry.title).join('\u0000');
       continue;
     }
     if (!tableLines.has(at)) body.push(lines[at]);
@@ -2013,7 +2749,7 @@ function contractStructure(text: string): { rows: ContractRow[]; sections: Map<s
 // An input's name for the person: "contract summary" for
 // inception/contract-design/contract-summary.md.
 export function inputName(rel: string): string {
-  return (rel.split("/").at(-1) ?? rel).replace(/\.md$/, "").replaceAll("-", " ");
+  return (rel.split('/').at(-1) ?? rel).replace(/\.md$/, '').replaceAll('-', ' ');
 }
 
 // The record paths a file given for one of them names: the path itself, else
@@ -2021,14 +2757,18 @@ export function inputName(rel: string): string {
 // boundary. `unit propose` takes the first, `unit amend` only a single one.
 export function inputsNamed(paths: readonly string[], given: string): string[] {
   if (paths.includes(given)) return [given];
-  return paths.filter((path) => path.endsWith(`/${given}`) || path.endsWith(`/${artifactFilename(given)}`));
+  return paths.filter(
+    (path) => path.endsWith(`/${given}`) || path.endsWith(`/${artifactFilename(given)}`),
+  );
 }
 
 // Which stage produced a record-relative Inception output, and as which artifact.
 export function artifactAt(rel: string): { producer: string; artifact: string } | null {
-  const [, producer, file] = rel.split("/");
+  const [, producer, file] = rel.split('/');
   const stage = loadStageGraphAll().find((entry) => entry.slug === producer);
-  const artifact = [...(stage?.produces ?? []), ...(stage?.optional_produces ?? [])].find((name) => artifactFilename(name) === file);
+  const artifact = [...(stage?.produces ?? []), ...(stage?.optional_produces ?? [])].find(
+    (name) => artifactFilename(name) === file,
+  );
   return stage && artifact ? { producer, artifact } : null;
 }
 
@@ -2043,10 +2783,21 @@ export function builtFromAnotherMachine(
   rows: readonly AuditShardEvent[],
   ownShard: string,
 ): { shard: string } | null {
-  if (isTeamUnitOwnership(stateContent) || getField(stateContent, "Construction Iteration")?.trim() !== "unit-major") return null;
+  if (
+    isTeamUnitOwnership(stateContent) ||
+    getField(stateContent, 'Construction Iteration')?.trim() !== 'unit-major'
+  )
+    return null;
   const moves = rows
-    .filter((row) => row.event.startsWith("UNIT_") && auditBlockField(row.block, "Unit") && auditBlockField(row.block, "Stage"))
-    .sort((a, b) => (a.timestamp !== b.timestamp ? (a.timestamp < b.timestamp ? -1 : 1) : a.pos - b.pos));
+    .filter(
+      (row) =>
+        row.event.startsWith('UNIT_') &&
+        auditBlockField(row.block, 'Unit') &&
+        auditBlockField(row.block, 'Stage'),
+    )
+    .sort((a, b) =>
+      a.timestamp !== b.timestamp ? (a.timestamp < b.timestamp ? -1 : 1) : a.pos - b.pos,
+    );
   const last = moves.at(-1);
   // A row's shard is the shard file's path; ownShard is this clone's shard name.
   if (last === undefined || basename(last.shard) === ownShard) return null;
@@ -2056,11 +2807,12 @@ export function builtFromAnotherMachine(
 // Whether the person who last committed a file is this clone's git identity
 // (user.email, else user.name): one person's work on two machines.
 export function lastCommittedByThisPerson(projectDir: string, path: string): boolean {
-  const run = (args: string[]) => (spawnSync("git", args, { cwd: projectDir, encoding: "utf-8" }).stdout ?? "").trim();
-  const [email = "", name = ""] = run(["log", "-1", "--format=%ae%n%an", "--", path]).split("\n");
-  const mine = run(["config", "user.email"]);
+  const run = (args: string[]) =>
+    (spawnSync('git', args, { cwd: projectDir, encoding: 'utf-8' }).stdout ?? '').trim();
+  const [email = '', name = ''] = run(['log', '-1', '--format=%ae%n%an', '--', path]).split('\n');
+  const mine = run(['config', 'user.email']);
   if (email && mine) return email.toLowerCase() === mine.toLowerCase();
-  return name !== "" && name === run(["config", "user.name"]);
+  return name !== '' && name === run(['config', 'user.name']);
 }
 
 // The Units the lead's project started. One with no claim at all stays the
@@ -2068,8 +2820,9 @@ export function lastCommittedByThisPerson(projectDir: string, path: string): boo
 // whose it is instead.
 export function unitsStartedAtLeadsProject(rows: readonly AuditShardEvent[]): Set<string> {
   const started = new Set<string>();
-  for (const row of rows) if (row.event === "UNIT_STARTED") started.add(auditBlockField(row.block, "Unit") ?? "");
-  started.delete("");
+  for (const row of rows)
+    if (row.event === 'UNIT_STARTED') started.add(auditBlockField(row.block, 'Unit') ?? '');
+  started.delete('');
   return started;
 }
 
@@ -2082,10 +2835,11 @@ export function soloUnitsProgress(
   const started = new Set<string>();
   const done = new Set<string>();
   for (const row of rows) {
-    const unit = auditBlockField(row.block, "Unit");
+    const unit = auditBlockField(row.block, 'Unit');
     if (!unit) continue;
-    if (row.event === "UNIT_STARTED") started.add(unit);
-    if (row.event === "UNIT_COMPLETED" && auditBlockField(row.block, "Stage") === finalStage) done.add(unit);
+    if (row.event === 'UNIT_STARTED') started.add(unit);
+    if (row.event === 'UNIT_COMPLETED' && auditBlockField(row.block, 'Stage') === finalStage)
+      done.add(unit);
   }
   return { started, done };
 }
@@ -2095,7 +2849,7 @@ export function soloUnitsProgress(
 // blob of its content then (stored in that repo, never pushed), "" for one they
 // had deleted, "untracked" for one git did not track. Object ids only, in the
 // build's engine folder, which is never committed.
-const TAKE_TREE_FILE = "take-tree.json";
+const TAKE_TREE_FILE = 'take-tree.json';
 export type TakeTree = Record<string, Record<string, string>>;
 
 export function writeTakeTree(record: string, tree: TakeTree): void {
@@ -2105,7 +2859,7 @@ export function writeTakeTree(record: string, tree: TakeTree): void {
 
 export function readTakeTree(record: string): TakeTree {
   try {
-    return JSON.parse(readFileSync(join(record, ENGINE_DIR, TAKE_TREE_FILE), "utf-8")) as TakeTree;
+    return JSON.parse(readFileSync(join(record, ENGINE_DIR, TAKE_TREE_FILE), 'utf-8')) as TakeTree;
   } catch {
     return {};
   }
@@ -2115,22 +2869,30 @@ export function readTakeTree(record: string): TakeTree {
 // them, as "<unit>: <repo> <branch> <head>, ..." with each repository it started
 // from there (a head not known is left off); a Unit that changed none of the
 // take's repositories is its name alone. Read back exactly by earlyOnFrom.
-export function earlyOnField(earlyOn: NonNullable<UnitClaimPayload["early_on"]>): string {
-  return earlyOn.map((dep) => dep.repos.length === 0 ? dep.unit
-    : `${dep.unit}: ${dep.repos.map((repo) => [repo.repo, repo.branch, repo.head].filter(Boolean).join(" ")).join(", ")}`).join("; ");
+export function earlyOnField(earlyOn: NonNullable<UnitClaimPayload['early_on']>): string {
+  return earlyOn
+    .map((dep) =>
+      dep.repos.length === 0
+        ? dep.unit
+        : `${dep.unit}: ${dep.repos.map((repo) => [repo.repo, repo.branch, repo.head].filter(Boolean).join(' ')).join(', ')}`,
+    )
+    .join('; ');
 }
 
-export function earlyOnFrom(field: string | null): UnitClaimPayload["early_on"] {
-  if (!field || field.trim() === "") return undefined;
-  return field.split("; ").map((part) => {
-    const at = part.indexOf(": ");
+export function earlyOnFrom(field: string | null): UnitClaimPayload['early_on'] {
+  if (!field || field.trim() === '') return undefined;
+  return field.split('; ').map((part) => {
+    const at = part.indexOf(': ');
     if (at === -1) return { unit: part.trim(), repos: [] };
     return {
       unit: part.slice(0, at).trim(),
-      repos: part.slice(at + 2).split(", ").map((entry) => {
-        const [repo = "", branch = "", head = ""] = entry.trim().split(" ");
-        return { repo, branch, head };
-      }),
+      repos: part
+        .slice(at + 2)
+        .split(', ')
+        .map((entry) => {
+          const [repo = '', branch = '', head = ''] = entry.trim().split(' ');
+          return { repo, branch, head };
+        }),
     };
   });
 }
@@ -2138,11 +2900,19 @@ export function earlyOnFrom(field: string | null): UnitClaimPayload["early_on"] 
 // The Units a build started early on, by its own take row (read in any clone
 // of the workspace it was committed in), else, for a build taken before the
 // row carried them, by its record.
-export function buildEarlyOn(projectDir: string, build: UnitBuild, record?: UnitClaimView | null): NonNullable<UnitClaimPayload["early_on"]> {
+export function buildEarlyOn(
+  projectDir: string,
+  build: UnitBuild,
+  record?: UnitClaimView | null,
+): NonNullable<UnitClaimPayload['early_on']> {
   const here = findUnitBuild(projectDir, build.homeWork, build.unit);
-  const row = here === null ? undefined
-    : readAuditShardEvents(projectDir, here.dirName, here.space).findLast((entry) => entry.event === "UNIT_TAKEN_IN");
-  const field = row === undefined ? null : auditBlockField(row.block, "Early On");
+  const row =
+    here === null
+      ? undefined
+      : readAuditShardEvents(projectDir, here.dirName, here.space).findLast(
+          (entry) => entry.event === 'UNIT_TAKEN_IN',
+        );
+  const field = row === undefined ? null : auditBlockField(row.block, 'Early On');
   return earlyOnFrom(field) ?? record?.payload.early_on ?? [];
 }
 
@@ -2180,60 +2950,82 @@ export function earlyStartBrought(projectDir: string, keys: Iterable<string>): S
     const branch = unitBranchOf(state, build.unit);
     // `repo`'s changed paths as `head` holds them: an early start's head, or (`early` false) the merge-into branch.
     const asAt = (repo: string, head: string, early: boolean): void => {
-      const prefix = repo === "." ? "" : repo;
+      const prefix = repo === '.' ? '' : repo;
       const own = theirs[repo] ?? {};
-      const paths = all.filter((key) => key.startsWith(`${prefix}\0`)).map((key) => key.slice(prefix.length + 1))
+      const paths = all
+        .filter((key) => key.startsWith(`${prefix}\0`))
+        .map((key) => key.slice(prefix.length + 1))
         .filter((path) => !Object.hasOwn(own, path));
       if (paths.length === 0) return;
-      const dir = repo === "." ? projectDir : repoDir(projectDir, repo);
+      const dir = repo === '.' ? projectDir : repoDir(projectDir, repo);
       if (!isGitRepoDir(dir)) return;
       const git = (args: string[]) => {
-        const ran = spawnSync("git", ["-C", dir, ...args], { encoding: "utf-8", maxBuffer: 512 * 1024 * 1024, env: { ...process.env, GIT_NO_LAZY_FETCH: "1" } });
-        return { ok: ran.status === 0 && !ran.error, stdout: ran.stdout ?? "" };
+        const ran = spawnSync('git', ['-C', dir, ...args], {
+          encoding: 'utf-8',
+          maxBuffer: 512 * 1024 * 1024,
+          env: { ...process.env, GIT_NO_LAZY_FETCH: '1' },
+        });
+        return { ok: ran.status === 0 && !ran.error, stdout: ran.stdout ?? '' };
       };
-      const onBranch = early && git(["branch", "--show-current"]).stdout.trim() === branch;
-      if (!onBranch && !git(["merge-base", "--is-ancestor", head, "HEAD"]).ok) return;
+      const onBranch = early && git(['branch', '--show-current']).stdout.trim() === branch;
+      if (!onBranch && !git(['merge-base', '--is-ancestor', head, 'HEAD']).ok) return;
       // Whole listings, no pathspec: a long list of paths never meets a command-line limit.
       const listed = (args: string[]): Set<string> | null => {
         const ran = git(args);
-        return ran.ok ? new Set(ran.stdout.split("\0").filter(Boolean)) : null;
+        return ran.ok ? new Set(ran.stdout.split('\0').filter(Boolean)) : null;
       };
-      const atHead = listed(["ls-tree", "-r", "-z", "--name-only", head]);
-      const tracked = listed(["ls-files", "-z"]);
-      const differs = listed(["diff", "--name-only", "--no-renames", "-z", head]);
+      const atHead = listed(['ls-tree', '-r', '-z', '--name-only', head]);
+      const tracked = listed(['ls-files', '-z']);
+      const differs = listed(['diff', '--name-only', '--no-renames', '-z', head]);
       // The merge-into branch's: the commit the checkout stands on holds the path as it does, so a commit of theirs since stays theirs.
-      const committed = early ? new Set<string>() : listed(["diff", "--name-only", "--no-renames", "-z", head, "HEAD"]);
+      const committed = early
+        ? new Set<string>()
+        : listed(['diff', '--name-only', '--no-renames', '-z', head, 'HEAD']);
       if (atHead === null || tracked === null || differs === null || committed === null) return;
       for (const path of paths) {
         let here = true;
         try {
-          lstatSync(join(dir, ...path.split("/")));
+          lstatSync(join(dir, ...path.split('/')));
         } catch {
           here = false;
         }
         // Absent from both is an early start's only: a recorded checkout's, a link target's, an ignored or a nested
         // checkout's path is in no tree, so for the merge-into branch it would read as the branch's.
-        if (atHead.has(path) ? here && tracked.has(path) && !differs.has(path) && !committed.has(path) : early && !here) found.add(`${prefix}\0${path}`);
+        if (
+          atHead.has(path)
+            ? here && tracked.has(path) && !differs.has(path) && !committed.has(path)
+            : early && !here
+        )
+          found.add(`${prefix}\0${path}`);
       }
     };
     for (const dep of buildEarlyOn(projectDir, build)) {
       for (const { repo, head } of dep.repos) {
-        if (head !== "") asAt(repo, head, true);
+        if (head !== '') asAt(repo, head, true);
       }
     }
     // Loaded only here: aidlc-unit.ts imports this file, and the hooks' own tool set leaves it out.
-    const { unitBranchStartHere } = require("./aidlc-unit.ts") as typeof import("./aidlc-unit.ts");
+    const { unitBranchStartHere } = require('./aidlc-unit.ts') as typeof import('./aidlc-unit.ts');
     // The repos the take walked for its take tree (recordTakeTree), so the person's own work stays theirs in each.
     const walked = intentRepos(projectDir);
-    const named = new Set(all.map((key) => key.slice(0, key.indexOf("\0")) || "."));
-    for (const repo of (walked.length > 0 ? walked : ["."]).filter((name) => named.has(name))) {
+    const named = new Set(all.map((key) => key.slice(0, key.indexOf('\0')) || '.'));
+    for (const repo of (walked.length > 0 ? walked : ['.']).filter((name) => named.has(name))) {
       try {
-        const dir = repo === "." ? projectDir : repoDir(projectDir, repo);
+        const dir = repo === '.' ? projectDir : repoDir(projectDir, repo);
         if (!isGitRepoDir(dir)) continue;
-        const start = unitBranchStartHere(projectDir, build.unit, branch, repo, dir, undefined, false);
+        const start = unitBranchStartHere(
+          projectDir,
+          build.unit,
+          branch,
+          repo,
+          dir,
+          undefined,
+          false,
+        );
         // A code repository's is `<remote>/<branch>`; a branch of this clone's own was never fetched.
-        const fetched = start === null ? null : start.startsWith("refs/") ? start : `refs/remotes/${start}`;
-        if (fetched?.startsWith("refs/remotes/")) asAt(repo, fetched, false);
+        const fetched =
+          start === null ? null : start.startsWith('refs/') ? start : `refs/remotes/${start}`;
+        if (fetched?.startsWith('refs/remotes/')) asAt(repo, fetched, false);
       } catch {
         // This repo's branch not read: its changes are said as before.
       }

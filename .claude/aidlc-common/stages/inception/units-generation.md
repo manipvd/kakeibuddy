@@ -67,6 +67,7 @@ NOTE: **Stage 2.7 produces the dependency DAG (topology). Stage 2.9 Delivery Pla
 ### Step 2: Create Decomposition Plan with Questions
 
 Create `<record>/inception/units-generation/units-generation-questions.md` with questions using [Answer]: tag format:
+
 - Unit boundary strategy (by service, by feature, by domain, by deployment target)
 - Unit granularity preference (coarse-grained vs. fine-grained)
 - Dependency ordering preferences (strict topological only, or allow parallelism between independent units)
@@ -86,6 +87,7 @@ work) still belong to Delivery Planning; do not duplicate that interview here.
 ### Step 3: Collect and Analyze Answers
 
 Collect answers following stage-protocol.md §3 question flow (collect answers, write back to file).
+
 - MANDATORY ambiguity analysis: scan for vague language, contradictions, missing details
 - Create follow-up questions if ANY ambiguity found
 - Resolve all ambiguities before proceeding
@@ -93,6 +95,7 @@ Collect answers following stage-protocol.md §3 question flow (collect answers, 
 ### Step 4: Get Plan Approval
 
 Present the decomposition plan to the user as a structured question:
+
 - Summarize the approach: unit boundary strategy, estimated unit count, dependency structure, and the proposed kind per unit (service/spec/ui/packaging/library) so the human confirms the design-artifact scope each unit will carry into Construction
 - Options: Approve Plan / Revise Plan
 
@@ -105,6 +108,7 @@ Present the decomposition plan to the user as a structured question:
 Based on the approved plan, generate 4 artifacts in `<record>/inception/units-generation/` (the three Unit artifacts below plus `traceability.json`, whose contents are specified at the end of this step):
 
 **unit-of-work.md:**
+
 - Unit definitions (name, description, boundaries)
 - A stable short ID `U{n}` for every Unit and its directory. The directory is the Unit's name from the edge block below: the engine writes the Unit's construction artifacts under `construction/<unit-name>/`, so name each Unit `u{n}-{description}` and the ID reads off its directory. Include both in a table (`Unit ID` and `Directory`) so downstream tools can join story-map IDs to filesystem paths.
 - Unit responsibilities (what each unit owns and delivers)
@@ -115,6 +119,7 @@ Based on the approved plan, generate 4 artifacts in `<record>/inception/units-ge
 - Likely repos per unit, when this work records repos (`/aidlc intent --json` lists them as `repos`): the repos each Unit will probably change, or in one big repo the folders inside it (`platform/services/billing`). A guide for whoever builds the Unit, easy to change: what a Unit changes is whatever its build writes
 
 **unit-of-work-dependency.md:**
+
 - Dependency DAG between units (directed edges: "A depends on B"). Must be cycle-free.
   A Unit depends on every Unit whose code its own code or tests need to build or pass. Units with no edge between them may be built at the same time, each in its own copy of the project with none of the others' work in it, so each Unit's code and tests must pass with its own code, the Units it depends on, and the project as it stands.
 - Integration points between units (APIs, shared data, events)
@@ -138,6 +143,7 @@ units:
 NOTE: This artifact describes topology only. It does NOT pick a single "recommended build order" or identify a critical path — those are economic decisions made in 2.9 (Delivery Planning) using this DAG as input.
 
 **unit-of-work-story-map.md:**
+
 - One row per upstream item, keyed the way the traceability enumeration below is keyed. When `stories.md` is produced, key every row by `USx.y`; only `USx.y` rows are read. Otherwise key rows by `FR`, and optionally add an `NFR` row for any NFR this scope also traces; a requirement with sub-requirements is traced through its `FR{n}.{m}` IDs, so key its rows by those. Each row names the implementing Unit `U{n}` ID and directory name, for example `| US1.1 | U1 | u1-ledger |`; separate several Units in one cell with `;`. Every Unit a row names traces all of that row's acceptance criteria in its Functional Design, so name a Unit on a row only when it implements part of that item
 - Rows that span multiple units (cross-cutting concerns)
 - When mockups were produced, every screen, control and command they show belongs to a Unit whose responsibilities in `unit-of-work.md` say it builds it. A screen no Unit's responsibilities name is a gap in the plan, not a detail for Functional Design to find
@@ -174,6 +180,7 @@ That `report` call owns every lifecycle transition and advancement; never perfor
 ### Step 7: Present Completion & Request Approval
 
 Use stage-protocol.md completion template with completion emoji: :wrench:
+
 - Summary of units defined (with each unit's kind), dependencies mapped, stories assigned
 - Review path: `<record>/inception/units-generation/`
 - Structured approval question with options: Approve (Continue to `<directive.next_stage>`, the stage the engine names) / Request Changes

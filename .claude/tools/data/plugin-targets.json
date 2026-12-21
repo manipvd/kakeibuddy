@@ -6,12 +6,7 @@
     "hostCatalogue": true,
     "harnessLeaf": ".claude",
     "kind": "store",
-    "installRoots": [
-      ".claude",
-      ".gitignore",
-      ".mcp.json",
-      "aidlc"
-    ]
+    "installRoots": [".claude", ".gitignore", ".mcp.json", "aidlc"]
   },
   "codex": {
     "harnessName": "codex",
@@ -20,13 +15,7 @@
     "hostCatalogue": true,
     "harnessLeaf": ".codex",
     "kind": "store",
-    "installRoots": [
-      ".agents",
-      ".codex",
-      ".gitignore",
-      "AGENTS.md",
-      "aidlc"
-    ]
+    "installRoots": [".agents", ".codex", ".gitignore", "AGENTS.md", "aidlc"]
   },
   "copilot": {
     "harnessName": "copilot",
@@ -35,14 +24,7 @@
     "hostCatalogue": true,
     "harnessLeaf": ".aidlc",
     "kind": "store",
-    "installRoots": [
-      ".aidlc",
-      ".github",
-      ".gitignore",
-      ".vscode",
-      "AGENTS.md",
-      "aidlc"
-    ]
+    "installRoots": [".aidlc", ".github", ".gitignore", ".vscode", "AGENTS.md", "aidlc"]
   },
   "cursor": {
     "harnessName": "cursor",
@@ -51,13 +33,7 @@
     "hostCatalogue": true,
     "harnessLeaf": ".cursor",
     "kind": "cursor",
-    "installRoots": [
-      ".cursor",
-      ".gitignore",
-      "AGENTS.md",
-      "aidlc",
-      "install.ts"
-    ]
+    "installRoots": [".cursor", ".gitignore", "AGENTS.md", "aidlc", "install.ts"]
   },
   "kiro": {
     "harnessName": "kiro",
@@ -66,12 +42,7 @@
     "hostCatalogue": false,
     "harnessLeaf": ".kiro",
     "kind": "kiro",
-    "installRoots": [
-      ".gitignore",
-      ".kiro",
-      "AGENTS.md",
-      "aidlc"
-    ]
+    "installRoots": [".gitignore", ".kiro", "AGENTS.md", "aidlc"]
   },
   "kiro-ide": {
     "harnessName": "kiro-ide",
@@ -80,12 +51,7 @@
     "hostCatalogue": false,
     "harnessLeaf": ".kiro",
     "kind": "kiro-ide",
-    "installRoots": [
-      ".gitignore",
-      ".kiro",
-      "AGENTS.md",
-      "aidlc"
-    ]
+    "installRoots": [".gitignore", ".kiro", "AGENTS.md", "aidlc"]
   },
   "opencode": {
     "harnessName": "opencode",
@@ -94,13 +60,6 @@
     "hostCatalogue": false,
     "harnessLeaf": ".aidlc",
     "kind": "store",
-    "installRoots": [
-      ".aidlc",
-      ".gitignore",
-      ".opencode",
-      "AGENTS.md",
-      "aidlc",
-      "opencode.json"
-    ]
+    "installRoots": [".aidlc", ".gitignore", ".opencode", "AGENTS.md", "aidlc", "opencode.json"]
   }
 }

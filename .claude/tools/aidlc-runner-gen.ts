@@ -51,15 +51,8 @@
 // Env seams (mirror aidlc-lib.ts): AIDLC_SCOPES_DIR points the scope-file reader
 // at an isolated tree; --out points the scope writer at an isolated skills dir.
 
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import {
   errorMessage,
   frontmatterBlock,
@@ -72,8 +65,8 @@ import {
   runnerFrontmatterAdditions,
   scopeGridPath,
   SCOPE_NAME_RULE,
-} from "./aidlc-lib.ts";
-import { type GraphStage, loadGraph } from "./aidlc-graph.ts";
+} from './aidlc-lib.ts';
+import { type GraphStage, loadGraph } from './aidlc-graph.ts';
 import {
   aidlcDispatcherInvocation,
   aidlcToolInvocation,
@@ -84,14 +77,14 @@ import {
   resolveSkillsPath,
   runtimeHarnessName,
   runtimeProjectDir,
-} from "./aidlc-runtime-paths.ts";
+} from './aidlc-runtime-paths.ts';
 
 // On Claude Code a shortcut's first command is `next --entry` with the
 // shortcut's own arguments after it, and the engine reads the person's typed
 // line from its own record (shortcutEntryWords); every other tree's shortcut
 // forwards `$ARGUMENTS`.
 function entryFirstCommand(): boolean {
-  return runtimeHarnessName() === "claude";
+  return runtimeHarnessName() === 'claude';
 }
 
 // =========================================================================
@@ -101,7 +94,7 @@ function entryFirstCommand(): boolean {
 // The dir name for a stage's runner skill. Core stages keep `aidlc-<slug>`;
 // plugin-owned stages use the bare plugin-prefixed slug. The skill `name`
 // frontmatter equals the dir name (Agent-Skills-spec invariant t123 asserts).
-function runnerDirName(node: Pick<GraphStage, "slug" | "plugin">): string {
+function runnerDirName(node: Pick<GraphStage, 'slug' | 'plugin'>): string {
   return node.plugin ? node.slug : `aidlc-${node.slug}`;
 }
 
@@ -115,7 +108,7 @@ function runnerDirName(node: Pick<GraphStage, "slug" | "plugin">): string {
 // creation instead - initialization is a PHASE, not standalone stages, so the
 // stage-runner set is the runnable (non-init) stages.
 function isRunnableStage(node: GraphStage): boolean {
-  return node.phase !== "initialization";
+  return node.phase !== 'initialization';
 }
 
 // The runnable stage nodes — every compiled stage EXCEPT the bootstrap
@@ -134,11 +127,11 @@ function stageSlugs(): string[] {
 
 // The dir name for the init-phase runner: `/aidlc-init`. It wraps the whole
 // initialization phase via intent creation, NOT a single stage.
-const INIT_RUNNER_DIR = "aidlc-init";
+const INIT_RUNNER_DIR = 'aidlc-init';
 
 function nativeRunnerFrontmatter(): string {
   const lines = runnerFrontmatterAdditions();
-  return lines.length > 0 ? `${lines.join("\n")}\n` : "";
+  return lines.length > 0 ? `${lines.join('\n')}\n` : '';
 }
 
 // Render the runner shell for one stage. The body is intentionally thin:
@@ -183,7 +176,7 @@ that flag without this skill.
 1. Ask the engine for the single-stage directive:
 
    \`\`\`bash
-   ${aidlcToolInvocation("orchestrate")} next --stage ${node.slug} --single
+   ${aidlcToolInvocation('orchestrate')} next --stage ${node.slug} --single
    \`\`\`
 
    The engine emits one \`run-stage\` directive for \`${node.slug}\` (carrying the
@@ -195,7 +188,7 @@ that flag without this skill.
    first instead. For each part, apply \`directive.rules_content\` in array
    order and keep it as this stage's rules, and adopt \`conductor_persona\` when
    the part carries it. Then run
-   \`${aidlcToolInvocation("orchestrate")} continue <directive.receipt>\` (the
+   \`${aidlcToolInvocation('orchestrate')} continue <directive.receipt>\` (the
    receipt is the 8-character string printed at the top of the directive; copy
    it, never rebuild it) and act on the directive that comes back. Do not call
    \`report\` for a part or tell the user about it. Repeat until the
@@ -213,7 +206,7 @@ that flag without this skill.
 3. When the stage's work is done, commit the single-stage record:
 
    \`\`\`bash
-   ${aidlcToolInvocation("orchestrate")} report --single --stage ${node.slug} --result completed
+   ${aidlcToolInvocation('orchestrate')} report --single --stage ${node.slug} --result completed
    \`\`\`
 
    This records a STAGE_STARTED / STAGE_COMPLETED pair under a synthetic workflow
@@ -279,24 +272,26 @@ no standalone meaning.
    the full \`--arguments\` text is preserved separately in the audit + state:
 
    \`\`\`bash
-   ${aidlcDispatcherInvocation("intent create")} --scope <scope> --arguments '<description>' --label '<2-3 word essence>'
+   ${aidlcDispatcherInvocation('intent create')} --scope <scope> --arguments '<description>' --label '<2-3 word essence>'
    \`\`\`
 
    Print the tool's output and stop. This does not advance a stage; run
    \`${entrySkill}\` afterwards to continue. When only a scope was supplied, create
-   nothing: run step 3's command${entry ? " (AI-DLC reads the scope from what they typed)" : ", which carries the scope,"} and act on what it
+   nothing: run step 3's command${entry ? ' (AI-DLC reads the scope from what they typed)' : ', which carries the scope,'} and act on what it
    returns as step 3 describes.
 
 3. **The user described the work but gave no \`--scope\`** (even when the
    description starts with a scope name, as in \`feature flags for billing\`):
-   do not create it on a scope they have not seen. ${entry
-     ? "Run the engine's first command, which carries none of the person's words: AI-DLC reads what they typed after\n   this command from its own record as new work"
-     : "Pass the arguments to the engine as new\n   work"}; it proposes the plan that fits the description (for example \`bugfix\`
+   do not create it on a scope they have not seen. ${
+     entry
+       ? "Run the engine's first command, which carries none of the person's words: AI-DLC reads what they typed after\n   this command from its own record as new work"
+       : 'Pass the arguments to the engine as new\n   work'
+   }; it proposes the plan that fits the description (for example \`bugfix\`
    for a described bug) or offers to compose one, and asks the user to choose.
    Work already in progress is left as it is:
 
    \`\`\`bash
-   ${aidlcToolInvocation("orchestrate")} next ${entry ? "--entry --new-intent" : "--new-intent $ARGUMENTS"}
+   ${aidlcToolInvocation('orchestrate')} next ${entry ? '--entry --new-intent' : '--new-intent $ARGUMENTS'}
    \`\`\`
 
    Before acting on each directive, read
@@ -314,7 +309,7 @@ no standalone meaning.
 // The dir name for the composer shortcut runner: `/aidlc-compose`. A thin
 // typeable wrapper over `/aidlc compose ...` - the same one-door path, never a
 // divergent flow.
-const COMPOSE_RUNNER_DIR = "aidlc-compose";
+const COMPOSE_RUNNER_DIR = 'aidlc-compose';
 
 // Render the `/aidlc-compose` runner: a thin wrapper over the engine's compose
 // dispatch (`next compose ...`). Modeled on renderInitRunner's shape (its own
@@ -351,12 +346,14 @@ conductor runs the same forwarding loop as \`${entrySkill}\`.
 
 ## Steps
 
-${entry
+${
+  entry
     ? "1. Run the engine's first command, which carries none of the person's words: AI-DLC\n   reads what they typed after this command, `--report <path>` and `--new-scope`\n   included, from its own record:"
-    : "1. Forward the user's `$ARGUMENTS` into the engine with the leading\n   `compose` verb (pass `--report <path>` / `--new-scope` through as-is):"}
+    : "1. Forward the user's `$ARGUMENTS` into the engine with the leading\n   `compose` verb (pass `--report <path>` / `--new-scope` through as-is):"
+}
 
    \`\`\`bash
-   ${aidlcToolInvocation("orchestrate")} next ${entry ? "--entry compose" : "compose $ARGUMENTS"}
+   ${aidlcToolInvocation('orchestrate')} next ${entry ? '--entry compose' : 'compose $ARGUMENTS'}
    \`\`\`
 
 2. Act on the directive exactly as the \`aidlc\` skill's forwarding loop
@@ -377,10 +374,10 @@ function handleWrite(): string[] {
   const slugs = stageSlugs();
   const compiledSet = new Set(slugs);
   for (const node of runnableStages()) {
-    writeRunner(join(skillsDir, runnerDirName(node), "SKILL.md"), renderStageRunner(node));
+    writeRunner(join(skillsDir, runnerDirName(node), 'SKILL.md'), renderStageRunner(node));
   }
-  writeRunner(join(skillsDir, INIT_RUNNER_DIR, "SKILL.md"), renderInitRunner());
-  writeRunner(join(skillsDir, COMPOSE_RUNNER_DIR, "SKILL.md"), renderComposeRunner());
+  writeRunner(join(skillsDir, INIT_RUNNER_DIR, 'SKILL.md'), renderInitRunner());
+  writeRunner(join(skillsDir, COMPOSE_RUNNER_DIR, 'SKILL.md'), renderComposeRunner());
   // Prune stale stage-runner dirs: old per-init runners and runners for stages
   // now absent from the filtered graph because their plugin is disabled.
   const legacyBareSlugs = pluginOwnedStageSlugsForLegacy();
@@ -389,7 +386,7 @@ function handleWrite(): string[] {
     if (!entry.isDirectory()) continue;
     const dir = join(skillsDir, entry.name);
     const slug = generatedRunnerSlugForPrune(
-      join(dir, "SKILL.md"),
+      join(dir, 'SKILL.md'),
       entry.name,
       stageRunnerSlugFromBody,
       legacyBareSlugs,
@@ -426,10 +423,14 @@ function runnerSkill(
   legacyBareSlugs: ReadonlySet<string>,
 ): { slug: string; generated: boolean } | null {
   if (!existsSync(skillMdPath)) return null;
-  const body = readFileSync(skillMdPath, "utf-8");
+  const body = readFileSync(skillMdPath, 'utf-8');
   const slug = parseSlug(body);
   if (!slug) return null;
-  return { slug, generated: hasRunnerGenMarker(body) || isLegacyGeneratedRunnerDirName(dirName, slug, legacyBareSlugs) };
+  return {
+    slug,
+    generated:
+      hasRunnerGenMarker(body) || isLegacyGeneratedRunnerDirName(dirName, slug, legacyBareSlugs),
+  };
 }
 
 // A skill AI-DLC did not write that drives a stage or scope this install does
@@ -452,12 +453,20 @@ function generatedRunnerSlugForPrune(
 }
 
 function pluginOwnedStageSlugsForLegacy(): ReadonlySet<string> {
-  return new Set(loadStageGraphAll().filter((s) => s.plugin).map((s) => s.slug));
+  return new Set(
+    loadStageGraphAll()
+      .filter((s) => s.plugin)
+      .map((s) => s.slug),
+  );
 }
 
 function pluginOwnedScopeSlugsForLegacy(): ReadonlySet<string> {
   const all = loadScopeMetadataAll() as Record<string, { plugin?: string }>;
-  return new Set(Object.entries(all).filter(([, front]) => front.plugin).map(([scope]) => scope));
+  return new Set(
+    Object.entries(all)
+      .filter(([, front]) => front.plugin)
+      .map(([scope]) => scope),
+  );
 }
 
 // The command a stage-runner's SKILL.md drives:
@@ -465,9 +474,9 @@ function pluginOwnedScopeSlugsForLegacy(): ReadonlySet<string> {
 // body, not from compiled-set membership, is what lets the drift guard see
 // ORPHANS: a generated runner whose slug is no longer a compiled stage. The
 // scope-runners drive `--scope`, not `--stage`.
-const SINGLE_RUNNER_MARKER = "--stage";
+const SINGLE_RUNNER_MARKER = '--stage';
 function stageRunnerSlugFromBody(body: string): string | null {
-  if (!body.includes(SINGLE_RUNNER_MARKER) || !body.includes("--single")) return null;
+  if (!body.includes(SINGLE_RUNNER_MARKER) || !body.includes('--single')) return null;
   const m = body.match(/--stage\s+([a-z][a-z0-9-]*)\s+--single/);
   return m?.[1] ?? null;
 }
@@ -489,7 +498,12 @@ function onDiskRunnerEntries(): Array<{ slug: string; dir: string }> {
   for (const entry of readdirSync(skillsDir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const dir = join(skillsDir, entry.name);
-    const runner = runnerSkill(join(dir, "SKILL.md"), entry.name, stageRunnerSlugFromBody, legacyBareSlugs);
+    const runner = runnerSkill(
+      join(dir, 'SKILL.md'),
+      entry.name,
+      stageRunnerSlugFromBody,
+      legacyBareSlugs,
+    );
     if (runner?.generated) found.push({ slug: runner.slug, dir });
   }
   return found;
@@ -518,12 +532,16 @@ function handleCheck(): void {
     return;
   }
   if (missing.length > 0) {
-    console.log(`MISSING runners (stage in graph, no matching skill dir): ${missing.map((s) => `${s.slug} (${runnerDirName(s)})`).join(", ")}`);
+    console.log(
+      `MISSING runners (stage in graph, no matching skill dir): ${missing.map((s) => `${s.slug} (${runnerDirName(s)})`).join(', ')}`,
+    );
   }
   if (orphans.length > 0) {
-    console.log(`ORPHAN runners (skill drives --single stage with no matching stage): ${orphans.join(", ")}`);
+    console.log(
+      `ORPHAN runners (skill drives --single stage with no matching stage): ${orphans.join(', ')}`,
+    );
   }
-  console.log(`Run \`${aidlcDispatcherInvocation("gen runners")}\` to regenerate.`);
+  console.log(`Run \`${aidlcDispatcherInvocation('gen runners')}\` to regenerate.`);
   process.exit(1);
 }
 
@@ -532,7 +550,7 @@ function handleCheck(): void {
 // =========================================================================
 
 function scopesDir(): string {
-  return process.env.AIDLC_SCOPES_DIR ?? resolveHarnessPath(["scopes"]);
+  return process.env.AIDLC_SCOPES_DIR ?? resolveHarnessPath(['scopes']);
 }
 
 function defaultSkillsDir(mutable = false): string {
@@ -543,26 +561,26 @@ function defaultSkillsDir(mutable = false): string {
 // `agents/openai.yaml` beside SKILL.md (the same bytes harness/codex/emit.ts
 // ships with every core runner), so a runner generated here is explicit-only
 // too, as `disable-model-invocation: true` makes it on Claude, Cursor, and Copilot.
-const CODEX_IMPLICIT_GUARD = "policy:\n  allow_implicit_invocation: false\n";
+const CODEX_IMPLICIT_GUARD = 'policy:\n  allow_implicit_invocation: false\n';
 
 // A runner folder (or its SKILL.md) that is a link is left alone, like the
 // skills folder itself.
 function writeRunner(path: string, body: string): void {
   refuseLinkOnTheWay(runtimeProjectDir(), path);
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, body, "utf-8");
-  if (runtimeHarnessName() === "codex") {
-    const guard = join(dirname(path), "agents", "openai.yaml");
+  writeFileSync(path, body, 'utf-8');
+  if (runtimeHarnessName() === 'codex') {
+    const guard = join(dirname(path), 'agents', 'openai.yaml');
     refuseLinkOnTheWay(runtimeProjectDir(), guard);
     mkdirSync(dirname(guard), { recursive: true });
-    writeFileSync(guard, CODEX_IMPLICIT_GUARD, "utf-8");
+    writeFileSync(guard, CODEX_IMPLICIT_GUARD, 'utf-8');
   }
 }
 
 function scopeNamesInWrittenGrid(): ReadonlySet<string> {
   try {
-    const parsed = JSON.parse(readFileSync(scopeGridPath(), "utf-8"));
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return new Set();
+    const parsed = JSON.parse(readFileSync(scopeGridPath(), 'utf-8'));
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return new Set();
     return new Set(Object.keys(parsed as Record<string, unknown>));
   } catch {
     return new Set();
@@ -573,10 +591,10 @@ function scopeNamesInWrittenGrid(): ReadonlySet<string> {
 // quoted). Unlike aidlc-lib.ts scalarField, this retains folded/block markers
 // for readScopeFront to handle.
 function scalarField(frontmatter: string, key: string): string {
-  const re = new RegExp(`^${key}:\\s*(.*)$`, "m");
+  const re = new RegExp(`^${key}:\\s*(.*)$`, 'm');
   const m = frontmatter.match(re);
-  if (!m) return "";
-  return m[1].trim().replace(/^["']|["']$/g, "");
+  if (!m) return '';
+  return m[1].trim().replace(/^["']|["']$/g, '');
 }
 
 interface ScopeFront {
@@ -589,31 +607,34 @@ interface ScopeFront {
 // Read a scope file's frontmatter. Throws on a missing frontmatter block or a
 // missing `name` (the generator must never silently emit a malformed runner).
 function readScopeFront(path: string): ScopeFront {
-  const body = readFileSync(path, "utf-8");
+  const body = readFileSync(path, 'utf-8');
   const fm = frontmatterBlock(body);
   if (fm === null) throw new Error(`Scope file missing frontmatter: ${path}`);
-  const name = scalarField(fm, "name");
+  const name = scalarField(fm, 'name');
   if (!name) throw new Error(`Scope file ${path} missing required frontmatter: name`);
   if (!isScopeName(name)) {
     throw new Error(
       `Scope file ${path} has a name a scope cannot have. Rename the scope to ${SCOPE_NAME_RULE}.`,
     );
   }
-  const plugin = scalarField(fm, "plugin");
-  const runnerRaw = scalarField(fm, "runner");
+  const plugin = scalarField(fm, 'plugin');
+  const runnerRaw = scalarField(fm, 'runner');
   let runner: boolean | undefined;
-  if (runnerRaw === "true" || runnerRaw === "false") runner = runnerRaw === "true";
-  let description = scalarField(fm, "description");
+  if (runnerRaw === 'true' || runnerRaw === 'false') runner = runnerRaw === 'true';
+  let description = scalarField(fm, 'description');
   // Tolerate a folded/block description ('>' or '|') by stitching the first
   // non-empty continuation line — the runner description is one line anyway.
-  if (description === ">" || description === "|" || description === ">-" || description === "|-") {
+  if (description === '>' || description === '|' || description === '>-' || description === '|-') {
     const lines = fm.split(/\r?\n/);
     const idx = lines.findIndex((l) => /^description:/.test(l));
-    description = "";
+    description = '';
     for (let j = idx + 1; j < lines.length; j++) {
       if (/^\S/.test(lines[j])) break; // next top-level key
       const t = lines[j].trim();
-      if (t.length > 0) { description = t; break; }
+      if (t.length > 0) {
+        description = t;
+        break;
+      }
     }
   }
   const front: ScopeFront = { name, description };
@@ -632,26 +653,30 @@ export function discoverScopes(): Record<string, ScopeFront> {
   const gridNames = scopeNamesInWrittenGrid();
   let files: string[];
   try {
-    files = readdirSync(dir).filter((f) => f.endsWith(".md")).sort();
+    files = readdirSync(dir)
+      .filter((f) => f.endsWith('.md'))
+      .sort();
   } catch (err) {
     console.error(`Warning: scope directory not readable at ${dir}: ${errorMessage(err)}`);
     files = [];
   }
   for (const f of files) {
     const front = readScopeFront(join(dir, f));
-    if (!isPluginEnabled(front.plugin ?? "aidlc") && !gridNames.has(front.name)) continue;
+    if (!isPluginEnabled(front.plugin ?? 'aidlc') && !gridNames.has(front.name)) continue;
     out[front.name] = front;
   }
   return out;
 }
 
-export function defaultScopeBatch(discovered: Record<string, ScopeFront> = discoverScopes()): string[] {
+export function defaultScopeBatch(
+  discovered: Record<string, ScopeFront> = discoverScopes(),
+): string[] {
   return Object.keys(discovered)
     .filter((scope) => discovered[scope].runner === true)
     .sort();
 }
 
-function scopeRunnerDirName(scope: string, front: Pick<ScopeFront, "plugin">): string {
+function scopeRunnerDirName(scope: string, front: Pick<ScopeFront, 'plugin'>): string {
   return front.plugin ? scope : `aidlc-${scope}`;
 }
 
@@ -692,9 +717,11 @@ ahead of that run-stage. Adopt it for the whole run.
 
 ## The loop
 
-1. \`directive = ${aidlcToolInvocation("orchestrate")} next ${entry ? `--entry --scope ${scope}` : `--scope ${scope} $ARGUMENTS`}\`${entry
-  ? ", whatever they typed after the command:\n   AI-DLC reads their line from its own record."
-  : ""}
+1. \`directive = ${aidlcToolInvocation('orchestrate')} next ${entry ? `--entry --scope ${scope}` : `--scope ${scope} $ARGUMENTS`}\`${
+    entry
+      ? ', whatever they typed after the command:\n   AI-DLC reads their line from its own record.'
+      : ''
+  }
 2. Before acting on each directive, read
    \`${harnessDir()}/aidlc-common/protocols/stage-protocol.md\` once per session,
    then read every
@@ -706,7 +733,7 @@ ahead of that run-stage. Adopt it for the whole run.
    brings a stage's rules in parts ahead of its \`run-stage\` (most stages on
    GitHub Copilot): apply \`directive.rules_content\` in array order and keep it
    as that stage's rules, adopt \`conductor_persona\` when the part carries it,
-   then run \`${aidlcToolInvocation("orchestrate")} continue <directive.receipt>\`
+   then run \`${aidlcToolInvocation('orchestrate')} continue <directive.receipt>\`
    (copy the 8-character receipt printed at the top of the directive, never
    rebuild it) and act on the directive it returns. Never \`report\` a part or
    tell the user about it. Every engine \`ask\` carries \`ask_type\` and
@@ -734,32 +761,36 @@ ahead of that run-stage. Adopt it for the whole run.
    Legacy Plan Approval recovery keeps its explicit bare-\`next\` choice.
    Never use \`report\` as a fallback for an engine ask answer; a selected guard
    remedy may still explicitly name a stage report.
-3. \`${aidlcToolInvocation("orchestrate")} report --stage <directive.stage> --result <outcome> [--user-input '<text>']\` only after acting on a stage directive. A redo, jump, or start-fresh request on re-entry is the sole non-stage report round-trip and uses \`report --result resumed --choice <redo|jump|fresh>\`.
-${entry
-  ? `4. Every pass after step 1 runs bare \`${aidlcToolInvocation("orchestrate")} next\`, with no
+3. \`${aidlcToolInvocation('orchestrate')} report --stage <directive.stage> --result <outcome> [--user-input '<text>']\` only after acting on a stage directive. A redo, jump, or start-fresh request on re-entry is the sole non-stage report round-trip and uses \`report --result resumed --choice <redo|jump|fresh>\`.
+${
+  entry
+    ? `4. Every pass after step 1 runs bare \`${aidlcToolInvocation('orchestrate')} next\`, with no
    \`--scope\` and nothing else after it. Keep going`
-  : `4. Pass \`$ARGUMENTS\` only to the first \`next\` in step 1: every later pass runs
-   bare \`${aidlcToolInvocation("orchestrate")} next\`, with no \`--scope\` and no
+    : `4. Pass \`$ARGUMENTS\` only to the first \`next\` in step 1: every later pass runs
+   bare \`${aidlcToolInvocation('orchestrate')} next\`, with no \`--scope\` and no
    \`$ARGUMENTS\` (repeating them would redo a jump or a setting the person
-   already asked for). Keep going`} until \`directive.kind == done\`. A \`done\`
+   already asked for). Keep going`
+} until \`directive.kind == done\`. A \`done\`
    without \`directive.workflow_continues\` is the real end: present the
    completion summary and stop. A \`done\` that carries it only recorded a step:
    run that bare \`next\` at once and act on what it returns, with no completion
    summary. If the person's reply that led to that step also asked to stop the
    workflow there for now (not to pause on one decision inside the work), run
-   \`${aidlcToolInvocation("orchestrate")} park --person-asked\` instead and act on its
+   \`${aidlcToolInvocation('orchestrate')} park --person-asked\` instead and act on its
    \`parked\` directive.
 
-${entry
-  ? "That first `next --entry` carries none of the person's words, which AI-DLC reads from its own record,\nflags included; the `--scope` from the"
-  : `On that first \`next\`, pass \`$ARGUMENTS\` through verbatim after \`--scope ${scope}\`; the engine parses
-any flags (\`--status\`, \`--stage\`, …) and the \`--scope\` from the`}
+${
+  entry
+    ? "That first `next --entry` carries none of the person's words, which AI-DLC reads from its own record,\nflags included; the `--scope` from the"
+    : `On that first \`next\`, pass \`$ARGUMENTS\` through verbatim after \`--scope ${scope}\`; the engine parses
+any flags (\`--status\`, \`--stage\`, …) and the \`--scope\` from the`
+}
 state file always wins on an existing workflow, so re-running a started workflow
 resumes it. To run a different scope, use \`${entrySkill} --scope <other>\` instead.
 
 ## Starting unrelated new work?
 
-${entry ? "Before step 1" : "Before you forward `$ARGUMENTS` on step 1"}, make the SAME recognise-vs-route
+${entry ? 'Before step 1' : 'Before you forward `$ARGUMENTS` on step 1'}, make the SAME recognise-vs-route
 judgment the \`${entrySkill}\` orchestrator makes: does this input **continue** the
 active intent, or does it describe a **genuinely new, unrelated** piece of work?
 This matters most when the active intent is already **complete**: then \`next\`
@@ -773,7 +804,7 @@ preserving any \`--request\` id rather than rebuilding the request.
 
 - Treat the input as new-work ONLY when it clearly
   names a distinct feature/bug/unit unrelated to the active intent's subject
-  (\`${aidlcDispatcherInvocation("intent list")} --json\` gives its \`slug\` and
+  (\`${aidlcDispatcherInvocation('intent list')} --json\` gives its \`slug\` and
   \`status\`).
 - **On genuine new-work, OFFER, never auto-create.** Present a
   structured question showing the active intent and the proposed new one, **including
@@ -787,7 +818,7 @@ preserving any \`--request\` id rather than rebuilding the request.
   new-work text:
 
   \`\`\`bash
-  ${aidlcDispatcherInvocation("orchestrate next")} --new-intent --scope <the confirmed scope> '<the new-work description>'
+  ${aidlcDispatcherInvocation('orchestrate next')} --new-intent --scope <the confirmed scope> '<the new-work description>'
   \`\`\`
 
   The engine returns a \`print\` directive naming the \`intent-create\` command
@@ -801,7 +832,7 @@ preserving any \`--request\` id rather than rebuilding the request.
 
 function scopeRunnerPath(skillsDir: string, scope: string): string {
   const front = discoverScopes()[scope];
-  return join(skillsDir, scopeRunnerDirName(scope, front ?? {}), "SKILL.md");
+  return join(skillsDir, scopeRunnerDirName(scope, front ?? {}), 'SKILL.md');
 }
 
 // Resolve the batch of scopes to generate: --all → every shipped scope;
@@ -817,9 +848,11 @@ function parseScopeArgs(argv: string[]): { check: boolean; all: boolean; out: st
   let out: string | null = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--check") check = true;
-    else if (a === "--all") all = true;
-    else if (a === "--out" && i + 1 < argv.length) { out = argv[++i]; }
+    if (a === '--check') check = true;
+    else if (a === '--all') all = true;
+    else if (a === '--out' && i + 1 < argv.length) {
+      out = argv[++i];
+    }
   }
   return { check, all, out };
 }
@@ -834,17 +867,17 @@ function handleScopes(rest: string[]): void {
     if (pluginsEnabled() === null) {
       console.error(
         `Warning: no scope-runner batch resolved from ${scopesDir()}. ` +
-          "No pruning performed. Likely causes: no scope files with runner:true found, " +
-          "or the scope directory is missing or mispointed.",
+          'No pruning performed. Likely causes: no scope files with runner:true found, ' +
+          'or the scope directory is missing or mispointed.',
       );
-      console.log("No scope files with runner:true found; nothing to generate.");
+      console.log('No scope files with runner:true found; nothing to generate.');
       return;
     }
     if (!check) pruneScopeRunners(skillsDir, new Set());
     console.log(
       check
-        ? "No enabled scope files with runner:true; nothing to check."
-        : "No enabled scope files with runner:true; pruned stale scope-runners; nothing to generate.",
+        ? 'No enabled scope files with runner:true; nothing to check.'
+        : 'No enabled scope files with runner:true; pruned stale scope-runners; nothing to generate.',
     );
     return;
   }
@@ -858,18 +891,16 @@ function handleScopes(rest: string[]): void {
         drift.push(`missing runner: ${path}`);
         continue;
       }
-      const got = readFileSync(path, "utf-8");
+      const got = readFileSync(path, 'utf-8');
       if (got !== want) drift.push(`stale runner: ${path}`);
     }
     if (drift.length > 0) {
-      console.error("Scope-runner drift detected:");
+      console.error('Scope-runner drift detected:');
       for (const d of drift) console.error(`  ${d}`);
-      console.error(
-        `Re-run \`${aidlcDispatcherInvocation("gen runner-scopes")}\` to regenerate.`,
-      );
+      console.error(`Re-run \`${aidlcDispatcherInvocation('gen runner-scopes')}\` to regenerate.`);
       process.exit(1);
     }
-    console.log(`OK - ${batch.length} scope-runner(s) in sync: ${batch.join(", ")}`);
+    console.log(`OK - ${batch.length} scope-runner(s) in sync: ${batch.join(', ')}`);
     return;
   }
 
@@ -879,7 +910,7 @@ function handleScopes(rest: string[]): void {
     console.log(`wrote ${path}`);
   }
   pruneScopeRunners(skillsDir, new Set(batch));
-  console.log(`Generated ${batch.length} scope-runner(s): ${batch.join(", ")}`);
+  console.log(`Generated ${batch.length} scope-runner(s): ${batch.join(', ')}`);
 }
 
 // A plan shortcut's step 1 names its scope: `next --scope <slug>` on every
@@ -900,7 +931,7 @@ function pruneScopeRunners(skillsDir: string, keep: ReadonlySet<string>): void {
     if (!entry.isDirectory()) continue;
     const dir = join(skillsDir, entry.name);
     const slug = generatedRunnerSlugForPrune(
-      join(dir, "SKILL.md"),
+      join(dir, 'SKILL.md'),
       entry.name,
       scopeRunnerSlugFromBody,
       legacyBareSlugs,
@@ -917,23 +948,23 @@ function pruneScopeRunners(skillsDir: string, keep: ReadonlySet<string>): void {
 export function main(argv: string[]): void {
   const [subcommand, ...rest] = argv;
   switch (subcommand) {
-    case "write": {
+    case 'write': {
       const written = handleWrite();
       console.log(`Wrote ${written.length} stage-runner dirs under skills/.`);
       break;
     }
-    case "check":
+    case 'check':
       handleCheck();
       break;
-    case "list":
-      console.log(stageSlugs().join("\n"));
+    case 'list':
+      console.log(stageSlugs().join('\n'));
       break;
-    case "scopes":
+    case 'scopes':
       handleScopes(rest);
       break;
     default:
       console.error(
-        `Unknown subcommand: ${subcommand ?? "(none)"}. Valid: write, check, list, scopes`,
+        `Unknown subcommand: ${subcommand ?? '(none)'}. Valid: write, check, list, scopes`,
       );
       process.exit(1);
   }

@@ -1,19 +1,25 @@
 // The AI tools a report names, and which of them a chat log showed the run in: from the transcript labels the readers
 // write (lib-transcripts.ts). A leaf module, with no imports of its own.
 
-export const TOOL_KEYS = ["kiro-ide", "kiro-cli", "claude", "codex", "copilot"] as const;
+export const TOOL_KEYS = ['kiro-ide', 'kiro-cli', 'claude', 'codex', 'copilot'] as const;
 export type ToolKey = (typeof TOOL_KEYS)[number];
 
 // Transcript `tool` labels -> the tool whose version matters for this run.
 const USED_BY_LABEL: [RegExp, ToolKey][] = [
-  [/^claude-code$/, "claude"],
-  [/^codex$/, "codex"],
-  [/Kiro IDE/, "kiro-ide"],
-  [/Kiro CLI|^kiro-cli/, "kiro-cli"],
-  [/^copilot-cli$/, "copilot"],
+  [/^claude-code$/, 'claude'],
+  [/^codex$/, 'codex'],
+  [/Kiro IDE/, 'kiro-ide'],
+  [/Kiro CLI|^kiro-cli/, 'kiro-cli'],
+  [/^copilot-cli$/, 'copilot'],
 ];
 
-type Read = { tool?: string; sessions?: number; reportSessions?: number; mixedSessions?: number; error?: string };
+type Read = {
+  tool?: string;
+  sessions?: number;
+  reportSessions?: number;
+  mixedSessions?: number;
+  error?: string;
+};
 
 // The sessions of the run: a session that only made this report is not one (one that held the run first is).
 export function runSessions(t: Read): number {

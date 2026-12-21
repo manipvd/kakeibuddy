@@ -1,9 +1,9 @@
 // What a person reads about a Unit-by-Unit walk, shared by the status line hook
 // and `/aidlc --status`. No aidlc-lib import: the status line runs on every
 // render, so this stays a few file reads.
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { parseBoltDag, validateUnitName } from "./aidlc-unit-dag.ts";
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseBoltDag, validateUnitName } from './aidlc-unit-dag.ts';
 
 // The planned Units, in the order Construction walks them: read from the Unit
 // DAG's edge block with the engine's own parser, or, when that file is not
@@ -12,15 +12,20 @@ import { parseBoltDag, validateUnitName } from "./aidlc-unit-dag.ts";
 function plannedUnits(recordDir: string): string[] {
   let dag: string;
   try {
-    dag = readFileSync(join(recordDir, "inception", "units-generation", "unit-of-work-dependency.md"), "utf-8");
+    dag = readFileSync(
+      join(recordDir, 'inception', 'units-generation', 'unit-of-work-dependency.md'),
+      'utf-8',
+    );
   } catch {
     try {
-      const graph = JSON.parse(readFileSync(join(recordDir, "runtime-graph.json"), "utf-8")) as {
+      const graph = JSON.parse(readFileSync(join(recordDir, 'runtime-graph.json'), 'utf-8')) as {
         bolt_dag?: { units?: Array<{ name?: unknown }> };
       };
       return (graph.bolt_dag?.units ?? [])
         .map((unit) => unit.name)
-        .filter((name): name is string => typeof name === "string" && validateUnitName(name) === null);
+        .filter(
+          (name): name is string => typeof name === 'string' && validateUnitName(name) === null,
+        );
     } catch {
       return [];
     }
@@ -48,7 +53,7 @@ export function unitProgress(
   constructionIteration: string,
   stepUnit?: string,
 ): { current: number; total: number } | null {
-  if (constructionIteration.trim() !== "unit-major") return null;
+  if (constructionIteration.trim() !== 'unit-major') return null;
   try {
     const units = plannedUnits(recordDir);
     if (units.length === 0) return null;
@@ -56,22 +61,24 @@ export function unitProgress(
     // The tracked shards, and a claimed team Unit's local record (its whole
     // log; a row in both is counted twice, which changes no Unit's state).
     const listed = (dir: string) =>
-      readdirSync(dir).filter((file) => file.endsWith(".md")).map((file) => join(dir, file));
-    const localDir = join(recordDir, ".aidlc-engine", "audit");
+      readdirSync(dir)
+        .filter((file) => file.endsWith('.md'))
+        .map((file) => join(dir, file));
+    const localDir = join(recordDir, '.aidlc-engine', 'audit');
     let local: string[] = [];
     try {
       local = listed(localDir);
     } catch {
       // No claim in this checkout.
     }
-    for (const shard of [...listed(join(recordDir, "audit")), ...local]) {
-      for (const entry of readFileSync(shard, "utf-8").split(/\n## /)) {
+    for (const shard of [...listed(join(recordDir, 'audit')), ...local]) {
+      for (const entry of readFileSync(shard, 'utf-8').split(/\n## /)) {
         if (!/^\*\*Checkpoint\*\*: construction-unit$/m.test(entry)) continue;
-        const event = /^\*\*Event\*\*:\s*(\S+)/m.exec(entry)?.[1] ?? "";
-        if (event !== "GATE_APPROVED" && event !== "GATE_REJECTED") continue;
-        const unit = /^\*\*Unit\*\*:\s*(.+)$/m.exec(entry)?.[1]?.trim() ?? "";
-        const at = /^\*\*Timestamp\*\*:\s*(.+)$/m.exec(entry)?.[1]?.trim() ?? "";
-        rows.push({ at, approved: event === "GATE_APPROVED", unit });
+        const event = /^\*\*Event\*\*:\s*(\S+)/m.exec(entry)?.[1] ?? '';
+        if (event !== 'GATE_APPROVED' && event !== 'GATE_REJECTED') continue;
+        const unit = /^\*\*Unit\*\*:\s*(.+)$/m.exec(entry)?.[1]?.trim() ?? '';
+        const at = /^\*\*Timestamp\*\*:\s*(.+)$/m.exec(entry)?.[1]?.trim() ?? '';
+        rows.push({ at, approved: event === 'GATE_APPROVED', unit });
       }
     }
     const done = new Set<string>();

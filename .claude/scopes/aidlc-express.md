@@ -4,7 +4,7 @@ depth: Minimal
 keywords:
   - express
   - lightweight
-description: "Lightest run: requirements to deploy, no design pass, no reviewers"
+description: 'Lightest run: requirements to deploy, no design pass, no reviewers'
 skeleton: off
 runner: true
 review_cap: none

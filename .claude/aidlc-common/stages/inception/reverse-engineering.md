@@ -35,7 +35,7 @@ scopes:
   - workshop
   - express
 inputs: <record>/aidlc-state.md
-outputs: "aidlc/spaces/<active-space>/codekb/<repo>/ (9 artifacts: business-overview.md, architecture.md, code-structure.md, api-documentation.md, component-inventory.md, technology-stack.md, dependencies.md, code-quality-assessment.md, reverse-engineering-timestamp.md)"
+outputs: 'aidlc/spaces/<active-space>/codekb/<repo>/ (9 artifacts: business-overview.md, architecture.md, code-structure.md, api-documentation.md, component-inventory.md, technology-stack.md, dependencies.md, code-quality-assessment.md, reverse-engineering-timestamp.md)'
 ---
 
 # Reverse Engineering
@@ -65,6 +65,7 @@ hears only what the scan found in their code.
 ### Step 1: Check Conditions
 
 Read `<record>/aidlc-state.md` to confirm:
+
 - Project type is brownfield
 
 If the project is not brownfield, run
@@ -218,6 +219,7 @@ Only after every repository decision has been resolved:
 ### Step 2: Developer Code Scan
 
 Delegate to Task tool with aidlc-developer-agent:
+
 - subagent_type="aidlc-developer-agent"
 - The agent persona and knowledge are loaded automatically. Do NOT manually inject the persona.
 - Include workspace state from aidlc-state.md as context
@@ -240,6 +242,7 @@ analyzed result MUST stay within that set.
 For each repo selected for scanning, the developer scans `<repo>`'s codebase
 (the sibling dir `<workspace>/<repo>/`; for a single-repo intent this is the
 whole codebase) for:
+
 - All packages, modules, and their purposes
 - Build systems, configuration, and dependency relationships
 - External and internal APIs (endpoints, contracts, methods)
@@ -312,6 +315,7 @@ covers both the Step 2 scan AND this step's synthesis spec (same write-behavior
 rules, same staging-directory contract below).
 
 Delegate to Task tool with aidlc-architect-agent:
+
 - subagent_type="aidlc-architect-agent"
 - The agent persona and knowledge are loaded automatically. Do NOT manually inject the persona.
 - Pass the developer scan handoff path, not its body; the architect reads that file
@@ -329,6 +333,7 @@ Delegate to Task tool with aidlc-architect-agent:
   and unopened, and names none of their files in the artifacts
 
 Architect synthesizes scan results into a complete 9-artifact candidate:
+
 1. **business-overview.md** — Business domain, purpose, key functionality
 2. **architecture.md** — System architecture, patterns, component relationships (with Mermaid diagrams). MUST include Interaction Diagrams section depicting how business transactions are implemented across components (sequence or flow diagrams).
 3. **code-structure.md** — Package/module organization, file classification, code patterns
@@ -376,17 +381,17 @@ For the block's `fingerprint:` line, run the mint command with the final
 `analyzed.paths` from the merged or replaced block (comma-separated) and paste
 its output verbatim:
 
-   ```
-   aidlc engine workspace codekb-scope-diff --repo <repo> --mint --paths <analyzed paths>
-   ```
+```
+aidlc engine workspace codekb-scope-diff --repo <repo> --mint --paths <analyzed paths>
+```
 
 Then have the architect check the staged timestamp and fix the block until it
 prints `VALID`. If it says the fingerprint does not match the source now, mint
 it again; an unknown fingerprint (outside git) is left for publication to check:
 
-   ```
-   aidlc engine workspace codekb-scope-diff --repo <repo> --check <record>/.aidlc-engine/codekb-stage-<repo>/reverse-engineering-timestamp.md
-   ```
+```
+aidlc engine workspace codekb-scope-diff --repo <repo> --check <record>/.aidlc-engine/codekb-stage-<repo>/reverse-engineering-timestamp.md
+```
 
 At Minimal depth, all nine artifacts and every required section above still
 exist. Keep them concise by recording each inventory or finding once in its
@@ -499,6 +504,7 @@ That `report` call owns every lifecycle transition and advancement; never perfor
 ### Step 5: Present Completion & Request Approval
 
 Use stage-protocol.md completion template:
+
 - Announcement with completion summary
 - Summary of all 9 artifacts produced **per repo** (for a multi-repo intent, list
   each repo's `aidlc/spaces/<active-space>/codekb/<repo>/` set — the directory
@@ -518,6 +524,7 @@ Use stage-protocol.md completion template:
   ```
 
   (COVERS, or no prior store, needs no warning line.)
+
 - Leave the knowledge base's freshness check out of the summary (what its
   fingerprint covers, what would make it out of date): the person has nothing
   to do about it.

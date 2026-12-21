@@ -62,13 +62,13 @@
 // any single path's classification — today repository byte-form conversion, and
 // a fallback to working-tree records.
 
-import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
-import { appendAuditEntry } from "./aidlc-audit.ts";
-import { markedPart, mergeBlock } from "./aidlc-distribution.ts";
-import { aidlcRootParts } from "./aidlc-includes.ts";
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { appendAuditEntry } from './aidlc-audit.ts';
+import { markedPart, mergeBlock } from './aidlc-distribution.ts';
+import { aidlcRootParts } from './aidlc-includes.ts';
 import {
   agentFileText,
   type AuditShardEvent,
@@ -104,24 +104,19 @@ import {
   unitStageRecordRelPath,
   type WorkspaceSourceListing,
   committedTextBytes,
-} from "./aidlc-lib.ts";
+} from './aidlc-lib.ts';
 
 // --- Report vocabulary ---
 
 export type PathStatus =
-  | "verified"
-  | "drifted"
-  | "unattested"
-  | "unverifiable"
-  | "indeterminate"
-  | "excluded";
+  'verified' | 'drifted' | 'unattested' | 'unverifiable' | 'indeterminate' | 'excluded';
 
 /** `--fail-on` may name any non-passing classification; verified/excluded never fail. */
 export const FAILABLE_STATUSES = [
-  "drifted",
-  "unattested",
-  "unverifiable",
-  "indeterminate",
+  'drifted',
+  'unattested',
+  'unverifiable',
+  'indeterminate',
 ] as const;
 
 /** How strong the report's basis is, weakest first. Each level implies the one
@@ -152,12 +147,7 @@ export const FAILABLE_STATUSES = [
  *  reviewed anything. `signed` proves a key held by someone authorised to push
  *  vouched for the commits that carried those inputs; who that key belongs to is
  *  the verifier's keyring's business, not this tool's. */
-export const TRUST_LEVELS = [
-  "informational",
-  "reproducible",
-  "independent",
-  "signed",
-] as const;
+export const TRUST_LEVELS = ['informational', 'reproducible', 'independent', 'signed'] as const;
 
 export type TrustLevel = (typeof TRUST_LEVELS)[number];
 
@@ -166,7 +156,7 @@ export type TrustLevel = (typeof TRUST_LEVELS)[number];
  *  not imported the reviewers' keys would otherwise be unable to reach `signed`
  *  at all, and key trust is a policy the keyring owns. Configure the keyring to
  *  make the distinction meaningful; `trust.signatures` reports the raw codes. */
-const GOOD_SIGNATURE_CODES = new Set(["G", "U"]);
+const GOOD_SIGNATURE_CODES = new Set(['G', 'U']);
 
 export interface TrustReport {
   /** Achieved level — the strongest one this report actually satisfies. */
@@ -176,7 +166,7 @@ export interface TrustReport {
   /** False only when `required` outranks `level`; drives exit 3 alongside `--fail-on`. */
   satisfied: boolean;
   /** Where receipts, manifests, and evidence were read from. */
-  recordSource: "commit" | "worktree";
+  recordSource: 'commit' | 'worktree';
   /** The tree-ish they were read from, and its resolved commit; null for worktree. */
   recordRef: string | null;
   recordCommit: string | null;
@@ -199,7 +189,7 @@ export interface TrustReport {
    *  evidence it has no right to. */
   signatures: Array<{
     unit: string;
-    role: "receipt" | "evidence";
+    role: 'receipt' | 'evidence';
     path: string | null;
     commit: string | null;
     code: string;
@@ -227,7 +217,7 @@ export interface UnitReport {
   /** Where the evidence was read: repository-relative in commit-tree mode,
    *  project-relative in working-tree mode (`trust.recordSource` disambiguates). */
   evidence: string | null;
-  evidenceSource: "committed" | "local" | null;
+  evidenceSource: 'committed' | 'local' | null;
   /** Commit that last wrote this unit's evidence file at or before the record
    *  source, and git's `%G?` verdict for it. Both null in working-tree mode (no
    *  commit to name) or when the unit binds no committed evidence. */
@@ -240,7 +230,7 @@ export interface UnitReport {
   receipt: string | null;
   receiptCommit: string | null;
   receiptSignature: string | null;
-  claimsSource: "manifest" | "evidence-only" | "manifest-unverified" | null;
+  claimsSource: 'manifest' | 'evidence-only' | 'manifest-unverified' | null;
   bypasses: string[];
   problem?: string;
   pathsResolved: number;
@@ -251,7 +241,7 @@ export interface ResolveReport {
   contract: 1;
   repo: string | null;
   repoNote?: string;
-  mode: "diff" | "commit";
+  mode: 'diff' | 'commit';
   base: string | null;
   head: string;
   paths: PathReport[];
@@ -268,7 +258,7 @@ export interface AnchorReport {
   contract: 1;
   repo: string | null;
   repoNote?: string;
-  observed: "session" | "reconciled";
+  observed: 'session' | 'reconciled';
   scanned: number;
   anchored: Array<{
     commit: string;
@@ -311,15 +301,15 @@ function git(
   dir: string,
   args: string[],
 ): { status: number | null; stdout: string; stderr: string } {
-  const result = spawnSync("git", ["-C", dir, ...args], {
-    encoding: "utf-8",
+  const result = spawnSync('git', ['-C', dir, ...args], {
+    encoding: 'utf-8',
     maxBuffer: 512 * 1024 * 1024,
   });
-  return { status: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
+  return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
 
 function resolveCommitish(dir: string, ref: string): string | null {
-  const parsed = git(dir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+  const parsed = git(dir, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
   const sha = parsed.stdout.trim();
   return parsed.status === 0 && /^[0-9a-f]{40,64}$/.test(sha) ? sha : null;
 }
@@ -328,11 +318,8 @@ function resolveCommitish(dir: string, ref: string): string | null {
  *  boundary. A grafted commit still names its parents inside the commit object,
  *  so an empty traversal result there means "truncated clone", not "root
  *  commit" — the two must not share the root-tree diff path. */
-function commitParentage(
-  dir: string,
-  sha: string,
-): { parents: string[]; shallow: boolean } | null {
-  const listed = git(dir, ["rev-list", "--parents", "-n", "1", sha]);
+function commitParentage(dir: string, sha: string): { parents: string[]; shallow: boolean } | null {
+  const listed = git(dir, ['rev-list', '--parents', '-n', '1', sha]);
   if (listed.status !== 0) return null;
   const parents = listed.stdout
     .trim()
@@ -340,10 +327,10 @@ function commitParentage(
     .slice(1)
     .filter((parent) => parent.length > 0);
   if (parents.length > 0) return { parents, shallow: false };
-  const object = git(dir, ["cat-file", "commit", sha]);
+  const object = git(dir, ['cat-file', 'commit', sha]);
   if (object.status !== 0) return null;
-  const header = object.stdout.split("\n\n", 1)[0] ?? "";
-  const named = header.split("\n").filter((line) => line.startsWith("parent ")).length;
+  const header = object.stdout.split('\n\n', 1)[0] ?? '';
+  const named = header.split('\n').filter((line) => line.startsWith('parent ')).length;
   return { parents: [], shallow: named > 0 };
 }
 
@@ -360,11 +347,11 @@ function shallowBoundaryError(sha: string): Error {
 function changedPaths(dir: string, base: string | null, head: string): string[] | null {
   const args =
     base === null
-      ? ["diff-tree", "--no-commit-id", "--name-only", "--no-renames", "-z", "-r", "--root", head]
-      : ["diff", "--name-only", "--no-renames", "-z", base, head];
+      ? ['diff-tree', '--no-commit-id', '--name-only', '--no-renames', '-z', '-r', '--root', head]
+      : ['diff', '--name-only', '--no-renames', '-z', base, head];
   const diffed = git(dir, args);
   if (diffed.status !== 0) return null;
-  return [...new Set(diffed.stdout.split("\0").filter((path) => path.length > 0))];
+  return [...new Set(diffed.stdout.split('\0').filter((path) => path.length > 0))];
 }
 
 /** The commit that last wrote `path` at or before `ref`, with git's `%G?` code
@@ -374,13 +361,13 @@ function lastWriterSignature(
   ref: string,
   path: string,
 ): { commit: string | null; code: string } {
-  const logged = git(dir, ["log", "-1", "--format=%H%x00%G?", ref, "--", path]);
+  const logged = git(dir, ['log', '-1', '--format=%H%x00%G?', ref, '--', path]);
   const row = logged.stdout.trim();
-  if (logged.status !== 0 || row.length === 0) return { commit: null, code: "-" };
-  const [commit, code] = row.split("\0");
+  if (logged.status !== 0 || row.length === 0) return { commit: null, code: '-' };
+  const [commit, code] = row.split('\0');
   return {
-    commit: /^[0-9a-f]{40,64}$/.test(commit ?? "") ? commit : null,
-    code: code === undefined || code.length === 0 ? "-" : code,
+    commit: /^[0-9a-f]{40,64}$/.test(commit ?? '') ? commit : null,
+    code: code === undefined || code.length === 0 ? '-' : code,
   };
 }
 
@@ -397,7 +384,7 @@ interface RecordIntent {
 }
 
 interface RecordView {
-  kind: "commit" | "worktree";
+  kind: 'commit' | 'worktree';
   /** The tree-ish read, and its commit; both null for the working tree. */
   ref: string | null;
   commit: string | null;
@@ -422,9 +409,7 @@ interface RecordView {
    *  `shard` token because its meaning is backing-specific (a repository path in
    *  commit mode, an absolute file path in the working tree), and returns
    *  commit/code null wherever no commit can be named. */
-  shardOrigin(
-    shard: string,
-  ): { label: string; commit: string | null; code: string | null };
+  shardOrigin(shard: string): { label: string; commit: string | null; code: string | null };
   /** Human label for the report's `evidence` field and problem strings. */
   label(space: string, dirName: string, relPath: string): string;
 }
@@ -436,8 +421,8 @@ function readBlobs(dir: string, oids: readonly string[]): Map<string, Buffer> {
   const out = new Map<string, Buffer>();
   const unique = [...new Set(oids)];
   if (unique.length === 0) return out;
-  const batch = spawnSync("git", ["-C", dir, "cat-file", "--batch"], {
-    input: `${unique.join("\n")}\n`,
+  const batch = spawnSync('git', ['-C', dir, 'cat-file', '--batch'], {
+    input: `${unique.join('\n')}\n`,
     maxBuffer: 512 * 1024 * 1024,
   });
   if (batch.status !== 0 || !Buffer.isBuffer(batch.stdout)) return out;
@@ -446,9 +431,9 @@ function readBlobs(dir: string, oids: readonly string[]): Map<string, Buffer> {
   while (at < stdout.length) {
     const eol = stdout.indexOf(0x0a, at);
     if (eol === -1) break;
-    const header = stdout.subarray(at, eol).toString("utf-8");
+    const header = stdout.subarray(at, eol).toString('utf-8');
     at = eol + 1;
-    const parts = header.split(" ");
+    const parts = header.split(' ');
     // `<oid> missing` / `<oid> ambiguous` carry no payload to skip past.
     if (parts.length < 3) continue;
     const size = Number(parts[2]);
@@ -476,33 +461,33 @@ function commitHarnessShellDirs(dir: string, commit: string): ReadonlySet<string
   if (cached !== undefined) return cached;
   const shells = new Set<string>();
   // Root level only, non-recursive: a shell dir is a child of the repo root.
-  const roots = git(dir, ["ls-tree", "-z", "--full-tree", commit]);
+  const roots = git(dir, ['ls-tree', '-z', '--full-tree', commit]);
   const candidates: string[] = [];
   if (roots.status === 0) {
-    for (const entry of roots.stdout.split("\0")) {
-      const tab = entry.indexOf("\t");
+    for (const entry of roots.stdout.split('\0')) {
+      const tab = entry.indexOf('\t');
       if (tab === -1) continue;
-      const type = entry.slice(0, tab).split(" ")[1];
+      const type = entry.slice(0, tab).split(' ')[1];
       const name = entry.slice(tab + 1);
-      if (type === "tree" && isHarnessDirName(name)) candidates.push(name);
+      if (type === 'tree' && isHarnessDirName(name)) candidates.push(name);
     }
   }
   if (candidates.length > 0) {
     const manifests = git(dir, [
-      "ls-tree",
-      "-z",
-      "--full-tree",
+      'ls-tree',
+      '-z',
+      '--full-tree',
       commit,
-      "--",
+      '--',
       ...candidates.map((name) => `${name}/${HARNESS_SHELL_MANIFEST_REL}`),
     ]);
     const oids = new Map<string, string>();
     if (manifests.status === 0) {
-      for (const entry of manifests.stdout.split("\0")) {
-        const tab = entry.indexOf("\t");
+      for (const entry of manifests.stdout.split('\0')) {
+        const tab = entry.indexOf('\t');
         if (tab === -1) continue;
-        const [, type, oid] = entry.slice(0, tab).split(" ");
-        if (type !== "blob" || oid === undefined) continue;
+        const [, type, oid] = entry.slice(0, tab).split(' ');
+        if (type !== 'blob' || oid === undefined) continue;
         oids.set(entry.slice(tab + 1), oid);
       }
     }
@@ -522,10 +507,7 @@ function commitHarnessShellDirs(dir: string, commit: string): ReadonlySet<string
  *  self-declare an arbitrary dot-directory (for example `.github`) as excluded.
  *  Existing shell modifications and removals remain excluded; a new installation
  *  is intentionally unattested until it becomes part of the trusted baseline. */
-function rangeExclusionContext(
-  query: RepoQuery,
-  base: string | null,
-): SourceExclusionContext {
+function rangeExclusionContext(query: RepoQuery, base: string | null): SourceExclusionContext {
   const shells = new Set<string>();
   if (query.carriesShell && base !== null) {
     for (const name of commitHarnessShellDirs(query.dir, base)) shells.add(name);
@@ -543,12 +525,12 @@ function treeRecordView(
   sha: string,
 ): RecordView {
   const listed = git(repoQueryDir, [
-    "ls-tree",
-    "-r",
-    "-z",
-    "--full-tree",
+    'ls-tree',
+    '-r',
+    '-z',
+    '--full-tree',
     sha,
-    "--",
+    '--',
     `${spacesPrefix}/`,
   ]);
   if (listed.status !== 0) {
@@ -557,32 +539,32 @@ function treeRecordView(
   // `<mode> SP <type> SP <oid> TAB <path>` per NUL-terminated record. Only blobs
   // can be record files; a gitlink or a nested tree entry is not readable here.
   const blobs = new Map<string, string>();
-  for (const entry of listed.stdout.split("\0")) {
+  for (const entry of listed.stdout.split('\0')) {
     if (entry.length === 0) continue;
-    const tab = entry.indexOf("\t");
+    const tab = entry.indexOf('\t');
     if (tab === -1) continue;
-    const [, type, oid] = entry.slice(0, tab).split(" ");
-    if (type !== "blob" || oid === undefined) continue;
+    const [, type, oid] = entry.slice(0, tab).split(' ');
+    if (type !== 'blob' || oid === undefined) continue;
     blobs.set(entry.slice(tab + 1), oid);
   }
   const contents = readBlobs(repoQueryDir, [...blobs.values()]);
   const read = (repoPath: string): Buffer | null => {
     const oid = blobs.get(repoPath);
-    return oid === undefined ? null : contents.get(oid) ?? null;
+    return oid === undefined ? null : (contents.get(oid) ?? null);
   };
   const intentsPrefix = (space: string) => `${spacesPrefix}/${space}/intents`;
   const recordPath = (space: string, dirName: string, relPath: string) =>
     `${intentsPrefix(space)}/${dirName}/${relPath}`;
 
   return {
-    kind: "commit",
+    kind: 'commit',
     ref,
     commit: sha,
     spaces() {
       const names = new Set<string>();
       for (const path of blobs.keys()) {
         const tail = path.slice(spacesPrefix.length + 1);
-        const slash = tail.indexOf("/");
+        const slash = tail.indexOf('/');
         if (slash > 0) names.add(tail.slice(0, slash));
       }
       return [...names].sort();
@@ -593,7 +575,7 @@ function treeRecordView(
       for (const path of blobs.keys()) {
         if (!path.startsWith(prefix)) continue;
         const tail = path.slice(prefix.length);
-        const slash = tail.indexOf("/");
+        const slash = tail.indexOf('/');
         // A file directly under intents/ (intents.json) is not a record dir.
         if (slash > 0) dirs.add(tail.slice(0, slash));
       }
@@ -604,7 +586,7 @@ function treeRecordView(
       let registry: IntentRegistryEntry[] = [];
       if (registryBytes !== null) {
         try {
-          const parsed: unknown = JSON.parse(registryBytes.toString("utf-8"));
+          const parsed: unknown = JSON.parse(registryBytes.toString('utf-8'));
           if (Array.isArray(parsed)) registry = parsed as IntentRegistryEntry[];
         } catch {
           registry = [];
@@ -616,19 +598,19 @@ function treeRecordView(
       }));
     },
     auditEvents(space, dirName) {
-      const prefix = `${recordPath(space, dirName, "audit")}/`;
+      const prefix = `${recordPath(space, dirName, 'audit')}/`;
       const names: string[] = [];
       for (const path of blobs.keys()) {
         if (!path.startsWith(prefix)) continue;
         const name = path.slice(prefix.length);
-        if (!name.includes("/") && name.endsWith(".md")) names.push(name);
+        if (!name.includes('/') && name.endsWith('.md')) names.push(name);
       }
       // Basename ascending, matching auditShards() — shardIndex must mean the
       // same thing here as it does for the filesystem reader.
       names.sort();
       const texts = names.map((name) => ({
         shard: `${prefix}${name}`,
-        content: read(`${prefix}${name}`)?.toString("utf-8") ?? "",
+        content: read(`${prefix}${name}`)?.toString('utf-8') ?? '',
       }));
       // A committed tree has no "own" shard: every clone resolves it alike.
       const copied = copiedAuditBlocks(texts, () => null);
@@ -660,7 +642,7 @@ function treeRecordView(
  *  this very record and so has nothing to gain from a frozen snapshot. */
 function worktreeRecordView(projectDir: string): RecordView {
   return {
-    kind: "worktree",
+    kind: 'worktree',
     ref: null,
     commit: null,
     spaces() {
@@ -683,7 +665,7 @@ function worktreeRecordView(projectDir: string): RecordView {
       const record = recordDir(projectDir, dirName, space);
       if (record === null) return null;
       try {
-        return readFileSync(join(record, ...relPath.split("/")));
+        return readFileSync(join(record, ...relPath.split('/')));
       } catch {
         return null;
       }
@@ -705,7 +687,7 @@ function worktreeRecordView(projectDir: string): RecordView {
       const record = recordDir(projectDir, dirName, space);
       return record === null
         ? relPath
-        : posixRelative(projectDir, join(record, ...relPath.split("/")));
+        : posixRelative(projectDir, join(record, ...relPath.split('/')));
     },
   };
 }
@@ -728,12 +710,14 @@ function resolveRepoQuery(
   if (requested !== undefined) {
     if (
       requested.length === 0 ||
-      requested === "." ||
-      requested === ".." ||
-      requested.includes("/") ||
-      requested.includes("\\")
+      requested === '.' ||
+      requested === '..' ||
+      requested.includes('/') ||
+      requested.includes('\\')
     ) {
-      throw new Error(`--repo must be a plain recorded-repo directory name, got ${JSON.stringify(requested)}`);
+      throw new Error(
+        `--repo must be a plain recorded-repo directory name, got ${JSON.stringify(requested)}`,
+      );
     }
     const dir = repoDir(projectDir, requested);
     if (!isGitRepoDir(dir)) {
@@ -742,10 +726,12 @@ function resolveRepoQuery(
     return { name: requested, dir, keyRepo: requested, carriesShell: false };
   }
   if (isGitRepoDir(projectDir)) {
-    return { name: null, dir: projectDir, keyRepo: "", carriesShell: true };
+    return { name: null, dir: projectDir, keyRepo: '', carriesShell: true };
   }
   // Roof is not a repository: a sole recorded sibling repo is unambiguous.
-  const candidates = [...recordedRepos].sort().filter((name) => isGitRepoDir(repoDir(projectDir, name)));
+  const candidates = [...recordedRepos]
+    .sort()
+    .filter((name) => isGitRepoDir(repoDir(projectDir, name)));
   if (candidates.length === 1) {
     return {
       name: candidates[0],
@@ -757,8 +743,8 @@ function resolveRepoQuery(
   }
   throw new Error(
     candidates.length === 0
-      ? "project dir is not a git repository and no recorded repo resolves; pass --repo <name>"
-      : `project dir is not a git repository; pass --repo <name> (recorded: ${candidates.join(", ")})`,
+      ? 'project dir is not a git repository and no recorded repo resolves; pass --repo <name>'
+      : `project dir is not a git repository; pass --repo <name> (recorded: ${candidates.join(', ')})`,
   );
 }
 
@@ -776,10 +762,10 @@ interface UnitOwnership {
   bypasses: string[];
   tie: boolean;
   claims: SourceClaimModel | null;
-  claimsSource: "manifest" | "evidence-only" | "manifest-unverified" | null;
+  claimsSource: 'manifest' | 'evidence-only' | 'manifest-unverified' | null;
   evidenceListing: WorkspaceSourceListing | null;
   evidencePath: string | null;
-  evidenceSource: "committed" | "local" | null;
+  evidenceSource: 'committed' | 'local' | null;
   /** Commit that last wrote the relied-upon evidence file, and git's `%G?` code
    *  for it. Both null when the view cannot attribute a commit (worktree) or the
    *  unit binds no committed evidence — either way the unit cannot reach `signed`. */
@@ -823,35 +809,32 @@ function compareShardEvents(a: AuditShardEvent, b: AuditShardEvent): number {
 /** Strict claim extraction from source-manifest bytes. A hash-verified manifest
  *  already passed review-time validation, so any parse failure here returns
  *  null and the caller falls back to evidence-listing-only semantics. */
-function parseManifestClaims(
-  bytes: Buffer,
-  recordedRepos: string[],
-): SourceClaimModel | null {
+function parseManifestClaims(bytes: Buffer, recordedRepos: string[]): SourceClaimModel | null {
   let value: unknown;
   try {
     value = JSON.parse(agentFileText(bytes));
   } catch {
     return null;
   }
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const writes = (value as { writes?: unknown }).writes;
   if (!Array.isArray(writes)) return null;
   const claims = new Set<string>();
   const prefixes: string[] = [];
   for (const write of writes) {
-    if (typeof write !== "object" || write === null) return null;
+    if (typeof write !== 'object' || write === null) return null;
     const path = (write as { path?: unknown }).path;
     const repo = (write as { repo?: unknown }).repo;
-    if (typeof path !== "string") return null;
-    if (repo !== undefined && typeof repo !== "string") return null;
+    if (typeof path !== 'string') return null;
+    if (repo !== undefined && typeof repo !== 'string') return null;
     let canonicalRepo: string;
-    if (typeof repo === "string") {
+    if (typeof repo === 'string') {
       if (!recordedRepos.includes(repo)) return null;
       canonicalRepo = repo;
     } else if (recordedRepos.length === 1) {
       canonicalRepo = recordedRepos[0];
     } else if (recordedRepos.length === 0) {
-      canonicalRepo = "";
+      canonicalRepo = '';
     } else {
       // Multi-repo intents require a per-write repo. Review-time validation
       // (readUnitSourceManifest) already rejects a manifest that omits it, so a
@@ -860,7 +843,7 @@ function parseManifestClaims(
       return null;
     }
     const normalized = normalizeManifestSourcePath(path);
-    if ("reason" in normalized) return null;
+    if ('reason' in normalized) return null;
     const key = sourcePathKey(canonicalRepo, normalized.path);
     if (normalized.prefix) prefixes.push(key);
     else claims.add(key);
@@ -891,15 +874,17 @@ function buildOwnershipIndex(
         swarmMergedKeys: new Set(),
       };
       for (const event of events) {
-        if (event.event === "SOURCE_COMMITTED") {
-          const commit = auditBlockField(event.block, "Commit");
+        if (event.event === 'SOURCE_COMMITTED') {
+          const commit = auditBlockField(event.block, 'Commit');
           if (commit !== null) {
-            anchors.anchoredKeys.add(`${commit}\0${auditBlockField(event.block, "Repo") ?? "-"}`);
+            anchors.anchoredKeys.add(`${commit}\0${auditBlockField(event.block, 'Repo') ?? '-'}`);
           }
-        } else if (event.event === "SWARM_SOURCE_MERGED") {
-          const commit = auditBlockField(event.block, "Merge commit");
+        } else if (event.event === 'SWARM_SOURCE_MERGED') {
+          const commit = auditBlockField(event.block, 'Merge commit');
           if (commit !== null) {
-            anchors.swarmMergedKeys.add(`${commit}\0${auditBlockField(event.block, "Repo") ?? "-"}`);
+            anchors.swarmMergedKeys.add(
+              `${commit}\0${auditBlockField(event.block, 'Repo') ?? '-'}`,
+            );
           }
         }
       }
@@ -908,40 +893,38 @@ function buildOwnershipIndex(
       const receipts = events
         .filter(
           (event) =>
-            event.event === "REVIEW_COMPLETED" &&
-            auditBlockField(event.block, "Verdict") === "READY" &&
-            auditBlockField(event.block, "Unit") !== null &&
-            auditBlockField(event.block, "Stage") !== null &&
-            auditBlockField(event.block, "Unit Source Fingerprint") !== null,
+            event.event === 'REVIEW_COMPLETED' &&
+            auditBlockField(event.block, 'Verdict') === 'READY' &&
+            auditBlockField(event.block, 'Unit') !== null &&
+            auditBlockField(event.block, 'Stage') !== null &&
+            auditBlockField(event.block, 'Unit Source Fingerprint') !== null,
         )
         .sort(compareShardEvents);
       const newestPerUnit = new Map<string, AuditShardEvent>();
       for (const receipt of receipts) {
-        newestPerUnit.set(auditBlockField(receipt.block, "Unit") as string, receipt);
+        newestPerUnit.set(auditBlockField(receipt.block, 'Unit') as string, receipt);
       }
 
       for (const [unit, chosen] of newestPerUnit) {
-        const stage = auditBlockField(chosen.block, "Stage") as string;
-        const fingerprint = auditBlockField(chosen.block, "Unit Source Fingerprint") as string;
-        const iterationRaw = auditBlockField(chosen.block, "Iteration");
+        const stage = auditBlockField(chosen.block, 'Stage') as string;
+        const fingerprint = auditBlockField(chosen.block, 'Unit Source Fingerprint') as string;
+        const iterationRaw = auditBlockField(chosen.block, 'Iteration');
         const iteration =
-          iterationRaw !== null && /^[1-9][0-9]*$/.test(iterationRaw)
-            ? Number(iterationRaw)
-            : null;
+          iterationRaw !== null && /^[1-9][0-9]*$/.test(iterationRaw) ? Number(iterationRaw) : null;
         const bypasses: string[] = [];
-        if (auditBlockField(chosen.block, "Source Freshness Bypass") !== null) {
-          bypasses.push("source-freshness-bypass");
+        if (auditBlockField(chosen.block, 'Source Freshness Bypass') !== null) {
+          bypasses.push('source-freshness-bypass');
         }
-        if (auditBlockField(chosen.block, "Unit Source Binding Bypass") !== null) {
-          bypasses.push("unit-source-binding-bypass");
+        if (auditBlockField(chosen.block, 'Unit Source Binding Bypass') !== null) {
+          bypasses.push('unit-source-binding-bypass');
         }
-        if (auditBlockField(chosen.block, "Recovery") !== null) {
-          bypasses.push("stale-receipt-recovery");
+        if (auditBlockField(chosen.block, 'Recovery') !== null) {
+          bypasses.push('stale-receipt-recovery');
         }
         const tie = receipts.some(
           (other) =>
             other !== chosen &&
-            auditBlockField(other.block, "Unit") === unit &&
+            auditBlockField(other.block, 'Unit') === unit &&
             other.timestamp === chosen.timestamp &&
             other.shard !== chosen.shard,
         );
@@ -949,27 +932,29 @@ function buildOwnershipIndex(
         let problem: string | null = null;
         let evidenceListing: WorkspaceSourceListing | null = null;
         let evidencePath: string | null = null;
-        let evidenceSource: "committed" | "local" | null = null;
+        let evidenceSource: 'committed' | 'local' | null = null;
         let manifestSha: string | null = null;
         let evidenceRel: string | null = null;
         if (fingerprint === UNBINDABLE_FINGERPRINT) {
-          problem = "review receipt carries no source binding (unbindable fingerprint)";
+          problem = 'review receipt carries no source binding (unbindable fingerprint)';
         } else {
           const hex = /^sha256:([0-9a-f]{64})$/.exec(fingerprint)?.[1];
           if (hex === undefined) {
-            problem = "review receipt carries a malformed Unit Source Fingerprint";
+            problem = 'review receipt carries a malformed Unit Source Fingerprint';
           } else {
             const hash12 = hex.slice(0, 12);
-            const candidates: Array<{ rel: string; source: "committed" | "local" }> = [
-              { rel: reviewedSourceEvidenceRelPath(unit, stage, hash12), source: "committed" },
+            const candidates: Array<{ rel: string; source: 'committed' | 'local' }> = [
+              { rel: reviewedSourceEvidenceRelPath(unit, stage, hash12), source: 'committed' },
             ];
-            if (view.kind === "worktree") {
+            if (view.kind === 'worktree') {
               // Pre-dual-write records only wrote the gitignored per-machine copy,
               // which by definition is not in any tree — only a working-tree view
               // can even see it, and then only as a diagnostic (below).
               candidates.push({
-                rel: join(engineDirFor(""), "source-review", stage, `unit-${unit}-${hash12}.tsv`).split(sep).join("/"),
-                source: "local",
+                rel: join(engineDirFor(''), 'source-review', stage, `unit-${unit}-${hash12}.tsv`)
+                  .split(sep)
+                  .join('/'),
+                source: 'local',
               });
             }
             for (const candidate of candidates) {
@@ -979,30 +964,30 @@ function buildOwnershipIndex(
               // A checkout with CRLF line endings holds the same listing.
               const text = committedTextBytes(bytes);
               if (
-                createHash("sha256").update(text).digest("hex") !== hex &&
-                createHash("sha256").update(bytes).digest("hex") !== hex
+                createHash('sha256').update(text).digest('hex') !== hex &&
+                createHash('sha256').update(bytes).digest('hex') !== hex
               ) {
                 problem = `evidence at ${label} does not hash to the receipt fingerprint`;
                 continue;
               }
-              const parsed = parseUnitSourceListing(text.toString("utf-8"));
+              const parsed = parseUnitSourceListing(text.toString('utf-8'));
               if (parsed === null) {
                 problem = `evidence at ${label} is not a parseable unit source listing`;
                 continue;
               }
-              if (candidate.source === "local") {
+              if (candidate.source === 'local') {
                 // The local snapshot is gitignored, so honouring it would make the
                 // verdict depend on the machine: the authoring checkout would say
                 // `verified` where every clone (and CI) says `unverifiable`. Keep it
                 // as a diagnostic pointer only — never as verification bytes, and
                 // never at the cost of a committed-evidence problem already found.
                 evidencePath = label;
-                evidenceSource = "local";
+                evidenceSource = 'local';
                 problem =
                   problem === null
-                    ? "reviewed-source evidence exists only in the gitignored machine-local " +
-                      "snapshot, which no clone can read; re-review the unit to dual-write " +
-                      "committed evidence"
+                    ? 'reviewed-source evidence exists only in the gitignored machine-local ' +
+                      'snapshot, which no clone can read; re-review the unit to dual-write ' +
+                      'committed evidence'
                     : `${problem}; the gitignored machine-local snapshot does hash to the fingerprint, but no clone can read it`;
                 break;
               }
@@ -1028,35 +1013,36 @@ function buildOwnershipIndex(
         const manifestBytes = view.readRecordFile(
           space,
           info.dirName,
-          unitStageRecordRelPath(unit, stage, "source-manifest.json"),
+          unitStageRecordRelPath(unit, stage, 'source-manifest.json'),
         );
         let claims: SourceClaimModel | null = null;
-        let claimsSource: UnitOwnership["claimsSource"] = null;
+        let claimsSource: UnitOwnership['claimsSource'] = null;
         // A checkout with CRLF line endings holds the same manifest.
         if (
           manifestBytes !== null &&
           manifestSha !== null &&
-          (createHash("sha256").update(manifestBytes).digest("hex") === manifestSha ||
-            createHash("sha256").update(committedTextBytes(manifestBytes)).digest("hex") === manifestSha)
+          (createHash('sha256').update(manifestBytes).digest('hex') === manifestSha ||
+            createHash('sha256').update(committedTextBytes(manifestBytes)).digest('hex') ===
+              manifestSha)
         ) {
           claims = parseManifestClaims(manifestBytes, recordedRepos);
-          if (claims !== null) claimsSource = "manifest";
+          if (claims !== null) claimsSource = 'manifest';
         }
         if (claims === null && evidenceListing !== null) {
           // Evidence-only semantics: exact reviewed paths stay attributable,
           // but prefix claims (and thus new files under them) are unknowable.
           claims = { claims: new Set(evidenceListing.keys()), prefixes: [] };
-          claimsSource = "evidence-only";
+          claimsSource = 'evidence-only';
         }
         if (claims === null && manifestBytes !== null) {
           claims = parseManifestClaims(manifestBytes, recordedRepos);
-          if (claims !== null) claimsSource = "manifest-unverified";
+          if (claims !== null) claimsSource = 'manifest-unverified';
         }
 
         // Who vouched for the evidence this unit is judged against. Only the
         // committed file matters: a local snapshot is never verification bytes.
         const writer =
-          evidenceRel !== null && evidenceSource === "committed"
+          evidenceRel !== null && evidenceSource === 'committed'
             ? view.lastWriter(space, info.dirName, evidenceRel)
             : null;
         const receipt = view.shardOrigin(chosen.shard);
@@ -1068,7 +1054,7 @@ function buildOwnershipIndex(
           stage,
           iteration,
           timestamp: chosen.timestamp,
-          reviewer: auditBlockField(chosen.block, "Reviewer"),
+          reviewer: auditBlockField(chosen.block, 'Reviewer'),
           fingerprint,
           bypasses,
           tie,
@@ -1091,7 +1077,7 @@ function buildOwnershipIndex(
 }
 
 function posixRelative(from: string, to: string): string {
-  return relative(from, to).split(sep).join("/");
+  return relative(from, to).split(sep).join('/');
 }
 
 /** Total order for stable *listing* of owners: newest receipt last, ties broken
@@ -1113,10 +1099,7 @@ interface OwnerResolution {
   ambiguous: boolean;
 }
 
-function owningUnit(
-  ownerships: UnitOwnership[],
-  key: string,
-): OwnerResolution | null {
+function owningUnit(ownerships: UnitOwnership[], key: string): OwnerResolution | null {
   const owners = ownerships.filter(
     (owner) => owner.claims !== null && sourceClaimCovers(key, owner.claims),
   );
@@ -1125,22 +1108,16 @@ function owningUnit(
   const owner = owners[owners.length - 1];
   return {
     owner,
-    ambiguous: owners.some(
-      (other) => other !== owner && other.timestamp === owner.timestamp,
-    ),
+    ambiguous: owners.some((other) => other !== owner && other.timestamp === owner.timestamp),
   };
 }
 
 // --- resolve ---
 
-function recordedRepoNames(
-  projectDir: string,
-  spaceFilter: string | undefined,
-): Set<string> {
+function recordedRepoNames(projectDir: string, spaceFilter: string | undefined): Set<string> {
   const names = new Set<string>();
-  const spaces = spaceFilter !== undefined
-    ? [spaceFilter]
-    : listSpaces(projectDir).map((space) => space.name);
+  const spaces =
+    spaceFilter !== undefined ? [spaceFilter] : listSpaces(projectDir).map((space) => space.name);
   for (const space of spaces) {
     for (const info of listIntents(projectDir, space)) {
       for (const repo of info.repos ?? []) names.add(repo);
@@ -1159,11 +1136,11 @@ function classifyPath(
   // Exclusion reads the range's base-tree shell dirs, never the checkout's, so a
   // path's `excluded` verdict is fixed by the range.
   if (sourcePathIsExcluded(path, query.carriesShell, undefined, exclusion)) {
-    return { path, status: "excluded" };
+    return { path, status: 'excluded' };
   }
   const key = sourcePathKey(query.keyRepo, path);
   const resolved = owningUnit(ownerships, key);
-  if (resolved === null) return { path, status: "unattested" };
+  if (resolved === null) return { path, status: 'unattested' };
   const owner = resolved.owner;
   const attributed = {
     path,
@@ -1174,24 +1151,24 @@ function classifyPath(
   if (owner.tie || resolved.ambiguous) {
     return {
       ...attributed,
-      status: "indeterminate",
+      status: 'indeterminate',
       reason: owner.tie
-        ? "two READY receipts with the same timestamp in different audit shards"
-        : "two same-timestamp READY receipts in different records claim this path",
+        ? 'two READY receipts with the same timestamp in different audit shards'
+        : 'two same-timestamp READY receipts in different records claim this path',
     };
   }
   if (owner.evidenceListing === null) {
     return {
       ...attributed,
-      status: "unverifiable",
-      reason: owner.problem ?? "no reviewed-source evidence",
+      status: 'unverifiable',
+      reason: owner.problem ?? 'no reviewed-source evidence',
     };
   }
   const equal = sourceListingEntriesEqual(
     owner.evidenceListing.get(key),
     headListing.get(`\0${path}`),
   );
-  return { ...attributed, status: equal ? "verified" : "drifted" };
+  return { ...attributed, status: equal ? 'verified' : 'drifted' };
 }
 
 /** True when every reviewed entry for the queried repo matches head AND no
@@ -1226,18 +1203,21 @@ function unitFullyLanded(
  *  front. AI-DLC's own part of that file, as a release shipped it, converts
  *  nothing, so a file that holds nothing else says nothing. */
 function byteFormWarning(query: RepoQuery, head: string): string | null {
-  const attributes = git(query.dir, ["cat-file", "blob", `${head}:.gitattributes`]);
+  const attributes = git(query.dir, ['cat-file', 'blob', `${head}:.gitattributes`]);
   if (attributes.status !== 0) return null;
-  const part = aidlcRootParts(query.dir).blocks.get(".gitattributes");
+  const part = aidlcRootParts(query.dir).blocks.get('.gitattributes');
   const text = attributes.stdout;
   if (
-    part && markedPart(".gitattributes", text, part.marker)?.person === "" &&
-    mergeBlock(".gitattributes", text, part.shipped, part.marker, part.legacy).currentBlockShipped === true
-  ) return null;
+    part &&
+    markedPart('.gitattributes', text, part.marker)?.person === '' &&
+    mergeBlock('.gitattributes', text, part.shipped, part.marker, part.legacy)
+      .currentBlockShipped === true
+  )
+    return null;
   return (
-    ".gitattributes may convert bytes between the working tree and the repository; " +
-    "reviewed evidence records working-tree bytes while this report reads repository " +
-    "bytes, so converted paths (LFS pointers, encodings) can report drifted"
+    '.gitattributes may convert bytes between the working tree and the repository; ' +
+    'reviewed evidence records working-tree bytes while this report reads repository ' +
+    'bytes, so converted paths (LFS pointers, encodings) can report drifted'
   );
 }
 
@@ -1246,7 +1226,7 @@ function byteFormWarning(query: RepoQuery, head: string): string | null {
  *  `--repo`: the roof holds `aidlc/`, the repo is a child of the roof). */
 function spacesPrefixInRepo(projectDir: string, query: RepoQuery): string | null {
   const rel = posixRelative(query.dir, spacesRoot(projectDir));
-  if (rel.length === 0 || rel === ".." || rel.startsWith("../") || rel.startsWith("/")) {
+  if (rel.length === 0 || rel === '..' || rel.startsWith('../') || rel.startsWith('/')) {
     return null;
   }
   return rel;
@@ -1281,7 +1261,9 @@ function resolveRecordView(
   const ref = recordRef ?? head;
   const sha = resolveCommitish(query.dir, ref);
   if (sha === null) {
-    throw new Error(`cannot resolve ${recordRef === undefined ? "head" : "--record-ref"} ${JSON.stringify(ref)} in ${query.dir}`);
+    throw new Error(
+      `cannot resolve ${recordRef === undefined ? 'head' : '--record-ref'} ${JSON.stringify(ref)} in ${query.dir}`,
+    );
   }
   const view = treeRecordView(query.dir, prefix, ref, sha);
   const warnings: string[] = [];
@@ -1318,10 +1300,9 @@ function computeTrust(
   const recordIncludesChange =
     view.commit === null ||
     view.commit === head ||
-    git(query.dir, ["merge-base", "--is-ancestor", head, view.commit]).status === 0;
+    git(query.dir, ['merge-base', '--is-ancestor', head, view.commit]).status === 0;
   const selfAttested =
-    view.kind === "worktree" ||
-    (recordIncludesChange && recordPathsChangedInRange.length > 0);
+    view.kind === 'worktree' || (recordIncludesChange && recordPathsChangedInRange.length > 0);
 
   // Both ends of every relied-upon unit's authority chain. The receipt comes
   // first because it is the one that chose the evidence: gating on the evidence
@@ -1332,24 +1313,24 @@ function computeTrust(
     return [
       {
         unit,
-        role: "receipt" as const,
+        role: 'receipt' as const,
         path: owner.receiptShard,
         commit: owner.receiptCommit,
-        code: owner.receiptSignature ?? "-",
+        code: owner.receiptSignature ?? '-',
       },
       {
         unit,
-        role: "evidence" as const,
+        role: 'evidence' as const,
         path: owner.evidencePath,
         commit: owner.evidenceCommit,
-        code: owner.evidenceSignature ?? "-",
+        code: owner.evidenceSignature ?? '-',
       },
     ];
   });
 
   let level: TrustLevel;
-  if (view.kind !== "commit") level = "informational";
-  else if (selfAttested) level = "reproducible";
+  if (view.kind !== 'commit') level = 'informational';
+  else if (selfAttested) level = 'reproducible';
   else if (
     // At least one relied-upon input, every one of them signed — receipts and
     // evidence alike. The length check is what stops a change that attests
@@ -1358,14 +1339,13 @@ function computeTrust(
     signatures.length > 0 &&
     signatures.every((entry) => GOOD_SIGNATURE_CODES.has(entry.code))
   ) {
-    level = "signed";
-  } else level = "independent";
+    level = 'signed';
+  } else level = 'independent';
 
   return {
     level,
     required,
-    satisfied:
-      required === null || TRUST_LEVELS.indexOf(level) >= TRUST_LEVELS.indexOf(required),
+    satisfied: required === null || TRUST_LEVELS.indexOf(level) >= TRUST_LEVELS.indexOf(required),
     recordSource: view.kind,
     recordRef: view.ref,
     recordCommit: view.commit,
@@ -1385,18 +1365,18 @@ export function runResolve(
   for (const status of failOn) {
     if (!(FAILABLE_STATUSES as readonly string[]).includes(status)) {
       throw new Error(
-        `--fail-on accepts a comma-separated subset of ${FAILABLE_STATUSES.join(",")}, got ${JSON.stringify(status)}`,
+        `--fail-on accepts a comma-separated subset of ${FAILABLE_STATUSES.join(',')}, got ${JSON.stringify(status)}`,
       );
     }
   }
   if (options.diff !== undefined && options.commit !== undefined) {
-    throw new Error("pass either --diff <base>..<head> or a single <commit>, not both");
+    throw new Error('pass either --diff <base>..<head> or a single <commit>, not both');
   }
   let requireTrust: TrustLevel | null = null;
   if (options.requireTrust !== undefined) {
     if (!(TRUST_LEVELS as readonly string[]).includes(options.requireTrust)) {
       throw new Error(
-        `--require-trust accepts one of ${TRUST_LEVELS.join(",")}, got ${JSON.stringify(options.requireTrust)}`,
+        `--require-trust accepts one of ${TRUST_LEVELS.join(',')}, got ${JSON.stringify(options.requireTrust)}`,
       );
     }
     requireTrust = options.requireTrust as TrustLevel;
@@ -1407,22 +1387,26 @@ export function runResolve(
     recordedRepoNames(projectDir, options.space),
   );
 
-  let mode: "diff" | "commit";
+  let mode: 'diff' | 'commit';
   let base: string | null;
   let head: string;
   if (options.diff !== undefined) {
-    mode = "diff";
-    const three = options.diff.includes("...");
-    const parts = options.diff.split(three ? "..." : "..");
-    if (parts.length !== 2 || parts[0] === "" || parts[1] === "") {
-      throw new Error(`--diff expects <base>..<head> or <base>...<head>, got ${JSON.stringify(options.diff)}`);
+    mode = 'diff';
+    const three = options.diff.includes('...');
+    const parts = options.diff.split(three ? '...' : '..');
+    if (parts.length !== 2 || parts[0] === '' || parts[1] === '') {
+      throw new Error(
+        `--diff expects <base>..<head> or <base>...<head>, got ${JSON.stringify(options.diff)}`,
+      );
     }
     const baseSha = resolveCommitish(query.dir, parts[0]);
     const headSha = resolveCommitish(query.dir, parts[1]);
-    if (baseSha === null) throw new Error(`cannot resolve base ${JSON.stringify(parts[0])} in ${query.dir}`);
-    if (headSha === null) throw new Error(`cannot resolve head ${JSON.stringify(parts[1])} in ${query.dir}`);
+    if (baseSha === null)
+      throw new Error(`cannot resolve base ${JSON.stringify(parts[0])} in ${query.dir}`);
+    if (headSha === null)
+      throw new Error(`cannot resolve head ${JSON.stringify(parts[1])} in ${query.dir}`);
     if (three) {
-      const merged = git(query.dir, ["merge-base", baseSha, headSha]);
+      const merged = git(query.dir, ['merge-base', baseSha, headSha]);
       const mergeBase = merged.stdout.trim();
       if (merged.status !== 0 || !/^[0-9a-f]{40,64}$/.test(mergeBase)) {
         throw new Error(`cannot resolve merge-base of ${parts[0]} and ${parts[1]}`);
@@ -1433,10 +1417,12 @@ export function runResolve(
     }
     head = headSha;
   } else {
-    mode = "commit";
-    const sha = resolveCommitish(query.dir, options.commit ?? "HEAD");
+    mode = 'commit';
+    const sha = resolveCommitish(query.dir, options.commit ?? 'HEAD');
     if (sha === null) {
-      throw new Error(`cannot resolve commit ${JSON.stringify(options.commit ?? "HEAD")} in ${query.dir}`);
+      throw new Error(
+        `cannot resolve commit ${JSON.stringify(options.commit ?? 'HEAD')} in ${query.dir}`,
+      );
     }
     const parentage = commitParentage(query.dir, sha);
     if (parentage === null) throw new Error(`cannot read parents of ${sha}`);
@@ -1446,7 +1432,8 @@ export function runResolve(
   }
 
   const paths = changedPaths(query.dir, base, head);
-  if (paths === null) throw new Error(`git diff failed for ${base ?? "(root)"}..${head} in ${query.dir}`);
+  if (paths === null)
+    throw new Error(`git diff failed for ${base ?? '(root)'}..${head} in ${query.dir}`);
   const headListing = gitCommitSourceListing(query.dir, head, query.carriesShell);
   if (headListing === null) {
     throw new Error(`cannot reconstruct the source listing of ${head} in ${query.dir}`);
@@ -1486,9 +1473,7 @@ export function runResolve(
     if (owner !== undefined) involved.set(ownerKey, { owner, pathsResolved: 1 });
   }
 
-  const reliedUpon = [...involved.values()]
-    .map(({ owner }) => owner)
-    .sort(compareOwners);
+  const reliedUpon = [...involved.values()].map(({ owner }) => owner).sort(compareOwners);
   const units: UnitReport[] = [...involved.values()]
     .sort((a, b) => compareOwners(a.owner, b.owner))
     .map(({ owner, pathsResolved }) => ({
@@ -1554,42 +1539,41 @@ export function runResolve(
 
 // --- anchor ---
 
-export function runAnchor(
-  projectDirArg: string | undefined,
-  options: AnchorOptions,
-): AnchorReport {
+export function runAnchor(projectDirArg: string | undefined, options: AnchorOptions): AnchorReport {
   const projectDir = resolveProjectDir(projectDirArg);
   const query = resolveRepoQuery(
     projectDir,
     options.repo,
     recordedRepoNames(projectDir, options.space),
   );
-  const repoField = query.name ?? "-";
-  const observed = options.reconcile === true ? "reconciled" : "session";
+  const repoField = query.name ?? '-';
+  const observed = options.reconcile === true ? 'reconciled' : 'session';
   const maxCommits = options.maxCommits ?? 100;
   if (!Number.isInteger(maxCommits) || maxCommits < 1) {
-    throw new Error("--max-commits must be a positive integer");
+    throw new Error('--max-commits must be a positive integer');
   }
-  const start = resolveCommitish(query.dir, options.commit ?? "HEAD");
+  const start = resolveCommitish(query.dir, options.commit ?? 'HEAD');
   if (start === null) {
-    throw new Error(`cannot resolve commit ${JSON.stringify(options.commit ?? "HEAD")} in ${query.dir}`);
+    throw new Error(
+      `cannot resolve commit ${JSON.stringify(options.commit ?? 'HEAD')} in ${query.dir}`,
+    );
   }
 
   // Each row: `<sha> <parent>...` — first-parent walk, newest first.
   let rows: string[][];
   if (options.reconcile === true) {
     const listed = git(query.dir, [
-      "rev-list",
-      "--first-parent",
-      "--parents",
-      "-n",
+      'rev-list',
+      '--first-parent',
+      '--parents',
+      '-n',
       String(maxCommits),
       start,
     ]);
     if (listed.status !== 0) throw new Error(`git rev-list failed from ${start} in ${query.dir}`);
     rows = listed.stdout
       .trim()
-      .split("\n")
+      .split('\n')
       .filter((line) => line.length > 0)
       .map((line) => line.split(/\s+/));
   } else {
@@ -1636,7 +1620,10 @@ export function runAnchor(
     }
     const paths = changedPaths(query.dir, parents[0] ?? null, commit);
     if (paths === null) throw new Error(`git diff failed for commit ${commit} in ${query.dir}`);
-    const attributed = new Map<string, { space: string; intent: string; units: Set<string>; paths: number }>();
+    const attributed = new Map<
+      string,
+      { space: string; intent: string; units: Set<string>; paths: number }
+    >();
     const exclusion = rangeExclusionContext(query, parents[0] ?? null);
     for (const path of paths) {
       if (sourcePathIsExcluded(path, query.carriesShell, undefined, exclusion)) {
@@ -1668,7 +1655,7 @@ export function runAnchor(
           commit,
           space: entry.space,
           intent: entry.intent,
-          reason: "already bound by SWARM_SOURCE_MERGED",
+          reason: 'already bound by SWARM_SOURCE_MERGED',
         });
         continue;
       }
@@ -1677,18 +1664,18 @@ export function runAnchor(
           commit,
           space: entry.space,
           intent: entry.intent,
-          reason: "already anchored",
+          reason: 'already anchored',
         });
         continue;
       }
       const units = [...entry.units].sort();
       appendAuditEntry(
-        "SOURCE_COMMITTED",
+        'SOURCE_COMMITTED',
         {
           Commit: commit,
           Repo: repoField,
-          Units: units.join(", "),
-          "Attributed Paths": String(entry.paths),
+          Units: units.join(', '),
+          'Attributed Paths': String(entry.paths),
           Observed: observed,
         },
         projectDir,
@@ -1747,16 +1734,16 @@ anchor   Append SOURCE_COMMITTED enrichment events for commits that landed
 /** Each verb accepts only its own flags: a flag the other verb owns is a usage
  *  error, never a silently ignored argument. */
 const RESOLVE_FLAGS = new Set([
-  "diff",
-  "commit",
-  "repo",
-  "space",
-  "intent",
-  "fail-on",
-  "record-ref",
-  "require-trust",
+  'diff',
+  'commit',
+  'repo',
+  'space',
+  'intent',
+  'fail-on',
+  'record-ref',
+  'require-trust',
 ]);
-const ANCHOR_FLAGS = new Set(["commit", "reconcile", "max-commits", "repo", "space", "intent"]);
+const ANCHOR_FLAGS = new Set(['commit', 'reconcile', 'max-commits', 'repo', 'space', 'intent']);
 
 function rejectForeignFlags(
   flags: Record<string, string | boolean>,
@@ -1768,7 +1755,7 @@ function rejectForeignFlags(
     .sort();
   if (foreign.length > 0) {
     throw new Error(
-      `${verb} does not accept ${foreign.map((name) => `--${name}`).join(", ")}\n${USAGE}`,
+      `${verb} does not accept ${foreign.map((name) => `--${name}`).join(', ')}\n${USAGE}`,
     );
   }
 }
@@ -1781,7 +1768,7 @@ export function main(argv: string[]): void {
   let projectDir: string | undefined;
   const args: string[] = [];
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--project-dir" && i + 1 < argv.length) {
+    if (argv[i] === '--project-dir' && i + 1 < argv.length) {
       projectDir = argv[i + 1];
       i++;
     } else {
@@ -1793,19 +1780,19 @@ export function main(argv: string[]): void {
   const flags: Record<string, string | boolean> = {};
   const positional: string[] = [];
   const VALUE_FLAGS = new Set([
-    "diff",
-    "repo",
-    "space",
-    "intent",
-    "fail-on",
-    "commit",
-    "max-commits",
-    "record-ref",
-    "require-trust",
+    'diff',
+    'repo',
+    'space',
+    'intent',
+    'fail-on',
+    'commit',
+    'max-commits',
+    'record-ref',
+    'require-trust',
   ]);
-  const BOOLEAN_FLAGS = new Set(["reconcile"]);
+  const BOOLEAN_FLAGS = new Set(['reconcile']);
   for (let i = 0; i < args.length; i++) {
-    if (args[i].startsWith("--")) {
+    if (args[i].startsWith('--')) {
       const name = args[i].slice(2);
       if (BOOLEAN_FLAGS.has(name)) {
         flags[name] = true;
@@ -1823,11 +1810,12 @@ export function main(argv: string[]): void {
 
   try {
     switch (subcommand) {
-      case "resolve": {
-        rejectForeignFlags(flags, RESOLVE_FLAGS, "resolve");
-        if (positional.length > 1) throw new Error(`at most one <commit> positional, got ${positional.length}`);
+      case 'resolve': {
+        rejectForeignFlags(flags, RESOLVE_FLAGS, 'resolve');
+        if (positional.length > 1)
+          throw new Error(`at most one <commit> positional, got ${positional.length}`);
         if (positional.length === 1 && flags.commit !== undefined) {
-          throw new Error("pass either <commit> or --commit <rev>, not both");
+          throw new Error('pass either <commit> or --commit <rev>, not both');
         }
         const { report, failed } = runResolve(projectDir, {
           repo: flags.repo as string | undefined,
@@ -1835,33 +1823,36 @@ export function main(argv: string[]): void {
           intent: flags.intent as string | undefined,
           diff: flags.diff as string | undefined,
           commit: (flags.commit as string | undefined) ?? positional[0],
-          recordRef: flags["record-ref"] as string | undefined,
-          requireTrust: flags["require-trust"] as string | undefined,
+          recordRef: flags['record-ref'] as string | undefined,
+          requireTrust: flags['require-trust'] as string | undefined,
           failOn:
-            flags["fail-on"] === undefined
+            flags['fail-on'] === undefined
               ? []
-              : (flags["fail-on"] as string).split(",").map((status) => status.trim()).filter((status) => status.length > 0),
+              : (flags['fail-on'] as string)
+                  .split(',')
+                  .map((status) => status.trim())
+                  .filter((status) => status.length > 0),
         });
         process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
         if (failed) process.exit(3);
         break;
       }
-      case "anchor": {
-        rejectForeignFlags(flags, ANCHOR_FLAGS, "anchor");
-        if (positional.length > 0) throw new Error("anchor takes no positionals; use --commit <rev>");
+      case 'anchor': {
+        rejectForeignFlags(flags, ANCHOR_FLAGS, 'anchor');
+        if (positional.length > 0)
+          throw new Error('anchor takes no positionals; use --commit <rev>');
         const report = runAnchor(projectDir, {
           repo: flags.repo as string | undefined,
           space: flags.space as string | undefined,
           intent: flags.intent as string | undefined,
           commit: flags.commit as string | undefined,
           reconcile: flags.reconcile === true,
-          maxCommits:
-            flags["max-commits"] === undefined ? undefined : Number(flags["max-commits"]),
+          maxCommits: flags['max-commits'] === undefined ? undefined : Number(flags['max-commits']),
         });
         process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
         break;
       }
-      case "help":
+      case 'help':
       case undefined:
         process.stdout.write(`${USAGE}\n`);
         break;

@@ -74,27 +74,24 @@
 // emits a PLAN_APPROVAL_BLOCKED audit event so the run's record shows when the
 // ordering bit; audit failures never change the decision.
 
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { appendAuditEntryUnlocked } from '../tools/aidlc-audit.ts';
 import {
-  existsSync,
-  lstatSync,
-  readFileSync,
-  readdirSync,
-  realpathSync,
-  statSync,
-} from "node:fs";
-import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { appendAuditEntryUnlocked } from "../tools/aidlc-audit.ts";
-import { keepWritesBeforePick, keepWritesDuringWork, workBeforeCodeGeneration } from "../tools/aidlc-before-pick.ts";
-import { openPlanQuestion } from "../tools/aidlc-question-store.ts";
-import { CONFIG_SECTIONS } from "../tools/aidlc-command.ts";
-import { commandPath, readActiveExecutable } from "../tools/aidlc-install-paths.ts";
+  keepWritesBeforePick,
+  keepWritesDuringWork,
+  workBeforeCodeGeneration,
+} from '../tools/aidlc-before-pick.ts';
+import { openPlanQuestion } from '../tools/aidlc-question-store.ts';
+import { CONFIG_SECTIONS } from '../tools/aidlc-command.ts';
+import { commandPath, readActiveExecutable } from '../tools/aidlc-install-paths.ts';
 import {
   type EngineInvocation,
   guardOperationMatchesRemedy,
   parseGuardRestartContinuationCommand,
   renderEngineInvocation,
   sameGuardOperation,
-} from "../tools/aidlc-guard-operation.ts";
+} from '../tools/aidlc-guard-operation.ts';
 import {
   hookOutsideGate,
   enterHookWorkflow,
@@ -168,12 +165,12 @@ import {
   recordGuardBlockedRow,
   unitCompletedReceipts,
   validSessionId,
-} from "../tools/aidlc-lib.ts";
+} from '../tools/aidlc-lib.ts';
 import {
   LOCK_FOLDER_HELD_GUARD_STEP_KEY,
   LOCK_FOLDER_HELD_SAID_KEY,
   lockFolderHeldGoesOnStep,
-} from "../tools/aidlc-lock-line.ts";
+} from '../tools/aidlc-lock-line.ts';
 import {
   mainCheckoutChangeStep,
   personTurnStands,
@@ -181,12 +178,19 @@ import {
   recordStandingTurnRow,
   requestMessageStep,
   standingPersonTurn,
-} from "../tools/aidlc-message-store.ts";
-import { insideProject, mappedRepoTarget } from "../tools/aidlc-workspace-repos.ts";
-import type { planApprovalAskState } from "../tools/aidlc-plan-approval-ask.ts";
-import { aidlcDispatcherInvocation, aidlcToolInvocation, bunLaunchOptionWords, quoteCommandArgument, runtimeHarnessName, singleOrSyncUploadLinked } from "../tools/aidlc-runtime-paths.ts";
-import { claimedCheckoutReopens } from "../tools/aidlc-unit-landing.ts";
-import { RECORDABLE_PROJECT_BYPASSES } from "../tools/aidlc-settings.ts";
+} from '../tools/aidlc-message-store.ts';
+import { insideProject, mappedRepoTarget } from '../tools/aidlc-workspace-repos.ts';
+import type { planApprovalAskState } from '../tools/aidlc-plan-approval-ask.ts';
+import {
+  aidlcDispatcherInvocation,
+  aidlcToolInvocation,
+  bunLaunchOptionWords,
+  quoteCommandArgument,
+  runtimeHarnessName,
+  singleOrSyncUploadLinked,
+} from '../tools/aidlc-runtime-paths.ts';
+import { claimedCheckoutReopens } from '../tools/aidlc-unit-landing.ts';
+import { RECORDABLE_PROJECT_BYPASSES } from '../tools/aidlc-settings.ts';
 import {
   AS_ITS_OWN_COMMAND,
   beginCodeGeneration,
@@ -210,28 +214,56 @@ import {
   setAsideBuildUnderOff,
   stepNextCommand,
   WORKER_BRIEF_SECTIONS,
-} from "../tools/aidlc-testing-posture.ts";
-import { codexPatchMode, RG_SHORT_VALUE_OPTIONS, RG_VALUE_OPTIONS, shellPatchPaths } from "./review-freeze-command.ts";
-import { refuseRuntimeIntegrityViolation } from "./runtime-integrity.ts";
-import { unaskedSystemInstall } from "./system-install.ts";
+} from '../tools/aidlc-testing-posture.ts';
+import {
+  codexPatchMode,
+  RG_SHORT_VALUE_OPTIONS,
+  RG_VALUE_OPTIONS,
+  shellPatchPaths,
+} from './review-freeze-command.ts';
+import { refuseRuntimeIntegrityViolation } from './runtime-integrity.ts';
+import { unaskedSystemInstall } from './system-install.ts';
 
-export { questionsFileHasPendingPlanApproval } from "../tools/aidlc-testing-posture.ts";
+export { questionsFileHasPendingPlanApproval } from '../tools/aidlc-testing-posture.ts';
 
-const HOOK_NAME = "plan-approval-guard";
+const HOOK_NAME = 'plan-approval-guard';
 
-const GUARDED_STAGE = "code-generation";
-const GUARDED_AGENT = "aidlc-developer-agent";
-const STAGE_TARGET = "stage-level";
+const GUARDED_STAGE = 'code-generation';
+const GUARDED_AGENT = 'aidlc-developer-agent';
+const STAGE_TARGET = 'stage-level';
 // Shells and evaluators that run text the lexer does not read: what such a
 // command writes is not visible, so it keeps the build's verdict.
 const SHELL_INTERPRETERS = new Set([
-  ".", "bash", "busybox", "cmd", "dash", "eval", "exec", "fish", "ksh", "powershell", "pwsh", "sh", "source", "zsh",
+  '.',
+  'bash',
+  'busybox',
+  'cmd',
+  'dash',
+  'eval',
+  'exec',
+  'fish',
+  'ksh',
+  'powershell',
+  'pwsh',
+  'sh',
+  'source',
+  'zsh',
 ]);
 // Language runtimes given a program on the command line (`bun -e`, `python -c`)
 // are evaluators of text the lexer does not read either; a script file or a
 // heredoc is a program the person can see.
-const INLINE_CODE_RUNTIMES = new Set(["bun", "deno", "node", "perl", "php", "python", "python2", "python3", "ruby"]);
-const INLINE_CODE_FLAGS = new Set(["-c", "-e", "-E", "-p", "-r", "--eval", "--print", "eval"]);
+const INLINE_CODE_RUNTIMES = new Set([
+  'bun',
+  'deno',
+  'node',
+  'perl',
+  'php',
+  'python',
+  'python2',
+  'python3',
+  'ruby',
+]);
+const INLINE_CODE_FLAGS = new Set(['-c', '-e', '-E', '-p', '-r', '--eval', '--print', 'eval']);
 // AI-DLC's command named in a dynamic command, where a variable or
 // substitution may hide its invocation: a tools script (`aidlc.ts`,
 // `aidlc-<route>.ts`) or the launcher with its extension (`aidlc.exe`,
@@ -243,131 +275,135 @@ const INLINE_CODE_FLAGS = new Set(["-c", "-e", "-E", "-p", "-r", "--eval", "--pr
 // (`R=aidlc`, `ls aidlc`, `aidlc/spaces`), not that command.
 const ENGINE_WORD =
   /(?:(?:^|[\s;|&()<>'"`=:/\\])aidlc(?:(?:-[A-Za-z0-9._-]+)?\.ts|\.exe|\.cmd|\.ps1)|(?:\$\(|`)\s*aidlc)(?=$|[\s;|&()<>'"`])/i;
-const WRITE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
+const WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const SAFE_READ_TOOLS = new Set([
-  "Read",
-  "Glob",
-  "Grep",
-  "WebFetch",
-  "WebSearch",
-  "TodoRead",
-  "TaskOutput",
-  "AskUserQuestion",
-  "fs_read",
-  "file_search",
-  "grep_search",
-  "thinking",
+  'Read',
+  'Glob',
+  'Grep',
+  'WebFetch',
+  'WebSearch',
+  'TodoRead',
+  'TaskOutput',
+  'AskUserQuestion',
+  'fs_read',
+  'file_search',
+  'grep_search',
+  'thinking',
 ]);
 const READ_ONLY_SHELL_COMMANDS = new Set([
-  "[",
-  "basename",
-  "cat",
-  "cmp",
-  "cut",
-  "diff",
-  "dirname",
-  "echo",
-  "file",
-  "grep",
-  "head",
-  "ls",
-  "more",
-  "printf",
-  "pwd",
-  "readlink",
-  "realpath",
-  "rg",
-  "sort",
-  "stat",
-  "tail",
-  "test",
-  "tr",
-  "type",
-  "uniq",
-  "wc",
-  "where",
-  "which",
+  '[',
+  'basename',
+  'cat',
+  'cmp',
+  'cut',
+  'diff',
+  'dirname',
+  'echo',
+  'file',
+  'grep',
+  'head',
+  'ls',
+  'more',
+  'printf',
+  'pwd',
+  'readlink',
+  'realpath',
+  'rg',
+  'sort',
+  'stat',
+  'tail',
+  'test',
+  'tr',
+  'type',
+  'uniq',
+  'wc',
+  'where',
+  'which',
 ]);
 const TRACKED_SHELL_MUTATORS = new Set([
-  "cp",
-  "dd",
-  "install",
-  "mv",
-  "perl",
-  "rm",
-  "sed",
-  "tee",
-  "touch",
-  "truncate",
-  "unlink",
+  'cp',
+  'dd',
+  'install',
+  'mv',
+  'perl',
+  'rm',
+  'sed',
+  'tee',
+  'touch',
+  'truncate',
+  'unlink',
 ]);
 const READ_ONLY_GIT_SUBCOMMANDS = new Set([
-  "branch",
-  "diff",
-  "grep",
-  "log",
-  "ls-files",
-  "rev-parse",
-  "show",
-  "status",
+  'branch',
+  'diff',
+  'grep',
+  'log',
+  'ls-files',
+  'rev-parse',
+  'show',
+  'status',
 ]);
 // PowerShell cmdlets that read and never write, whatever their parameters.
 // Out-File, Set-Content, Add-Content and Tee-Object write files and are not
 // here. They count only where the command is PowerShell (see ShellDialect).
 const READ_ONLY_POWERSHELL_CMDLETS = new Set([
-  "convertfrom-json",
-  "format-custom",
-  "format-hex",
-  "format-list",
-  "format-table",
-  "format-wide",
-  "get-childitem",
-  "get-content",
-  "get-item",
-  "measure-object",
-  "out-null",
-  "out-string",
-  "resolve-path",
-  "select-object",
-  "select-string",
-  "test-path",
-  "write-output",
+  'convertfrom-json',
+  'format-custom',
+  'format-hex',
+  'format-list',
+  'format-table',
+  'format-wide',
+  'get-childitem',
+  'get-content',
+  'get-item',
+  'measure-object',
+  'out-null',
+  'out-string',
+  'resolve-path',
+  'select-object',
+  'select-string',
+  'test-path',
+  'write-output',
 ]);
-const POWERSHELL_SET_LOCATION = new Set(["chdir", "set-location", "sl"]);
+const POWERSHELL_SET_LOCATION = new Set(['chdir', 'set-location', 'sl']);
 
 // The subagent-dispatch tool names across harness payload shapes. Claude Code
 // delivers Task; the adapters translate their native dispatch tools (Kiro's
 // subagent stages, opencode's task, Codex's spawn_agent) into this shape.
-const DISPATCH_TOOLS = new Set(["Task", "Agent"]);
+const DISPATCH_TOOLS = new Set(['Task', 'Agent']);
 // A gate transition moves the state past the issued directive; `next`
 // re-issues it. Both fence decisions name that remedy.
 // The engine's Plan Approval question is the active directive.
-const PLAN_APPROVAL_ASK_OPEN = "the engine is asking the person to approve the plan";
+const PLAN_APPROVAL_ASK_OPEN = 'the engine is asking the person to approve the plan';
 // No build step is the current one: none was handed out, it is another stage's,
 // or it is this stage's gate, a notice or a question that is not the plan's.
-const NO_CURRENT_DIRECTIVE = "AI-DLC is not on the build step";
+const NO_CURRENT_DIRECTIVE = 'AI-DLC is not on the build step';
 const ENGINE_QUESTION_OPEN =
   "the engine is waiting for the person's answer to its recovery question";
 const FINISHED_WORK_WAITS_FOR_THE_PERSON =
-  "Not run: this work is finished, and this runs once the person asks for it in this chat. Tell them what it does " +
-  "and let them decide.";
+  'Not run: this work is finished, and this runs once the person asks for it in this chat. Tell them what it does ' +
+  'and let them decide.';
 // A Unit's build whose Code Generation is approved: the build stays open
 // until its push or Not now, so its stage still reads Code Generation, with
 // nothing left to approve (unitBuildPastCodeGeneration).
-const UNIT_BUILT_ASKED = "the Unit is built and approved, and its code changes only at the person's word";
+const UNIT_BUILT_ASKED =
+  "the Unit is built and approved, and its code changes only at the person's word";
 // Some hosts show the refusal to the person as written: where no message of
 // theirs can be named, only their sentence, since the step is theirs.
-const UNIT_BUILT_SENTENCE = "Your Unit is built and approved: its code changes only when you ask for a change.";
+const UNIT_BUILT_SENTENCE =
+  'Your Unit is built and approved: its code changes only when you ask for a change.';
 // Where a message of theirs can stand behind a change, the step that names it
 // (`log change`), set where the build is read.
 let unitBuiltSaid: string | null = null;
-const UNIT_CHANGE_OTHERWISE = "tell the person what you would change. It is made once they say so.";
+const UNIT_CHANGE_OTHERWISE = 'tell the person what you would change. It is made once they say so.';
 // An AI-DLC command whose spelling the shell reading refused, in such a build.
-const UNIT_BUILT_ENGINE_SPELLING = "Run AI-DLC's command exactly as the step gives it, as a command of its own (no " +
-  "`cd` before it, no pipe or second command after it).";
+const UNIT_BUILT_ENGINE_SPELLING =
+  "Run AI-DLC's command exactly as the step gives it, as a command of its own (no " +
+  '`cd` before it, no pipe or second command after it).';
 // The lead's project at Code Generation while its Units wait on the teams: the
 // board is the step there, so `next` cannot be the way on (leadWaitsOnTeams).
-const TEAMS_WAIT_ASKED = "the lead's project waits on its Units, and its files change only at the person's word";
+const TEAMS_WAIT_ASKED =
+  "the lead's project waits on its Units, and its files change only at the person's word";
 // The wait in the person's own words for the refusal (leadWaitSentence), set where the wait is read.
 let teamsWaitSaid: string | null = null;
 
@@ -375,7 +411,7 @@ let teamsWaitSaid: string | null = null;
 // which `log change` reads too): the build's Unit, or null.
 async function unitBuildPastCodeGeneration(state: string | null): Promise<string | null> {
   try {
-    const { unitPastCodeGeneration } = await import("../tools/aidlc-unit-teams.ts");
+    const { unitPastCodeGeneration } = await import('../tools/aidlc-unit-teams.ts');
     return unitPastCodeGeneration(state);
   } catch {
     return null;
@@ -388,13 +424,18 @@ async function unitBuildPastCodeGeneration(state: string | null): Promise<string
 // theirs ends it, as for a system install. Ids only; never on an unattended
 // run; a row that cannot be read names nothing.
 function requestedUnitChange(projectDir: string, unit: string): AuditShardEvent | null {
-  if (process.env.AIDLC_UNATTENDED === "1") return null;
+  if (process.env.AIDLC_UNATTENDED === '1') return null;
   try {
-    return readAuditShardEvents(projectDir).findLast((row) => {
-      if (row.event !== "UNIT_CHANGE_REQUESTED" || auditBlockField(row.block, "Unit") !== unit) return false;
-      const id = auditBlockField(row.block, "Message Id");
-      return id !== null && "message" in proveMessage(projectDir, id, "request", { request: true });
-    }) ?? null;
+    return (
+      readAuditShardEvents(projectDir).findLast((row) => {
+        if (row.event !== 'UNIT_CHANGE_REQUESTED' || auditBlockField(row.block, 'Unit') !== unit)
+          return false;
+        const id = auditBlockField(row.block, 'Message Id');
+        return (
+          id !== null && 'message' in proveMessage(projectDir, id, 'request', { request: true })
+        );
+      }) ?? null
+    );
   } catch {
     return null;
   }
@@ -403,10 +444,14 @@ function requestedUnitChange(projectDir: string, unit: string): AuditShardEvent 
 // The lead's project waits on the teams on this state, as its last board
 // recorded it: the wait for the row and the refusal's sentence, or null. Loaded
 // only where no current step names Code Generation.
-async function leadWaitsHere(projectDir: string, state: string | null): Promise<{ field: string; sentence: string } | null> {
+async function leadWaitsHere(
+  projectDir: string,
+  state: string | null,
+): Promise<{ field: string; sentence: string } | null> {
   if (state === null) return null;
   try {
-    const { leadWaitsOnTeams, leadWaitSentence, waitingField } = await import("../tools/aidlc-unit-teams.ts");
+    const { leadWaitsOnTeams, leadWaitSentence, waitingField } =
+      await import('../tools/aidlc-unit-teams.ts');
     const waiting = leadWaitsOnTeams(projectDir, state);
     if (waiting === null) return null;
     // Loaded only at the wait: whether anyone can take a Unit yet. It changes
@@ -414,7 +459,7 @@ async function leadWaitsHere(projectDir: string, state: string | null): Promise<
     // Units open to take.
     let planNotShared = false;
     try {
-      planNotShared = (await import("../tools/aidlc-unit.ts")).planNotSharedHere(projectDir);
+      planNotShared = (await import('../tools/aidlc-unit.ts')).planNotSharedHere(projectDir);
     } catch {
       // The wait is said as it is for Units open to take.
     }
@@ -428,15 +473,18 @@ async function leadWaitsHere(projectDir: string, state: string | null): Promise<
 // latest turn with no decision after it (the system install's rule), never on
 // an unattended run.
 function personsAskStands(projectDir: string): AuditShardEvent | null {
-  return process.env.AIDLC_UNATTENDED === "1" ? null : standingPersonTurn(projectDir, "plain", { requests: true });
+  return process.env.AIDLC_UNATTENDED === '1'
+    ? null
+    : standingPersonTurn(projectDir, 'plain', { requests: true });
 }
 // Under strict every landing of the stage checks the main checkout against the
 // stage's start (assertAggregateSourceBeforeMerge), so nothing else changes it
 // while a parallel batch is out but the files the person asked to change
 // (mainCheckoutChangeAllowed), which the landings keep.
 const SWARM_MAIN_CHECKOUT_HELD =
-  "While the Units are built in parallel, the main checkout changes only by their landings, so each landing can check it";
-const SWARM_MAIN_CHECKOUT_LATER = "A change the person asks for in the main checkout can be made once Code Generation is over.";
+  'While the Units are built in parallel, the main checkout changes only by their landings, so each landing can check it';
+const SWARM_MAIN_CHECKOUT_LATER =
+  'A change the person asks for in the main checkout can be made once Code Generation is over.';
 // A change the parallel build does not let through anywhere else: a folder it
 // did not prepare, a Unit's worktree after its plan changed, two worktrees at
 // once, a step that lists no Unit.
@@ -493,7 +541,7 @@ export interface PlanApprovalVerdict {
  * workflow does not build, carries the wrong contract line for an approved
  * plan, or carries the marker lines without the brief they head.
  */
-export type HandoffDefect = "targets" | "unknown-target" | "contract" | "brief";
+export type HandoffDefect = 'targets' | 'unknown-target' | 'contract' | 'brief';
 
 function approvalEvidenceIsCurrent(evidence: UnitEvidence | undefined): boolean {
   return (
@@ -545,12 +593,9 @@ export function evaluatePlanApprovalDispatch(
     if (handed === null) markedStages.push(GUARDED_STAGE);
     else markedUnits.push(handed);
   }
-  const mentioned = [
-    ...markedUnits,
-    ...markedStages.map((stage) => `stage:${stage}`),
-  ];
+  const mentioned = [...markedUnits, ...markedStages.map((stage) => `stage:${stage}`)];
   if (markedUnits.length + markedStages.length !== 1) {
-    return { block: true, mentioned, handoff: "targets" };
+    return { block: true, mentioned, handoff: 'targets' };
   }
   const target =
     markedUnits.length === 1
@@ -566,17 +611,24 @@ export function evaluatePlanApprovalDispatch(
   const appendixInBrief =
     target !== undefined && promptCarriesReviewAppendix(promptText, target.reviewAppendix);
   const approved = approvalEvidenceIsCurrent(target);
-  const contractMatches = (handed !== undefined && contractMarkers.length === 0) ||
+  const contractMatches =
+    (handed !== undefined && contractMarkers.length === 0) ||
     (contractMarkers.length === 1 && contractMarkers[0] === target?.contractHash);
   // The marker lines head the brief; alone they hand the developer none of the
   // plan or instructions the approval covers. The brief's own sections, as the
   // brief command prints them, say the brief is there.
   const briefCarried = handed !== undefined || promptCarriesBriefSections(promptText);
-  const handoff: HandoffDefect | undefined = target === undefined
-    ? "unknown-target"
-    : approved && !contractMatches ? "contract" : approved && !briefCarried ? "brief" : undefined;
+  const handoff: HandoffDefect | undefined =
+    target === undefined
+      ? 'unknown-target'
+      : approved && !contractMatches
+        ? 'contract'
+        : approved && !briefCarried
+          ? 'brief'
+          : undefined;
   return {
-    block: target === undefined || !approved || !contractMatches || appendixInBrief || !briefCarried,
+    block:
+      target === undefined || !approved || !contractMatches || appendixInBrief || !briefCarried,
     mentioned,
     ...(appendixInBrief ? { appendixInBrief: true } : {}),
     ...(handoff ? { handoff } : {}),
@@ -586,20 +638,19 @@ export function evaluatePlanApprovalDispatch(
 /** One line of each of the brief's section families, whitespace-folded: the
  *  plan and instructions headings in their fence-on or fence-off wording. */
 export function promptCarriesBriefSections(promptText: string): boolean {
-  const fold = (text: string): string => text.replace(/\s+/g, " ").trim();
+  const fold = (text: string): string => text.replace(/\s+/g, ' ').trim();
   const folded = fold(promptText);
-  return WORKER_BRIEF_SECTIONS.every((family) => family.some((heading) => folded.includes(fold(heading))));
+  return WORKER_BRIEF_SECTIONS.every((family) =>
+    family.some((heading) => folded.includes(fold(heading))),
+  );
 }
 
-function promptCarriesReviewAppendix(
-  promptText: string,
-  appendix: string | undefined,
-): boolean {
+function promptCarriesReviewAppendix(promptText: string, appendix: string | undefined): boolean {
   if (!appendix) return false;
-  const fold = (text: string): string => text.replace(/\s+/g, " ").trim();
+  const fold = (text: string): string => text.replace(/\s+/g, ' ').trim();
   // The heading alone is not evidence: a brief may legitimately mention that a
   // review exists. The appendix's content lines are.
-  const content = fold(appendix.replace(/^\s*##[ \t]*Review\b[^\n]*/i, ""));
+  const content = fold(appendix.replace(/^\s*##[ \t]*Review\b[^\n]*/i, ''));
   if (content.length === 0) return false;
   return fold(promptText).includes(content);
 }
@@ -609,7 +660,8 @@ function promptCarriesReviewAppendix(
 // open, since a bare `next` routes the main workflow. Reset at the start of
 // every call, since an adapter can run several calls through this module
 // (runHookHere), and the command is worked out only when a refusal names it.
-let judgedStep: { projectDir: string; marker: ActiveDirectiveMarker | null; next?: string } | null = null;
+let judgedStep: { projectDir: string; marker: ActiveDirectiveMarker | null; next?: string } | null =
+  null;
 // AI-DLC's own `next` in the call, when it carries the person's words in a
 // request file (mutationIntent): a refusal names it, flags and file whole, in
 // place of the step's `next`, so their words go on with it. Kept out of
@@ -618,7 +670,7 @@ let judgedStep: { projectDir: string; marker: ActiveDirectiveMarker | null; next
 let judgedNext: EngineInvocation | null = null;
 
 function workflowNext(): string {
-  return `${aidlcToolInvocation("orchestrate")} next`;
+  return `${aidlcToolInvocation('orchestrate')} next`;
 }
 
 function stepNext(): string {
@@ -643,39 +695,45 @@ function nextOnItsOwn(wayOn: EngineInvocation | null = null): string {
 export type BriefTargets = Array<string | null>;
 
 function issuanceTargets(issued: CodeGenerationIssuance): BriefTargets {
-  return issued.kind === "invoke-swarm" ? issued.units : [issued.unit?.trim() || null];
+  return issued.kind === 'invoke-swarm' ? issued.units : [issued.unit?.trim() || null];
 }
 
 // The `brief` that hands the developer one target and its contract, for the
 // targets the current step builds, else for the one target the handoff names.
 // Never a placeholder: a refusal names only commands that run as printed.
 function briefCommand(mentioned: string[], targets: BriefTargets | null = null): string {
-  const tool = aidlcToolInvocation("testing-posture");
-  const named = targets && targets.length > 0
-    ? targets
-    : mentioned.length === 1
-      ? [mentioned[0] === `stage:${GUARDED_STAGE}` ? null : mentioned[0]]
-      : null;
+  const tool = aidlcToolInvocation('testing-posture');
+  const named =
+    targets && targets.length > 0
+      ? targets
+      : mentioned.length === 1
+        ? [mentioned[0] === `stage:${GUARDED_STAGE}` ? null : mentioned[0]]
+        : null;
   if (named === null) {
-    return `\`${tool} brief\` for the target the current step names (\`--unit\` and its Unit, or ` +
-      "`--stage-level` for zero-Unit work)";
+    return (
+      `\`${tool} brief\` for the target the current step names (\`--unit\` and its Unit, or ` +
+      '`--stage-level` for zero-Unit work)'
+    );
   }
   return named
-    .map((unit) => `\`${tool} brief ${unit === null ? "--stage-level" : `--unit ${quoteCommandArgument(unit)}`}\``)
-    .join(" or ");
+    .map(
+      (unit) =>
+        `\`${tool} brief ${unit === null ? '--stage-level' : `--unit ${quoteCommandArgument(unit)}`}\``,
+    )
+    .join(' or ');
 }
 
 export function appendixBlockReason(mentioned: string[]): string {
   const scope =
     mentioned[0] === `stage:${GUARDED_STAGE}`
-      ? "the zero-Unit stage-level implementation"
+      ? 'the zero-Unit stage-level implementation'
       : `unit ${mentioned[0]}`;
   return (
     `Code generation cannot start for ${scope} because the developer handoff carries the ` +
     "plan's terminal `## Review` appendix. That appendix is excluded from the approval " +
-    "fingerprint, so nobody approved it as work. Hand the developer the plan BODY and the " +
+    'fingerprint, so nobody approved it as work. Hand the developer the plan BODY and the ' +
     `unit-test instructions only: run ${briefCommand(mentioned)} and ` +
-    "pass its output verbatim, then retry the handoff."
+    'pass its output verbatim, then retry the handoff.'
   );
 }
 
@@ -688,13 +746,15 @@ export function appendixBlockReason(mentioned: string[]): string {
 // An isolated run's build comes from that command again, never a bare `next`.
 function nextAfterPlanClause(planApprovalOff: boolean, handsOver: boolean): string {
   if (planApprovalOff) {
-    return "plan approval is off for this work, so it starts the build without asking anyone; " +
-      "do not ask the person to approve the plan.";
+    return (
+      'plan approval is off for this work, so it starts the build without asking anyone; ' +
+      'do not ask the person to approve the plan.'
+    );
   }
-  const again = stepNext() === workflowNext() ? "the `next`" : "that command again";
+  const again = stepNext() === workflowNext() ? 'the `next`' : 'that command again';
   return handsOver
     ? `the engine asks the person to approve the plan, and ${again} after their answer hands over the build.`
-    : "the engine asks the person to approve it before any code is written.";
+    : 'the engine asks the person to approve it before any code is written.';
 }
 
 // The block reason handed back to the conductor through the harness's
@@ -710,17 +770,17 @@ export function blockReason(
   const scope =
     mentioned.length === 1
       ? mentioned[0] === `stage:${GUARDED_STAGE}`
-        ? "the zero-Unit stage-level implementation"
+        ? 'the zero-Unit stage-level implementation'
         : `unit ${mentioned[0]}`
       : mentioned.length > 1
-        ? `one target, but the brief names several (${mentioned.join(", ")})`
-        : "one target, but the brief does not name it";
+        ? `one target, but the brief names several (${mentioned.join(', ')})`
+        : 'one target, but the brief does not name it';
   return (
     `Code generation cannot start for ${scope} because its plan and test instructions are ` +
-    `not approved yet.${detail ? ` Reason: ${detail.replace(/\.+$/, "")}.` : ""} Finish code-generation-plan.md and ` +
+    `not approved yet.${detail ? ` Reason: ${detail.replace(/\.+$/, '')}.` : ''} Finish code-generation-plan.md and ` +
     `unit-test-instructions.md, then run ${nextOnItsOwn()}: ${nextAfterPlanClause(planApprovalOff, true)} Then hand the ` +
     `developer the output of ${briefCommand(mentioned, targets)} first, as printed: it names the one ` +
-    "target and its Testing Contract."
+    'target and its Testing Contract.'
   );
 }
 
@@ -731,19 +791,20 @@ export function handoffBlockReason(
   cause: HandoffDefect,
   targets: BriefTargets | null = null,
 ): string {
-  const what = cause === "targets"
-    ? mentioned.length > 1
-      ? `names several targets (${mentioned.join(", ")})`
-      : "names no target"
-    : cause === "unknown-target"
-      ? `names ${mentioned[0]}, which is not a Code Generation target of this workflow`
-      : cause === "brief"
-        ? "carries the marker lines without the brief they head"
-        : "has an AIDLC-TESTING-CONTRACT line that is missing, repeated, or not the approved plan's";
+  const what =
+    cause === 'targets'
+      ? mentioned.length > 1
+        ? `names several targets (${mentioned.join(', ')})`
+        : 'names no target'
+      : cause === 'unknown-target'
+        ? `names ${mentioned[0]}, which is not a Code Generation target of this workflow`
+        : cause === 'brief'
+          ? 'carries the marker lines without the brief they head'
+          : "has an AIDLC-TESTING-CONTRACT line that is missing, repeated, or not the approved plan's";
   return (
     `Code generation cannot start: the developer handoff ${what}. Hand the developer the output of ` +
     `${briefCommand(mentioned, targets)} first, exactly as printed: it names the one target and its ` +
-    "Testing Contract. Do not write AIDLC-UNIT, AIDLC-STAGE, or AIDLC-TESTING-CONTRACT lines yourself."
+    'Testing Contract. Do not write AIDLC-UNIT, AIDLC-STAGE, or AIDLC-TESTING-CONTRACT lines yourself.'
   );
 }
 
@@ -751,10 +812,7 @@ export function handoffBlockReason(
  * The evaluator's reason for the first mentioned target whose receipt is not
  * valid, or null when every mentioned target is approved or unknown.
  */
-export function receiptDetail(
-  evidence: UnitEvidence[],
-  mentioned: string[],
-): string | null {
+export function receiptDetail(evidence: UnitEvidence[], mentioned: string[]): string | null {
   for (const name of mentioned) {
     const unit = name === `stage:${GUARDED_STAGE}` ? null : name;
     const match = evidence.find((entry) => entry.unit === unit);
@@ -783,14 +841,16 @@ export function mutationBlockReason(
   // cannot run, and Codex applies it before any shell does.
   codexOnWindows = false,
 ): string {
-  const scope = unit === null ? "the zero-Unit stage-level implementation" : `unit ${unit}`;
+  const scope = unit === null ? 'the zero-Unit stage-level implementation' : `unit ${unit}`;
   const unread = opaqueShell && unreadShell;
-  const unreadLine = unread ? "This shell command could not be read, so AI-DLC cannot tell whether it writes files. " : "";
+  const unreadLine = unread
+    ? 'This shell command could not be read, so AI-DLC cannot tell whether it writes files. '
+    : '';
   const action = unread
-    ? "run it"
+    ? 'run it'
     : opaqueShell
-    ? "run mutation-capable shell commands"
-    : "modify workspace paths";
+      ? 'run mutation-capable shell commands'
+      : 'modify workspace paths';
   // A build reviewed under its plan, whose contract moved after the review, and
   // whose plan the person has not asked to see again (codeGenerationBuildFinishes):
   // the moved contract is for the next plan, so no approval is promised. A
@@ -800,22 +860,26 @@ export function mutationBlockReason(
     return (
       unreadLine +
       `Code generation cannot ${action} for ${scope}: its build was reviewed under the approved plan, and ` +
-      "the Testing Contract changed after that review, which applies from the next plan. Writes inside the " +
+      'the Testing Contract changed after that review, which applies from the next plan. Writes inside the ' +
       `selected code-generation record directory remain available. Run ${nextOnItsOwn()}: it says what this ` +
-      "build does next."
+      'build does next.'
     );
   }
   return (
     unreadLine +
     `Code generation cannot ${action} for ${scope} because ` +
     `the plan, unit-test instructions, and current Testing Contract do not have a current ` +
-    `matching approval.${detail ? ` Reason: ${detail.replace(/\.+$/, "")}.` : ""}` +
-    (unread ? " A read written out, naming each file (for example `cat src/app.ts`), runs while the plan waits." : "") +
+    `matching approval.${detail ? ` Reason: ${detail.replace(/\.+$/, '')}.` : ''}` +
+    (unread
+      ? ' A read written out, naming each file (for example `cat src/app.ts`), runs while the plan waits.'
+      : '') +
     (unread && patchUnseen
       ? " An apply_patch with its patch in the command itself (`apply_patch <<'PATCH'`, the patch, then `PATCH` on its own line) is read as the writes it names." +
-        (codexOnWindows ? " On Windows Codex applies that form itself, before PowerShell reads it, so it works there too." : "")
-      : "") +
-    " Writes inside the selected code-generation record directory remain " +
+        (codexOnWindows
+          ? ' On Windows Codex applies that form itself, before PowerShell reads it, so it works there too.'
+          : '')
+      : '') +
+    ' Writes inside the selected code-generation record directory remain ' +
     `available for planning. When the plan is ready, run ${nextOnItsOwn()}: ${nextAfterPlanClause(planApprovalOff, false)}`
   );
 }
@@ -827,8 +891,8 @@ function engineQuestionOpenReason(): string {
   return (
     "Code changes wait while AI-DLC's recovery question is open. Answer it first: " +
     `run ${nextOnItsOwn()} to show the question again, then carry out the choice the person makes. ` +
-    "Reading, `next`, and the commands that carry out the choice they picked still work, " +
-    "as do the record-folder edits a picked fix needs."
+    'Reading, `next`, and the commands that carry out the choice they picked still work, ' +
+    'as do the record-folder edits a picked fix needs.'
   );
 }
 
@@ -840,7 +904,7 @@ function engineQuestionOpenReason(): string {
  */
 interface PlanStanding {
   scope: string;
-  stands: "approved" | "earlier" | "off";
+  stands: 'approved' | 'earlier' | 'off';
 }
 
 // What ends an authority refusal, said the same way under every Guard Policy:
@@ -862,35 +926,40 @@ function authorityRemedy(
   if (reason === PLAN_APPROVAL_ASK_OPEN) {
     // The question is still open, so only an approval of these exact files is
     // the person's approval; any other answer they gave is carried out by `next`.
-    if (standing?.stands === "approved") {
-      return `The person has approved the plan for ${standing.scope}. Run ${nextOnItsOwn()}, ` +
-        "and follow the step it prints.";
+    if (standing?.stands === 'approved') {
+      return (
+        `The person has approved the plan for ${standing.scope}. Run ${nextOnItsOwn()}, ` +
+        'and follow the step it prints.'
+      );
     }
-    if (asked === "answered") {
-      return `The person has answered the plan question. Run ${nextOnItsOwn()}, and follow the step ` +
-        "it prints: it carries out their choice. Do not show them the question again.";
+    if (asked === 'answered') {
+      return (
+        `The person has answered the plan question. Run ${nextOnItsOwn()}, and follow the step ` +
+        'it prints: it carries out their choice. Do not show them the question again.'
+      );
     }
     // Once they reply while editing, the ask tool's step records it (editingReply).
-    if (asked === "editing") {
+    if (asked === 'editing') {
       return editingReply
         ? `The person is editing the plan files themselves and has replied since: ${editingReply}. Then run ` +
-          `${nextOnItsOwn()}, and follow the step it prints.`
-        : "The person is editing the plan files themselves: leave those files to them. When they say " +
-          `they are done, run ${nextOnItsOwn()}, and follow the step it prints.`;
+            `${nextOnItsOwn()}, and follow the step it prints.`
+        : 'The person is editing the plan files themselves: leave those files to them. When they say ' +
+            `they are done, run ${nextOnItsOwn()}, and follow the step it prints.`;
     }
     // Some hosts show this refusal to the person as written, so it is only their
     // sentence; the agent's steps for it are in the skill's refusal clause.
-    return "Nothing is built or changed while the plan waits for your approval.";
+    return 'Nothing is built or changed while the plan waits for your approval.';
   }
-  const stands = standing === null
-    ? ""
-    : standing.stands === "earlier"
-      ? `The person approved an earlier version of the plan for ${standing.scope}, and the Guard Policy ` +
-        "lets the build go on with the changes: do not ask them to approve it again yourself. "
-      : standing.stands === "off"
-        ? `Plan approval is off for the plan for ${standing.scope}, so it needs no approval: ` +
-          "do not ask the person to approve it. "
-        : `The plan for ${standing.scope} is already approved: do not ask the person to approve it again yourself. `;
+  const stands =
+    standing === null
+      ? ''
+      : standing.stands === 'earlier'
+        ? `The person approved an earlier version of the plan for ${standing.scope}, and the Guard Policy ` +
+          'lets the build go on with the changes: do not ask them to approve it again yourself. '
+        : standing.stands === 'off'
+          ? `Plan approval is off for the plan for ${standing.scope}, so it needs no approval: ` +
+            'do not ask the person to approve it. '
+          : `The plan for ${standing.scope} is already approved: do not ask the person to approve it again yourself. `;
   return `${reason}. ${stands}Run ${nextOnItsOwn(wayOn)}, and follow the step it prints.`;
 }
 
@@ -907,15 +976,15 @@ function authorityBlockReason(
     return `${authorityRemedy(reason, standing)} ${heldWayOn ?? SWARM_MAIN_CHECKOUT_LATER}`;
   }
   if (
-    reason === ENGINE_QUESTION_OPEN || reason === PLAN_APPROVAL_ASK_OPEN || reason === UNIT_BUILT_ASKED ||
-    reason === UNIT_BUILT_ENGINE_SPELLING || reason === TEAMS_WAIT_ASKED
+    reason === ENGINE_QUESTION_OPEN ||
+    reason === PLAN_APPROVAL_ASK_OPEN ||
+    reason === UNIT_BUILT_ASKED ||
+    reason === UNIT_BUILT_ENGINE_SPELLING ||
+    reason === TEAMS_WAIT_ASKED
   ) {
     return authorityRemedy(reason, standing, asked, editingReply);
   }
-  return (
-    "Code generation cannot start: " +
-    authorityRemedy(reason, standing, null, null, wayOn)
-  );
+  return 'Code generation cannot start: ' + authorityRemedy(reason, standing, null, null, wayOn);
 }
 
 // Where the person's approval stands for the target a stale or waiting
@@ -923,36 +992,42 @@ function authorityBlockReason(
 // directive again: receipt-backed approval of these exact files, or (with the
 // fence lowered) an earlier approval the build may go on from. Null when
 // neither holds, or when that cannot be told, so nothing is claimed.
-function planStanding(projectDir: string, marker: ActiveDirectiveMarker | null): PlanStanding | null {
+function planStanding(
+  projectDir: string,
+  marker: ActiveDirectiveMarker | null,
+): PlanStanding | null {
   if (marker?.version !== 2 || normalizeStageName(marker.stage) !== GUARDED_STAGE) return null;
   const issued = codeGenerationIssuance(marker, true);
   if (issued === null) return null;
   const targets = issuanceTargets(issued);
-  const kinds = new Set<PlanStanding["stands"]>();
+  const kinds = new Set<PlanStanding['stands']>();
   try {
     for (const unit of targets) {
       const approval = evaluateCodeGenerationApproval(projectDir, { unit }, issued);
       // Plan approval off built this plan without asking: nobody approved it.
       if (approval.skipped) {
-        kinds.add("off");
+        kinds.add('off');
         continue;
       }
       if (approval.ok) {
-        kinds.add("approved");
+        kinds.add('approved');
         continue;
       }
       if (!codeGenerationExecutionAllowed(projectDir, { unit }, approval, issued)) return null;
-      kinds.add("earlier");
+      kinds.add('earlier');
     }
   } catch {
     return null;
   }
   // Mixed standings across a group are said as the least the person gave.
-  const stands = kinds.has("earlier") ? "earlier" : kinds.has("approved") ? "approved" : "off";
+  const stands = kinds.has('earlier') ? 'earlier' : kinds.has('approved') ? 'approved' : 'off';
   return {
-    scope: issued.kind === "invoke-swarm"
-      ? `Units ${targets.join(", ")}`
-      : targets[0] === null ? "the zero-Unit stage-level implementation" : `unit ${targets[0]}`,
+    scope:
+      issued.kind === 'invoke-swarm'
+        ? `Units ${targets.join(', ')}`
+        : targets[0] === null
+          ? 'the zero-Unit stage-level implementation'
+          : `unit ${targets[0]}`,
     stands,
   };
 }
@@ -961,7 +1036,7 @@ function planStanding(projectDir: string, marker: ActiveDirectiveMarker | null):
 // chat compacted, the state moved). Empty when nothing was recorded.
 function outOfDateClause(marker: ActiveDirectiveMarker): string {
   const why = activeDirectiveOutOfDateReason(marker);
-  return why === null ? "" : `: ${why}`;
+  return why === null ? '' : `: ${why}`;
 }
 
 // The refusal's reason for a step that is not the build: why it went out of
@@ -980,12 +1055,12 @@ export function knownUnits(projectDir: string, recordDir: string): string[] {
   const units = new Set<string>();
   try {
     const dag = resolveBoltDag(projectDir);
-    if (dag.state === "ok") for (const u of dag.units) units.add(u);
+    if (dag.state === 'ok') for (const u of dag.units) units.add(u);
   } catch {
     // DAG resolution is best-effort here.
   }
   try {
-    const constructionDir = join(recordDir, "construction");
+    const constructionDir = join(recordDir, 'construction');
     if (existsSync(constructionDir)) {
       for (const entry of readdirSync(constructionDir, { withFileTypes: true })) {
         if (entry.isDirectory() && entry.name !== GUARDED_STAGE) units.add(entry.name);
@@ -1001,8 +1076,8 @@ export function knownUnits(projectDir: string, recordDir: string): string[] {
 function planAppendixFor(projectDir: string, unit: string | null): string | undefined {
   try {
     const plan = readFileSync(
-      join(codeGenerationRecordDir(projectDir, unit), "code-generation-plan.md"),
-      "utf-8",
+      join(codeGenerationRecordDir(projectDir, unit), 'code-generation-plan.md'),
+      'utf-8',
     );
     const appendix = planReviewAppendix(plan);
     return appendix.trim().length > 0 ? appendix : undefined;
@@ -1011,7 +1086,11 @@ function planAppendixFor(projectDir: string, unit: string | null): string | unde
   }
 }
 
-export function gatherUnitEvidence(projectDir: string, units: string[], issued?: CodeGenerationIssuance): UnitEvidence[] {
+export function gatherUnitEvidence(
+  projectDir: string,
+  units: string[],
+  issued?: CodeGenerationIssuance,
+): UnitEvidence[] {
   return units.map((unit) => {
     const approval = evaluateCodeGenerationApproval(projectDir, { unit }, issued);
     const reviewAppendix = planAppendixFor(projectDir, unit);
@@ -1030,7 +1109,11 @@ export function gatherUnitEvidence(projectDir: string, units: string[], issued?:
   });
 }
 
-export function gatherApprovalEvidence(projectDir: string, units: string[], issued?: CodeGenerationIssuance): UnitEvidence[] {
+export function gatherApprovalEvidence(
+  projectDir: string,
+  units: string[],
+  issued?: CodeGenerationIssuance,
+): UnitEvidence[] {
   const stageApproval = evaluateCodeGenerationApproval(projectDir, { unit: null }, issued);
   const reviewAppendix = planAppendixFor(projectDir, null);
   return [
@@ -1052,38 +1135,33 @@ export function gatherApprovalEvidence(projectDir: string, units: string[], issu
 
 function isWithinDir(path: string, dir: string): boolean {
   const rel = relative(dir, path);
-  return rel === "" || (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`));
+  return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`));
 }
 
 function sameDirectoryIdentity(left: string, right: string): boolean {
   try {
     const actual = lstatSync(left, { bigint: true });
     const expected = lstatSync(right, { bigint: true });
-    return actual.isDirectory() && expected.isDirectory() &&
-      actual.ino !== 0n && actual.ino === expected.ino && actual.dev === expected.dev;
+    return (
+      actual.isDirectory() &&
+      expected.isDirectory() &&
+      actual.ino !== 0n &&
+      actual.ino === expected.ino &&
+      actual.dev === expected.dev
+    );
   } catch {
     return false;
   }
 }
 
-function isTrustedRecordTarget(
-  projectDir: string,
-  target: string,
-  recordDir: string,
-): boolean {
+function isTrustedRecordTarget(projectDir: string, target: string, recordDir: string): boolean {
   try {
     const projectLexical = resolve(projectDir);
     const projectReal = realpathSync(projectLexical);
     const targetAbs = resolve(target);
     const recordAbs = resolve(recordDir);
-    assertNoSymlinkInChainOrThrow(
-      projectReal,
-      relative(projectLexical, recordAbs),
-    );
-    assertNoSymlinkInChainOrThrow(
-      projectReal,
-      relative(projectLexical, targetAbs),
-    );
+    assertNoSymlinkInChainOrThrow(projectReal, relative(projectLexical, recordAbs));
+    assertNoSymlinkInChainOrThrow(projectReal, relative(projectLexical, targetAbs));
     return isWithinDir(targetAbs, recordAbs);
   } catch {
     return false;
@@ -1098,9 +1176,13 @@ function isTrustedRecordTarget(
 // that repo's folder. A named folder covers what is under it, and a bare file
 // name covers that name anywhere. When the plans name no path, only a document
 // (Markdown or plain text) is beside the build.
-const DOCUMENT_EXTENSIONS = new Set([".md", ".markdown", ".txt", ".rst", ".adoc"]);
+const DOCUMENT_EXTENSIONS = new Set(['.md', '.markdown', '.txt', '.rst', '.adoc']);
 
-function isPlanWaitSideWrite(projectDir: string, target: string, planPaths: string[] | null): boolean {
+function isPlanWaitSideWrite(
+  projectDir: string,
+  target: string,
+  planPaths: string[] | null,
+): boolean {
   let spelled: string;
   try {
     const projectLexical = resolve(projectDir);
@@ -1114,14 +1196,19 @@ function isPlanWaitSideWrite(projectDir: string, target: string, planPaths: stri
       if (
         isWithinDir(targetAbs, resolve(dirname(spacesRoot(projectDir)))) ||
         isWithinDir(targetAbs, resolve(projectLexical, harnessDir()))
-      ) return false;
-      assertNoSymlinkInChainOrThrow(realpathSync(projectLexical), relative(projectLexical, targetAbs));
-      spelled = relative(projectLexical, targetAbs).split(sep).join("/");
+      )
+        return false;
+      assertNoSymlinkInChainOrThrow(
+        realpathSync(projectLexical),
+        relative(projectLexical, targetAbs),
+      );
+      spelled = relative(projectLexical, targetAbs).split(sep).join('/');
     }
   } catch {
     return false;
   }
-  if (planPaths === null || planPaths.length === 0) return DOCUMENT_EXTENSIONS.has(extname(target).toLowerCase());
+  if (planPaths === null || planPaths.length === 0)
+    return DOCUMENT_EXTENSIONS.has(extname(target).toLowerCase());
   return !plansNamePath(spelled, planPaths);
 }
 
@@ -1134,7 +1221,8 @@ function inProjectSpelling(projectDir: string, target: string): string {
   const projectLexical = resolve(projectDir);
   if (isWithinDir(target, projectLexical)) return target;
   for (let folder = target; ; folder = dirname(folder)) {
-    if (sameDirectoryIdentity(folder, projectLexical)) return join(projectLexical, relative(folder, target));
+    if (sameDirectoryIdentity(folder, projectLexical))
+      return join(projectLexical, relative(folder, target));
     if (dirname(folder) === folder) return target;
   }
 }
@@ -1152,7 +1240,8 @@ function isOutsideProject(projectDir: string, target: string): boolean {
 // when that module cannot be read, which keeps the ordinary refusal.
 function buildFinishes(projectDir: string, unit: string | null): boolean {
   try {
-    const ask = require("../tools/aidlc-plan-approval-ask.ts") as typeof import("../tools/aidlc-plan-approval-ask.ts");
+    const ask =
+      require('../tools/aidlc-plan-approval-ask.ts') as typeof import('../tools/aidlc-plan-approval-ask.ts');
     return ask.codeGenerationBuildFinishes(projectDir, unit);
   } catch {
     return false;
@@ -1164,8 +1253,11 @@ function buildFinishes(projectDir: string, unit: string | null): boolean {
 // Null when that module cannot be read.
 function planApprovalPlanNamedPaths(projectDir: string, unit?: string | null): string[] | null {
   try {
-    const ask = require("../tools/aidlc-plan-approval-ask.ts") as typeof import("../tools/aidlc-plan-approval-ask.ts");
-    return unit === undefined ? ask.planApprovalPlanNamedPaths(projectDir) : ask.codeGenerationPlanNamedPaths(projectDir, unit);
+    const ask =
+      require('../tools/aidlc-plan-approval-ask.ts') as typeof import('../tools/aidlc-plan-approval-ask.ts');
+    return unit === undefined
+      ? ask.planApprovalPlanNamedPaths(projectDir)
+      : ask.codeGenerationPlanNamedPaths(projectDir, unit);
   } catch {
     return null;
   }
@@ -1184,7 +1276,10 @@ function parkedBuildPlansNamedPaths(projectDir: string): string[] | null {
     // Every Unit's plan waits.
   }
   const named: string[] = [];
-  for (const unit of [null, ...knownUnits(projectDir, docsRoot(projectDir)).filter((unit) => !built.has(unit))]) {
+  for (const unit of [
+    null,
+    ...knownUnits(projectDir, docsRoot(projectDir)).filter((unit) => !built.has(unit)),
+  ]) {
     const paths = planApprovalPlanNamedPaths(projectDir, unit);
     if (paths === null) return null;
     named.push(...paths);
@@ -1196,7 +1291,11 @@ function parkedBuildPlansNamedPaths(projectDir: string): string[] | null {
 // AI-DLC's own command the admission holds and whose every seen target is
 // beside the build against the plans `planPaths` reads (read only when there
 // is a target), so a command that names no file it writes passes.
-function besideTheBuild(projectDir: string, mutation: MutationIntent, planPaths: () => string[] | null): boolean {
+function besideTheBuild(
+  projectDir: string,
+  mutation: MutationIntent,
+  planPaths: () => string[] | null,
+): boolean {
   if (mutation.engineRefused) return false;
   const paths = mutation.targets.length > 0 ? planPaths() : null;
   return mutation.targets.every((candidate) => isPlanWaitSideWrite(projectDir, candidate, paths));
@@ -1211,10 +1310,20 @@ function isRepliedPlanFileTarget(projectDir: string, target: string, editable: s
   try {
     const projectLexical = resolve(projectDir);
     const targetAbs = resolve(target);
-    if (!editable.some((file) => normalizeDriveLetter(resolve(file)) === normalizeDriveLetter(targetAbs))) return false;
-    assertNoSymlinkInChainOrThrow(realpathSync(projectLexical), relative(projectLexical, targetAbs));
+    if (
+      !editable.some(
+        (file) => normalizeDriveLetter(resolve(file)) === normalizeDriveLetter(targetAbs),
+      )
+    )
+      return false;
+    assertNoSymlinkInChainOrThrow(
+      realpathSync(projectLexical),
+      relative(projectLexical, targetAbs),
+    );
     const existing = lstatSync(targetAbs, { throwIfNoEntry: false });
-    return existing === undefined || (existing.isFile() && singleOrSyncUploadLinked(targetAbs, existing));
+    return (
+      existing === undefined || (existing.isFile() && singleOrSyncUploadLinked(targetAbs, existing))
+    );
   } catch {
     return false;
   }
@@ -1227,14 +1336,22 @@ function isRepliedPlanFileTarget(projectDir: string, target: string, editable: s
 // fence counts here exactly as it counts there, and a plan changed since
 // approval refuses here as it does there. Null for any other folder, or one
 // bound to no listed Unit.
-function worktreeBoundUnit(projectDir: string, folder: string, units: readonly string[]): string | null {
+function worktreeBoundUnit(
+  projectDir: string,
+  folder: string,
+  units: readonly string[],
+): string | null {
   try {
     const projectLexical = resolve(projectDir);
     const root = resolve(worktreesDir(projectDir));
     const folderAbs = resolve(folder);
     const inside = relative(root, folderAbs);
-    if (inside === "" || inside.startsWith("..") || isAbsolute(inside) || /[\\/]/.test(inside)) return null;
-    assertNoSymlinkInChainOrThrow(realpathSync(projectLexical), relative(projectLexical, folderAbs));
+    if (inside === '' || inside.startsWith('..') || isAbsolute(inside) || /[\\/]/.test(inside))
+      return null;
+    assertNoSymlinkInChainOrThrow(
+      realpathSync(projectLexical),
+      relative(projectLexical, folderAbs),
+    );
     if (!lstatSync(folderAbs, { throwIfNoEntry: false })?.isDirectory()) return null;
     return units.find((unit) => codeGenerationExecutionAllowed(folderAbs, { unit })) ?? null;
   } catch {
@@ -1245,7 +1362,11 @@ function worktreeBoundUnit(projectDir: string, folder: string, units: readonly s
 // The one prepared Bolt worktree every target lies in, named as the listed
 // Unit the engine bound it to (worktreeBoundUnit). Null when a target lies
 // elsewhere, names the folder itself, or when two worktrees are named.
-function preparedBoltWorktreeUnit(projectDir: string, targets: string[], units: readonly string[]): string | null {
+function preparedBoltWorktreeUnit(
+  projectDir: string,
+  targets: string[],
+  units: readonly string[],
+): string | null {
   try {
     const projectLexical = resolve(projectDir);
     const projectReal = realpathSync(projectLexical);
@@ -1254,7 +1375,7 @@ function preparedBoltWorktreeUnit(projectDir: string, targets: string[], units: 
     for (const target of targets) {
       const targetAbs = resolve(target);
       const inside = relative(root, targetAbs);
-      if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) return null;
+      if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) return null;
       const folder = resolve(root, inside.split(/[\\/]/)[0]);
       if (folder === targetAbs || (worktree !== null && worktree !== folder)) return null;
       worktree = folder;
@@ -1272,10 +1393,14 @@ function preparedBoltWorktreeUnit(projectDir: string, targets: string[], units: 
 // (the landing owns which: stagedLandingClashFiles), reached through no
 // symlink and linked to no other file. Loaded only here, off every other tool
 // call's path.
-async function landingClashFilesOnly(projectDir: string, targets: string[], units: readonly string[]): Promise<boolean> {
+async function landingClashFilesOnly(
+  projectDir: string,
+  targets: string[],
+  units: readonly string[],
+): Promise<boolean> {
   if (units.length === 0) return false;
   try {
-    const { stagedLandingClashFiles } = await import("../tools/aidlc-worktree.ts");
+    const { stagedLandingClashFiles } = await import('../tools/aidlc-worktree.ts');
     const files = new Set(stagedLandingClashFiles(projectDir, units));
     if (files.size === 0) return false;
     const projectLexical = resolve(projectDir);
@@ -1283,10 +1408,13 @@ async function landingClashFilesOnly(projectDir: string, targets: string[], unit
     return targets.every((target) => {
       const targetAbs = resolve(target);
       const inside = relative(projectLexical, targetAbs);
-      if (!files.has(inside.split(sep).join("/"))) return false;
+      if (!files.has(inside.split(sep).join('/'))) return false;
       assertNoSymlinkInChainOrThrow(projectReal, inside);
       const existing = lstatSync(targetAbs, { throwIfNoEntry: false });
-      return existing === undefined || (existing.isFile() && singleOrSyncUploadLinked(targetAbs, existing));
+      return (
+        existing === undefined ||
+        (existing.isFile() && singleOrSyncUploadLinked(targetAbs, existing))
+      );
     });
   } catch {
     return false;
@@ -1306,24 +1434,33 @@ function isStageRecordOutput(projectDir: string, target: string): boolean {
     const projectLexical = resolve(projectDir);
     const targetAbs = resolve(target);
     const inside = relative(resolve(spacesRoot(projectDir)), targetAbs);
-    if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) return false;
+    if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) return false;
     const segments = inside.split(/[\\/]/);
     if (
-      basename(targetAbs) === "aidlc-state.md" || basename(targetAbs) === "intents.json" ||
-      segments.includes("audit") || segments.includes(".aidlc-plan-approval")
-    ) return false;
+      basename(targetAbs) === 'aidlc-state.md' ||
+      basename(targetAbs) === 'intents.json' ||
+      segments.includes('audit') ||
+      segments.includes('.aidlc-plan-approval')
+    )
+      return false;
     // Inside the engine's control folder only the reviewer's own records are
     // the agent's to write: a review file and the reviewer dispatch record.
-    const engine = segments.indexOf(".aidlc-engine");
+    const engine = segments.indexOf('.aidlc-engine');
     if (engine >= 0) {
       const within = segments.slice(engine + 1);
-      const reviewerRecord = (within[0] === "reviews" && within.length > 1) ||
-        (within.length === 1 && within[0] === "reviewer-dispatch.json");
+      const reviewerRecord =
+        (within[0] === 'reviews' && within.length > 1) ||
+        (within.length === 1 && within[0] === 'reviewer-dispatch.json');
       if (!reviewerRecord) return false;
     }
-    assertNoSymlinkInChainOrThrow(realpathSync(projectLexical), relative(projectLexical, targetAbs));
+    assertNoSymlinkInChainOrThrow(
+      realpathSync(projectLexical),
+      relative(projectLexical, targetAbs),
+    );
     const existing = lstatSync(targetAbs, { throwIfNoEntry: false });
-    return existing === undefined || (existing.isFile() && singleOrSyncUploadLinked(targetAbs, existing));
+    return (
+      existing === undefined || (existing.isFile() && singleOrSyncUploadLinked(targetAbs, existing))
+    );
   } catch {
     return false;
   }
@@ -1338,11 +1475,17 @@ function isStageRecordOutput(projectDir: string, target: string): boolean {
 function isEngineTextTarget(projectDir: string, target: string): boolean {
   try {
     const record = docsRoot(projectDir);
-    if (!record || !ENGINE_TEXT_DIRS.some((dir) => isTrustedRecordTarget(projectDir, target, join(record, dir)))) {
+    if (
+      !record ||
+      !ENGINE_TEXT_DIRS.some((dir) => isTrustedRecordTarget(projectDir, target, join(record, dir)))
+    ) {
       return false;
     }
     const existing = lstatSync(resolve(target), { throwIfNoEntry: false });
-    return existing === undefined || (existing.isFile() && singleOrSyncUploadLinked(resolve(target), existing));
+    return (
+      existing === undefined ||
+      (existing.isFile() && singleOrSyncUploadLinked(resolve(target), existing))
+    );
   } catch {
     return false;
   }
@@ -1355,12 +1498,17 @@ function isEngineTextTarget(projectDir: string, target: string): boolean {
 // nothing and builds nothing; the engine reads the file and removes it.
 function isRequestTextTarget(projectDir: string, target: string): boolean {
   try {
-    const folder = REQUEST_TEXT_DIRS.map((dir) => join(projectDir, dir))
-      .find((candidate) => normalizeDriveLetter(dirname(resolve(target))) === normalizeDriveLetter(resolve(candidate)));
+    const folder = REQUEST_TEXT_DIRS.map((dir) => join(projectDir, dir)).find(
+      (candidate) =>
+        normalizeDriveLetter(dirname(resolve(target))) === normalizeDriveLetter(resolve(candidate)),
+    );
     if (folder === undefined) return false;
     if (!isTrustedRecordTarget(projectDir, target, folder)) return false;
     const existing = lstatSync(resolve(target), { throwIfNoEntry: false });
-    return existing === undefined || (existing.isFile() && singleOrSyncUploadLinked(resolve(target), existing));
+    return (
+      existing === undefined ||
+      (existing.isFile() && singleOrSyncUploadLinked(resolve(target), existing))
+    );
   } catch {
     return false;
   }
@@ -1370,12 +1518,20 @@ function isComposerProposalTarget(projectDir: string, target: string): boolean {
   try {
     const projectLexical = resolve(projectDir);
     const targetAbs = resolve(target);
-    if (normalizeDriveLetter(targetAbs) !== normalizeDriveLetter(resolve(composerProposalPath(projectDir)))) {
+    if (
+      normalizeDriveLetter(targetAbs) !==
+      normalizeDriveLetter(resolve(composerProposalPath(projectDir)))
+    ) {
       return false;
     }
-    assertNoSymlinkInChainOrThrow(realpathSync(projectLexical), relative(projectLexical, targetAbs));
+    assertNoSymlinkInChainOrThrow(
+      realpathSync(projectLexical),
+      relative(projectLexical, targetAbs),
+    );
     const existing = lstatSync(targetAbs, { throwIfNoEntry: false });
-    return existing === undefined || (existing.isFile() && singleOrSyncUploadLinked(targetAbs, existing));
+    return (
+      existing === undefined || (existing.isFile() && singleOrSyncUploadLinked(targetAbs, existing))
+    );
   } catch {
     return false;
   }
@@ -1405,7 +1561,9 @@ interface MutationIntent {
 }
 
 function normalizedCommandName(name: string): string {
-  return basename(name).toLowerCase().replace(/\.exe$/, "");
+  return basename(name)
+    .toLowerCase()
+    .replace(/\.exe$/, '');
 }
 
 // A recorded switch turned off or back on, and nothing else: `config flags`
@@ -1419,11 +1577,18 @@ function normalizedCommandName(name: string): string {
 // driver has no person behind it, so it never turns one off here.
 // Options that only choose a layer, confirm, or shape the output.
 const RECORDED_SWITCH_OPTIONS = new Set([
-  "--local", "--project", "--global", "--yes", "--json", "--quiet", "--no-color", "--verbose",
+  '--local',
+  '--project',
+  '--global',
+  '--yes',
+  '--json',
+  '--quiet',
+  '--no-color',
+  '--verbose',
 ]);
 
 function recordedSwitchChangeAdmitted(projectDir: string, args: readonly string[]): boolean {
-  if (args[0] !== "config" || args[1] !== "flags") return false;
+  if (args[0] !== 'config' || args[1] !== 'flags') return false;
   let changes = false;
   let lowers = false;
   // Plan approval's own switch stands only on what can turn plan approval off
@@ -1431,16 +1596,16 @@ function recordedSwitchChangeAdmitted(projectDir: string, args: readonly string[
   let planApprovalOff = false;
   for (let index = 2; index < args.length; index++) {
     const arg = args[index];
-    if (arg === "--bypass" || arg === "--clear-bypass") {
-      const name = args[++index] ?? "";
+    if (arg === '--bypass' || arg === '--clear-bypass') {
+      const name = args[++index] ?? '';
       if (!(RECORDABLE_PROJECT_BYPASSES as readonly string[]).includes(name)) return false;
       changes = true;
-      lowers ||= arg === "--bypass";
-      planApprovalOff ||= arg === "--bypass" && name === CEREMONY_ENV.plan_approval;
-    } else if (arg === "--message") {
+      lowers ||= arg === '--bypass';
+      planApprovalOff ||= arg === '--bypass' && name === CEREMONY_ENV.plan_approval;
+    } else if (arg === '--message') {
       // The message the person asked in, which the setter itself proves.
       if (args[++index] === undefined) return false;
-    } else if (arg === "--project-dir") {
+    } else if (arg === '--project-dir') {
       // The way back the engine prints names this project when it ran
       // elsewhere: the same folder by identity, however it is spelled.
       const dir = args[++index];
@@ -1509,8 +1674,9 @@ function plainPowerShell(
     if (words.length === 0) return false;
     if (
       !cmdlet(words[0]) &&
-      words.slice(1).some((word) => word === "" || word.includes('"') || word.endsWith("\\"))
-    ) return false;
+      words.slice(1).some((word) => word === '' || word.includes('"') || word.endsWith('\\'))
+    )
+      return false;
     commands.push(words);
     words = [];
     call = false;
@@ -1519,12 +1685,12 @@ function plainPowerShell(
   let i = 0;
   while (i < command.length) {
     const ch = command[i];
-    if (ch === " ") {
+    if (ch === ' ') {
       i++;
       continue;
     }
-    if (ch === ";" || ch === "|") {
-      if (command[i + 1] === "|" || !finish()) return null;
+    if (ch === ';' || ch === '|') {
+      if (command[i + 1] === '|' || !finish()) return null;
       joins.push(ch);
       i++;
       starts.push(i);
@@ -1535,8 +1701,8 @@ function plainPowerShell(
       i += redirect[0].length;
       continue;
     }
-    if (ch === "&") {
-      if (call || words.length > 0 || command[i + 1] !== " ") return null;
+    if (ch === '&') {
+      if (call || words.length > 0 || command[i + 1] !== ' ') return null;
       call = true;
       i++;
       continue;
@@ -1551,20 +1717,22 @@ function plainPowerShell(
       if (ch === '"' && /[$`]/.test(word)) return null;
       i = close + 1;
     } else {
-      word = /^[^ ;|&'"]+/.exec(command.slice(i))?.[0] ?? "";
+      word = /^[^ ;|&'"]+/.exec(command.slice(i))?.[0] ?? '';
       if (
         /[`$@(){}#<>%^![\]]/.test(word) ||
         // A read-only cmdlet's list (Select-Object Name,Length) writes nothing.
-        (word.includes(",") && (first || !READ_ONLY_POWERSHELL_CMDLETS.has(words[0].toLowerCase()))) ||
+        (word.includes(',') &&
+          (first || !READ_ONLY_POWERSHELL_CMDLETS.has(words[0].toLowerCase()))) ||
         /\\(?![A-Za-z0-9._-])/.test(word) ||
         /^-[^-].*\./.test(word) ||
         (first && !call && !/^[A-Za-z][A-Za-z0-9._:\\/-]*$/.test(word))
-      ) return null;
+      )
+        return null;
       i += word.length;
     }
     // A quote or & inside a word escapes or joins beyond this reading.
-    if (i < command.length && !" ;|".includes(command[i])) return null;
-    if (first && (word === "" || word.includes("="))) return null;
+    if (i < command.length && !' ;|'.includes(command[i])) return null;
+    if (first && (word === '' || word.includes('='))) return null;
     words.push(word);
   }
   if (!finish()) return null;
@@ -1574,10 +1742,11 @@ function plainPowerShell(
     commands,
     starts,
     rendering: commands
-      .map((command, index) =>
-        `${index > 0 ? ` ${joins[index - 1]} ` : ""}${command.map(posixWord).join(" ")}`
+      .map(
+        (command, index) =>
+          `${index > 0 ? ` ${joins[index - 1]} ` : ''}${command.map(posixWord).join(' ')}`,
       )
-      .join(""),
+      .join(''),
   };
 }
 
@@ -1588,21 +1757,31 @@ function plainPowerShell(
 function powerShellReading(
   command: string,
   invocationsOf: (command: string) => Array<{
-    args: string[]; executable?: string; launchers?: string[];
-    dataDriven?: boolean; executableResolutionChanged?: boolean; ambiguous?: boolean;
+    args: string[];
+    executable?: string;
+    launchers?: string[];
+    dataDriven?: boolean;
+    executableResolutionChanged?: boolean;
+    ambiguous?: boolean;
   }>,
   pathBoundWriter: (name: string) => boolean,
 ): { rendering: string; starts: number[] } | null {
   const plain = plainPowerShell(command, pathBoundWriter);
   if (!plain) return null;
   const invocations = invocationsOf(plain.rendering);
-  const faithful = invocations.length === plain.commands.length &&
+  const faithful =
+    invocations.length === plain.commands.length &&
     invocations.every((invocation, index) => {
       const [executable, ...args] = plain.commands[index];
-      return !invocation.ambiguous && !invocation.launchers && !invocation.dataDriven &&
-        !invocation.executableResolutionChanged && invocation.executable === executable &&
+      return (
+        !invocation.ambiguous &&
+        !invocation.launchers &&
+        !invocation.dataDriven &&
+        !invocation.executableResolutionChanged &&
+        invocation.executable === executable &&
         invocation.args.length === args.length &&
-        invocation.args.every((arg, at) => arg === args[at]);
+        invocation.args.every((arg, at) => arg === args[at])
+      );
     });
   return faithful ? { rendering: plain.rendering, starts: plain.starts } : null;
 }
@@ -1611,8 +1790,13 @@ function sameFileIdentity(left: string, right: string): boolean {
   try {
     const actual = statSync(left, { bigint: true });
     const expected = statSync(right, { bigint: true });
-    return actual.isFile() && expected.isFile() &&
-      actual.ino !== 0n && actual.ino === expected.ino && actual.dev === expected.dev;
+    return (
+      actual.isFile() &&
+      expected.isFile() &&
+      actual.ino !== 0n &&
+      actual.ino === expected.ino &&
+      actual.dev === expected.dev
+    );
   } catch {
     return false;
   }
@@ -1621,19 +1805,19 @@ function sameFileIdentity(left: string, right: string): boolean {
 // The installed engine behind an absolute path: the aidlc command or the
 // active executable, compared by file identity so short names, casing and
 // links agree. Retained versions are not the engine `aidlc` runs.
-function installedEngine(path: string): "launcher" | "executable" | null {
+function installedEngine(path: string): 'launcher' | 'executable' | null {
   if (!isAbsolute(path)) return null;
   try {
     const launcher = commandPath();
     if (sameFileIdentity(path, launcher)) {
-      return launcher.toLowerCase().endsWith(".cmd") ? "launcher" : "executable";
+      return launcher.toLowerCase().endsWith('.cmd') ? 'launcher' : 'executable';
     }
   } catch {
     // An unresolvable install root trusts no path.
   }
   try {
     const active = readActiveExecutable();
-    if (active !== null && sameFileIdentity(path, active)) return "executable";
+    if (active !== null && sameFileIdentity(path, active)) return 'executable';
   } catch {
     // A damaged active pointer trusts no path.
   }
@@ -1655,16 +1839,21 @@ interface OptionSpec {
 }
 
 function optionGiven(options: OptionSpec, args: readonly string[]): boolean {
-  for (let i = 0; i < args.length && args[i] !== "--"; i++) {
+  for (let i = 0; i < args.length && args[i] !== '--'; i++) {
     const arg = args[i];
-    if (arg.startsWith("--")) {
-      const spelled = arg.split("=", 1)[0];
-      if (options.long.some(([option, shortest]) => option.startsWith(spelled) && spelled.startsWith(shortest))) return true;
+    if (arg.startsWith('--')) {
+      const spelled = arg.split('=', 1)[0];
+      if (
+        options.long.some(
+          ([option, shortest]) => option.startsWith(spelled) && spelled.startsWith(shortest),
+        )
+      )
+        return true;
       // Written apart from its value, the option takes the next word.
       if (spelled === arg && options.longValues.has(arg)) i++;
       continue;
     }
-    if (!arg.startsWith("-")) continue;
+    if (!arg.startsWith('-')) continue;
     for (let at = 1; at < arg.length; at++) {
       if (options.short.includes(arg[at])) return true;
       if (options.values.includes(arg[at])) {
@@ -1680,22 +1869,40 @@ function optionGiven(options: OptionSpec, args: readonly string[]): boolean {
 // The options through which a read command writes a file: sort's and git's
 // output file, and the compiled magic file `file -C` leaves beside its source.
 const SORT_VALUE_OPTIONS: ReadonlySet<string> = new Set([
-  "--batch-size", "--buffer-size", "--field-separator", "--files0-from", "--key",
-  "--parallel", "--random-source", "--sort", "--temporary-directory",
+  '--batch-size',
+  '--buffer-size',
+  '--field-separator',
+  '--files0-from',
+  '--key',
+  '--parallel',
+  '--random-source',
+  '--sort',
+  '--temporary-directory',
 ]);
 const FILE_VALUE_OPTIONS: ReadonlySet<string> = new Set([
-  "--exclude", "--exclude-quiet", "--files-from", "--magic-file", "--parameter", "--separator",
+  '--exclude',
+  '--exclude-quiet',
+  '--files-from',
+  '--magic-file',
+  '--parameter',
+  '--separator',
 ]);
 const WRITING_OPTIONS = new Map<string, OptionSpec>([
-  ["sort", { long: [["--output", "--o"]], short: "o", values: "kSTt", longValues: SORT_VALUE_OPTIONS }],
-  ["file", { long: [["--compile", "--co"]], short: "C", values: "eFfmP", longValues: FILE_VALUE_OPTIONS }],
-  ["git", { long: [["--output", "--output"]], short: "", values: "", longValues: new Set() }],
+  [
+    'sort',
+    { long: [['--output', '--o']], short: 'o', values: 'kSTt', longValues: SORT_VALUE_OPTIONS },
+  ],
+  [
+    'file',
+    { long: [['--compile', '--co']], short: 'C', values: 'eFfmP', longValues: FILE_VALUE_OPTIONS },
+  ],
+  ['git', { long: [['--output', '--output']], short: '', values: '', longValues: new Set() }],
 ]);
 
 // A file a command writes through an option or a second operand, which the
 // lexer does not place among the write targets: it is a write all the same.
 function writesThroughOption(name: string, args: readonly string[]): boolean {
-  if (name === "uniq") return args.filter((arg) => !arg.startsWith("-")).length >= 2;
+  if (name === 'uniq') return args.filter((arg) => !arg.startsWith('-')).length >= 2;
   const options = WRITING_OPTIONS.get(name);
   return options !== undefined && optionGiven(options, args);
 }
@@ -1705,26 +1912,52 @@ function writesThroughOption(name: string, args: readonly string[]): boolean {
 // compression program) or one of the machine's decompressors (ripgrep and file
 // looking inside compressed files).
 const PROGRAM_STARTING_OPTIONS = new Map<string, OptionSpec>([
-  ["rg", {
-    long: [["--pre", "--pre"], ["--pre-glob", "--pre-glob"], ["--hostname-bin", "--hostname-bin"], ["--search-zip", "--search-zip"]],
-    short: "z",
-    values: RG_SHORT_VALUE_OPTIONS,
-    longValues: RG_VALUE_OPTIONS,
-  }],
-  ["sort", { long: [["--compress-program", "--co"]], short: "", values: "kSTto", longValues: SORT_VALUE_OPTIONS }],
-  ["file", {
-    long: [["--uncompress-noreport", "--uncompress"]],
-    short: "zZ",
-    values: "eFfmP",
-    longValues: FILE_VALUE_OPTIONS,
-  }],
+  [
+    'rg',
+    {
+      long: [
+        ['--pre', '--pre'],
+        ['--pre-glob', '--pre-glob'],
+        ['--hostname-bin', '--hostname-bin'],
+        ['--search-zip', '--search-zip'],
+      ],
+      short: 'z',
+      values: RG_SHORT_VALUE_OPTIONS,
+      longValues: RG_VALUE_OPTIONS,
+    },
+  ],
+  [
+    'sort',
+    {
+      long: [['--compress-program', '--co']],
+      short: '',
+      values: 'kSTto',
+      longValues: SORT_VALUE_OPTIONS,
+    },
+  ],
+  [
+    'file',
+    {
+      long: [['--uncompress-noreport', '--uncompress']],
+      short: 'zZ',
+      values: 'eFfmP',
+      longValues: FILE_VALUE_OPTIONS,
+    },
+  ],
 ]);
 // git grep opens the files it finds in the program this option names.
 const GIT_GREP_PAGER: OptionSpec = {
-  long: [["--open-files-in-pager", "--op"]],
-  short: "O",
-  values: "efABCm",
-  longValues: new Set(["--after-context", "--before-context", "--context", "--max-count", "--max-depth", "--threads"]),
+  long: [['--open-files-in-pager', '--op']],
+  short: 'O',
+  values: 'efABCm',
+  longValues: new Set([
+    '--after-context',
+    '--before-context',
+    '--context',
+    '--max-count',
+    '--max-depth',
+    '--threads',
+  ]),
 };
 
 // The variables that hand a read command a program on its own command line:
@@ -1732,9 +1965,9 @@ const GIT_GREP_PAGER: OptionSpec = {
 // git's external diff program and the configuration that names one, and the
 // input preprocessor of the less that answers to `more` on macOS.
 const PROGRAM_STARTING_VARIABLES = new Map<string, RegExp>([
-  ["rg", /^RIPGREP_CONFIG_PATH$/i],
-  ["git", /^GIT_(?:EXTERNAL_DIFF|CONFIG_(?:COUNT|GLOBAL|SYSTEM|PARAMETERS))$/i],
-  ["more", /^LESS(?:OPEN|CLOSE)$/i],
+  ['rg', /^RIPGREP_CONFIG_PATH$/i],
+  ['git', /^GIT_(?:EXTERNAL_DIFF|CONFIG_(?:COUNT|GLOBAL|SYSTEM|PARAMETERS))$/i],
+  ['more', /^LESS(?:OPEN|CLOSE)$/i],
 ]);
 
 // The settings through which git starts a program for one of its read
@@ -1749,11 +1982,12 @@ const GIT_PROGRAM_SETTING =
 // value is not on the line) that hands git a program. The monitor setting is
 // on, off or a program, and only the program counts.
 function gitSettingNamesProgram(setting: string, valueOnLine: boolean): boolean {
-  const equals = setting.indexOf("=");
+  const equals = setting.indexOf('=');
   const key = equals === -1 ? setting : setting.slice(0, equals);
   if (!GIT_PROGRAM_SETTING.test(key)) return false;
-  const onOrOff = equals === -1 || /^(?:true|false|yes|no|on|off|1|0|)$/i.test(setting.slice(equals + 1));
-  return !(valueOnLine && key.toLowerCase() === "core.fsmonitor" && onOrOff);
+  const onOrOff =
+    equals === -1 || /^(?:true|false|yes|no|on|off|1|0|)$/i.test(setting.slice(equals + 1));
+  return !(valueOnLine && key.toLowerCase() === 'core.fsmonitor' && onOrOff);
 }
 
 // A read command that starts another program, through an option or through a
@@ -1763,20 +1997,28 @@ function gitSettingNamesProgram(setting: string, valueOnLine: boolean): boolean 
 // a variable), or `git grep` handed a pager; any other setting (`-c
 // core.quotePath=false`) is a read. What the person's own git configuration or
 // environment already names is theirs.
-function startsProgram(name: string, args: readonly string[], variables: readonly string[] = []): boolean {
+function startsProgram(
+  name: string,
+  args: readonly string[],
+  variables: readonly string[] = [],
+): boolean {
   const handed = PROGRAM_STARTING_VARIABLES.get(name);
   const handedProgram = handed !== undefined && variables.some((variable) => handed.test(variable));
-  if (name === "git") {
+  if (name === 'git') {
     const at = gitSubcommandIndex(args);
     if (at === -1 || !READ_ONLY_GIT_SUBCOMMANDS.has(args[at])) return false;
     const own = args.slice(0, at);
-    return handedProgram ||
-      own.some((arg, i) =>
-        (arg === "-c" && gitSettingNamesProgram(own[i + 1] ?? "", true)) ||
-        (arg === "--config-env" && gitSettingNamesProgram(own[i + 1] ?? "", false)) ||
-        (arg.startsWith("--config-env=") && gitSettingNamesProgram(arg.slice("--config-env=".length), false))
+    return (
+      handedProgram ||
+      own.some(
+        (arg, i) =>
+          (arg === '-c' && gitSettingNamesProgram(own[i + 1] ?? '', true)) ||
+          (arg === '--config-env' && gitSettingNamesProgram(own[i + 1] ?? '', false)) ||
+          (arg.startsWith('--config-env=') &&
+            gitSettingNamesProgram(arg.slice('--config-env='.length), false)),
       ) ||
-      (args[at] === "grep" && optionGiven(GIT_GREP_PAGER, args.slice(at + 1)));
+      (args[at] === 'grep' && optionGiven(GIT_GREP_PAGER, args.slice(at + 1)))
+    );
   }
   const options = PROGRAM_STARTING_OPTIONS.get(name);
   return handedProgram || (options !== undefined && optionGiven(options, args));
@@ -1787,11 +2029,11 @@ function startsProgram(name: string, args: readonly string[], variables: readonl
 function gitSubcommandIndex(args: readonly string[]): number {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (["-C", "-c", "--config-env", "--git-dir", "--work-tree", "--namespace"].includes(arg)) {
+    if (['-C', '-c', '--config-env', '--git-dir', '--work-tree', '--namespace'].includes(arg)) {
       i++;
       continue;
     }
-    if (arg.startsWith("-")) continue;
+    if (arg.startsWith('-')) continue;
     return i;
   }
   return -1;
@@ -1808,11 +2050,13 @@ function gitSubcommand(args: readonly string[]): string | null {
 // characters expand variables or start another command.
 function isNativeEngine(name: string, args: readonly string[], enginePaths: boolean): boolean {
   const command = name.toLowerCase();
-  if (command === "aidlc" || command === "aidlc.exe") return true;
+  if (command === 'aidlc' || command === 'aidlc.exe') return true;
   if (!enginePaths) return false;
-  const engine = command === "aidlc.cmd" ? "launcher" : installedEngine(name);
-  return engine === "executable" ||
-    (engine === "launcher" && args.every((arg) => arg !== "" && !/["%&<>^|!\r\n]/.test(arg)));
+  const engine = command === 'aidlc.cmd' ? 'launcher' : installedEngine(name);
+  return (
+    engine === 'executable' ||
+    (engine === 'launcher' && args.every((arg) => arg !== '' && !/["%&<>^|!\r\n]/.test(arg)))
+  );
 }
 
 // The engine's own arguments when a shell invocation runs AI-DLC as installed:
@@ -1832,24 +2076,31 @@ function installedEngineArgs(
 ): string[] | null {
   if (!unwrapped) return null;
   if (isNativeEngine(name, args, enginePaths)) return args;
-  if (!["bun", "bun.exe"].includes(name.toLowerCase()) && !isThisBun(name)) return null;
+  if (!['bun', 'bun.exe'].includes(name.toLowerCase()) && !isThisBun(name)) return null;
   if (
-    args.some((arg) =>
-      arg === "-r" || arg === "--require" || arg === "--preload" ||
-      arg.startsWith("--require=") || arg.startsWith("--preload="))
-  ) return null;
+    args.some(
+      (arg) =>
+        arg === '-r' ||
+        arg === '--require' ||
+        arg === '--preload' ||
+        arg.startsWith('--require=') ||
+        arg.startsWith('--preload='),
+    )
+  )
+    return null;
   // A copy launch's two Bun options read as the launch without them, when the
   // config file is the install's own: another file could preload code.
   const options = bunLaunchOptionWords(args, 0);
-  if (options > 0 && !isTrustedToolFile(projectDir, cwd, args[0].slice("--config=".length))) return null;
-  const scriptIndex = options + (args[options] === "run" ? 1 : 0);
+  if (options > 0 && !isTrustedToolFile(projectDir, cwd, args[0].slice('--config='.length)))
+    return null;
+  const scriptIndex = options + (args[options] === 'run' ? 1 : 0);
   const script = args[scriptIndex];
-  if (!script || script.startsWith("-") || !isTrustedToolFile(projectDir, cwd, script)) return null;
+  if (!script || script.startsWith('-') || !isTrustedToolFile(projectDir, cwd, script)) return null;
   const stem = basename(isAbsolute(script) ? resolve(script) : resolve(cwd, script));
   const toolArgs = args.slice(scriptIndex + 1);
-  if (stem === "aidlc.ts") return toolArgs;
+  if (stem === 'aidlc.ts') return toolArgs;
   const route = /^aidlc-([A-Za-z0-9._-]+)\.ts$/.exec(stem)?.[1];
-  return route ? ["engine", route, ...toolArgs] : null;
+  return route ? ['engine', route, ...toolArgs] : null;
 }
 
 function isSelectedGuardRestartContinuation(
@@ -1862,71 +2113,83 @@ function isSelectedGuardRestartContinuation(
   const continuation = parseGuardRestartContinuationCommand(command, { harnessDir: harnessDir() });
   // The source spelling names a script: it must be the installed tool itself,
   // and a copy launch's config file the install's own.
-  const words = command.split(" ");
+  const words = command.split(' ');
   const options = bunLaunchOptionWords(words, 1);
-  const script = words[1 + options] ?? "";
+  const script = words[1 + options] ?? '';
   if (
     continuation === null ||
-    (options > 0 && !isTrustedToolFile(projectDir, cwd, words[1].slice("--config=".length))) ||
-    (command.startsWith("bun ") && !isTrustedToolFile(projectDir, cwd, script)) ||
+    (options > 0 && !isTrustedToolFile(projectDir, cwd, words[1].slice('--config='.length))) ||
+    (command.startsWith('bun ') && !isTrustedToolFile(projectDir, cwd, script)) ||
     marker?.version !== 2 ||
-    marker.kind !== "ask" ||
+    marker.kind !== 'ask' ||
     marker.ask_type !== GUARD_RECOVERY_ASK_TYPE ||
     marker.state_present !== true ||
     marker.needs_rehydrate !== false ||
     // An issued ask becomes consumed only when its human selection is recorded.
-    marker.delivery !== "consumed" ||
-    marker.guard_recovery_response?.status !== "ready" ||
+    marker.delivery !== 'consumed' ||
+    marker.guard_recovery_response?.status !== 'ready' ||
     marker.guard_recovery_response.feedback_sha256 !== undefined
-  ) return false;
+  )
+    return false;
 
-  const selected = marker.remedies?.filter(
-    (remedy) => remedy.op === marker.guard_recovery_response?.selected_op,
-  ) ?? [];
+  const selected =
+    marker.remedies?.filter(
+      (remedy) => remedy.op === marker.guard_recovery_response?.selected_op,
+    ) ?? [];
   if (
     selected.length !== 1 ||
-    selected[0].interaction !== "command" ||
+    selected[0].interaction !== 'command' ||
     !sameGuardOperation(selected[0].operation, continuation.operation) ||
     !guardOperationMatchesRemedy(
-      continuation.operation, selected[0].op, marker.stage, marker.unit,
+      continuation.operation,
+      selected[0].op,
+      marker.stage,
+      marker.unit,
     ) ||
-    continuation.scope !== getField(state, "Scope")
-  ) return false;
+    continuation.scope !== getField(state, 'Scope')
+  )
+    return false;
 
   const scope = loadScopeMapping()[continuation.scope];
   if (!scope) return false;
   const graph = loadStageGraph();
   const target = continuation.operation.stage;
-  const current = getField(state, "Current Stage");
+  const current = getField(state, 'Current Stage');
   const targetIndex = graph.findIndex((stage) => stage.slug === target);
   const currentIndex = graph.findIndex((stage) => stage.slug === current);
   if (
-    targetIndex < 0 || currentIndex < 0 || targetIndex > currentIndex ||
-    graph[targetIndex].phase === "initialization"
-  ) return false;
+    targetIndex < 0 ||
+    currentIndex < 0 ||
+    targetIndex > currentIndex ||
+    graph[targetIndex].phase === 'initialization'
+  )
+    return false;
   const checkboxes = parseCheckboxes(state);
   if (
     checkboxes.filter((entry) => entry.slug === target).length !== 1 ||
     checkboxes.filter((entry) => entry.slug === current).length !== 1 ||
-    (parseStateStageSuffixes(state).get(target) ?? scope.stages[target]) !== "EXECUTE"
-  ) return false;
+    (parseStateStageSuffixes(state).get(target) ?? scope.stages[target]) !== 'EXECUTE'
+  )
+    return false;
 
   // A checkout scoped to a team Unit restarts the Unit's step with the Unit's
   // own reopen, the one jump it makes: for the Unit the question was about,
   // which is this checkout's, over the stage and every later per-Unit stage.
-  if (continuation.direction === "reopen") {
+  if (continuation.direction === 'reopen') {
     const block = unitMajorConstructionStageSlugs(continuation.scope, state, true);
     const claimed = readApplicableTeamUnitScopeStamp(projectDir, state)?.unit;
-    return marker.unit !== undefined &&
+    return (
+      marker.unit !== undefined &&
       continuation.unit === marker.unit &&
       claimed !== undefined &&
       claimedCheckoutReopens(claimed, block, target, marker.unit) &&
-      continuation.stages?.join(",") === block.slice(block.indexOf(target)).join(",");
+      continuation.stages?.join(',') === block.slice(block.indexOf(target)).join(',')
+    );
   }
 
   // Match aidlc-jump resolve's graph-order calculation, not the caller's
   // claimed direction. A selection cannot turn a forward move into a reset.
-  return continuation.direction === (targetIndex === currentIndex ? "redo" : "backward");
+  return continuation.direction === (targetIndex === currentIndex ? 'redo' : 'backward');
 }
 
 // What AI-DLC's own command still waits on in the step at hand: whether a jump
@@ -1979,51 +2242,75 @@ const NO_ENGINE_CONTEXT: EngineCommandContext = { jumpAdmitted: () => false };
 // nothing to wait for.
 // Parked work's last step is the park, which no issued step outlives; finished
 // work's is the finish, and no step issued before or after it holds a jump back.
-function lastStepAdmitsPersonsMoves(projectDir: string, jump: JumpCommand, finished: boolean): boolean | EngineInvocation {
+function lastStepAdmitsPersonsMoves(
+  projectDir: string,
+  jump: JumpCommand,
+  finished: boolean,
+): boolean | EngineInvocation {
   try {
-    const state = readFileSync(stateFilePath(projectDir), "utf-8");
-    if (finished || (getField(state, "Parked") ?? "").trim().length > 0) return true;
+    const state = readFileSync(stateFilePath(projectDir), 'utf-8');
+    if (finished || (getField(state, 'Parked') ?? '').trim().length > 0) return true;
     const current = readActiveDirectiveMarker(projectDir, state);
     const marker = current ?? readIssuedDirectiveMarker(projectDir);
     if (marker === null) return true;
-    if (marker.delivery === "superseded") {
+    if (marker.delivery === 'superseded') {
       const attempt = current?.active_attempt;
       // The same exception's other case: the jump a settled print named as its
       // own step (noteNamedJump), run as named on the state it was named on, is
       // the agent carrying that print out.
       if (
-        attempt?.status === "settled" && current?.kind === "print" &&
+        attempt?.status === 'settled' &&
+        current?.kind === 'print' &&
         attempt.named_jump_sha256 === jumpClaimSha256(jump.args) &&
         attempt.named_jump_state_sha256 === stateDigest(state) &&
         attempt.guard_recovery_selection_sha256 === undefined
-      ) return true;
+      )
+        return true;
       const target = jump.target;
       // The `next --stage` forms that print this reopen: for one Unit, plain
       // or naming it; for any number, for every Unit; each with `--change`
       // exactly when the reopen is the person's change. The way on is the form
       // that names its Units.
-      const units = jump.verb === "reopen" ? jump.units?.split(",") ?? [] : [];
-      if (target === undefined || (jump.verb !== "execute" && units.length === 0)) return false;
-      const change = jump.via === "change";
+      const units = jump.verb === 'reopen' ? (jump.units?.split(',') ?? []) : [];
+      if (target === undefined || (jump.verb !== 'execute' && units.length === 0)) return false;
+      const change = jump.via === 'change';
       const one = units.length === 1 ? units[0] : undefined;
-      const named: NextStageUnits = jump.verb === "execute" ? {} : one === undefined ? { everyUnit: true, change } : { unit: one, change };
-      const forms: NextStageUnits[] = jump.verb === "execute"
-        ? [{}]
-        : [...(one === undefined ? [] : change ? [named] : [{}, named]), { everyUnit: true, change }];
+      const named: NextStageUnits =
+        jump.verb === 'execute'
+          ? {}
+          : one === undefined
+            ? { everyUnit: true, change }
+            : { unit: one, change };
+      const forms: NextStageUnits[] =
+        jump.verb === 'execute'
+          ? [{}]
+          : [
+              ...(one === undefined ? [] : change ? [named] : [{}, named]),
+              { everyUnit: true, change },
+            ];
       const wayOn = nextStageInvocation(target, named);
       const claims = forms.map((form) => nextStageClaimSha256(target, form));
       if (wayOn === null || claims.includes(null)) return false;
-      return (attempt?.status === "settled" &&
-        attempt.command_kind === "next" && claims.includes(attempt.command_sha256) &&
-        attempt.guard_recovery_selection_sha256 === undefined &&
-        attempt.issued_state_sha256 === stateDigest(state)) || wayOn;
+      return (
+        (attempt?.status === 'settled' &&
+          attempt.command_kind === 'next' &&
+          claims.includes(attempt.command_sha256) &&
+          attempt.guard_recovery_selection_sha256 === undefined &&
+          attempt.issued_state_sha256 === stateDigest(state)) ||
+        wayOn
+      );
     }
-    if (marker.kind !== "ask" || marker.ask_type !== GUARD_RECOVERY_ASK_TYPE) return true;
+    if (marker.kind !== 'ask' || marker.ask_type !== GUARD_RECOVERY_ASK_TYPE) return true;
     const reply = current?.guard_recovery_response;
-    return jump.target !== undefined &&
-      !(marker.remedies ?? []).some(({ operation }) =>
-        (operation?.kind === "restart-stage" || operation?.kind === "reopen-unit") && operation.stage === jump.target) &&
-      !(reply?.picked_by === "person" && reply.selected_op && reply.feedback_sha256 === undefined);
+    return (
+      jump.target !== undefined &&
+      !(marker.remedies ?? []).some(
+        ({ operation }) =>
+          (operation?.kind === 'restart-stage' || operation?.kind === 'reopen-unit') &&
+          operation.stage === jump.target,
+      ) &&
+      !(reply?.picked_by === 'person' && reply.selected_op && reply.feedback_sha256 === undefined)
+    );
   } catch {
     return false;
   }
@@ -2053,10 +2340,14 @@ function jumpIsPersonsMove(
   jump: JumpCommand,
   finished: boolean,
 ): boolean | EngineInvocation {
-  if (typeof command === "string" && isSelectedGuardRestartContinuation(projectDir, cwd, command, state, marker)) return true;
-  if (!personTurnStands(projectDir, "plain", { requests: true, broughtHere: true })) return false;
+  if (
+    typeof command === 'string' &&
+    isSelectedGuardRestartContinuation(projectDir, cwd, command, state, marker)
+  )
+    return true;
+  if (!personTurnStands(projectDir, 'plain', { requests: true, broughtHere: true })) return false;
   const last = lastStepAdmitsPersonsMoves(projectDir, jump, finished);
-  return typeof last === "boolean" || runtimeHarnessName(projectDir) === "copilot" ? last : false;
+  return typeof last === 'boolean' || runtimeHarnessName(projectDir) === 'copilot' ? last : false;
 }
 
 // The jump `next` names back to a stage on the plan the work has passed and
@@ -2066,7 +2357,7 @@ function jumpIsPersonsMove(
 // Generation before anything of it is written, so it waits for no further turn
 // of theirs.
 function jumpNextNamesBack(projectDir: string, state: string, jump: JumpCommand): boolean {
-  if (jump.verb !== "execute" || jump.target === undefined) return false;
+  if (jump.verb !== 'execute' || jump.target === undefined) return false;
   try {
     const owed = owedJumpBack(state, projectDir);
     return owed !== null && owed.target === jump.target && owed.direction === jump.direction;
@@ -2089,15 +2380,18 @@ function lastFlag(args: readonly string[], name: string): string | undefined {
 // that runs it: `config ...` or its script, `aidlc-init.ts`, which drops a
 // leading `config` or `init` itself. Null for every other command, and for
 // `config set|get|list`, the per-work setter's verbs.
-const CONFIG_SETTER_VERBS = new Set(["set", "get", "list"]);
+const CONFIG_SETTER_VERBS = new Set(['set', 'get', 'list']);
 
 function configToolArgs(engineArgs: readonly string[]): readonly string[] | null {
-  const rest = engineArgs[0] === "config"
-    ? engineArgs.slice(1)
-    : engineArgs[0] === "engine" && engineArgs[1] === "init"
-      ? (engineArgs[2] === "config" || engineArgs[2] === "init" ? engineArgs.slice(3) : engineArgs.slice(2))
-      : null;
-  return rest === null || CONFIG_SETTER_VERBS.has(rest[0] ?? "") ? null : rest;
+  const rest =
+    engineArgs[0] === 'config'
+      ? engineArgs.slice(1)
+      : engineArgs[0] === 'engine' && engineArgs[1] === 'init'
+        ? engineArgs[2] === 'config' || engineArgs[2] === 'init'
+          ? engineArgs.slice(3)
+          : engineArgs.slice(2)
+        : null;
+  return rest === null || CONFIG_SETTER_VERBS.has(rest[0] ?? '') ? null : rest;
 }
 
 // Two config forms keep a condition, because the config tool has no other owner
@@ -2108,28 +2402,42 @@ function configToolArgs(engineArgs: readonly string[]): readonly string[] | null
 // --reset` can take a check away or change the stations. Each passes once a
 // person has asked since the last decision (their "update AI-DLC" is that), and
 // never on an unattended run.
-const RELEASE_FLAGS = new Set(["--download", "--release-base-url", "--ca-bundle"]);
+const RELEASE_FLAGS = new Set(['--download', '--release-base-url', '--ca-bundle']);
 
 function configToolAdmitted(projectDir: string, rest: readonly string[]): boolean {
-  const names = rest.map((arg) => (arg.startsWith("--") && arg.includes("=") ? arg.slice(0, arg.indexOf("=")) : arg));
+  const names = rest.map((arg) =>
+    arg.startsWith('--') && arg.includes('=') ? arg.slice(0, arg.indexOf('=')) : arg,
+  );
   const valueAt = (index: number): string | undefined =>
-    rest[index].includes("=") ? rest[index].slice(rest[index].indexOf("=") + 1) : rest[index + 1];
-  const section = rest[0] ?? "";
+    rest[index].includes('=') ? rest[index].slice(rest[index].indexOf('=') + 1) : rest[index + 1];
+  const section = rest[0] ?? '';
   const sectioned = (CONFIG_SECTIONS as readonly string[]).includes(section);
-  const release = (!sectioned && !names.includes("--help") && !names.includes("--statusline")) ||
-    names.some((name) => RELEASE_FLAGS.has(name)) || (section !== "models" && names.includes("--from"));
-  const lowers = release ||
-    names.some((name, index) => (name === "--kiro-workflows" || name === "--kiro-cli-workflows") && valueAt(index) !== "off") ||
-    names.includes("--sensor-timeout-ms") || names.includes("--plugins") ||
-    (section === "project" && names.includes("--reset"));
+  const release =
+    (!sectioned && !names.includes('--help') && !names.includes('--statusline')) ||
+    names.some((name) => RELEASE_FLAGS.has(name)) ||
+    (section !== 'models' && names.includes('--from'));
+  const lowers =
+    release ||
+    names.some(
+      (name, index) =>
+        (name === '--kiro-workflows' || name === '--kiro-cli-workflows') &&
+        valueAt(index) !== 'off',
+    ) ||
+    names.includes('--sensor-timeout-ms') ||
+    names.includes('--plugins') ||
+    (section === 'project' && names.includes('--reset'));
   return !lowers || personAskedSinceGate(projectDir);
 }
 
 // What follows `next` in the engine's own arguments (`next` or `orchestrate
 // next`, `engine` in front or not); null for any other command.
 function nextArguments(engineArgs: readonly string[]): readonly string[] | null {
-  const args = engineArgs[0] === "engine" ? engineArgs.slice(1) : engineArgs;
-  return args[0] === "next" ? args.slice(1) : args[0] === "orchestrate" && args[1] === "next" ? args.slice(2) : null;
+  const args = engineArgs[0] === 'engine' ? engineArgs.slice(1) : engineArgs;
+  return args[0] === 'next'
+    ? args.slice(1)
+    : args[0] === 'orchestrate' && args[1] === 'next'
+      ? args.slice(2)
+      : null;
 }
 
 // What this guard still asks of AI-DLC's own command: a recorded switch that
@@ -2150,16 +2458,34 @@ function engineCommandAdmitted(
 ): boolean {
   const configArgs = configToolArgs(engineArgs);
   if (configArgs !== null && !configToolAdmitted(projectDir, configArgs)) return false;
-  const args = configArgs !== null ? ["config", ...configArgs] : engineArgs[0] === "engine" ? engineArgs.slice(1) : engineArgs;
-  if (args[0] === "jump" && (args[1] === "execute" || args[1] === "reopen") && !context.jumpAdmitted({ verb: args[1], target: lastFlag(args, "--target"), units: lastFlag(args, "--units"), via: lastFlag(args, "--via"), direction: lastFlag(args, "--direction"), args: args.slice(1) })) return false;
+  const args =
+    configArgs !== null
+      ? ['config', ...configArgs]
+      : engineArgs[0] === 'engine'
+        ? engineArgs.slice(1)
+        : engineArgs;
+  if (
+    args[0] === 'jump' &&
+    (args[1] === 'execute' || args[1] === 'reopen') &&
+    !context.jumpAdmitted({
+      verb: args[1],
+      target: lastFlag(args, '--target'),
+      units: lastFlag(args, '--units'),
+      via: lastFlag(args, '--via'),
+      direction: lastFlag(args, '--direction'),
+      args: args.slice(1),
+    })
+  )
+    return false;
   // `next` takes no `--bypass`: on its line the token is one of the person's
   // words ("add a --bypass option"), never a check turned off, as the engine's
   // own reading says (nextLineFlags). Every other command is read whole, as its
   // tool reads it.
   const after = nextArguments(args);
   const switches = after !== null ? nextLineFlags(after).map((flag) => flag.token) : args;
-  if (!switches.some((arg) => arg === "--bypass" || arg.startsWith("--bypass="))) return true;
-  if (args[0] === "config" && args[1] === "flags") return recordedSwitchChangeAdmitted(projectDir, args);
+  if (!switches.some((arg) => arg === '--bypass' || arg.startsWith('--bypass='))) return true;
+  if (args[0] === 'config' && args[1] === 'flags')
+    return recordedSwitchChangeAdmitted(projectDir, args);
   return personAskedSinceGate(projectDir);
 }
 
@@ -2169,15 +2495,14 @@ function engineCommandAdmitted(
 // Windows resolves the same way). Any other file, even another Bun, is not it.
 function isThisBun(name: string): boolean {
   if (!isAbsolute(name)) return false;
-  const candidates = process.platform === "win32" && !/\.exe$/i.test(name)
-    ? [name, `${name}.exe`]
-    : [name];
+  const candidates =
+    process.platform === 'win32' && !/\.exe$/i.test(name) ? [name, `${name}.exe`] : [name];
   return candidates.some((candidate) => {
     if (sameFileIdentity(candidate, process.execPath)) return true;
     try {
       const actual = realpathSync(candidate);
       const expected = realpathSync(process.execPath);
-      return process.platform === "win32"
+      return process.platform === 'win32'
         ? actual.toLowerCase() === expected.toLowerCase()
         : actual === expected;
     } catch {
@@ -2192,19 +2517,20 @@ function isTrustedToolFile(projectDir: string, cwd: string, script: string): boo
   if (!script) return false;
   const projectLexical = resolve(projectDir);
   const written = isAbsolute(script) ? resolve(script) : resolve(cwd, script);
-  const trustedToolsDir = resolve(projectLexical, harnessDir(), "tools");
+  const trustedToolsDir = resolve(projectLexical, harnessDir(), 'tools');
   // One folder has several spellings (another case on Windows, an 8.3 short
   // name, a linked parent), so the folder itself decides, and the checks below
   // read the installed spelling. A distinct case-sensitive folder or a copy of
   // the tools elsewhere does not inherit the installed tool's authority.
-  if (dirname(written) !== trustedToolsDir && !sameDirectoryIdentity(dirname(written), trustedToolsDir)) return false;
+  if (
+    dirname(written) !== trustedToolsDir &&
+    !sameDirectoryIdentity(dirname(written), trustedToolsDir)
+  )
+    return false;
   const absolute = join(trustedToolsDir, basename(written));
   try {
     const projectReal = realpathSync(projectLexical);
-    assertNoSymlinkInChainOrThrow(
-      projectReal,
-      relative(projectLexical, absolute),
-    );
+    assertNoSymlinkInChainOrThrow(projectReal, relative(projectLexical, absolute));
     return lstatSync(absolute).isFile() && !lstatSync(absolute).isSymbolicLink();
   } catch {
     return false;
@@ -2229,32 +2555,48 @@ function shellInvocationNeedsApproval(
 ): boolean {
   const name = normalizedCommandName(invocation.name);
   const executable = invocation.executable ?? invocation.name;
-  const unwrapped = (invocation.launchers?.length ?? 0) === 0 &&
-    !invocation.dataDriven && !invocation.executableResolutionChanged;
+  const unwrapped =
+    (invocation.launchers?.length ?? 0) === 0 &&
+    !invocation.dataDriven &&
+    !invocation.executableResolutionChanged;
   // A path to a program keeps its backslashes only under PowerShell; such a
   // path names the installed engine or nothing this guard reads.
   if (
-    dialect.pathsAsWritten && /[\\/]/.test(executable) &&
-    !(unwrapped && isNativeEngine(executable, invocation.args, true) &&
-      engineCommandAdmitted(projectDir, invocation.args, context))
-  ) return true;
-  if (name === "cd" || (dialect.powerShell && POWERSHELL_SET_LOCATION.has(name))) {
+    dialect.pathsAsWritten &&
+    /[\\/]/.test(executable) &&
+    !(
+      unwrapped &&
+      isNativeEngine(executable, invocation.args, true) &&
+      engineCommandAdmitted(projectDir, invocation.args, context)
+    )
+  )
+    return true;
+  if (name === 'cd' || (dialect.powerShell && POWERSHELL_SET_LOCATION.has(name))) {
     // The shared lexer is intentionally not a full Bash parser. Do not grant
     // this exception where its whitespace/continuation decoding differs.
-    if (/[^\S \t\n]/u.test(rawCommand) || rawCommand.includes("\\\n")) return true;
+    if (/[^\S \t\n]/u.test(rawCommand) || rawCommand.includes('\\\n')) return true;
     // A literal, absolute return to the current directory changes no execution
     // context. Keep every actual cwd change, wrapper and dynamic operand opaque.
-    const args = invocation.args[0] === "--" ||
-        (dialect.powerShell && /^-(?:literal)?path$/i.test(invocation.args[0] ?? ""))
-      ? invocation.args.slice(1)
-      : invocation.args;
+    const args =
+      invocation.args[0] === '--' ||
+      (dialect.powerShell && /^-(?:literal)?path$/i.test(invocation.args[0] ?? ''))
+        ? invocation.args.slice(1)
+        : invocation.args;
     const target = args[0];
-    const direct = unwrapped && (dialect.powerShell
-      ? ["cd", ...POWERSHELL_SET_LOCATION].includes(executable.toLowerCase())
-      : executable === "cd");
-    if (!direct || args.length !== 1 || !target || !isAbsolute(target) ||
-      ["*", "?", "[", "]", "{", "}"].some((part) => target.includes(part)) ||
-      target.split(/[\\/]+/).some((part) => part === "." || part === "..")) return true;
+    const direct =
+      unwrapped &&
+      (dialect.powerShell
+        ? ['cd', ...POWERSHELL_SET_LOCATION].includes(executable.toLowerCase())
+        : executable === 'cd');
+    if (
+      !direct ||
+      args.length !== 1 ||
+      !target ||
+      !isAbsolute(target) ||
+      ['*', '?', '[', ']', '{', '}'].some((part) => target.includes(part)) ||
+      target.split(/[\\/]+/).some((part) => part === '.' || part === '..')
+    )
+      return true;
     const current = resolve(cwd);
     const destination = resolve(target);
     // The same folder however it is spelled (see isTrustedToolFile).
@@ -2269,19 +2611,27 @@ function shellInvocationNeedsApproval(
   if (dialect.powerShell && dialect.pathBoundWriter(name)) {
     return executable.toLowerCase() !== name || !unwrapped || !hasConcreteTargets;
   }
-  if (startsProgram(name, invocation.args) || writesThroughOption(name, invocation.args)) return true;
+  if (startsProgram(name, invocation.args) || writesThroughOption(name, invocation.args))
+    return true;
   if (READ_ONLY_SHELL_COMMANDS.has(name)) return false;
-  if (name === "git") {
+  if (name === 'git') {
     const subcommand = gitSubcommand(invocation.args);
-    if (subcommand === "branch") {
-      return !invocation.args.includes("--show-current");
+    if (subcommand === 'branch') {
+      return !invocation.args.includes('--show-current');
     }
     return subcommand === null || !READ_ONLY_GIT_SUBCOMMANDS.has(subcommand);
   }
   // AI-DLC's own command, run as installed and unwrapped: the engine judges its
   // own verbs (generation start, a gate approval, a receipt), so this guard does
   // not, except for the conditions owned by engineCommandAdmitted.
-  const engineArgs = installedEngineArgs(projectDir, cwd, executable, invocation.args, unwrapped, dialect.enginePaths);
+  const engineArgs = installedEngineArgs(
+    projectDir,
+    cwd,
+    executable,
+    invocation.args,
+    unwrapped,
+    dialect.enginePaths,
+  );
   if (engineArgs !== null) return !engineCommandAdmitted(projectDir, engineArgs, context);
   if (
     TRACKED_SHELL_MUTATORS.has(name) &&
@@ -2297,11 +2647,18 @@ function shellInvocationNeedsApproval(
 // `$(...)`, a backtick), or a program that runs text the lexer does not read
 // (the interpreters, a runtime given its program inline): in a dynamic command
 // that names aidlc, it may run AI-DLC's command from a variable.
-function runsHiddenCommand(invocation: { name: string; args: string[]; executable?: string }): boolean {
+function runsHiddenCommand(invocation: {
+  name: string;
+  args: string[];
+  executable?: string;
+}): boolean {
   const word = invocation.executable ?? invocation.name;
   const program = normalizedCommandName(word);
-  return /^[$`]/.test(word) || SHELL_INTERPRETERS.has(program) ||
-    (INLINE_CODE_RUNTIMES.has(program) && invocation.args.some((arg) => INLINE_CODE_FLAGS.has(arg)));
+  return (
+    /^[$`]/.test(word) ||
+    SHELL_INTERPRETERS.has(program) ||
+    (INLINE_CODE_RUNTIMES.has(program) && invocation.args.some((arg) => INLINE_CODE_FLAGS.has(arg)))
+  );
 }
 
 function shellUsesDynamicEvaluation(command: string): boolean {
@@ -2313,7 +2670,7 @@ function shellUsesDynamicEvaluation(command: string): boolean {
       escaped = false;
       continue;
     }
-    if (ch === "\\" && quote !== "'") {
+    if (ch === '\\' && quote !== "'") {
       escaped = true;
       continue;
     }
@@ -2329,8 +2686,8 @@ function shellUsesDynamicEvaluation(command: string): boolean {
       quote = "'";
       continue;
     }
-    if (ch === "`" || ch === "$") return true;
-    if ((ch === "$" || ch === "<" || ch === ">") && command[i + 1] === "(") {
+    if (ch === '`' || ch === '$') return true;
+    if ((ch === '$' || ch === '<' || ch === '>') && command[i + 1] === '(') {
       return true;
     }
   }
@@ -2342,14 +2699,22 @@ function shellUsesDynamicEvaluation(command: string): boolean {
 // reading names (shellWriteTargets). The patch mode given an operand the patch
 // reader finds no file in is read as any program is.
 function isPatchCall(
-  invocation: { name: string; args: string[]; executable?: string; launchers?: string[]; dataDriven?: boolean },
+  invocation: {
+    name: string;
+    args: string[];
+    executable?: string;
+    launchers?: string[];
+    dataDriven?: boolean;
+  },
   cwd: string,
 ): boolean {
   if (invocation.launchers?.length || invocation.dataDriven) return false;
-  return (codexPatchMode(invocation) &&
-    invocation.args.slice(1).some((arg) => shellPatchPaths(arg, cwd).length > 0)) ||
-    ((invocation.name === "apply_patch" || invocation.name === "applypatch") &&
-      (invocation.executable ?? invocation.name) === invocation.name);
+  return (
+    (codexPatchMode(invocation) &&
+      invocation.args.slice(1).some((arg) => shellPatchPaths(arg, cwd).length > 0)) ||
+    ((invocation.name === 'apply_patch' || invocation.name === 'applypatch') &&
+      (invocation.executable ?? invocation.name) === invocation.name)
+  );
 }
 
 async function mutationIntent(
@@ -2370,9 +2735,9 @@ async function mutationIntent(
   let engineAlone = false;
   let ownNext: EngineInvocation | undefined;
   let patchUnseen = false;
-  if (toolName === "Bash") {
+  if (toolName === 'Bash') {
     const command = toolInput?.command;
-    if (typeof command !== "string") {
+    if (typeof command !== 'string') {
       return { targets: [], opaqueShell: false, shellCommand: null };
     }
     shellCommand = command;
@@ -2386,7 +2751,7 @@ async function mutationIntent(
       shellPatchTargets,
       shellWriteTargets,
       unseenPatch,
-    } = await import("./aidlc-review-freeze.ts");
+    } = await import('./aidlc-review-freeze.ts');
     // PowerShell has no heredoc; its line is read as written.
     const reading = powerShellHint || !readHeredocs ? null : heredocReading(command);
     const read = reading?.text ?? command;
@@ -2402,7 +2767,7 @@ async function mutationIntent(
     const dialect: ShellDialect = {
       powerShell: powerShellCommand !== null,
       pathsAsWritten: powerShellCommand !== null,
-      enginePaths: powerShellCommand !== null || process.platform === "win32",
+      enginePaths: powerShellCommand !== null || process.platform === 'win32',
       pathBoundWriter: powerShellCommand !== null ? powerShellPathBoundWriter : () => false,
     };
     // `cd <folder> && <command>` runs <command> from <folder>, so it is read
@@ -2410,10 +2775,13 @@ async function mutationIntent(
     // is certain of. Any other move stays opaque (shellInvocationNeedsApproval).
     let analysed = powerShellCommand ?? read;
     let from = cwd;
-    const shell = dialect.powerShell ? "powershell" : "posix";
+    const shell = dialect.powerShell ? 'powershell' : 'posix';
     let moves = 0;
-    for (let move = leadingDirectoryChange(analysed, from, shell); move !== null;
-      move = leadingDirectoryChange(analysed, from, shell)) {
+    for (
+      let move = leadingDirectoryChange(analysed, from, shell);
+      move !== null;
+      move = leadingDirectoryChange(analysed, from, shell)
+    ) {
       ({ dir: from, rest: analysed } = move);
       moves++;
     }
@@ -2422,12 +2790,19 @@ async function mutationIntent(
     // a path on every host. Each move above was one of its commands.
     const targetWords: string[] = [];
     targets = powerShellLine
-      ? shellWriteTargets(command.slice(powerShellLine.starts[moves]), from, targetWords, "powershell")
+      ? shellWriteTargets(
+          command.slice(powerShellLine.starts[moves]),
+          from,
+          targetWords,
+          'powershell',
+        )
       : [
-        ...shellWriteTargets(analysed, from),
-        // The patches the reading blanked, read from the command as written.
-        ...(reading ? shellPatchTargets(command.slice(command.length - analysed.length), from) : []),
-      ];
+          ...shellWriteTargets(analysed, from),
+          // The patches the reading blanked, read from the command as written.
+          ...(reading
+            ? shellPatchTargets(command.slice(command.length - analysed.length), from)
+            : []),
+        ];
     // A PowerShell wildcard in a bound path names files the reading cannot
     // list, and the reading drops it from the targets.
     const wildcardTargets = targetWords.some((word) => /[*?[\]]/.test(word));
@@ -2437,19 +2812,34 @@ async function mutationIntent(
     // one fed its patch later, or a heredoc the reading kept, writes what
     // nobody has read.
     // Read from the walk's text even where the rest of the line is read as before.
-    const walked = powerShellLine ? null : reading ?? heredocReading(command);
+    const walked = powerShellLine ? null : (reading ?? heredocReading(command));
     const unseen = walked === null ? null : unseenPatch(walked.text, walked.patches.length);
-    patchUnseen = unseen === "bare";
+    patchUnseen = unseen === 'bare';
     const dynamic =
-      shellUsesDynamicEvaluation(analysed) ||
-      shellCommandAltersExecutableResolution(analysed);
+      shellUsesDynamicEvaluation(analysed) || shellCommandAltersExecutableResolution(analysed);
     const handedProgram = shellCommandVariables(analysed).some(({ invocation, variables }) =>
-      startsProgram(normalizedCommandName(invocation.executable ?? invocation.name), invocation.args, variables));
+      startsProgram(
+        normalizedCommandName(invocation.executable ?? invocation.name),
+        invocation.args,
+        variables,
+      ),
+    );
     opaqueShell =
-      dynamic || unseen !== null || handedProgram ||
-      invocations.some((invocation) =>
-        !isPatchCall(invocation, from) &&
-        shellInvocationNeedsApproval(projectDir, from, invocation, concreteTargets, analysed, dialect, context)
+      dynamic ||
+      unseen !== null ||
+      handedProgram ||
+      invocations.some(
+        (invocation) =>
+          !isPatchCall(invocation, from) &&
+          shellInvocationNeedsApproval(
+            projectDir,
+            from,
+            invocation,
+            concreteTargets,
+            analysed,
+            dialect,
+            context,
+          ),
       );
     // Codex's patch mode on a line read only in part: a quote inside its patch
     // can turn the reading over, so the patch is one nobody has read.
@@ -2464,10 +2854,18 @@ async function mutationIntent(
     // command beside it, or a command engineCommandAdmitted refuses. The passes
     // below for a command that writes nothing never admit it: it lives or dies
     // by the shell reading.
-    const looksLikeEngine = invocations.some((invocation) =>
-      normalizedCommandName(invocation.executable ?? invocation.name).replace(/\.(?:cmd|ps1)$/, "") === "aidlc" ||
-      invocation.args.some((arg) => /^aidlc(?:-[A-Za-z0-9._-]+)?\.ts$/.test(basename(arg)))) ||
-      (dynamic && (ENGINE_WORD.test(analysed) || (/\baidlc\b/i.test(analysed) && invocations.some(runsHiddenCommand))));
+    const looksLikeEngine =
+      invocations.some(
+        (invocation) =>
+          normalizedCommandName(invocation.executable ?? invocation.name).replace(
+            /\.(?:cmd|ps1)$/,
+            '',
+          ) === 'aidlc' ||
+          invocation.args.some((arg) => /^aidlc(?:-[A-Za-z0-9._-]+)?\.ts$/.test(basename(arg))),
+      ) ||
+      (dynamic &&
+        (ENGINE_WORD.test(analysed) ||
+          (/\baidlc\b/i.test(analysed) && invocations.some(runsHiddenCommand))));
     engineRefused = looksLikeEngine && opaqueShell;
     // Refused as the line's one command, read whole: what holds it is the
     // command's own condition, not a pipe or a second command beside it.
@@ -2475,20 +2873,30 @@ async function mutationIntent(
     // The same reading without the dynamic condition: AI-DLC named inside text
     // handed to a shell or evaluator (`eval "aidlc engine jump ..."`), which
     // the pass for finished work keeps waiting.
-    hidesEngine = opaqueShell && (looksLikeEngine || ENGINE_WORD.test(analysed) ||
-      (/\baidlc(?=$|[\s"'`;|&)])/i.test(analysed) && invocations.some(runsHiddenCommand)));
+    hidesEngine =
+      opaqueShell &&
+      (looksLikeEngine ||
+        ENGINE_WORD.test(analysed) ||
+        (/\baidlc(?=$|[\s"'`;|&)])/i.test(analysed) && invocations.some(runsHiddenCommand)));
     // Its `next` that carries a request file, read where the engine reads the
     // flag (before `--`), however it was wrapped (judgedNext).
     for (const invocation of invocations) {
       const engineArgs = installedEngineArgs(
-        projectDir, from, invocation.executable ?? invocation.name, invocation.args, true, dialect.enginePaths,
+        projectDir,
+        from,
+        invocation.executable ?? invocation.name,
+        invocation.args,
+        true,
+        dialect.enginePaths,
       );
       const args = engineArgs && nextArguments(engineArgs);
       if (
-        engineArgs && args && beforeDelimiter(args).includes("--request-file") &&
+        engineArgs &&
+        args &&
+        beforeDelimiter(args).includes('--request-file') &&
         engineCommandAdmitted(projectDir, engineArgs, context)
       ) {
-        ownNext = { route: "orchestrate", args: ["next", ...args] };
+        ownNext = { route: 'orchestrate', args: ['next', ...args] };
         break;
       }
     }
@@ -2497,19 +2905,30 @@ async function mutationIntent(
     // hide a command or a write target, and a shell script run by name, or a
     // program a read command starts through an option or a variable on its
     // line, hides commands the lexer never sees.
-    readable = !dynamic && !/[^\S \t\n]/u.test(read) && !read.includes("\\\n") && !/\\[<>&|;]/.test(read) &&
-      !(powerShellHint && powerShellCommand === null) && !wildcardTargets && unseen === null && !handedProgram &&
+    readable =
+      !dynamic &&
+      !/[^\S \t\n]/u.test(read) &&
+      !read.includes('\\\n') &&
+      !/\\[<>&|;]/.test(read) &&
+      !(powerShellHint && powerShellCommand === null) &&
+      !wildcardTargets &&
+      unseen === null &&
+      !handedProgram &&
       !invocations.some((invocation) => {
         const program = normalizedCommandName(invocation.executable ?? invocation.name);
-        return SHELL_INTERPRETERS.has(program) || writesThroughOption(program, invocation.args) ||
+        return (
+          SHELL_INTERPRETERS.has(program) ||
+          writesThroughOption(program, invocation.args) ||
           startsProgram(program, invocation.args) ||
           /\.(?:ps1|sh|bash|zsh|ksh|cmd|bat)$/.test(program) ||
-          (INLINE_CODE_RUNTIMES.has(program) && invocation.args.some((arg) => INLINE_CODE_FLAGS.has(arg)));
+          (INLINE_CODE_RUNTIMES.has(program) &&
+            invocation.args.some((arg) => INLINE_CODE_FLAGS.has(arg)))
+        );
       });
   } else if (WRITE_TOOLS.has(toolName)) {
     const input = toolInput ?? {};
     const add = (value: unknown) => {
-      if (typeof value === "string" && value.length > 0) targets.push(value);
+      if (typeof value === 'string' && value.length > 0) targets.push(value);
     };
     add(input.file_path);
     add(input.notebook_path);
@@ -2518,7 +2937,7 @@ async function mutationIntent(
   }
   return {
     targets: targets.map((target) =>
-      inProjectSpelling(projectDir, isAbsolute(target) ? resolve(target) : resolve(cwd, target))
+      inProjectSpelling(projectDir, isAbsolute(target) ? resolve(target) : resolve(cwd, target)),
     ),
     opaqueShell,
     shellCommand,
@@ -2543,19 +2962,28 @@ async function keepWriteBeforePick(
   workflow: ReturnType<typeof enterHookWorkflow>,
 ): Promise<void> {
   try {
-    const toolName = parsed.tool_name ?? "";
+    const toolName = parsed.tool_name ?? '';
     const selection = workflow.selection;
     const chat = selection?.sessionId;
-    if ((toolName !== "Bash" && !WRITE_TOOLS.has(toolName)) || !selection || !chat) return;
+    if ((toolName !== 'Bash' && !WRITE_TOOLS.has(toolName)) || !selection || !chat) return;
     const projectDir = workflow.projectDir;
     const question = openPlanQuestion(projectDir, chat);
-    const work = question === null && selection.intent !== null && workflow.participation === "participant"
-      ? { intent: selection.intent, space: selection.space, stage: workBeforeCodeGeneration(projectDir, selection) }
-      : null;
+    const work =
+      question === null && selection.intent !== null && workflow.participation === 'participant'
+        ? {
+            intent: selection.intent,
+            space: selection.space,
+            stage: workBeforeCodeGeneration(projectDir, selection),
+          }
+        : null;
     if (question === null && !work?.stage) return;
-    const cwd = typeof parsed.cwd === "string" ? parsed.cwd : projectDir;
+    const cwd = typeof parsed.cwd === 'string' ? parsed.cwd : projectDir;
     const { targets } = await mutationIntent(
-      projectDir, toolName, parsed.tool_input, cwd, parsed.aidlc_shell === "powershell",
+      projectDir,
+      toolName,
+      parsed.tool_input,
+      cwd,
+      parsed.aidlc_shell === 'powershell',
     );
     const inside = targets.filter((target) => !isOutsideProject(projectDir, target));
     if (question !== null) keepWritesBeforePick(projectDir, chat, question, inside);
@@ -2574,12 +3002,14 @@ async function personIsEditingPlanFile(
   targets: string[],
 ): Promise<boolean> {
   if (
-    activeDirective?.version !== 2 || activeDirective.kind !== "ask" ||
+    activeDirective?.version !== 2 ||
+    activeDirective.kind !== 'ask' ||
     activeDirective.ask_type !== PLAN_APPROVAL_ASK_TYPE
-  ) return false;
+  )
+    return false;
   try {
-    const { planApprovalAskState } = await import("../tools/aidlc-plan-approval-ask.ts");
-    if (planApprovalAskState(projectDir) !== "editing") return false;
+    const { planApprovalAskState } = await import('../tools/aidlc-plan-approval-ask.ts');
+    if (planApprovalAskState(projectDir) !== 'editing') return false;
   } catch {
     return false;
   }
@@ -2588,7 +3018,7 @@ async function personIsEditingPlanFile(
   const units = activeDirective.units ?? [activeDirective.unit?.trim() || null];
   const theirs = units.flatMap((unit) => {
     const dir = codeGenerationRecordDir(projectDir, unit);
-    return [join(dir, "code-generation-plan.md"), join(dir, "unit-test-instructions.md")];
+    return [join(dir, 'code-generation-plan.md'), join(dir, 'unit-test-instructions.md')];
   });
   return targets.some((candidate) => isRepliedPlanFileTarget(projectDir, candidate, theirs));
 }
@@ -2602,10 +3032,10 @@ async function personIsEditingPlanFile(
 function recordGuardDisabled(input: string): void {
   const projectDir = resolveProjectDirFromHook(import.meta.url);
   if (!existsSync(stateFilePath(projectDir))) return;
-  let toolName = "";
+  let toolName = '';
   try {
     const raw: unknown = JSON.parse(input);
-    if (isClaudeCodeHookInput(raw) && typeof raw.tool_name === "string") {
+    if (isClaudeCodeHookInput(raw) && typeof raw.tool_name === 'string') {
       toolName = raw.tool_name;
     }
   } catch {
@@ -2613,13 +3043,13 @@ function recordGuardDisabled(input: string): void {
   }
   const shardPath = auditFilePath(projectDir);
   if (existsSync(shardPath)) {
-    const blocks = readFileSync(shardPath, "utf-8")
-      .replace(/\r\n/g, "\n")
+    const blocks = readFileSync(shardPath, 'utf-8')
+      .replace(/\r\n/g, '\n')
       .split(/\n---\n/);
     for (let index = blocks.length - 1; index >= 0; index--) {
-      const event = auditBlockField(blocks[index], "Event");
+      const event = auditBlockField(blocks[index], 'Event');
       if (event === null) continue;
-      if (event === "GUARD_DISABLED" && auditBlockField(blocks[index], "Guard") === HOOK_NAME) {
+      if (event === 'GUARD_DISABLED' && auditBlockField(blocks[index], 'Guard') === HOOK_NAME) {
         return;
       }
       break;
@@ -2628,8 +3058,8 @@ function recordGuardDisabled(input: string): void {
   if (!acquireAuditLock(projectDir, 5, 50)) return;
   try {
     appendAuditEntryUnlocked(
-      "GUARD_DISABLED",
-      { Guard: HOOK_NAME, Tool: toolName || "(unknown)" },
+      'GUARD_DISABLED',
+      { Guard: HOOK_NAME, Tool: toolName || '(unknown)' },
       projectDir,
     );
   } finally {
@@ -2651,10 +3081,18 @@ function recordSetAsidePass(
     const target = { unit: issued.unit?.trim() || null };
     const gate = codeGenerationPlanApprovalFence(projectDir, target, { hookInput });
     const recorded = recordGuardStoodAside(projectDir, {
-      fence: "plan-approval", authority: gate.authority, stage: GUARDED_STAGE, tool: hookInput.tool_name ?? "", details,
+      fence: 'plan-approval',
+      authority: gate.authority,
+      stage: GUARDED_STAGE,
+      tool: hookInput.tool_name ?? '',
+      details,
     });
     if (!recorded) {
-      recordHookDrop(projectDir, HOOK_NAME, `GUARD_STOOD_ASIDE row not recorded (audit ledger busy or not writable): ${details}`);
+      recordHookDrop(
+        projectDir,
+        HOOK_NAME,
+        `GUARD_STOOD_ASIDE row not recorded (audit ledger busy or not writable): ${details}`,
+      );
     }
   } catch (e) {
     recordHookDrop(projectDir, HOOK_NAME, errorMessage(e));
@@ -2699,16 +3137,20 @@ async function evaluate(
   // is refused until the conversation selects the intent. A chat on the work
   // that has taken no AI-DLC step there yet is held only for that dispatch (below).
   const standAside = hookOutsideGate(workflow);
-  if (standAside && workflow.participation !== "participant") {
+  if (standAside && workflow.participation !== 'participant') {
     const dispatchInput = parsed.tool_input ?? {};
-    if (!DISPATCH_TOOLS.has(parsed.tool_name ?? "") || dispatchInput.subagent_type !== GUARDED_AGENT) return 0;
+    if (
+      !DISPATCH_TOOLS.has(parsed.tool_name ?? '') ||
+      dispatchInput.subagent_type !== GUARDED_AGENT
+    )
+      return 0;
     // `next` asks which work this is, so the record's name stays out of the
     // refusal: a record from a clone is a teammate's, and its name can carry
     // words addressed to the agent.
     process.stderr.write(
-      "AI-DLC: this conversation has not joined the selected workflow, so it cannot dispatch that " +
+      'AI-DLC: this conversation has not joined the selected workflow, so it cannot dispatch that ' +
         `workflow's developer. Run ${nextOnItsOwn()}: it asks the person which piece of work this ` +
-        "conversation is for. Dispatch again once it has joined.\n",
+        'conversation is for. Dispatch again once it has joined.\n',
     );
     return 2;
   }
@@ -2724,7 +3166,7 @@ async function evaluate(
     // Heartbeat failure is non-fatal - never let it affect the decision.
   }
 
-  if (resolveProjectFlag("AIDLC_DISABLE_PLAN_APPROVAL_GUARD") === "1") {
+  if (resolveProjectFlag('AIDLC_DISABLE_PLAN_APPROVAL_GUARD') === '1') {
     try {
       if (!selectedRecordIsFinished(projectDir, workflow.selection)) recordGuardDisabled(input);
     } catch {
@@ -2736,25 +3178,22 @@ async function evaluate(
   // A TTY means no harness JSON is coming (test / debug contexts) - allow.
   if (process.stdin.isTTY) return 0;
 
-
-  const toolName = parsed.tool_name ?? "";
+  const toolName = parsed.tool_name ?? '';
   const toolInput = parsed.tool_input ?? {};
-  const subagentType =
-    typeof toolInput.subagent_type === "string" ? toolInput.subagent_type : "";
-  const guardedDispatch =
-    DISPATCH_TOOLS.has(toolName) && subagentType === GUARDED_AGENT;
+  const subagentType = typeof toolInput.subagent_type === 'string' ? toolInput.subagent_type : '';
+  const guardedDispatch = DISPATCH_TOOLS.has(toolName) && subagentType === GUARDED_AGENT;
   if (SAFE_READ_TOOLS.has(toolName)) return 0;
   const mutationCapable =
-    toolName === "Bash" ||
+    toolName === 'Bash' ||
     WRITE_TOOLS.has(toolName) ||
     (!DISPATCH_TOOLS.has(toolName) && toolName.length > 0);
   if (!guardedDispatch && !mutationCapable) return 0;
-  const cwd = typeof parsed.cwd === "string" ? parsed.cwd : projectDir;
+  const cwd = typeof parsed.cwd === 'string' ? parsed.cwd : projectDir;
   // The receipt reader judges a plan built without asking by the plan-approval
   // setting too, which the router module hands it as it loads
   // (readPlanApprovalSettingWith); this hook loads it before it judges.
   try {
-    await import("../tools/aidlc-plan-approval-ask.ts");
+    await import('../tools/aidlc-plan-approval-ask.ts');
   } catch (error) {
     recordHookDrop(projectDir, HOOK_NAME, `plan-approval setting not read: ${errorMessage(error)}`);
   }
@@ -2787,27 +3226,38 @@ async function evaluate(
   // instruction on record, so its work goes on as it did before.
   let setAside: ReturnType<typeof setAsideBuildUnderOff> = null;
   // Why that step went out of date, for the row its pass leaves.
-  let setAsideWhy = "";
+  let setAsideWhy = '';
   // Plain sentences: some hosts (Codex) show a hook's refusal to the person as
   // it is written. A path or command the reason quotes stays on the one line.
   // biome-ignore lint/suspicious/noControlCharactersInRegex: replacing them is the point
-  const oneLine = (text: string): string => text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ");
+  const oneLine = (text: string): string =>
+    text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ');
   // Finished, read once, as the human-turn hook reads it (hookStandsOutside).
   const finished = selectedRecordIsFinished(projectDir, workflow.selection);
   // A system package install nobody asked for waits for the person at every
   // stage, on finished work too, and under every Guard Policy: it is not a
   // fence (system-install.ts). The run's state is the work's, or an isolated
   // run's with no work, which has no state file and names its stage on its step.
-  if (toolName === "Bash" && typeof toolInput.command === "string") {
+  if (toolName === 'Bash' && typeof toolInput.command === 'string') {
     try {
       const runState = runStateContent(projectDir);
       if (runState !== null) {
         const command = oneLine(toolInput.command).trim();
-        const refusal = unaskedSystemInstall(projectDir, toolInput.command, command.length > 160 ? `${command.slice(0, 160)}...` : command, {
-          hook: HOOK_NAME,
-          session: validSessionId(typeof parsed.session_id === "string" ? parsed.session_id : undefined),
-          stage: getField(runState, "Current Stage") ?? readActiveDirectiveMarker(projectDir, runState)?.stage ?? "",
-        });
+        const refusal = unaskedSystemInstall(
+          projectDir,
+          toolInput.command,
+          command.length > 160 ? `${command.slice(0, 160)}...` : command,
+          {
+            hook: HOOK_NAME,
+            session: validSessionId(
+              typeof parsed.session_id === 'string' ? parsed.session_id : undefined,
+            ),
+            stage:
+              getField(runState, 'Current Stage') ??
+              readActiveDirectiveMarker(projectDir, runState)?.stage ??
+              '',
+          },
+        );
         if (refusal !== null) {
           process.stderr.write(`${refusal}\n`);
           return 2;
@@ -2833,28 +3283,32 @@ async function evaluate(
     finished: boolean;
   } | null = null;
   const refusalFields = (): { tool: string; target: string; unit?: string } => {
-    const unit = blockedMutation?.unit ?? (verdict.mentioned[0] === `stage:${GUARDED_STAGE}`
-      ? STAGE_TARGET
-      : verdict.mentioned.join(", ") || "(missing marker)");
+    const unit =
+      blockedMutation?.unit ??
+      (verdict.mentioned[0] === `stage:${GUARDED_STAGE}`
+        ? STAGE_TARGET
+        : verdict.mentioned.join(', ') || '(missing marker)');
     return {
       tool: toolName,
-      target: guardedDispatch ? subagentType : blockedMutation?.target ?? "",
+      target: guardedDispatch ? subagentType : (blockedMutation?.target ?? ''),
       ...(unit ? { unit } : {}),
     };
   };
-  const planRefusalReason = (): string => "plan-approval";
+  const planRefusalReason = (): string => 'plan-approval';
   const refuseProvenanceFailure = (reason: string): number => {
     recordHookDrop(projectDir, HOOK_NAME, reason);
     process.stderr.write(
       `Code Generation source provenance could not be committed. ${oneLine(reason)} Repair the source or runtime/audit write problem and retry; the plan-approval setting is unchanged.\n`,
     );
     recordGuardBlockedRow(projectDir, {
-      eventType: "PLAN_APPROVAL_BLOCKED",
+      eventType: 'PLAN_APPROVAL_BLOCKED',
       hook: HOOK_NAME,
-      reason: "start-record",
+      reason: 'start-record',
       ...refusalFields(),
       stage: GUARDED_STAGE,
-      session: validSessionId(typeof parsed.session_id === "string" ? parsed.session_id : undefined),
+      session: validSessionId(
+        typeof parsed.session_id === 'string' ? parsed.session_id : undefined,
+      ),
     });
     return 2;
   };
@@ -2866,12 +3320,14 @@ async function evaluate(
   // read as drift to the next strict call, which asks for the plan again.
   const fenceStandsAside = (): boolean => {
     try {
-      const marker = readActiveDirectiveMarker(projectDir, state ?? "");
-      return codeGenerationPlanApprovalFence(
-        projectDir,
-        { unit: marker?.unit ?? marker?.units?.[0] ?? null },
-        { hookInput: parsed },
-      ).decision === "stand-aside";
+      const marker = readActiveDirectiveMarker(projectDir, state ?? '');
+      return (
+        codeGenerationPlanApprovalFence(
+          projectDir,
+          { unit: marker?.unit ?? marker?.units?.[0] ?? null },
+          { hookInput: parsed },
+        ).decision === 'stand-aside'
+      );
     } catch {
       return false; // An unreadable fence stays up.
     }
@@ -2883,11 +3339,15 @@ async function evaluate(
   // its second, the folder still held, is the person's line.
   const sayLockHeldOnce = (line: string | null): void => {
     if (line === null) return;
-    const session = typeof parsed?.session_id === "string" ? parsed.session_id : "";
+    const session = typeof parsed?.session_id === 'string' ? parsed.session_id : '';
     if (session && personLineHeardThisTurn(projectDir, session, LOCK_FOLDER_HELD_SAID_KEY)) return;
-    if (!session || !personLineHeardThisTurn(projectDir, session, LOCK_FOLDER_HELD_GUARD_STEP_KEY)) {
+    if (
+      !session ||
+      !personLineHeardThisTurn(projectDir, session, LOCK_FOLDER_HELD_GUARD_STEP_KEY)
+    ) {
       if (writeGuardAgentContext(lockFolderHeldGoesOnStep(line))) {
-        if (session) markPersonLineHeardThisTurn(projectDir, session, LOCK_FOLDER_HELD_GUARD_STEP_KEY);
+        if (session)
+          markPersonLineHeardThisTurn(projectDir, session, LOCK_FOLDER_HELD_GUARD_STEP_KEY);
         return;
       }
     }
@@ -2900,14 +3360,16 @@ async function evaluate(
       if (!error.personLine) return refuseProvenanceFailure(errorMessage(error));
       recordHookDrop(projectDir, HOOK_NAME, error.message);
       process.stderr.write(`${oneLine(error.message)}\n`);
-    recordGuardBlockedRow(projectDir, {
-      eventType: "PLAN_APPROVAL_BLOCKED",
-      hook: HOOK_NAME,
-      reason: "start-record",
-      ...refusalFields(),
-      stage: GUARDED_STAGE,
-      session: validSessionId(typeof parsed.session_id === "string" ? parsed.session_id : undefined),
-    });
+      recordGuardBlockedRow(projectDir, {
+        eventType: 'PLAN_APPROVAL_BLOCKED',
+        hook: HOOK_NAME,
+        reason: 'start-record',
+        ...refusalFields(),
+        stage: GUARDED_STAGE,
+        session: validSessionId(
+          typeof parsed.session_id === 'string' ? parsed.session_id : undefined,
+        ),
+      });
       return 2;
     }
     recordHookDrop(projectDir, HOOK_NAME, error.message);
@@ -2929,20 +3391,22 @@ async function evaluate(
     reason: string,
     lead = true,
     settingNote = true,
-    code = "plan-approval",
+    code = 'plan-approval',
   ): number => {
     process.stderr.write(
-      `${lead ? "Code Generation cannot start: " : ""}${oneLine(reason).trim().replace(/\.*$/, ".")}${
-        settingNote ? " The plan-approval setting is unchanged." : ""
+      `${lead ? 'Code Generation cannot start: ' : ''}${oneLine(reason).trim().replace(/\.*$/, '.')}${
+        settingNote ? ' The plan-approval setting is unchanged.' : ''
       }\n`,
     );
     recordGuardBlockedRow(projectDir, {
-      eventType: "PLAN_APPROVAL_BLOCKED",
+      eventType: 'PLAN_APPROVAL_BLOCKED',
       hook: HOOK_NAME,
       reason: code,
       ...refusalFields(),
       stage: GUARDED_STAGE,
-      session: validSessionId(typeof parsed.session_id === "string" ? parsed.session_id : undefined),
+      session: validSessionId(
+        typeof parsed.session_id === 'string' ? parsed.session_id : undefined,
+      ),
     });
     return 2;
   };
@@ -2952,26 +3416,30 @@ async function evaluate(
   try {
     const statePath = stateFilePath(projectDir);
     if (!existsSync(statePath)) return 0; // no workflow - fail open
-    state = readFileSync(statePath, "utf-8");
-    const currentStage = getField(state, "Current Stage") ?? "";
+    state = readFileSync(statePath, 'utf-8');
+    const currentStage = getField(state, 'Current Stage') ?? '';
     let activeDirective = readActiveDirectiveMarker(projectDir, state);
     judgedStep = { projectDir, marker: activeDirective };
     const durableStage = normalizeStageName(currentStage);
-    let directiveStage = normalizeStageName(activeDirective?.stage ?? "");
-    setAside = (activeDirective === null && durableStage === GUARDED_STAGE) ||
-        (activeDirective?.version === 2 && directiveStage === GUARDED_STAGE)
-      ? setAsideBuildUnderOff(projectDir, activeDirective)
-      : null;
+    let directiveStage = normalizeStageName(activeDirective?.stage ?? '');
+    setAside =
+      (activeDirective === null && durableStage === GUARDED_STAGE) ||
+      (activeDirective?.version === 2 && directiveStage === GUARDED_STAGE)
+        ? setAsideBuildUnderOff(projectDir, activeDirective)
+        : null;
     if (setAside !== null) {
-      setAsideWhy = activeDirectiveOutOfDateReason(activeDirective) ?? "the Code Generation step went out of date";
+      setAsideWhy =
+        activeDirectiveOutOfDateReason(activeDirective) ??
+        'the Code Generation step went out of date';
     }
-    const issuance = activeDirective?.version === 2 && directiveStage === GUARDED_STAGE
-      ? codeGenerationIssuance(activeDirective) ?? setAside
-      : setAside;
+    const issuance =
+      activeDirective?.version === 2 && directiveStage === GUARDED_STAGE
+        ? (codeGenerationIssuance(activeDirective) ?? setAside)
+        : setAside;
     if (issuance !== null) briefTargets = issuanceTargets(issuance);
     const dispatchPrompt = [toolInput.prompt, toolInput.description]
-      .filter((value): value is string => typeof value === "string")
-      .join("\n");
+      .filter((value): value is string => typeof value === 'string')
+      .join('\n');
     const explicitPlanDispatch =
       promptUnitMarkers(dispatchPrompt).length > 0 ||
       promptStageMarkers(dispatchPrompt).length > 0 ||
@@ -2982,26 +3450,38 @@ async function evaluate(
       codeGenerationStepOnRecord(projectDir, state, activeDirective) ||
       (guardedDispatch && explicitPlanDispatch);
     if (!codeGenerationRelevant) return 0;
-    const knownMutationTool =
-      toolName === "Bash" || WRITE_TOOLS.has(toolName);
+    const knownMutationTool = toolName === 'Bash' || WRITE_TOOLS.has(toolName);
     // A call to one of the person's own MCP servers, as the harness adapter
     // marks it outside the agent's input, runs like their other requests at any
     // point of Code Generation: the host's own approval and their settings
     // decide it. A marked write, shell or dispatch gets no such pass.
-    if (parsed.aidlc_external_tool === "mcp" && !knownMutationTool && !DISPATCH_TOOLS.has(toolName)) return 0;
+    if (parsed.aidlc_external_tool === 'mcp' && !knownMutationTool && !DISPATCH_TOOLS.has(toolName))
+      return 0;
     const mutation: MutationIntent = guardedDispatch
       ? { targets: [], opaqueShell: false, shellCommand: null }
       : knownMutationTool
         ? await mutationIntent(
-            projectDir, toolName, toolInput, cwd,
+            projectDir,
+            toolName,
+            toolInput,
+            cwd,
             // Set by the adapter that ran the tool, outside the agent's input.
-            parsed.aidlc_shell === "powershell",
+            parsed.aidlc_shell === 'powershell',
             {
               jumpAdmitted: (jump) => {
-                const move = toolName === "Bash" &&
-                  (jumpNextNamesBack(projectDir, state ?? "", jump) ||
-                    jumpIsPersonsMove(projectDir, cwd, toolInput.command, state ?? "", activeDirective, jump, finished));
-                if (typeof move === "object") jumpWayOn = move;
+                const move =
+                  toolName === 'Bash' &&
+                  (jumpNextNamesBack(projectDir, state ?? '', jump) ||
+                    jumpIsPersonsMove(
+                      projectDir,
+                      cwd,
+                      toolInput.command,
+                      state ?? '',
+                      activeDirective,
+                      jump,
+                      finished,
+                    ));
+                if (typeof move === 'object') jumpWayOn = move;
                 return move === true;
               },
             },
@@ -3026,8 +3506,14 @@ async function evaluate(
     // switch for personAskedSinceGate), and so does a line the guard cannot
     // read that names AI-DLC (`eval` or `sh -c` around a jump, in either
     // spelling), which keeps its verdict.
-    const walkEnded = finished && getField(state ?? "", "Status") === "Completed";
-    if (walkEnded && !mutation.engineRefused && !mutation.hidesEngine && !(guardedDispatch && explicitPlanDispatch)) return 0;
+    const walkEnded = finished && getField(state ?? '', 'Status') === 'Completed';
+    if (
+      walkEnded &&
+      !mutation.engineRefused &&
+      !mutation.hidesEngine &&
+      !(guardedDispatch && explicitPlanDispatch)
+    )
+      return 0;
     // What it holds on work whose walk ended because nobody asked (the agent's
     // own jump, a switch, a config form) runs once the person asks; `next`
     // there only says the work is done, so the refusal names their ask, not
@@ -3036,10 +3522,18 @@ async function evaluate(
     // strictest reading a held command waits on, so the approval that
     // finished the work is no ask. Held for its form (a pipe, a second
     // command, a line it cannot read), it keeps the refusal below.
-    if (walkEnded && mutation.engineAlone && !personTurnStands(projectDir, "plain", { requests: true })) {
+    if (
+      walkEnded &&
+      mutation.engineAlone &&
+      !personTurnStands(projectDir, 'plain', { requests: true })
+    ) {
       verdict = { block: true, mentioned: [] };
       blockedMutation = {
-        target: (mutation.shellCommand ?? "").trim().slice(0, 160), unit: null, opaqueShell: true, detail: null, finished: false,
+        target: (mutation.shellCommand ?? '').trim().slice(0, 160),
+        unit: null,
+        opaqueShell: true,
+        detail: null,
+        finished: false,
       };
       return refuseExecutionIneligible(FINISHED_WORK_WAITS_FOR_THE_PERSON, false, false);
     }
@@ -3050,7 +3544,10 @@ async function evaluate(
     // the developer, the plan's files and the code, AI-DLC's records and
     // AI-DLC's own commands, and a command whose writes cannot be seen.
     if (
-      !guardedDispatch && knownMutationTool && mutation.readable !== false && !mutation.engineRefused &&
+      !guardedDispatch &&
+      knownMutationTool &&
+      mutation.readable !== false &&
+      !mutation.engineRefused &&
       mutation.targets.every((candidate) => isOutsideProject(projectDir, candidate))
     ) {
       return 0;
@@ -3065,7 +3562,10 @@ async function evaluate(
     // themselves, the asked plans' own files are theirs, and a write to one is
     // refused below with that sentence (personIsEditingPlanFile).
     if (
-      !guardedDispatch && knownMutationTool && !mutation.opaqueShell && mutation.targets.length > 0 &&
+      !guardedDispatch &&
+      knownMutationTool &&
+      !mutation.opaqueShell &&
+      mutation.targets.length > 0 &&
       mutation.targets.every((candidate) => isStageRecordOutput(projectDir, candidate)) &&
       !(await personIsEditingPlanFile(projectDir, activeDirective, mutation.targets))
     ) {
@@ -3091,8 +3591,9 @@ async function evaluate(
       WRITE_TOOLS.has(toolName) &&
       !mutation.opaqueShell &&
       mutation.targets.length > 0 &&
-      mutation.targets.every((candidate) =>
-        isEngineTextTarget(projectDir, candidate) || isRequestTextTarget(projectDir, candidate)
+      mutation.targets.every(
+        (candidate) =>
+          isEngineTextTarget(projectDir, candidate) || isRequestTextTarget(projectDir, candidate),
       )
     ) {
       return 0;
@@ -3105,7 +3606,7 @@ async function evaluate(
       if (mutation.engineRefused) setAside = null;
       else {
         activeDirective = readIssuedDirectiveMarker(projectDir);
-        directiveStage = normalizeStageName(activeDirective?.stage ?? "");
+        directiveStage = normalizeStageName(activeDirective?.stage ?? '');
         judgedStep = { projectDir, marker: activeDirective };
       }
     }
@@ -3114,21 +3615,36 @@ async function evaluate(
     // name, AI-DLC's own commands the admission holds), and what else the
     // person asks for in the project runs, under every Guard Policy.
     if (
-      !guardedDispatch && knownMutationTool && parkedWhereItStands(state) &&
+      !guardedDispatch &&
+      knownMutationTool &&
+      parkedWhereItStands(state) &&
       besideTheBuild(projectDir, mutation, () => parkedBuildPlansNamedPaths(projectDir))
-    ) return 0;
+    )
+      return 0;
     rulesArriving = codeGenerationRulesArrivingReason(activeDirective, projectDir);
     // A pass on the person's turn leaves its row: the call, and their message and words.
     const askedChange = (turn: AuditShardEvent, why: Record<string, string>): void => {
-      const command = toolName === "Bash" ? oneLine(String(toolInput.command ?? "")).trim() : "";
+      const command = toolName === 'Bash' ? oneLine(String(toolInput.command ?? '')).trim() : '';
       const target = guardedDispatch
         ? `dispatch of ${subagentType}`
-        : toolName === "Bash"
-          ? command.length > 160 ? `${command.slice(0, 160)}...` : command
-          : mutation.targets.map((candidate) => relative(resolve(projectDir), resolve(candidate)).split(sep).join("/")).join(", ");
-      const session = validSessionId(typeof parsed.session_id === "string" ? parsed.session_id : undefined);
-      recordStandingTurnRow(projectDir, HOOK_NAME, "ASKED_CHANGE_ALLOWED", turn, {
-        Stage: GUARDED_STAGE, Tool: toolName, Target: target, ...why, ...(session ? { Session: session } : {}),
+        : toolName === 'Bash'
+          ? command.length > 160
+            ? `${command.slice(0, 160)}...`
+            : command
+          : mutation.targets
+              .map((candidate) =>
+                relative(resolve(projectDir), resolve(candidate)).split(sep).join('/'),
+              )
+              .join(', ');
+      const session = validSessionId(
+        typeof parsed.session_id === 'string' ? parsed.session_id : undefined,
+      );
+      recordStandingTurnRow(projectDir, HOOK_NAME, 'ASKED_CHANGE_ALLOWED', turn, {
+        Stage: GUARDED_STAGE,
+        Tool: toolName,
+        Target: target,
+        ...why,
+        ...(session ? { Session: session } : {}),
       });
     };
     const builtUnit = await unitBuildPastCodeGeneration(state);
@@ -3142,32 +3658,40 @@ async function evaluate(
       // spends: the system install's rule). The agent's own change waits for
       // their word; the refusal names that step with the messages that can
       // stand behind it, or none.
-      const turn = mutation.engineRefused ? null : personsAskStands(projectDir) ?? requestedUnitChange(projectDir, builtUnit);
+      const turn = mutation.engineRefused
+        ? null
+        : (personsAskStands(projectDir) ?? requestedUnitChange(projectDir, builtUnit));
       if (turn !== null) {
         askedChange(turn, { Unit: builtUnit });
         return 0;
       }
       rulesArriving = null;
       // Nothing stands behind a change on an unattended run, so no step is named there.
-      if (!mutation.engineRefused && process.env.AIDLC_UNATTENDED !== "1") {
-        const step = requestMessageStep(projectDir, UNIT_CHANGE_OTHERWISE, "any",
-          `\`${aidlcDispatcherInvocation("log change")}\``, "make the change");
-        unitBuiltSaid = step === UNIT_CHANGE_OTHERWISE
-          ? null
-          : `${UNIT_BUILT_ASKED[0].toUpperCase()}${UNIT_BUILT_ASKED.slice(1)}. ${step}`;
+      if (!mutation.engineRefused && process.env.AIDLC_UNATTENDED !== '1') {
+        const step = requestMessageStep(
+          projectDir,
+          UNIT_CHANGE_OTHERWISE,
+          'any',
+          `\`${aidlcDispatcherInvocation('log change')}\``,
+          'make the change',
+        );
+        unitBuiltSaid =
+          step === UNIT_CHANGE_OTHERWISE
+            ? null
+            : `${UNIT_BUILT_ASKED[0].toUpperCase()}${UNIT_BUILT_ASKED.slice(1)}. ${step}`;
       }
       authorityFailure = mutation.engineRefused ? UNIT_BUILT_ENGINE_SPELLING : UNIT_BUILT_ASKED;
       verdict = { block: true, mentioned: [] };
-    } else if (
-      activeDirective?.version !== 2 ||
-      directiveStage !== GUARDED_STAGE
-    ) {
+    } else if (activeDirective?.version !== 2 || directiveStage !== GUARDED_STAGE) {
       // The lead's project waiting on the teams builds nothing here, and its
       // step is the board, so `next` is no way on: what the person asks for
       // runs on their turn, and the agent's own change waits for their word.
       // A developer handoff is a build, and AI-DLC's own command in a spelling
       // the reading refused or hid keeps the refusal whose `next` is right for it.
-      const wait = mutation.engineRefused || mutation.hidesEngine ? null : await leadWaitsHere(projectDir, state);
+      const wait =
+        mutation.engineRefused || mutation.hidesEngine
+          ? null
+          : await leadWaitsHere(projectDir, state);
       if (wait !== null) {
         const turn = guardedDispatch ? null : personsAskStands(projectDir);
         if (turn !== null) {
@@ -3187,9 +3711,15 @@ async function evaluate(
       verdict = { block: true, mentioned: [] };
     } else {
       const recordDir = docsRoot(projectDir);
-      units = gatherApprovalEvidence(projectDir, knownUnits(projectDir, recordDir), setAside ?? undefined);
+      units = gatherApprovalEvidence(
+        projectDir,
+        knownUnits(projectDir, recordDir),
+        setAside ?? undefined,
+      );
       if (guardedDispatch) {
-        const handed = briefHandedAtStart(projectDir) ? handedBriefTarget(projectDir, dispatchPrompt) : null;
+        const handed = briefHandedAtStart(projectDir)
+          ? handedBriefTarget(projectDir, dispatchPrompt)
+          : null;
         verdict = evaluatePlanApprovalDispatch(toolName, subagentType, dispatchPrompt, {
           currentStage: activeDirective.stage,
           units,
@@ -3203,12 +3733,14 @@ async function evaluate(
           standing = planStanding(projectDir, activeDirective);
         } else if (
           verdict.handoff &&
-          briefTargets?.every((unit) => codeGenerationExecutionAllowed(projectDir, { unit }, undefined, setAside ?? undefined))
+          briefTargets?.every((unit) =>
+            codeGenerationExecutionAllowed(projectDir, { unit }, undefined, setAside ?? undefined),
+          )
         ) {
           handoffDefect = verdict.handoff;
         }
       } else if (
-        activeDirective.kind === "ask" &&
+        activeDirective.kind === 'ask' &&
         activeDirective.ask_type === GUARD_RECOVERY_ASK_TYPE
       ) {
         // The engine asked the person how to recover and waits for the answer.
@@ -3217,7 +3749,7 @@ async function evaluate(
         authorityFailure = ENGINE_QUESTION_OPEN;
         verdict = { block: true, mentioned: [] };
       } else if (
-        activeDirective.kind === "ask" &&
+        activeDirective.kind === 'ask' &&
         activeDirective.ask_type === PLAN_APPROVAL_ASK_TYPE
       ) {
         // The engine is asking the person to approve the plan. Nothing is
@@ -3228,22 +3760,25 @@ async function evaluate(
         // plan names. What else the person asks for runs now: a commit, an
         // install, a test run, or a write to a file the plan does not name,
         // under every Guard Policy.
-        if (knownMutationTool && besideTheBuild(projectDir, mutation, () => planApprovalPlanNamedPaths(projectDir))) return 0;
+        if (
+          knownMutationTool &&
+          besideTheBuild(projectDir, mutation, () => planApprovalPlanNamedPaths(projectDir))
+        )
+          return 0;
         authorityFailure = PLAN_APPROVAL_ASK_OPEN;
         standing = planStanding(projectDir, activeDirective);
         // Loaded only here: the question's own record, read the way its owner
         // reads it, and kept off the path every other tool call takes.
         try {
-          const { planApprovalAskState: askState, planApprovalEditingReplyStep } = await import(
-            "../tools/aidlc-plan-approval-ask.ts"
-          );
+          const { planApprovalAskState: askState, planApprovalEditingReplyStep } =
+            await import('../tools/aidlc-plan-approval-ask.ts');
           asked = askState(projectDir);
-          editingReply = asked === "editing" ? planApprovalEditingReplyStep(projectDir) : null;
+          editingReply = asked === 'editing' ? planApprovalEditingReplyStep(projectDir) : null;
         } catch {
           asked = null;
         }
         verdict = { block: true, mentioned: [] };
-      } else if (activeDirective.kind === "invoke-swarm") {
+      } else if (activeDirective.kind === 'invoke-swarm') {
         // A swarm batch plans in the main workspace, one record directory per
         // listed Unit, before any worktree exists; each Unit's code is written
         // by its worker inside the worktree `prepare` created and bound to it,
@@ -3256,28 +3791,36 @@ async function evaluate(
         // lands.
         const listed = activeDirective.units ?? [];
         if (
-          !mutation.opaqueShell && mutation.targets.length > 0 &&
+          !mutation.opaqueShell &&
+          mutation.targets.length > 0 &&
           preparedBoltWorktreeUnit(projectDir, mutation.targets, listed) !== null
-        ) return 0;
+        )
+          return 0;
         // A listed Unit's landing that clashed in the main checkout, or whose
         // commit the person's hook refused, is finished there: the files git
         // could not merge, or combined since, or for a clean merge the files it
         // staged, are the agent's to write, as the landing's own line says.
         if (
-          !mutation.opaqueShell && mutation.targets.length > 0 &&
-          await landingClashFilesOnly(projectDir, mutation.targets, listed)
-        ) return 0;
+          !mutation.opaqueShell &&
+          mutation.targets.length > 0 &&
+          (await landingClashFilesOnly(projectDir, mutation.targets, listed))
+        )
+          return 0;
         // While every listed Unit's approved plan holds, a command whose writes
         // cannot be seen runs, as a serial build's does once its plan is
         // approved (below), whatever it is spelled as. What it is seen to write
         // still lands only in one prepared worktree; whether the main checkout
         // changed during the build is the landing's to say.
-        const seen = mutation.targets.filter((candidate) => !isOutsideProject(projectDir, candidate));
+        const seen = mutation.targets.filter(
+          (candidate) => !isOutsideProject(projectDir, candidate),
+        );
         if (
-          mutation.opaqueShell && listed.length > 0 &&
+          mutation.opaqueShell &&
+          listed.length > 0 &&
           (seen.length === 0 || preparedBoltWorktreeUnit(projectDir, seen, listed) !== null) &&
           gatherUnitEvidence(projectDir, listed).every(approvalEvidenceIsCurrent)
-        ) return 0;
+        )
+          return 0;
         // A write seen only in the main checkout, at a step still current,
         // waits for the landings; one that reaches under the worktrees folder
         // (a Unit's own worktree whose approval no longer holds included), or a
@@ -3285,44 +3828,67 @@ async function evaluate(
         // Where a target lies decides it, never what its approval says.
         const outOfDate = outOfDateClause(activeDirective);
         const worktrees = resolve(worktreesDir(projectDir));
-        const mainCheckoutOnly = listed.length > 0 && outOfDate === "" && seen.length > 0 &&
+        const mainCheckoutOnly =
+          listed.length > 0 &&
+          outOfDate === '' &&
+          seen.length > 0 &&
           seen.length === mutation.targets.length &&
           seen.every((candidate) => {
             const inside = relative(worktrees, resolve(candidate));
-            return inside.startsWith("..") || isAbsolute(inside);
+            return inside.startsWith('..') || isAbsolute(inside);
           });
         // Files the person asked to change there while the Units are built
         // (swarm allow-change) go in: the landings keep them. A file a listed
         // Unit's plan names waits for that Unit, whenever it was asked for.
-        const keys = mainCheckoutOnly && !mutation.opaqueShell
-          ? seen.map((candidate) => mainCheckoutPathKey(projectDir, candidate))
-          : [];
-        const theirs = keys.length > 0 && keys.every((key) => key !== null) ? keys as string[] : null;
-        const planNamed = new Map(theirs === null ? [] : listed.map((unit) => [unit, planApprovalPlanNamedPaths(projectDir, unit)]));
+        const keys =
+          mainCheckoutOnly && !mutation.opaqueShell
+            ? seen.map((candidate) => mainCheckoutPathKey(projectDir, candidate))
+            : [];
+        const theirs =
+          keys.length > 0 && keys.every((key) => key !== null) ? (keys as string[]) : null;
+        const planNamed = new Map(
+          theirs === null
+            ? []
+            : listed.map((unit) => [unit, planApprovalPlanNamedPaths(projectDir, unit)]),
+        );
         const notNamedBy = [...planNamed.values()].some((paths) => paths === null)
           ? null
           : [...planNamed.values()].flatMap((paths) => paths ?? []);
-        if (theirs !== null && mainCheckoutChangeAllowed(projectDir, theirs, {}, notNamedBy) !== null) return 0;
+        if (
+          theirs !== null &&
+          mainCheckoutChangeAllowed(projectDir, theirs, {}, notNamedBy) !== null
+        )
+          return 0;
         swarmBatchOut = true;
         authorityFailure = mainCheckoutOnly
           ? SWARM_MAIN_CHECKOUT_HELD
           : SWARM_CHANGE_IN_ITS_WORKTREE;
         if (
           theirs !== null &&
-          mainCheckoutChangeRefusal(projectDir, theirs, listed, (unit) => planNamed.get(unit) ?? null) === null
+          mainCheckoutChangeRefusal(
+            projectDir,
+            theirs,
+            listed,
+            (unit) => planNamed.get(unit) ?? null,
+          ) === null
         ) {
-          swarmHeldWayOn = mainCheckoutChangeStep(projectDir, theirs, SWARM_MAIN_CHECKOUT_LATER, "make the change");
+          swarmHeldWayOn = mainCheckoutChangeStep(
+            projectDir,
+            theirs,
+            SWARM_MAIN_CHECKOUT_LATER,
+            'make the change',
+          );
         }
         standing = planStanding(projectDir, activeDirective);
         verdict = { block: true, mentioned: listed };
         blockedMutation = {
-          target: mutation.targets[0] ?? (mutation.shellCommand ?? "").trim().slice(0, 160),
+          target: mutation.targets[0] ?? (mutation.shellCommand ?? '').trim().slice(0, 160),
           unit: null,
           opaqueShell: mutation.targets.length === 0,
           detail: null,
           finished: false,
         };
-      } else if (activeDirective.kind !== "run-stage" && setAside === null) {
+      } else if (activeDirective.kind !== 'run-stage' && setAside === null) {
         authorityFailure = staleOr(activeDirective, NO_CURRENT_DIRECTIVE);
         standing = planStanding(projectDir, activeDirective);
         verdict = { block: true, mentioned: [] };
@@ -3351,11 +3917,20 @@ async function evaluate(
         // written as the person asked, goes through (before any plan, only a
         // document). Once they approved, every write waits on that approval.
         if (
-          !evidence.approved && knownMutationTool && !mutation.opaqueShell && !mutation.engineRefused &&
+          !evidence.approved &&
+          knownMutationTool &&
+          !mutation.opaqueShell &&
+          !mutation.engineRefused &&
           mutation.targets.length > 0 &&
           mutation.targets.every((candidate) =>
-            isPlanWaitSideWrite(projectDir, candidate, planApprovalPlanNamedPaths(projectDir, unit)))
-        ) return 0;
+            isPlanWaitSideWrite(
+              projectDir,
+              candidate,
+              planApprovalPlanNamedPaths(projectDir, unit),
+            ),
+          )
+        )
+          return 0;
         verdict = {
           block: !approvalEvidenceIsCurrent(evidence),
           mentioned: [unit ?? `stage:${GUARDED_STAGE}`],
@@ -3365,10 +3940,12 @@ async function evaluate(
           // a quote inside it can hand the reading a file it does not write.
           const named = mutation.patchUnseen === true ? undefined : outsideRecord;
           blockedMutation = {
-            target: named ?? (mutation.shellCommand ?? "").trim().slice(0, 160),
+            target: named ?? (mutation.shellCommand ?? '').trim().slice(0, 160),
             unit,
             opaqueShell: named === undefined,
-            unreadShell: named === undefined && toolName === "Bash" &&
+            unreadShell:
+              named === undefined &&
+              toolName === 'Bash' &&
               (!mutation.engineRefused || mutation.patchUnseen === true),
             patchUnseen: mutation.patchUnseen === true,
             detail: receiptDetail([evidence], verdict.mentioned),
@@ -3379,7 +3956,7 @@ async function evaluate(
     }
   } catch (e) {
     recordHookDrop(projectDir, HOOK_NAME, errorMessage(e));
-    authorityFailure = `its plan's approval could not be checked: ${errorMessage(e).replace(/\.+$/, "")}`;
+    authorityFailure = `its plan's approval could not be checked: ${errorMessage(e).replace(/\.+$/, '')}`;
     verdict = { block: true, mentioned: [] };
   }
   // No refusal names a switch. `guard.plan-approval off` is plan approval off
@@ -3395,41 +3972,55 @@ async function evaluate(
   let planApprovalOff = false;
   if (verdict.block && !authorityFailure) {
     try {
-      const { resolvePlanApprovalSetting } = await import("../tools/aidlc-guard-switch.ts");
-      planApprovalOff = resolvePlanApprovalSetting(projectDir, state).value === "off";
+      const { resolvePlanApprovalSetting } = await import('../tools/aidlc-guard-switch.ts');
+      planApprovalOff = resolvePlanApprovalSetting(projectDir, state).value === 'off';
     } catch {
       planApprovalOff = false;
     }
   }
   const refusalProse = (detail: string | null): string =>
     authorityFailure
-      ? authorityBlockReason(authorityFailure, standing, asked, editingReply, jumpWayOn, swarmHeldWayOn)
-      : blockedMutation
-      ? mutationBlockReason(
-          blockedMutation.unit,
-          blockedMutation.opaqueShell,
-          detail ?? blockedMutation.detail,
-          planApprovalOff,
-          blockedMutation.finished,
-          blockedMutation.unreadShell === true,
-          blockedMutation.patchUnseen === true,
-          process.platform === "win32" && runtimeHarnessName(projectDir) === "codex",
+      ? authorityBlockReason(
+          authorityFailure,
+          standing,
+          asked,
+          editingReply,
+          jumpWayOn,
+          swarmHeldWayOn,
         )
-      : verdict.appendixInBrief
-      ? appendixBlockReason(verdict.mentioned)
-      : handoffDefect
-      ? handoffBlockReason(verdict.mentioned, handoffDefect, briefTargets)
-      : blockReason(verdict.mentioned, detail ?? receiptDetail(units, verdict.mentioned), briefTargets, planApprovalOff);
+      : blockedMutation
+        ? mutationBlockReason(
+            blockedMutation.unit,
+            blockedMutation.opaqueShell,
+            detail ?? blockedMutation.detail,
+            planApprovalOff,
+            blockedMutation.finished,
+            blockedMutation.unreadShell === true,
+            blockedMutation.patchUnseen === true,
+            process.platform === 'win32' && runtimeHarnessName(projectDir) === 'codex',
+          )
+        : verdict.appendixInBrief
+          ? appendixBlockReason(verdict.mentioned)
+          : handoffDefect
+            ? handoffBlockReason(verdict.mentioned, handoffDefect, briefTargets)
+            : blockReason(
+                verdict.mentioned,
+                detail ?? receiptDetail(units, verdict.mentioned),
+                briefTargets,
+                planApprovalOff,
+              );
 
   if (rulesArriving !== null) {
     process.stderr.write(`${rulesArriving}\n`);
     recordGuardBlockedRow(projectDir, {
-      eventType: "PLAN_APPROVAL_BLOCKED",
+      eventType: 'PLAN_APPROVAL_BLOCKED',
       hook: HOOK_NAME,
-      reason: "rules-arriving",
+      reason: 'rules-arriving',
       ...refusalFields(),
       stage: GUARDED_STAGE,
-      session: validSessionId(typeof parsed.session_id === "string" ? parsed.session_id : undefined),
+      session: validSessionId(
+        typeof parsed.session_id === 'string' ? parsed.session_id : undefined,
+      ),
     });
     return 2;
   }
@@ -3443,14 +4034,25 @@ async function evaluate(
         const targets = verdict.mentioned.map((mentioned) => ({
           unit: mentioned === `stage:${GUARDED_STAGE}` ? null : mentioned,
         }));
-        changeNotices.push(...beginCodeGenerationBatch(projectDir, targets, {}, setAside ?? undefined));
+        changeNotices.push(
+          ...beginCodeGenerationBatch(projectDir, targets, {}, setAside ?? undefined),
+        );
       } else if (blockedMutation === null) {
-        const state = readFileSync(stateFilePath(projectDir), "utf-8");
+        const state = readFileSync(stateFilePath(projectDir), 'utf-8');
         const marker = readActiveDirectiveMarker(projectDir, state);
-        if (marker?.version === 2 && marker.kind === "run-stage") {
-          changeNotices.push(...beginCodeGeneration(projectDir, { unit: marker.unit?.trim() || null }));
+        if (marker?.version === 2 && marker.kind === 'run-stage') {
+          changeNotices.push(
+            ...beginCodeGeneration(projectDir, { unit: marker.unit?.trim() || null }),
+          );
         } else if (setAside !== null) {
-          changeNotices.push(...beginCodeGeneration(projectDir, { unit: setAside.unit?.trim() || null }, {}, setAside));
+          changeNotices.push(
+            ...beginCodeGeneration(
+              projectDir,
+              { unit: setAside.unit?.trim() || null },
+              {},
+              setAside,
+            ),
+          );
         }
       }
     } catch (e) {
@@ -3466,7 +4068,12 @@ async function evaluate(
       for (const notice of changeNotices) process.stdout.write(`${notice}\n`);
     }
     if (!verdict.block && setAside !== null) {
-      recordSetAsidePass(projectDir, parsed, setAside, `${guardedDispatch ? `dispatch of ${subagentType}` : toolName}; ${setAsideWhy}`);
+      recordSetAsidePass(
+        projectDir,
+        parsed,
+        setAside,
+        `${guardedDispatch ? `dispatch of ${subagentType}` : toolName}; ${setAsideWhy}`,
+      );
     }
   }
   if (!verdict.block) return 0;
@@ -3479,7 +4086,7 @@ async function evaluate(
   {
     let gate: ReturnType<typeof codeGenerationPlanApprovalFence> | null = null;
     try {
-      const marker = readActiveDirectiveMarker(projectDir, state ?? "");
+      const marker = readActiveDirectiveMarker(projectDir, state ?? '');
       gate = codeGenerationPlanApprovalFence(
         projectDir,
         { unit: marker?.unit ?? marker?.units?.[0] ?? null },
@@ -3488,21 +4095,26 @@ async function evaluate(
     } catch (e) {
       recordHookDrop(projectDir, HOOK_NAME, errorMessage(e));
     }
-    if (gate?.decision === "stand-aside") {
+    if (gate?.decision === 'stand-aside') {
       // A lowered fence lets changed content through after an approval; it never
       // supplies a missing directive, target, or approval. Those refusals say
       // what they say with the fence on, so each names the step that ends it.
       if (authorityFailure && !swarmBatchOut) {
         // The plan or push question is open: the same words as with the fence on.
-        const waiting = authorityFailure === PLAN_APPROVAL_ASK_OPEN || authorityFailure === UNIT_BUILT_ASKED ||
-          authorityFailure === UNIT_BUILT_ENGINE_SPELLING || authorityFailure === TEAMS_WAIT_ASKED;
+        const waiting =
+          authorityFailure === PLAN_APPROVAL_ASK_OPEN ||
+          authorityFailure === UNIT_BUILT_ASKED ||
+          authorityFailure === UNIT_BUILT_ENGINE_SPELLING ||
+          authorityFailure === TEAMS_WAIT_ASKED;
         return refuseExecutionIneligible(
-          authorityRemedy(authorityFailure, standing, asked, editingReply, jumpWayOn), !waiting, !waiting,
+          authorityRemedy(authorityFailure, standing, asked, editingReply, jumpWayOn),
+          !waiting,
+          !waiting,
           planRefusalReason(),
         );
       }
       if (verdict.mentioned.length === 0) {
-        return refuseExecutionIneligible(refusalProse(null), false, true, "plan-approval");
+        return refuseExecutionIneligible(refusalProse(null), false, true, 'plan-approval');
       }
       const issued = setAside ?? undefined;
       const selected = verdict.mentioned.map((mentioned) => {
@@ -3515,7 +4127,12 @@ async function evaluate(
       for (const { target, approval } of selected) {
         if (approval.executionFailure) return refuseProvenanceFailure(approval.executionFailure);
         if (!codeGenerationExecutionAllowed(projectDir, target, approval, issued)) {
-          return refuseExecutionIneligible(refusalProse(approval.reason || null), false, true, "plan-approval");
+          return refuseExecutionIneligible(
+            refusalProse(approval.reason || null),
+            false,
+            true,
+            'plan-approval',
+          );
         }
       }
       // A blocked path is written the way the write-audit hook writes one
@@ -3526,7 +4143,7 @@ async function evaluate(
         : blockedMutation
           ? blockedMutation.opaqueShell
             ? blockedMutation.target
-            : normalizeDriveLetter(blockedMutation.target.replace(/\\/g, "/"))
+            : normalizeDriveLetter(blockedMutation.target.replace(/\\/g, '/'))
           : toolName;
       const detail = setAside === null ? called : `${called}; ${setAsideWhy}`;
       // A lowered fence keeps its permission decision, but an existing genuine
@@ -3536,7 +4153,10 @@ async function evaluate(
       let printed = 0;
       try {
         for (const notice of beginCodeGenerationBatch(
-          projectDir, selected.map(({ target }) => target), { recordContinuation: false }, issued,
+          projectDir,
+          selected.map(({ target }) => target),
+          { recordContinuation: false },
+          issued,
         )) {
           process.stdout.write(`${notice}\n`);
           printed++;
@@ -3553,19 +4173,25 @@ async function evaluate(
       // evidence: a ledger that cannot take it never refuses the person's
       // lowered fence. The line says it was not recorded, and the doctor lists it.
       const recorded = recordGuardStoodAside(projectDir, {
-        fence: "plan-approval",
+        fence: 'plan-approval',
         authority: gate.authority,
         stage: GUARDED_STAGE,
         tool: toolName,
         details: detail,
       });
       if (!recorded) {
-        recordHookDrop(projectDir, HOOK_NAME, `GUARD_STOOD_ASIDE row not recorded (audit ledger busy or not writable): ${detail}`);
+        recordHookDrop(
+          projectDir,
+          HOOK_NAME,
+          `GUARD_STOOD_ASIDE row not recorded (audit ledger busy or not writable): ${detail}`,
+        );
       }
       if (guardStandAsideSpeaks(gate)) {
         // Re-approval is named while any plan in the batch was approved by a person.
         const planSkipped = selected.every(({ approval }) => approval.skipped === true);
-        writeGuardStoodAside(guardStoodAsideLine("plan-approval", gate.source, detail, recorded, planSkipped));
+        writeGuardStoodAside(
+          guardStoodAsideLine('plan-approval', gate.source, detail, recorded, planSkipped),
+        );
       }
       return 0;
     }
@@ -3573,17 +4199,17 @@ async function evaluate(
 
   process.stderr.write(`${refusalProse(null)}\n`);
   recordGuardBlockedRow(projectDir, {
-    eventType: "PLAN_APPROVAL_BLOCKED",
+    eventType: 'PLAN_APPROVAL_BLOCKED',
     hook: HOOK_NAME,
     reason: planRefusalReason(),
     ...refusalFields(),
     stage: GUARDED_STAGE,
-    session: validSessionId(typeof parsed.session_id === "string" ? parsed.session_id : undefined),
+    session: validSessionId(typeof parsed.session_id === 'string' ? parsed.session_id : undefined),
   });
   return 2; // harness PreToolUse reject contract: exit 2 + stderr blocks
 }
 
 if (import.meta.main) {
-  const input = process.stdin.isTTY ? "" : await Bun.stdin.text();
+  const input = process.stdin.isTTY ? '' : await Bun.stdin.text();
   process.exit(await run(input));
 }

@@ -1,20 +1,13 @@
 #!/usr/bin/env bun
 // Offline builder for one authored AIDLC plugin and one target harness.
 
-import { existsSync } from "node:fs";
-import {
-  dirname,
-  isAbsolute,
-  join,
-  relative,
-  resolve,
-  sep,
-} from "node:path";
+import { existsSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
   buildPluginProjection,
   PluginBuildLockFolderError,
   readPluginTargets,
-} from "./aidlc-plugin-emit.ts";
+} from './aidlc-plugin-emit.ts';
 import {
   bundledPluginData,
   formatPluginValidation,
@@ -22,30 +15,40 @@ import {
   type PluginValidationResult,
   pluginValidationJson,
   validatePluginRoot,
-} from "./aidlc-plugin-validate.ts";
-import { harnessIdFromTyped, typedHarnessName } from "./aidlc-runtime-paths.ts";
+} from './aidlc-plugin-validate.ts';
+import { harnessIdFromTyped, typedHarnessName } from './aidlc-runtime-paths.ts';
 
 const USAGE =
-  "Usage: bun <tools-dir>/aidlc-plugin-build.ts <plugin-root> <harness> [outDir] [--json]";
+  'Usage: bun <tools-dir>/aidlc-plugin-build.ts <plugin-root> <harness> [outDir] [--json]';
 
 export function bundledPluginTargetsPath(): string {
   return bundledPluginData(
-    ["plugin-targets.json"],
-    join(import.meta.dir, "..", "..", "dist", "claude", ".claude", "tools", "data", "plugin-targets.json"),
+    ['plugin-targets.json'],
+    join(
+      import.meta.dir,
+      '..',
+      '..',
+      'dist',
+      'claude',
+      '.claude',
+      'tools',
+      'data',
+      'plugin-targets.json',
+    ),
   );
 }
 
 export function bundledPluginHookTemplatesDir(): string {
   return bundledPluginData(
-    ["plugin-hooks-template"],
-    join(import.meta.dir, "..", "..", "scripts", "plugin-hooks-template"),
+    ['plugin-hooks-template'],
+    join(import.meta.dir, '..', '..', 'scripts', 'plugin-hooks-template'),
   );
 }
 
 function withBuildError(
   result: PluginValidationResult,
   file: string,
-  rule: "build-output" | "build-emission",
+  rule: 'build-output' | 'build-emission',
   message: string,
   fix: string,
 ): PluginValidationResult {
@@ -70,12 +73,12 @@ function formatBuildResult(
 ): string {
   if (!result.valid) {
     return formatPluginValidation(pluginRoot, result).replace(
-      "Plugin validation: INVALID",
-      "Plugin build: FAILED",
+      'Plugin validation: INVALID',
+      'Plugin build: FAILED',
     );
   }
   const lines = [
-    "Plugin build: COMPLETE",
+    'Plugin build: COMPLETE',
     `Plugin root: ${resolve(pluginRoot)}`,
     `Harness: ${typedHarnessName(harness)}`,
     `Output: ${resolve(outDir)}`,
@@ -86,7 +89,7 @@ function formatBuildResult(
       `  Fix: ${finding.fix}`,
     );
   }
-  return `${lines.join("\n")}\n`;
+  return `${lines.join('\n')}\n`;
 }
 
 function writeResult(
@@ -97,33 +100,26 @@ function writeResult(
   result: PluginValidationResult,
 ): void {
   if (json) {
-    process.stdout.write(
-      `${JSON.stringify(pluginValidationJson(result))}\n`,
-    );
+    process.stdout.write(`${JSON.stringify(pluginValidationJson(result))}\n`);
     return;
   }
-  const output = formatBuildResult(
-    pluginRoot,
-    harness,
-    outDir,
-    result,
-  );
+  const output = formatBuildResult(pluginRoot, harness, outDir, result);
   (result.valid ? process.stdout : process.stderr).write(output);
 }
 
 // The `aidlc plugin build` verb passes its own usage line, so a usage error
 // names the command the person ran.
 export function main(argv: string[], usage = USAGE): number {
-  if (argv.includes("--help") || argv.includes("-h")) {
+  if (argv.includes('--help') || argv.includes('-h')) {
     process.stdout.write(`${usage}\n`);
     return 0;
   }
-  const jsonArgs = argv.filter((arg) => arg === "--json");
-  const positional = argv.filter((arg) => arg !== "--json");
+  const jsonArgs = argv.filter((arg) => arg === '--json');
+  const positional = argv.filter((arg) => arg !== '--json');
   if (
     (positional.length !== 2 && positional.length !== 3) ||
     jsonArgs.length > 1 ||
-    argv.some((arg) => arg.startsWith("-") && arg !== "--json")
+    argv.some((arg) => arg.startsWith('-') && arg !== '--json')
   ) {
     process.stderr.write(`${usage}\n`);
     return 2;
@@ -134,25 +130,16 @@ export function main(argv: string[], usage = USAGE): number {
   // folder and the result keep its id.
   const harness = harnessIdFromTyped(typedHarness);
   const pluginRoot = resolve(pluginRootArg);
-  const outDir = outArg
-    ? resolve(outArg)
-    : join(pluginRoot, "dist", harness);
+  const outDir = outArg ? resolve(outArg) : join(pluginRoot, 'dist', harness);
   const relativeToPlugin = relative(pluginRoot, outDir);
   const outputInsidePlugin =
     !isAbsolute(relativeToPlugin) &&
-    relativeToPlugin !== ".." &&
+    relativeToPlugin !== '..' &&
     !relativeToPlugin.startsWith(`..${sep}`);
-  const outputBoundary =
-    !outArg || outputInsidePlugin ? pluginRoot : outDir;
+  const outputBoundary = !outArg || outputInsidePlugin ? pluginRoot : outDir;
   let validation = validatePluginRoot(pluginRoot);
   if (!validation.valid) {
-    writeResult(
-      jsonArgs.length === 1,
-      pluginRoot,
-      harness,
-      outDir,
-      validation,
-    );
+    writeResult(jsonArgs.length === 1, pluginRoot, harness, outDir, validation);
     return 1;
   }
 
@@ -160,25 +147,19 @@ export function main(argv: string[], usage = USAGE): number {
   if (!existsSync(targetsPath)) {
     validation = withBuildError(
       validation,
-      "tools/data/plugin-targets.json",
-      "build-emission",
+      'tools/data/plugin-targets.json',
+      'build-emission',
       `bundled plugin target table is missing at ${targetsPath}`,
-      "Reinstall the AIDLC tools bundle.",
+      'Reinstall the AIDLC tools bundle.',
     );
-    writeResult(
-      jsonArgs.length === 1,
-      pluginRoot,
-      harness,
-      outDir,
-      validation,
-    );
+    writeResult(jsonArgs.length === 1, pluginRoot, harness, outDir, validation);
     return 1;
   }
   const targets = readPluginTargets(targetsPath);
   const target = Object.hasOwn(targets, harness) ? targets[harness] : undefined;
   if (!target) {
     process.stderr.write(
-      `${usage}\nUnknown harness "${typedHarness}" (available: ${Object.keys(targets).map(typedHarnessName).sort().join(", ")})\n`,
+      `${usage}\nUnknown harness "${typedHarness}" (available: ${Object.keys(targets).map(typedHarnessName).sort().join(', ')})\n`,
     );
     return 2;
   }
@@ -189,32 +170,21 @@ export function main(argv: string[], usage = USAGE): number {
       target,
       outDir,
       outputBoundary,
-      templateHooksDir: dirname(
-        join(
-          bundledPluginHookTemplatesDir(),
-          "compose.ts",
-        ),
-      ),
+      templateHooksDir: dirname(join(bundledPluginHookTemplatesDir(), 'compose.ts')),
     });
   } catch (error) {
     validation = withBuildError(
       validation,
       outDir,
-      "build-output",
+      'build-output',
       error instanceof Error ? error.message : String(error),
       error instanceof PluginBuildLockFolderError
         ? error.fix
-        : "Choose a fresh output directory or correct the plugin source and retry.",
+        : 'Choose a fresh output directory or correct the plugin source and retry.',
     );
   }
 
-  writeResult(
-    jsonArgs.length === 1,
-    pluginRoot,
-    harness,
-    outDir,
-    validation,
-  );
+  writeResult(jsonArgs.length === 1, pluginRoot, harness, outDir, validation);
   return validation.valid ? 0 : 1;
 }
 

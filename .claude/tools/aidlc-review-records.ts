@@ -6,19 +6,19 @@
 // which aidlc-unit-dag.ts owns and this module re-exports. aidlc-lib.ts
 // re-exports the names it exported before, so its callers are unchanged, and it
 // loads this module at start: nothing here may import aidlc-lib.ts.
-import { createHash } from "node:crypto";
-import { join, sep } from "node:path";
-import { engineDirFor, errorMessage } from "./aidlc-locks.ts";
-import { visibleMarkdownLines } from "./aidlc-markdown.ts";
-import { validateUnitName } from "./aidlc-unit-dag.ts";
-export { UNIT_NAME_MAX_LENGTH, UNIT_NAME_REGEX, validateUnitName } from "./aidlc-unit-dag.ts";
-const LEGACY_REVIEW_RECORDS_DIR = ".aidlc-reviews";
+import { createHash } from 'node:crypto';
+import { join, sep } from 'node:path';
+import { engineDirFor, errorMessage } from './aidlc-locks.ts';
+import { visibleMarkdownLines } from './aidlc-markdown.ts';
+import { validateUnitName } from './aidlc-unit-dag.ts';
+export { UNIT_NAME_MAX_LENGTH, UNIT_NAME_REGEX, validateUnitName } from './aidlc-unit-dag.ts';
+const LEGACY_REVIEW_RECORDS_DIR = '.aidlc-reviews';
 
 export function toPosix(p: string): string {
-  return sep === "/" ? p : p.split(sep).join("/");
+  return sep === '/' ? p : p.split(sep).join('/');
 }
 
-export type ReviewVerdict = "READY" | "NOT-READY";
+export type ReviewVerdict = 'READY' | 'NOT-READY';
 export const REVIEW_REQUEST_ID_RE = /^review:[0-9a-f]{32}$/;
 
 // --- Review records --------------------------------------------------------
@@ -32,16 +32,16 @@ export const REVIEW_REQUEST_ID_RE = /^review:[0-9a-f]{32}$/;
 // it: the request id, the artifact fingerprint the reviewer was dispatched on,
 // and the source fingerprints for workspace-writing stages.
 
-export const REVIEW_RECORDS_DIR = toPosix(join(engineDirFor(""), "reviews"));
+export const REVIEW_RECORDS_DIR = toPosix(join(engineDirFor(''), 'reviews'));
 const REVIEW_RECORD_SEGMENT_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 const REVIEW_FINDING_FIXED_STATUS_VALUES = [
-  "New",
-  "Unresolved",
-  "Resolved",
-  "Accepted risk",
+  'New',
+  'Unresolved',
+  'Resolved',
+  'Accepted risk',
 ] as const;
-const REVIEW_FINDING_REJECTED_PREFIX = "Rejected: ";
+const REVIEW_FINDING_REJECTED_PREFIX = 'Rejected: ';
 
 export type ReviewFindingStatus =
   | (typeof REVIEW_FINDING_FIXED_STATUS_VALUES)[number]
@@ -62,7 +62,7 @@ export interface ReviewFinding {
   notRechecked?: boolean;
   resolvedByReviewer?: boolean;
   resolvedInReview?: boolean;
-  earlierDecision?: "Accepted risk" | `Rejected: ${string}`;
+  earlierDecision?: 'Accepted risk' | `Rejected: ${string}`;
   reopenedReason?: string;
   relatedFindingId?: string;
   introducedInReview?: boolean;
@@ -85,7 +85,7 @@ export interface ReviewRecordDerivedFinding extends ReviewRecordFinding {
   not_rechecked?: boolean;
   resolved_by_reviewer?: boolean;
   resolved_in_review?: boolean;
-  earlier_decision?: "Accepted risk" | `Rejected: ${string}`;
+  earlier_decision?: 'Accepted risk' | `Rejected: ${string}`;
   reopened_reason?: string;
   related_finding_id?: string;
   introduced_in_review?: boolean;
@@ -113,32 +113,32 @@ export interface ReviewRecord {
 
 function splitMarkdownRow(line: string): string[] {
   const trimmed = line.trim();
-  const inner = trimmed.startsWith("|") ? trimmed.slice(1) : trimmed;
-  const body = inner.endsWith("|") ? inner.slice(0, -1) : inner;
+  const inner = trimmed.startsWith('|') ? trimmed.slice(1) : trimmed;
+  const body = inner.endsWith('|') ? inner.slice(0, -1) : inner;
   const cells: string[] = [];
-  let cell = "";
+  let cell = '';
   let escaped = false;
   for (const char of body) {
     if (escaped) {
       cell += char;
       escaped = false;
-    } else if (char === "\\") {
+    } else if (char === '\\') {
       escaped = true;
-    } else if (char === "|") {
+    } else if (char === '|') {
       cells.push(cell.trim());
-      cell = "";
+      cell = '';
     } else {
       cell += char;
     }
   }
-  if (escaped) cell += "\\";
+  if (escaped) cell += '\\';
   cells.push(cell.trim());
   return cells;
 }
 
 /** Human-readable form of the same values used by the type and predicate. */
 export const REVIEW_FINDING_STATUS_VALUES =
-  `${REVIEW_FINDING_FIXED_STATUS_VALUES.join(", ")}, or ` +
+  `${REVIEW_FINDING_FIXED_STATUS_VALUES.join(', ')}, or ` +
   `"${REVIEW_FINDING_REJECTED_PREFIX}<reason>"`;
 
 export function validReviewFindingStatus(value: string): value is ReviewFindingStatus {
@@ -152,20 +152,11 @@ export function validReviewFindingStatus(value: string): value is ReviewFindingS
 }
 
 export function reviewFindingFingerprint(
-  finding: Pick<ReviewFinding, "id" | "location" | "finding" | "requiredAction">,
+  finding: Pick<ReviewFinding, 'id' | 'location' | 'finding' | 'requiredAction'>,
 ): string {
-  return `sha256:${
-    createHash("sha256")
-      .update(
-        JSON.stringify([
-          finding.id,
-          finding.location,
-          finding.finding,
-          finding.requiredAction,
-        ]),
-      )
-      .digest("hex")
-  }`;
+  return `sha256:${createHash('sha256')
+    .update(JSON.stringify([finding.id, finding.location, finding.finding, finding.requiredAction]))
+    .digest('hex')}`;
 }
 
 /** The canonical verdict line of one review section, or null when it has none. */
@@ -176,7 +167,7 @@ export function reviewSectionVerdict(review: string): ReviewVerdict | null {
 
 /** The lines under a review's `### Findings` heading, up to the next H3; null without one. */
 export function reviewFindingsSectionLines(review: string): string[] | null {
-  const lines = review.replace(/\r\n/g, "\n").split("\n");
+  const lines = review.replace(/\r\n/g, '\n').split('\n');
   const heading = lines.findIndex((line) => /^### Findings\s*$/.test(line));
   if (heading === -1) return null;
   let end = lines.length;
@@ -191,7 +182,7 @@ export function reviewFindingsSectionLines(review: string): string[] | null {
 
 export interface ReviewerPriorFindingReport {
   id: string;
-  now: "fixed" | "still-applies";
+  now: 'fixed' | 'still-applies';
   severity: string;
   note: string;
 }
@@ -213,7 +204,7 @@ export interface ReviewerFindingsReport {
 }
 
 export const REVIEW_FINDINGS_REPORT_RETRY_MESSAGE =
-  "the findings report could not be read. Write the whole review again with the required Prior findings and New findings tables";
+  'the findings report could not be read. Write the whole review again with the required Prior findings and New findings tables';
 
 // The same sentence with the fault named (the rule, the row and the cell), so
 // the reviewer fixes that cell on the retry instead of repeating the mistake
@@ -227,7 +218,7 @@ function findingsReportUnreadable(fault: string): Error {
 }
 
 function markdownRow(cells: readonly string[]): string {
-  return `| ${cells.join(" | ")} |`;
+  return `| ${cells.join(' | ')} |`;
 }
 
 function reportTable(
@@ -236,22 +227,22 @@ function reportTable(
   requiredHeaders: string[],
   optionalHeaders: string[] = [],
 ): { headers: string[]; rows: string[][] } {
-  const headingIndex = lines.findIndex((line) =>
-    line.trim().toLowerCase() === `**${heading.toLowerCase()}**`
+  const headingIndex = lines.findIndex(
+    (line) => line.trim().toLowerCase() === `**${heading.toLowerCase()}**`,
   );
   if (headingIndex === -1) {
     throw findingsReportUnreadable(`the ${heading} heading (**${heading}**) is missing`);
   }
   let tableStart = headingIndex + 1;
-  while (tableStart < lines.length && lines[tableStart].trim() === "") tableStart++;
+  while (tableStart < lines.length && lines[tableStart].trim() === '') tableStart++;
   if (
     tableStart + 1 >= lines.length ||
-    !lines[tableStart].trim().startsWith("|") ||
-    !lines[tableStart + 1].trim().startsWith("|")
+    !lines[tableStart].trim().startsWith('|') ||
+    !lines[tableStart + 1].trim().startsWith('|')
   ) {
     throw findingsReportUnreadable(
       `no table follows the ${heading} heading; write its header row ${markdownRow(requiredHeaders)} ` +
-        `and the separator row ${markdownRow(requiredHeaders.map(() => "---"))}`,
+        `and the separator row ${markdownRow(requiredHeaders.map(() => '---'))}`,
     );
   }
   const headers = splitMarkdownRow(lines[tableStart]);
@@ -262,35 +253,31 @@ function reportTable(
   ) {
     throw findingsReportUnreadable(
       `the ${heading} table header is ${markdownRow(headers)}; it must be ${markdownRow(requiredHeaders)}` +
-        (optionalHeaders.length > 0 ? ` (an extra ${optionalHeaders.join(" or ")} column is allowed)` : ""),
+        (optionalHeaders.length > 0
+          ? ` (an extra ${optionalHeaders.join(' or ')} column is allowed)`
+          : ''),
     );
   }
   const separator = splitMarkdownRow(lines[tableStart + 1]);
-  if (
-    separator.length !== headers.length ||
-    separator.some((cell) => !/^:?-{3,}:?$/.test(cell))
-  ) {
+  if (separator.length !== headers.length || separator.some((cell) => !/^:?-{3,}:?$/.test(cell))) {
     throw findingsReportUnreadable(
       `the ${heading} table separator row must have one |---| cell per column (${headers.length})`,
     );
   }
   const rows: string[][] = [];
   for (let i = tableStart + 2; i < lines.length; i++) {
-    if (!lines[i].trim().startsWith("|")) break;
+    if (!lines[i].trim().startsWith('|')) break;
     const cells = splitMarkdownRow(lines[i]);
     // A row with nothing in any cell says nothing: the table reads as if the
     // row were not there.
-    if (cells.every((cell) => cell.trim() === "")) continue;
+    if (cells.every((cell) => cell.trim() === '')) continue;
     if (cells.length > headers.length) {
       throw findingsReportUnreadable(
         `${heading} row ${rows.length + 1} has ${cells.length} cells for ${headers.length} columns; ` +
-          "escape | inside a cell as \\| (also inside a code span)",
+          'escape | inside a cell as \\| (also inside a code span)',
       );
     }
-    rows.push([
-      ...cells,
-      ...Array.from({ length: headers.length - cells.length }, () => ""),
-    ]);
+    rows.push([...cells, ...Array.from({ length: headers.length - cells.length }, () => '')]);
   }
   return { headers, rows };
 }
@@ -299,57 +286,42 @@ function reportTable(
  * Parse the engine-owned findings report. Null means the review uses the
  * transition six-column format instead.
  */
-export function parseReviewerFindingsReport(
-  review: string,
-): ReviewerFindingsReport | null {
+export function parseReviewerFindingsReport(review: string): ReviewerFindingsReport | null {
   const section = reviewFindingsSectionLines(review);
   if (section === null) return null;
-  const visible = visibleMarkdownLines(section.join("\n"));
-  const hasPrior = visible.some((line) =>
-    line.trim().toLowerCase() === "**prior findings**"
-  );
-  const hasNew = visible.some((line) =>
-    line.trim().toLowerCase() === "**new findings**"
-  );
+  const visible = visibleMarkdownLines(section.join('\n'));
+  const hasPrior = visible.some((line) => line.trim().toLowerCase() === '**prior findings**');
+  const hasNew = visible.some((line) => line.trim().toLowerCase() === '**new findings**');
   if (!hasPrior && !hasNew) return null;
   if (!hasNew) {
-    throw findingsReportUnreadable("the New findings heading (**New findings**) is missing");
+    throw findingsReportUnreadable('the New findings heading (**New findings**) is missing');
   }
   const priorTable = hasPrior
-    ? reportTable(
-      visible,
-      "Prior findings",
-      ["ID", "Now", "Severity", "Note"],
-    )
-    : { headers: ["ID", "Now", "Severity", "Note"], rows: [] };
+    ? reportTable(visible, 'Prior findings', ['ID', 'Now', 'Severity', 'Note'])
+    : { headers: ['ID', 'Now', 'Severity', 'Note'], rows: [] };
   const newTable = reportTable(
     visible,
-    "New findings",
-    ["Severity", "Location", "Finding", "Required action"],
-    ["ID"],
+    'New findings',
+    ['Severity', 'Location', 'Finding', 'Required action'],
+    ['ID'],
   );
-  const priorIndex = new Map(
-    priorTable.headers.map((header, index) => [header, index]),
-  );
-  const newIndex = new Map(
-    newTable.headers.map((header, index) => [header, index]),
-  );
+  const priorIndex = new Map(priorTable.headers.map((header, index) => [header, index]));
+  const newIndex = new Map(newTable.headers.map((header, index) => [header, index]));
   const prior = priorTable.rows.map((cells, index): ReviewerPriorFindingReport => {
-    const value = (header: string): string =>
-      cells[priorIndex.get(header) ?? -1]?.trim() ?? "";
-    const now = value("Now").toLowerCase();
+    const value = (header: string): string => cells[priorIndex.get(header) ?? -1]?.trim() ?? '';
+    const now = value('Now').toLowerCase();
     if (
-      now !== "fixed" &&
-      now !== "resolved" &&
-      now !== "still applies" &&
-      now !== "open" &&
-      now !== "unresolved"
+      now !== 'fixed' &&
+      now !== 'resolved' &&
+      now !== 'still applies' &&
+      now !== 'open' &&
+      now !== 'unresolved'
     ) {
       throw findingsReportUnreadable(
-        `Prior findings row ${index + 1} has Now "${value("Now")}"; write Fixed or Still applies`,
+        `Prior findings row ${index + 1} has Now "${value('Now')}"; write Fixed or Still applies`,
       );
     }
-    const id = value("ID");
+    const id = value('ID');
     if (!/^R-[0-9]+$/.test(id)) {
       throw findingsReportUnreadable(
         `Prior findings row ${index + 1} has ID "${id}"; use the engine's R-<n> id from the review context`,
@@ -357,40 +329,33 @@ export function parseReviewerFindingsReport(
     }
     return {
       id,
-      now: now === "fixed" || now === "resolved"
-        ? "fixed"
-        : "still-applies",
-      severity: value("Severity"),
-      note: value("Note"),
+      now: now === 'fixed' || now === 'resolved' ? 'fixed' : 'still-applies',
+      severity: value('Severity'),
+      note: value('Note'),
     };
   });
-  const newFindings = newTable.rows.map(
-    (cells, index): ReviewerNewFindingReport => {
-      const value = (header: string): string =>
-        cells[newIndex.get(header) ?? -1]?.trim() ?? "";
-      // A placeholder row (blank or dash cells, or "No findings") is refused:
-      // an empty table is how a review says there is nothing new.
-      if (
-        ["Severity", "Location", "Finding", "Required action"].some((header) =>
-          /^(?:-*|n\/?a|none)$/i.test(value(header))
-        ) ||
-        value("Finding").toLowerCase() === "no findings"
-      ) {
-        throw findingsReportUnreadable(
-          `New findings row ${index + 1} is a placeholder; leave the table empty when there is nothing new`,
-        );
-      }
-      return {
-        ...(newIndex.has("ID") && value("ID").length > 0
-          ? { suppliedId: value("ID") }
-          : {}),
-        severity: value("Severity"),
-        location: value("Location"),
-        finding: value("Finding"),
-        requiredAction: value("Required action"),
-      };
-    },
-  );
+  const newFindings = newTable.rows.map((cells, index): ReviewerNewFindingReport => {
+    const value = (header: string): string => cells[newIndex.get(header) ?? -1]?.trim() ?? '';
+    // A placeholder row (blank or dash cells, or "No findings") is refused:
+    // an empty table is how a review says there is nothing new.
+    if (
+      ['Severity', 'Location', 'Finding', 'Required action'].some((header) =>
+        /^(?:-*|n\/?a|none)$/i.test(value(header)),
+      ) ||
+      value('Finding').toLowerCase() === 'no findings'
+    ) {
+      throw findingsReportUnreadable(
+        `New findings row ${index + 1} is a placeholder; leave the table empty when there is nothing new`,
+      );
+    }
+    return {
+      ...(newIndex.has('ID') && value('ID').length > 0 ? { suppliedId: value('ID') } : {}),
+      severity: value('Severity'),
+      location: value('Location'),
+      finding: value('Finding'),
+      requiredAction: value('Required action'),
+    };
+  });
   return { prior, newFindings, ...(hasPrior ? {} : { priorMissing: true as const }) };
 }
 
@@ -414,19 +379,19 @@ export function parseReviewSection(
   const verdict = reviewSectionVerdict(review);
   const section = reviewFindingsSectionLines(review);
   if (section === null) return { verdict, findings: [], tablePresent: false };
-  const table = section.filter((line) => line.trim().startsWith("|"));
+  const table = section.filter((line) => line.trim().startsWith('|'));
   if (table.length < 2) return { verdict, findings: [], tablePresent: false };
   const headers = splitMarkdownRow(table[0]);
   // Every cell the record schema needs is addressed by column name, so a
   // renamed or dropped column is refused rather than read as "no findings":
   // returning an empty list here records the reviewer's verdict while dropping
   // the rows it rests on. Name both headers so the review can be rewritten.
-  const expected = ["ID", "Severity", "Location", "Finding", "Required action", "Status"];
+  const expected = ['ID', 'Severity', 'Location', 'Finding', 'Required action', 'Status'];
   const missing = expected.filter((name) => !headers.includes(name));
   if (missing.length > 0) {
     throw new Error(
-      `${artifact}: findings table header declares ${headers.join(" | ")}. ` +
-        `Expected columns: ${expected.join(" | ")}. Missing: ${missing.join(", ")}`,
+      `${artifact}: findings table header declares ${headers.join(' | ')}. ` +
+        `Expected columns: ${expected.join(' | ')}. Missing: ${missing.join(', ')}`,
     );
   }
   const index = new Map(headers.map((name, position) => [name, position]));
@@ -437,15 +402,16 @@ export function parseReviewSection(
     // values left, but its intended column cannot be recovered reliably.
     // Show the expected order and offer a hint when a trailing status fits.
     if (cells.length !== headers.length) {
-      const rowId = cells[index.get("ID") ?? 0]?.trim() || "?";
+      const rowId = cells[index.get('ID') ?? 0]?.trim() || '?';
       if (cells.length < headers.length) {
-        const lastCell = cells.at(-1) ?? "";
-        const hint = headers.at(-1) === "Status" && validReviewFindingStatus(lastCell)
-          ? `The last cell ${JSON.stringify(lastCell)} looks like Status; check earlier cells for a missing value or "|" separator`
-          : 'Check for a missing cell or "|" separator';
+        const lastCell = cells.at(-1) ?? '';
+        const hint =
+          headers.at(-1) === 'Status' && validReviewFindingStatus(lastCell)
+            ? `The last cell ${JSON.stringify(lastCell)} looks like Status; check earlier cells for a missing value or "|" separator`
+            : 'Check for a missing cell or "|" separator';
         throw new Error(
           `${artifact}#${rowId}: row has ${cells.length} cells, header declares ${headers.length}. ` +
-            `Expected columns: ${headers.join(" | ")}. ${hint}`,
+            `Expected columns: ${headers.join(' | ')}. ${hint}`,
         );
       }
       throw new Error(
@@ -454,13 +420,12 @@ export function parseReviewSection(
         } unexpected extra cell(s)`,
       );
     }
-    const value = (name: string): string =>
-      cells[index.get(name) ?? -1]?.trim() ?? "";
-    const id = value("ID");
+    const value = (name: string): string => cells[index.get(name) ?? -1]?.trim() ?? '';
+    const id = value('ID');
     if (!/^R-[0-9]+$/.test(id)) {
       throw new Error(`${artifact}: invalid finding ID ${JSON.stringify(id)}`);
     }
-    const status = value("Status");
+    const status = value('Status');
     if (!validReviewFindingStatus(status)) {
       // Name the accepted set: "Fixed" is the word a reviewer reaches for once a
       // human has fixed something, so the rejected value alone leaves them
@@ -474,12 +439,12 @@ export function parseReviewSection(
       artifact,
       ...(unit ? { unit } : {}),
       id,
-      severity: value("Severity"),
-      location: value("Location"),
-      finding: value("Finding"),
-      requiredAction: value("Required action"),
+      severity: value('Severity'),
+      location: value('Location'),
+      finding: value('Finding'),
+      requiredAction: value('Required action'),
       status,
-      fingerprint: "",
+      fingerprint: '',
     };
     finding.fingerprint = reviewFindingFingerprint(finding);
     findings.push(finding);
@@ -487,8 +452,8 @@ export function parseReviewSection(
   return { verdict, findings, tablePresent: true };
 }
 
-const UNREADABLE_FINDINGS_TABLE_ID = "R-00";
-const UNREADABLE_FINDINGS_TABLE_LOCATION = "review findings table";
+const UNREADABLE_FINDINGS_TABLE_ID = 'R-00';
+const UNREADABLE_FINDINGS_TABLE_LOCATION = 'review findings table';
 
 /**
  * The one finding that stands in for a findings table that could not be read.
@@ -506,23 +471,24 @@ export function unreadableFindingsTableFinding(
     artifact,
     ...(unit ? { unit } : {}),
     id: UNREADABLE_FINDINGS_TABLE_ID,
-    severity: "Major",
+    severity: 'Major',
     location: `${artifact} > ${UNREADABLE_FINDINGS_TABLE_LOCATION}`,
     // The parser joins column names with " | "; commas keep this one cell if
     // a reviewer carries the finding forward without the table escaping.
-    finding: `The reviewer's findings table could not be read, so its rows are not listed here: ${
-      reason.replace(/\s*\|\s*/g, ", ")
-    }`,
+    finding: `The reviewer's findings table could not be read, so its rows are not listed here: ${reason.replace(
+      /\s*\|\s*/g,
+      ', ',
+    )}`,
     requiredAction: "Address the reviewer's findings as written below this table.",
-    status: "Unresolved",
-    fingerprint: "",
+    status: 'Unresolved',
+    fingerprint: '',
   };
   finding.fingerprint = reviewFindingFingerprint(finding);
   return finding;
 }
 
 export function isUnreadableFindingsTableFinding(
-  finding: Pick<ReviewFinding, "id" | "location">,
+  finding: Pick<ReviewFinding, 'id' | 'location'>,
 ): boolean {
   return (
     finding.id === UNREADABLE_FINDINGS_TABLE_ID &&
@@ -552,28 +518,24 @@ export function readFindingsTable(
   try {
     const report = parseReviewerFindingsReport(review);
     if (report !== null) {
-      if (
-        verdict === "NOT-READY" &&
-        report.prior.length === 0 &&
-        report.newFindings.length === 0
-      ) {
+      if (verdict === 'NOT-READY' && report.prior.length === 0 && report.newFindings.length === 0) {
         return {
           findings: [],
           unreadable:
-            "a NOT-READY review with a findings report must record at least one finding in it",
+            'a NOT-READY review with a findings report must record at least one finding in it',
         };
       }
       const findings = report.newFindings.map((row, index) => {
         const finding: ReviewFinding = {
           artifact,
           ...(unit ? { unit } : {}),
-          id: `R-${String(index + 1).padStart(2, "0")}`,
+          id: `R-${String(index + 1).padStart(2, '0')}`,
           severity: row.severity,
           location: row.location,
           finding: row.finding,
           requiredAction: row.requiredAction,
-          status: "New",
-          fingerprint: "",
+          status: 'New',
+          fingerprint: '',
         };
         finding.fingerprint = reviewFindingFingerprint(finding);
         return finding;
@@ -581,11 +543,11 @@ export function readFindingsTable(
       return { findings, unreadable: null, report };
     }
     const parsed = parseReviewSection(review, artifact, unit);
-    if (verdict === "NOT-READY" && parsed.tablePresent && parsed.findings.length === 0) {
+    if (verdict === 'NOT-READY' && parsed.tablePresent && parsed.findings.length === 0) {
       return {
         findings: [],
         unreadable:
-          "a NOT-READY review with a findings table must record at least one finding in it",
+          'a NOT-READY review with a findings table must record at least one finding in it',
       };
     }
     return { findings: parsed.findings, unreadable: null };
@@ -596,7 +558,10 @@ export function readFindingsTable(
 
 /** A stable, path-safe name for a review attempt, derived from its floor identity. */
 export function reviewAttemptId(floor: string): string {
-  return createHash("sha256").update(floor.length === 0 ? "unstarted" : floor).digest("hex").slice(0, 16);
+  return createHash('sha256')
+    .update(floor.length === 0 ? 'unstarted' : floor)
+    .digest('hex')
+    .slice(0, 16);
 }
 export function reviewRecordRelativePath(
   stage: string,
@@ -633,9 +598,10 @@ export function reviewDraftRelativePath(
   if (requestId !== null && !REVIEW_REQUEST_ID_RE.test(requestId)) {
     throw new Error(`Invalid review request id "${requestId}".`);
   }
-  const name = requestId === null
-    ? `${iteration}.review.md`
-    : `${iteration}.${requestId.slice("review:".length)}.review.md`;
+  const name =
+    requestId === null
+      ? `${iteration}.review.md`
+      : `${iteration}.${requestId.slice('review:'.length)}.review.md`;
   return unit === undefined
     ? `${REVIEW_RECORDS_DIR}/${stage}/stage/${attemptId}/${name}`
     : `${REVIEW_RECORDS_DIR}/${stage}/units/${unit}/${attemptId}/${name}`;
@@ -644,19 +610,22 @@ export function reviewDraftRelativePath(
 /** Whether `path` has exactly one supported stage or Unit record shape. */
 export function isReviewRecordRelativePath(path: string): boolean {
   // Audit rows keep their original path and digest across an upgrade.
-  const prefix = [REVIEW_RECORDS_DIR, LEGACY_REVIEW_RECORDS_DIR]
-    .find((dir) => path.startsWith(`${dir}/`));
+  const prefix = [REVIEW_RECORDS_DIR, LEGACY_REVIEW_RECORDS_DIR].find((dir) =>
+    path.startsWith(`${dir}/`),
+  );
   if (prefix === undefined) return false;
-  const parts = [prefix, ...path.slice(prefix.length + 1).split("/")];
-  if (!REVIEW_RECORD_SEGMENT_RE.test(parts[1] ?? "")) return false;
-  if (parts[2] === "stage") {
-    return parts.length === 5 &&
-      /^[0-9a-f]{16}$/.test(parts[3]) &&
-      /^[1-9][0-9]*\.json$/.test(parts[4]);
+  const parts = [prefix, ...path.slice(prefix.length + 1).split('/')];
+  if (!REVIEW_RECORD_SEGMENT_RE.test(parts[1] ?? '')) return false;
+  if (parts[2] === 'stage') {
+    return (
+      parts.length === 5 && /^[0-9a-f]{16}$/.test(parts[3]) && /^[1-9][0-9]*\.json$/.test(parts[4])
+    );
   }
-  return parts.length === 6 &&
-    parts[2] === "units" &&
+  return (
+    parts.length === 6 &&
+    parts[2] === 'units' &&
     REVIEW_RECORD_SEGMENT_RE.test(parts[3]) &&
     /^[0-9a-f]{16}$/.test(parts[4]) &&
-    /^[1-9][0-9]*\.json$/.test(parts[5]);
+    /^[1-9][0-9]*\.json$/.test(parts[5])
+  );
 }

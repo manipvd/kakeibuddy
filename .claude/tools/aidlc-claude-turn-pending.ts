@@ -2,19 +2,19 @@
 // and the one cheap look every engine entry takes first. It loads only node's
 // own modules, so the engine's lean entry (aidlc.ts) loads nothing more when
 // nothing waits.
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** The pending folder, under the project's sessions folder (sessionsDir: aidlc/.aidlc-engine/sessions). */
-export const CLAUDE_TURNS_PENDING_DIR = join("aidlc", ".aidlc-engine", "sessions", "claude-turns");
+export const CLAUDE_TURNS_PENDING_DIR = join('aidlc', '.aidlc-engine', 'sessions', 'claude-turns');
 // Where an earlier release kept it; the first engine path moves it in.
-const EARLIER_PENDING_DIR = join("aidlc", ".aidlc-sessions", "claude-turns");
+const EARLIER_PENDING_DIR = join('aidlc', '.aidlc-sessions', 'claude-turns');
 
 /** Whether any chat of this project has a Claude Code turn waiting to be settled. */
 export function claudeTurnsPending(projectDir: string): boolean {
   return [CLAUDE_TURNS_PENDING_DIR, EARLIER_PENDING_DIR].some((dir) => {
     try {
-      return readdirSync(join(projectDir, dir)).some((name) => name.endsWith(".json"));
+      return readdirSync(join(projectDir, dir)).some((name) => name.endsWith('.json'));
     } catch {
       return false;
     }
@@ -25,7 +25,12 @@ export function claudeTurnsPending(projectDir: string): boolean {
 export function projectDirFlag(argv: readonly string[]): string | undefined {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    const value = arg === "--project-dir" ? argv[i + 1] : arg.startsWith("--project-dir=") ? arg.slice(14) : undefined;
+    const value =
+      arg === '--project-dir'
+        ? argv[i + 1]
+        : arg.startsWith('--project-dir=')
+          ? arg.slice(14)
+          : undefined;
     if (value) return value;
   }
   return undefined;
@@ -42,7 +47,9 @@ export function settleClaudeTurnsFirst(projectDir: string): void {
   try {
     if (!claudeTurnsPending(projectDir)) return;
     // Typed by hand, so the engine's lean entry takes none of the settle's types with it.
-    (require("./aidlc-claude-turn-origin.ts") as { settleClaudeTurns(projectDir: string): void }).settleClaudeTurns(projectDir);
+    (
+      require('./aidlc-claude-turn-origin.ts') as { settleClaudeTurns(projectDir: string): void }
+    ).settleClaudeTurns(projectDir);
   } catch {
     // The turns stay the person's, as they were recorded.
   }

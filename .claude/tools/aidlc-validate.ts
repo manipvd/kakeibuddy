@@ -1,11 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
-import {
-  loadStageGraph,
-  PHASES,
-  parseStageFrontmatter,
-} from "./aidlc-lib.ts";
-import { resolveHarnessPath } from "./aidlc-runtime-paths.ts";
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { loadStageGraph, PHASES, parseStageFrontmatter } from './aidlc-lib.ts';
+import { resolveHarnessPath } from './aidlc-runtime-paths.ts';
 
 // --- Types ---
 
@@ -25,7 +21,7 @@ interface PhaseResult {
 // --- Stage file resolution ---
 
 function findStageFile(slug: string, phase: string): string | null {
-  const path = join(resolveHarnessPath(["aidlc-common", "stages"]), phase, `${slug}.md`);
+  const path = join(resolveHarnessPath(['aidlc-common', 'stages']), phase, `${slug}.md`);
   return existsSync(path) ? path : null;
 }
 
@@ -58,7 +54,7 @@ function parseOutputs(outputsLine: string): string[] {
     if (mdFiles) {
       hasParenFiles = true;
       for (const f of mdFiles) {
-        const clean = f.replace(/^CONDITIONAL:\s*/, "");
+        const clean = f.replace(/^CONDITIONAL:\s*/, '');
         filenames.push(clean);
       }
     }
@@ -69,10 +65,10 @@ function parseOutputs(outputsLine: string): string[] {
 
   // Pattern 1: simple CSV paths — extract basename .md files
   // Split on comma, look for .md paths
-  const parts = outputsLine.split(",");
+  const parts = outputsLine.split(',');
   for (const part of parts) {
     const trimmed = part.trim();
-    const cleaned = trimmed.replace(/^CONDITIONAL:\s*/, "");
+    const cleaned = trimmed.replace(/^CONDITIONAL:\s*/, '');
     const mdMatch = cleaned.match(/([\w{}.-]+\.md)/);
     if (mdMatch) {
       filenames.push(basename(mdMatch[1]));
@@ -89,18 +85,18 @@ function parseOutputs(outputsLine: string): string[] {
  * Handles both `## Steps` and `## PART 1:` section styles.
  */
 function extractBodySection(content: string): string {
-  for (const marker of ["## Steps", "## PART"]) {
+  for (const marker of ['## Steps', '## PART']) {
     const idx = content.indexOf(marker);
     if (idx !== -1) return content.slice(idx);
   }
-  const stepIdx = content.indexOf("### Step");
+  const stepIdx = content.indexOf('### Step');
   if (stepIdx !== -1) return content.slice(stepIdx);
-  const mandIdx = content.indexOf("MANDATORY:");
+  const mandIdx = content.indexOf('MANDATORY:');
   if (mandIdx !== -1) {
-    const nextLine = content.indexOf("\n", mandIdx);
-    return nextLine !== -1 ? content.slice(nextLine) : "";
+    const nextLine = content.indexOf('\n', mandIdx);
+    return nextLine !== -1 ? content.slice(nextLine) : '';
   }
-  return "";
+  return '';
 }
 
 // --- Keyword matching ---
@@ -119,21 +115,18 @@ function isOutputReferenced(filename: string, bodyText: string): boolean {
   if (lower.includes(filename.toLowerCase())) return true;
 
   // Strategy 2: filename stem (without .md)
-  const stem = filename.replace(/\.md$/, "");
+  const stem = filename.replace(/\.md$/, '');
   if (lower.includes(stem.toLowerCase())) return true;
 
   // Strategy 3: keyword matching — split stem on hyphens, check each word
-  const keywords = stem
-    .split("-")
-    .filter((w) => w.length > 2); // filter out short words like "of"
+  const keywords = stem.split('-').filter((w) => w.length > 2); // filter out short words like "of"
 
   if (keywords.length === 0) return true; // too short to validate
 
   return keywords.every((kw) => {
     const kwLower = kw.toLowerCase();
     if (lower.includes(kwLower)) return true;
-    if (kwLower.endsWith("s") && lower.includes(kwLower.slice(0, -1)))
-      return true;
+    if (kwLower.endsWith('s') && lower.includes(kwLower.slice(0, -1))) return true;
     if (lower.includes(`${kwLower}s`)) return true;
     return false;
   });
@@ -148,9 +141,9 @@ function isOutputReferenced(filename: string, bodyText: string): boolean {
 function getHeaderField(content: string, field: string): string | null {
   try {
     const fm = parseStageFrontmatter(content) as Record<string, unknown>;
-    const key = field.toLowerCase().replace(/ /g, "_");
+    const key = field.toLowerCase().replace(/ /g, '_');
     const v = fm[key];
-    return typeof v === "string" ? v : null;
+    return typeof v === 'string' ? v : null;
   } catch {
     return null;
   }
@@ -164,14 +157,10 @@ function isPhase(s: string): s is (typeof PHASES)[number] {
 
 function handleOutputs(phaseArg: string): void {
   const phases: (typeof PHASES)[number][] | null =
-    phaseArg === "all"
-      ? [...PHASES]
-      : isPhase(phaseArg)
-      ? [phaseArg]
-      : null;
+    phaseArg === 'all' ? [...PHASES] : isPhase(phaseArg) ? [phaseArg] : null;
 
   if (!phases) {
-    jsonError(`Unknown phase: ${phaseArg}. Valid: ${PHASES.join(", ")}, all`);
+    jsonError(`Unknown phase: ${phaseArg}. Valid: ${PHASES.join(', ')}, all`);
   }
 
   const graph = loadStageGraph();
@@ -187,19 +176,19 @@ function handleOutputs(phaseArg: string): void {
         // Defensive: initialization stage files shouldn't be missing today,
         // but if one is absent, treat as pass with no outputs to validate
         // rather than failing the doctor check.
-        const isMissingOk = phase === "initialization";
+        const isMissingOk = phase === 'initialization';
         stageResults.push({
           slug: stage.slug,
           outputs: 0,
-          missing: isMissingOk ? [] : ["STAGE_FILE_NOT_FOUND"],
+          missing: isMissingOk ? [] : ['STAGE_FILE_NOT_FOUND'],
           pass: isMissingOk,
         });
         continue;
       }
 
-      const content = readFileSync(filePath, "utf-8");
-      const outputsLine = getHeaderField(content, "Outputs");
-      const outputFiles = parseOutputs(outputsLine || "");
+      const content = readFileSync(filePath, 'utf-8');
+      const outputsLine = getHeaderField(content, 'Outputs');
+      const outputFiles = parseOutputs(outputsLine || '');
 
       if (outputFiles.length === 0) {
         // No .md outputs declared — pass (prose-only output like workspace detection)
@@ -236,7 +225,7 @@ function handleOutputs(phaseArg: string): void {
     });
   }
 
-  if (phaseArg === "all") {
+  if (phaseArg === 'all') {
     const allPass = results.every((r) => r.pass);
     jsonSuccess({ phases: results, pass: allPass });
   } else {
@@ -265,7 +254,7 @@ export function main(argv: string[]): void {
   const target = args[1];
 
   if (!subcommand) {
-    jsonError("Usage: aidlc-validate outputs <phase|all>");
+    jsonError('Usage: aidlc-validate outputs <phase|all>');
   }
 
   if (!target) {
@@ -273,13 +262,11 @@ export function main(argv: string[]): void {
   }
 
   switch (subcommand) {
-    case "outputs":
+    case 'outputs':
       handleOutputs(target);
       break;
     default:
-      jsonError(
-        `Unknown subcommand: ${subcommand}. Valid: outputs`
-      );
+      jsonError(`Unknown subcommand: ${subcommand}. Valid: outputs`);
   }
 }
 

@@ -4,15 +4,15 @@
 // (aidlc-config-diagnostics.ts) and opencode's plugin, which loads this file at
 // every start and hook, so it imports nothing but node:fs and node:path.
 
-import { accessSync, constants, statSync } from "node:fs";
-import { delimiter, extname, resolve } from "node:path";
+import { accessSync, constants, statSync } from 'node:fs';
+import { delimiter, extname, resolve } from 'node:path';
 
 export function pathEntries(value: string, platform: NodeJS.Platform): string[] {
-  return value.split(platform === "win32" ? ";" : delimiter).filter(Boolean);
+  return value.split(platform === 'win32' ? ';' : delimiter).filter(Boolean);
 }
 
 function executableCandidates(command: string, platform: NodeJS.Platform): string[] {
-  if (platform !== "win32" || extname(command)) return [command];
+  if (platform !== 'win32' || extname(command)) return [command];
   // Windows runs only a file with an executable extension; npm puts an
   // extensionless shell script beside its copilot.cmd, so it comes last.
   return [`${command}.exe`, `${command}.cmd`, `${command}.bat`, command];
@@ -28,7 +28,7 @@ export function resolveExecutableOnPath(
       const path = resolve(directory, candidate);
       try {
         if (!statSync(path).isFile()) continue;
-        if (platform !== "win32") accessSync(path, constants.X_OK);
+        if (platform !== 'win32') accessSync(path, constants.X_OK);
         return path;
       } catch {
         // Keep searching.
@@ -65,8 +65,8 @@ export function cmdScriptLaunch(
 ): { file: string; args: string[]; env: Record<string, string> } | null {
   if (script.includes('"') || args.some((arg) => !/^[A-Za-z0-9_./:=-]*$/.test(arg))) return null;
   return {
-    file: comSpec ?? "cmd.exe",
-    args: ["/d", "/v:off", "/s", "/c", `""%AIDLC_CMD_SCRIPT%" ${args.join(" ")}"`],
+    file: comSpec ?? 'cmd.exe',
+    args: ['/d', '/v:off', '/s', '/c', `""%AIDLC_CMD_SCRIPT%" ${args.join(' ')}"`],
     env: { AIDLC_CMD_SCRIPT: script },
   };
 }
@@ -83,9 +83,9 @@ export function windowsScriptLaunch(
   args: readonly string[],
   platform: NodeJS.Platform,
   env: NodeJS.ProcessEnv,
-): { file: string; args: string[]; env: Record<string, string> } | "refused" | null {
-  if (platform !== "win32" || /[\\/]/.test(command)) return null;
-  const found = resolveExecutableOnPath(command, envValue(env, "PATH") ?? "", platform);
+): { file: string; args: string[]; env: Record<string, string> } | 'refused' | null {
+  if (platform !== 'win32' || /[\\/]/.test(command)) return null;
+  const found = resolveExecutableOnPath(command, envValue(env, 'PATH') ?? '', platform);
   if (found === null || !isCmdScript(found)) return null;
-  return cmdScriptLaunch(found, args, envValue(env, "ComSpec")) ?? "refused";
+  return cmdScriptLaunch(found, args, envValue(env, 'ComSpec')) ?? 'refused';
 }

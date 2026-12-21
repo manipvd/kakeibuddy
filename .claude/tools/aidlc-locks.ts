@@ -7,23 +7,49 @@
 // refusal, errorMessage and isPlainObject. aidlc-lib.ts re-exports the names it
 // exported before, so its callers are unchanged, and it loads this module at
 // start: nothing here may import aidlc-lib.ts.
-import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from "./aidlc-runtime-budget.ts";
-import { lockFolderHeldGiveUpMs } from "./aidlc-lock-line.ts";
-import { createHash, randomUUID } from "node:crypto";
-import { closeSync, constants as fsConstants, existsSync, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve as resolvePath, sep, win32 } from "node:path";
-import { dlopen, FFIType, type Pointer } from "bun:ffi";
+import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from './aidlc-runtime-budget.ts';
+import { lockFolderHeldGiveUpMs } from './aidlc-lock-line.ts';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  closeSync,
+  constants as fsConstants,
+  existsSync,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve as resolvePath,
+  sep,
+  win32,
+} from 'node:path';
+import { dlopen, FFIType, type Pointer } from 'bun:ffi';
 import {
   acceptsSyncUploadLinks,
   hardLinkRefusal,
   knownActiveSpace,
   linksSteadyWhileReading,
-} from "./aidlc-runtime-paths.ts";
+} from './aidlc-runtime-paths.ts';
 
-export const ENGINE_DIR = ".aidlc-engine";
+export const ENGINE_DIR = '.aidlc-engine';
 // Debris the pre-lock (#749-era) marker writer could leave at the record root.
-const LEGACY_ACTIVE_DIRECTIVE_TRANSACTION_FILE = ".aidlc-active-directive.json.transaction";
+const LEGACY_ACTIVE_DIRECTIVE_TRANSACTION_FILE = '.aidlc-active-directive.json.transaction';
 
 // --- Workspace selectors: space + intent ---------------------------------------
 //
@@ -48,13 +74,13 @@ const LEGACY_ACTIVE_DIRECTIVE_TRANSACTION_FILE = ".aidlc-active-directive.json.t
 // migration's SOURCE (flatStateSource/flatMigrationSource below).
 // activeIntent() returning null IS that "no record yet" signal.
 
-export const ACTIVE_SPACE_POINTER = "active-space";
-export const DEFAULT_SPACE = "default";
+export const ACTIVE_SPACE_POINTER = 'active-space';
+export const DEFAULT_SPACE = 'default';
 
 // `aidlc/` — the harness-neutral workspace roof (memory · codekb · knowledge ·
 // intents live under spaces/<space>/ here; the engine stays in <harness>/).
 export function workspaceRoot(projectDir: string): string {
-  return join(projectDir, "aidlc");
+  return join(projectDir, 'aidlc');
 }
 
 // One piece of work a step acts on by name while the chat is on another (the
@@ -90,7 +116,7 @@ export function activeSpace(projectDir: string): string {
   if (pinned !== null) return pinned.space;
   const ptr = join(workspaceRoot(projectDir), ACTIVE_SPACE_POINTER);
   try {
-    return knownActiveSpace(workspaceRoot(projectDir), readFileSync(ptr, "utf-8"));
+    return knownActiveSpace(workspaceRoot(projectDir), readFileSync(ptr, 'utf-8'));
   } catch {
     // no cursor → the main checkout's, for a git worktree; else default
   }
@@ -99,7 +125,7 @@ export function activeSpace(projectDir: string): string {
     try {
       return knownActiveSpace(
         workspaceRoot(projectDir),
-        readFileSync(join(workspaceRoot(main), ACTIVE_SPACE_POINTER), "utf-8"),
+        readFileSync(join(workspaceRoot(main), ACTIVE_SPACE_POINTER), 'utf-8'),
       );
     } catch {
       // the main checkout has no cursor either
@@ -119,7 +145,7 @@ export function mainCheckoutOfWorktree(projectDir: string): string | null {
   const gitDir = gitMetadataDirectory(projectDir);
   if (gitDir === null) return null;
   const common = gitCommonDirectory(gitDir);
-  if (common === null || common === gitDir || basename(common) !== ".git") return null;
+  if (common === null || common === gitDir || basename(common) !== '.git') return null;
   return dirname(common);
 }
 
@@ -128,19 +154,13 @@ export function boundedGitMetadataText(path: string, maxBytes: number): string |
   try {
     const pathStat = lstatSync(path);
     if (!pathStat.isFile() || pathStat.size > maxBytes) return null;
-    fd = openSync(path, "r");
+    fd = openSync(path, 'r');
     const before = fstatSync(fd);
     if (!before.isFile() || before.size > maxBytes) return null;
     const bytes = Buffer.alloc(before.size);
     let offset = 0;
     while (offset < bytes.length) {
-      const count = readSync(
-        fd,
-        bytes,
-        offset,
-        bytes.length - offset,
-        offset,
-      );
+      const count = readSync(fd, bytes, offset, bytes.length - offset, offset);
       if (count === 0) return null;
       offset += count;
     }
@@ -152,7 +172,7 @@ export function boundedGitMetadataText(path: string, maxBytes: number): string |
     ) {
       return null;
     }
-    return bytes.toString("utf-8");
+    return bytes.toString('utf-8');
   } catch {
     return null;
   } finally {
@@ -167,15 +187,15 @@ export function boundedGitMetadataText(path: string, maxBytes: number): string |
 }
 
 export function singleGitMetadataLine(raw: string): string | null {
-  const line = raw.replace(/\r?\n$/, "");
-  if (line.length === 0 || line.includes("\n") || line.includes("\r")) {
+  const line = raw.replace(/\r?\n$/, '');
+  if (line.length === 0 || line.includes('\n') || line.includes('\r')) {
     return null;
   }
   return line;
 }
 
 export function gitMetadataDirectory(worktreeDir: string): string | null {
-  const marker = join(worktreeDir, ".git");
+  const marker = join(worktreeDir, '.git');
   try {
     const markerStat = lstatSync(marker);
     if (markerStat.isDirectory()) return realpathSync(marker);
@@ -184,16 +204,13 @@ export function gitMetadataDirectory(worktreeDir: string): string | null {
     return null;
   }
   const pointerRaw = boundedGitMetadataText(marker, 8192);
-  const pointerLine =
-    pointerRaw === null ? null : singleGitMetadataLine(pointerRaw);
-  if (pointerLine === null || !pointerLine.startsWith("gitdir: ")) {
+  const pointerLine = pointerRaw === null ? null : singleGitMetadataLine(pointerRaw);
+  if (pointerLine === null || !pointerLine.startsWith('gitdir: ')) {
     return null;
   }
-  const pointer = pointerLine.slice("gitdir: ".length);
-  if (pointer.length === 0 || pointer.includes("\0")) return null;
-  const target = isAbsolute(pointer)
-    ? pointer
-    : resolvePath(worktreeDir, pointer);
+  const pointer = pointerLine.slice('gitdir: '.length);
+  if (pointer.length === 0 || pointer.includes('\0')) return null;
+  const target = isAbsolute(pointer) ? pointer : resolvePath(worktreeDir, pointer);
   try {
     if (!lstatSync(target).isDirectory()) return null;
     return realpathSync(target);
@@ -203,26 +220,19 @@ export function gitMetadataDirectory(worktreeDir: string): string | null {
 }
 
 export function gitCommonDirectory(gitDir: string): string | null {
-  const marker = join(gitDir, "commondir");
+  const marker = join(gitDir, 'commondir');
   try {
     if (!lstatSync(marker).isFile()) return null;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return gitDir;
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return gitDir;
     return null;
   }
   const pointerRaw = boundedGitMetadataText(marker, 8192);
-  const pointerLine =
-    pointerRaw === null ? null : singleGitMetadataLine(pointerRaw);
-  if (
-    pointerLine === null ||
-    pointerLine.length === 0 ||
-    pointerLine.includes("\0")
-  ) {
+  const pointerLine = pointerRaw === null ? null : singleGitMetadataLine(pointerRaw);
+  if (pointerLine === null || pointerLine.length === 0 || pointerLine.includes('\0')) {
     return null;
   }
-  const target = isAbsolute(pointerLine)
-    ? pointerLine
-    : resolvePath(gitDir, pointerLine);
+  const target = isAbsolute(pointerLine) ? pointerLine : resolvePath(gitDir, pointerLine);
   try {
     if (!lstatSync(target).isDirectory()) return null;
     return realpathSync(target);
@@ -231,11 +241,10 @@ export function gitCommonDirectory(gitDir: string): string | null {
   }
 }
 
-
 // `aidlc/spaces/<space>/intents` — the intent registry + record root.
 export function intentsDir(projectDir: string, space?: string): string {
   const sp = space ?? activeSpace(projectDir);
-  return join(workspaceRoot(projectDir), "spaces", sp, "intents");
+  return join(workspaceRoot(projectDir), 'spaces', sp, 'intents');
 }
 
 // Enumerate the intent RECORD directories in a space (each `<slug>-<id8>/`
@@ -256,7 +265,7 @@ export function listIntentDirs(projectDir: string, space?: string): string[] {
   for (const name of entries) {
     // A record dir holds aidlc-state.md; skip the active-intent cursor,
     // intents.json, and any stray files.
-    if (existsSync(join(dir, name, "aidlc-state.md"))) records.push(name);
+    if (existsSync(join(dir, name, 'aidlc-state.md'))) records.push(name);
   }
   return records.sort();
 }
@@ -271,7 +280,7 @@ export function listIntentDirs(projectDir: string, space?: string): string[] {
 export function spaceRecordRoot(projectDir: string, space?: string): string {
   return intentsDir(projectDir, space);
 }
-export const ACTIVE_DIRECTIVE_LOCK = "active-directive.lock";
+export const ACTIVE_DIRECTIVE_LOCK = 'active-directive.lock';
 
 // Thrown when an engine observer reaches a durable write primitive. The
 // per-call-site suppressions below keep observers off those paths; this barrier
@@ -291,9 +300,9 @@ export class EngineModeViolationError extends Error {
       `An engine observer (${
         isStopHookProbe() ? STOP_HOOK_PROBE_ENV : ROUTE_CHECK_ENV
       }) reached the durable write primitive "${primitive}". Observers read the ` +
-        "current directive and must change no project bytes. This is an engine defect, not a workflow problem.",
+        'current directive and must change no project bytes. This is an engine defect, not a workflow problem.',
     );
-    this.name = "EngineModeViolationError";
+    this.name = 'EngineModeViolationError';
   }
 }
 
@@ -310,19 +319,19 @@ export function engineDirFor(recordRoot: string): string {
 // Set by aidlc-continue-workflow.ts on its spawn; read by aidlc-orchestrate.ts
 // to suppress the engine touch. Without this the carve-out can never fire (see
 // above).
-export const STOP_HOOK_PROBE_ENV = "AIDLC_STOP_HOOK_PROBE";
+export const STOP_HOOK_PROBE_ENV = 'AIDLC_STOP_HOOK_PROBE';
 
 // The env marker that identifies the route check (readEngineUnitDirective in
 // aidlc-log.ts) that `unit start` and the start-receipt guard run to learn which
 // Unit the engine would route. Like the Stop-hook probe it consults the engine
 // and reads only the directive off stdout.
-export const ROUTE_CHECK_ENV = "AIDLC_ROUTE_CHECK";
+export const ROUTE_CHECK_ENV = 'AIDLC_ROUTE_CHECK';
 
 // The env marker on the `next` a prompt hook runs ahead of the agent (Kiro
 // CLI's verb-intercept). Not an observer: its step is real, but the hook hands
 // it to the chat only when it fits the hook's reply, so a line on it is not
 // yet heard.
-export const HOOK_PRE_DISPATCH_ENV = "AIDLC_HOOK_PRE_DISPATCH";
+export const HOOK_PRE_DISPATCH_ENV = 'AIDLC_HOOK_PRE_DISPATCH';
 
 // --- Engine observer mode -----------------------------------------------------
 //
@@ -340,11 +349,11 @@ export const HOOK_PRE_DISPATCH_ENV = "AIDLC_HOOK_PRE_DISPATCH";
 // after import, and the cost of a property read is irrelevant beside a spawn.
 // Queries are read-only for every Unit Ownership, not only team-owned Units.
 export function isStopHookProbe(): boolean {
-  return process.env[STOP_HOOK_PROBE_ENV] === "1";
+  return process.env[STOP_HOOK_PROBE_ENV] === '1';
 }
 
 export function isRouteCheckProbe(): boolean {
-  return process.env[ROUTE_CHECK_ENV] === "1";
+  return process.env[ROUTE_CHECK_ENV] === '1';
 }
 
 export function isReadOnlyEngineProbe(): boolean {
@@ -352,7 +361,7 @@ export function isReadOnlyEngineProbe(): boolean {
 }
 
 export function isHookPreDispatch(): boolean {
-  return process.env[HOOK_PRE_DISPATCH_ENV] === "1";
+  return process.env[HOOK_PRE_DISPATCH_ENV] === '1';
 }
 
 // --- Error helpers (catch-block discipline) ---
@@ -372,13 +381,13 @@ export function errorMessage(e: unknown): string {
   if (e instanceof Error) {
     return e.message;
   }
-  if (typeof e === "string") {
+  if (typeof e === 'string') {
     return e;
   }
   // TS 4.9+ narrows `e.message` to `unknown` after the `in` check — no cast needed.
-  if (typeof e === "object" && e !== null && "message" in e) {
+  if (typeof e === 'object' && e !== null && 'message' in e) {
     const msg: unknown = e.message;
-    return typeof msg === "string" ? msg : String(msg);
+    return typeof msg === 'string' ? msg : String(msg);
   }
   return String(e);
 }
@@ -396,7 +405,7 @@ export function errorMessage(e: unknown): string {
  * with TS narrowing carrying through.
  */
 export function isPlainObject(x: unknown): x is Record<string, unknown> {
-  return typeof x === "object" && x !== null && !Array.isArray(x);
+  return typeof x === 'object' && x !== null && !Array.isArray(x);
 }
 
 // --- Audit locking (per-intent, reaper-guarded) -------------------------------
@@ -424,7 +433,7 @@ export function isPlainObject(x: unknown): x is Record<string, unknown> {
 // (or an old stamp that never finished) is moved, verified, deleted, or restored.
 
 // The reserved bucket for workspace-level mutations (intents.json, intent creation).
-export const WORKSPACE_LOCK_SENTINEL = "__workspace__";
+export const WORKSPACE_LOCK_SENTINEL = '__workspace__';
 
 // Default stale-lock age threshold (ms). Doctor uses this to surface a
 // live-but-old owner for manual diagnosis; automatic acquisition never reaps a
@@ -455,7 +464,7 @@ export function auditLockIdentity(projectDir: string, intent?: string, space?: s
     // Creation and diagnostics can lock before the project exists. The absolute
     // lexical path is stable until realpath can resolve filesystem aliases.
   }
-  if (process.platform === "win32") {
+  if (process.platform === 'win32') {
     canonicalProjectDir = canonicalProjectDir.toLowerCase();
   }
   if (intent === undefined) {
@@ -470,23 +479,17 @@ export function auditLockIdentity(projectDir: string, intent?: string, space?: s
 // so release remains bound to the acquisition even if a previously-missing path
 // becomes a symlink/real directory or the active-space cursor changes.
 function auditLockRequestKey(projectDir: string, intent?: string, space?: string): string {
-  const lexicalProjectDir = process.platform === "win32"
-    ? resolvePath(projectDir).toLowerCase()
-    : resolvePath(projectDir);
+  const lexicalProjectDir =
+    process.platform === 'win32' ? resolvePath(projectDir).toLowerCase() : resolvePath(projectDir);
   if (intent === undefined) {
-    return JSON.stringify([lexicalProjectDir, "workspace"]);
+    return JSON.stringify([lexicalProjectDir, 'workspace']);
   }
-  return JSON.stringify([
-    lexicalProjectDir,
-    "intent",
-    space === undefined ? null : space,
-    intent,
-  ]);
+  return JSON.stringify([lexicalProjectDir, 'intent', space === undefined ? null : space, intent]);
 }
 
 export function auditLockDir(projectDir: string, intent?: string, space?: string): string {
   const identity = auditLockIdentity(projectDir, intent, space);
-  const hash = createHash("md5").update(identity).digest("hex").slice(0, 8);
+  const hash = createHash('md5').update(identity).digest('hex').slice(0, 8);
   return join(tmpdir(), `.aidlc-audit-${hash}.lock`);
 }
 
@@ -502,10 +505,10 @@ interface LockOwner {
 }
 
 type OwnerStampRead =
-  | { status: "ok"; owner: LockOwner }
-  | { status: "missing" }
-  | { status: "invalid" }
-  | { status: "unreadable"; code: string };
+  | { status: 'ok'; owner: LockOwner }
+  | { status: 'missing' }
+  | { status: 'invalid' }
+  | { status: 'unreadable'; code: string };
 
 export interface AuditLockFaultHooksForTests {
   afterReleaseOwnerCheck?: (lockDir: string) => void;
@@ -514,16 +517,8 @@ export interface AuditLockFaultHooksForTests {
   afterSuccessfulReap?: (lockDir: string) => void;
   afterReapFinalCheck?: (lockDir: string) => void;
   failReapRename?: (privatePath: string, attempt: number) => boolean;
-  beforeAcquirerOwnerStamp?: (
-    candidateDir: string,
-    canonicalDir: string,
-    token: string,
-  ) => void;
-  beforeGateOwnerStamp?: (
-    candidateDir: string,
-    canonicalDir: string,
-    token: string,
-  ) => void;
+  beforeAcquirerOwnerStamp?: (candidateDir: string, canonicalDir: string, token: string) => void;
+  beforeGateOwnerStamp?: (candidateDir: string, canonicalDir: string, token: string) => void;
   failGateReleaseRename?: (retiredPath: string, attempt: number) => boolean;
   afterReleasableGateCheck?: (gateDir: string) => void;
   posixGateLibraryCandidates?: string[];
@@ -534,15 +529,13 @@ export interface AuditLockFaultHooksForTests {
 
 let AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS: AuditLockFaultHooksForTests | null = null;
 
-export function _setAuditLockFaultHooksForTests(
-  hooks: AuditLockFaultHooksForTests | null,
-): void {
+export function _setAuditLockFaultHooksForTests(hooks: AuditLockFaultHooksForTests | null): void {
   AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS = hooks;
   POSIX_GATE_API = undefined;
 }
 
 function ownerStampPath(lockDir: string): string {
-  return join(lockDir, "owner.json");
+  return join(lockDir, 'owner.json');
 }
 
 const LOCK_GENERATION_TOKEN_REGEX =
@@ -554,11 +547,12 @@ function lockGenerationTokenDir(lockDir: string, token: string): string | null {
   const tokenDir = resolvePath(root, token);
   const lexicalChild = relative(root, tokenDir);
   if (
-    lexicalChild === "" ||
-    lexicalChild === ".." ||
+    lexicalChild === '' ||
+    lexicalChild === '..' ||
     lexicalChild.startsWith(`..${sep}`) ||
     isAbsolute(lexicalChild)
-  ) return null;
+  )
+    return null;
   try {
     const rootStat = lstatSync(root);
     const tokenStat = lstatSync(tokenDir);
@@ -567,14 +561,16 @@ function lockGenerationTokenDir(lockDir: string, token: string): string | null {
       rootStat.isSymbolicLink() ||
       !tokenStat.isDirectory() ||
       tokenStat.isSymbolicLink()
-    ) return null;
+    )
+      return null;
     const realChild = relative(realpathSync(root), realpathSync(tokenDir));
     if (
-      realChild === "" ||
-      realChild === ".." ||
+      realChild === '' ||
+      realChild === '..' ||
       realChild.startsWith(`..${sep}`) ||
       isAbsolute(realChild)
-    ) return null;
+    )
+      return null;
     return tokenDir;
   } catch {
     return null;
@@ -582,7 +578,7 @@ function lockGenerationTokenDir(lockDir: string, token: string): string | null {
 }
 
 function loadWindowsProcessApi() {
-  return dlopen("kernel32.dll", {
+  return dlopen('kernel32.dll', {
     CreateFileW: {
       args: [
         FFIType.ptr,
@@ -596,24 +592,11 @@ function loadWindowsProcessApi() {
       returns: FFIType.ptr,
     },
     LockFileEx: {
-      args: [
-        FFIType.ptr,
-        FFIType.u32,
-        FFIType.u32,
-        FFIType.u32,
-        FFIType.u32,
-        FFIType.ptr,
-      ],
+      args: [FFIType.ptr, FFIType.u32, FFIType.u32, FFIType.u32, FFIType.u32, FFIType.ptr],
       returns: FFIType.bool,
     },
     UnlockFileEx: {
-      args: [
-        FFIType.ptr,
-        FFIType.u32,
-        FFIType.u32,
-        FFIType.u32,
-        FFIType.ptr,
-      ],
+      args: [FFIType.ptr, FFIType.u32, FFIType.u32, FFIType.u32, FFIType.ptr],
       returns: FFIType.bool,
     },
     OpenProcess: {
@@ -633,10 +616,10 @@ function loadWindowsProcessApi() {
 
 function muslArchitecture(): string {
   const mapping: Record<string, string> = {
-    arm64: "aarch64",
-    ia32: "i386",
-    ppc64: "powerpc64le",
-    x64: "x86_64",
+    arm64: 'aarch64',
+    ia32: 'i386',
+    ppc64: 'powerpc64le',
+    x64: 'x86_64',
   };
   return mapping[process.arch] ?? process.arch;
 }
@@ -645,20 +628,20 @@ function posixGateLibraryCandidates(): string[] {
   if (AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS?.posixGateLibraryCandidates) {
     return AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS.posixGateLibraryCandidates;
   }
-  if (process.platform === "darwin") {
-    return ["/usr/lib/libSystem.B.dylib"];
+  if (process.platform === 'darwin') {
+    return ['/usr/lib/libSystem.B.dylib'];
   }
   const arch = muslArchitecture();
   const candidates = [
-    "libc.so.6",
+    'libc.so.6',
     `/lib/ld-musl-${arch}.so.1`,
     `/usr/lib/ld-musl-${arch}.so.1`,
     `/lib/libc.musl-${arch}.so.1`,
     `/usr/lib/libc.musl-${arch}.so.1`,
     `libc.musl-${arch}.so.1`,
-    "libc.so",
+    'libc.so',
   ];
-  for (const dir of ["/lib", "/usr/lib", "/lib64", "/usr/lib64"]) {
+  for (const dir of ['/lib', '/usr/lib', '/lib64', '/usr/lib64']) {
     try {
       for (const entry of readdirSync(dir)) {
         if (/^(?:ld-musl-|libc\.musl-).+\.so\.1$/.test(entry)) {
@@ -681,20 +664,20 @@ function loadPosixGateApi() {
   for (const library of posixGateLibraryCandidates()) {
     try {
       return dlopen(library, {
-      flock: {
-        args: [FFIType.i32, FFIType.i32],
-        returns: FFIType.i32,
-      },
+        flock: {
+          args: [FFIType.i32, FFIType.i32],
+          returns: FFIType.i32,
+        },
       });
     } catch (error) {
       lastError = error;
     }
   }
-  throw lastError ?? new Error("No POSIX flock library candidate could be loaded");
+  throw lastError ?? new Error('No POSIX flock library candidate could be loaded');
 }
 
 function loadMacProcessApi() {
-  return dlopen("/usr/lib/libproc.dylib", {
+  return dlopen('/usr/lib/libproc.dylib', {
     proc_pidinfo: {
       args: [FFIType.i32, FFIType.i32, FFIType.u64, FFIType.ptr, FFIType.i32],
       returns: FFIType.i32,
@@ -702,18 +685,9 @@ function loadMacProcessApi() {
   });
 }
 
-let WINDOWS_PROCESS_API:
-  | ReturnType<typeof loadWindowsProcessApi>
-  | null
-  | undefined;
-let MAC_PROCESS_API:
-  | ReturnType<typeof loadMacProcessApi>
-  | null
-  | undefined;
-let POSIX_GATE_API:
-  | ReturnType<typeof loadPosixGateApi>
-  | null
-  | undefined;
+let WINDOWS_PROCESS_API: ReturnType<typeof loadWindowsProcessApi> | null | undefined;
+let MAC_PROCESS_API: ReturnType<typeof loadMacProcessApi> | null | undefined;
+let POSIX_GATE_API: ReturnType<typeof loadPosixGateApi> | null | undefined;
 let SELF_PROCESS_GENERATION: string | null | undefined;
 
 function windowsProcessGeneration(pid: number): string | null {
@@ -729,13 +703,8 @@ function windowsProcessGeneration(pid: number): string | null {
     const kernel = new Uint32Array(2);
     const user = new Uint32Array(2);
     try {
-      if (!WINDOWS_PROCESS_API.symbols.GetProcessTimes(
-        handle,
-        creation,
-        exit,
-        kernel,
-        user,
-      )) return null;
+      if (!WINDOWS_PROCESS_API.symbols.GetProcessTimes(handle, creation, exit, kernel, user))
+        return null;
       return `${creation[1].toString(16)}:${creation[0].toString(16)}`;
     } finally {
       WINDOWS_PROCESS_API.symbols.CloseHandle(handle);
@@ -748,10 +717,13 @@ function windowsProcessGeneration(pid: number): string | null {
 
 function linuxProcessGeneration(pid: number): string | null {
   try {
-    const stat = readFileSync(`/proc/${pid}/stat`, "utf-8");
-    const close = stat.lastIndexOf(")");
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf-8');
+    const close = stat.lastIndexOf(')');
     if (close < 0) return null;
-    const fields = stat.slice(close + 1).trim().split(/\s+/);
+    const fields = stat
+      .slice(close + 1)
+      .trim()
+      .split(/\s+/);
     return fields[19] || null; // procfs field 22: process start time in ticks
   } catch {
     return null;
@@ -783,9 +755,9 @@ function macProcessGeneration(pid: number): string | null {
 }
 
 type NativeGateMutexReceipt =
-  | { kind: "posix"; fd: number }
+  | { kind: 'posix'; fd: number }
   | {
-      kind: "windows";
+      kind: 'windows';
       handle: Pointer;
       overlapped: Uint8Array;
     };
@@ -799,17 +771,15 @@ function invalidWindowsHandle(handle: Pointer | bigint | null): boolean {
   return BigInt.asIntN(64, BigInt(handle)) === -1n;
 }
 
-function tryAcquireNativeGateMutex(
-  lockDir: string,
-): NativeGateMutexReceipt | null {
+function tryAcquireNativeGateMutex(lockDir: string): NativeGateMutexReceipt | null {
   const path = nativeGateMutexPath(lockDir);
-  if (process.platform === "win32") {
+  if (process.platform === 'win32') {
     try {
       if (WINDOWS_PROCESS_API === undefined) {
         WINDOWS_PROCESS_API = loadWindowsProcessApi();
       }
       if (WINDOWS_PROCESS_API === null) return null;
-      const widePath = Buffer.from(`${win32.toNamespacedPath(resolvePath(path))}\0`, "utf16le");
+      const widePath = Buffer.from(`${win32.toNamespacedPath(resolvePath(path))}\0`, 'utf16le');
       const rawHandle = WINDOWS_PROCESS_API.symbols.CreateFileW(
         widePath,
         0xc0000000,
@@ -822,19 +792,12 @@ function tryAcquireNativeGateMutex(
       if (invalidWindowsHandle(rawHandle)) return null;
       const handle = rawHandle as Pointer;
       const overlapped = new Uint8Array(32);
-      if (!WINDOWS_PROCESS_API.symbols.LockFileEx(
-        handle,
-        3,
-        0,
-        1,
-        0,
-        overlapped,
-      )) {
+      if (!WINDOWS_PROCESS_API.symbols.LockFileEx(handle, 3, 0, 1, 0, overlapped)) {
         WINDOWS_PROCESS_API.symbols.CloseHandle(handle);
         return null;
       }
       return {
-        kind: "windows",
+        kind: 'windows',
         handle,
         overlapped,
       };
@@ -847,12 +810,12 @@ function tryAcquireNativeGateMutex(
       POSIX_GATE_API = loadPosixGateApi();
     }
     if (POSIX_GATE_API === null) return null;
-    const fd = openSync(path, "a+", 0o600);
+    const fd = openSync(path, 'a+', 0o600);
     if (POSIX_GATE_API.symbols.flock(fd, 2 | 4) !== 0) {
       closeSync(fd);
       return null;
     }
-    return { kind: "posix", fd };
+    return { kind: 'posix', fd };
   } catch {
     POSIX_GATE_API = null;
     return null;
@@ -874,21 +837,29 @@ function acquireNativeGateMutex(
 }
 
 function releaseNativeGateMutex(receipt: NativeGateMutexReceipt): void {
-  if (receipt.kind === "posix") {
-    try { POSIX_GATE_API?.symbols.flock(receipt.fd, 8); } catch { /* closing also unlocks */ }
-    try { closeSync(receipt.fd); } catch { /* already closed */ }
+  if (receipt.kind === 'posix') {
+    try {
+      POSIX_GATE_API?.symbols.flock(receipt.fd, 8);
+    } catch {
+      /* closing also unlocks */
+    }
+    try {
+      closeSync(receipt.fd);
+    } catch {
+      /* already closed */
+    }
     return;
   }
   try {
-    WINDOWS_PROCESS_API?.symbols.UnlockFileEx(
-      receipt.handle,
-      0,
-      1,
-      0,
-      receipt.overlapped,
-    );
-  } catch { /* closing also unlocks */ }
-  try { WINDOWS_PROCESS_API?.symbols.CloseHandle(receipt.handle); } catch { /* already closed */ }
+    WINDOWS_PROCESS_API?.symbols.UnlockFileEx(receipt.handle, 0, 1, 0, receipt.overlapped);
+  } catch {
+    /* closing also unlocks */
+  }
+  try {
+    WINDOWS_PROCESS_API?.symbols.CloseHandle(receipt.handle);
+  } catch {
+    /* already closed */
+  }
 }
 
 // Exported so the transaction lock proves a reused PID with the same record.
@@ -901,13 +872,14 @@ export function processGeneration(pid: number): string | null {
   if (pid === process.pid && SELF_PROCESS_GENERATION !== undefined) {
     return SELF_PROCESS_GENERATION;
   }
-  const generation = process.platform === "win32"
-    ? windowsProcessGeneration(pid)
-    : process.platform === "linux"
-      ? linuxProcessGeneration(pid)
-      : process.platform === "darwin"
-        ? macProcessGeneration(pid)
-        : null;
+  const generation =
+    process.platform === 'win32'
+      ? windowsProcessGeneration(pid)
+      : process.platform === 'linux'
+        ? linuxProcessGeneration(pid)
+        : process.platform === 'darwin'
+          ? macProcessGeneration(pid)
+          : null;
   if (pid === process.pid) SELF_PROCESS_GENERATION = generation;
   return generation;
 }
@@ -921,17 +893,17 @@ export function processStartedAtMs(pid: number): number | null {
   if (!generation) return null;
   let started = Number.NaN;
   try {
-    if (process.platform === "win32") {
+    if (process.platform === 'win32') {
       // FILETIME as "high:low" hex: 100 ns intervals since 1601-01-01.
-      const [high, low] = generation.split(":");
+      const [high, low] = generation.split(':');
       const filetime = (BigInt(`0x${high}`) << 32n) | BigInt(`0x${low}`);
       started = Number(filetime / 10_000n) - 11_644_473_600_000;
-    } else if (process.platform === "darwin") {
-      const [seconds, micros] = generation.split(":").map(Number);
+    } else if (process.platform === 'darwin') {
+      const [seconds, micros] = generation.split(':').map(Number);
       started = seconds * 1000 + micros / 1000;
-    } else if (process.platform === "linux") {
+    } else if (process.platform === 'linux') {
       // procfs counts USER_HZ ticks since boot; USER_HZ is 100 wherever Bun runs.
-      const boot = /^btime (\d+)$/m.exec(readFileSync("/proc/stat", "utf-8"));
+      const boot = /^btime (\d+)$/m.exec(readFileSync('/proc/stat', 'utf-8'));
       if (boot) started = Number(boot[1]) * 1000 + Number(generation) * 10;
     }
   } catch {
@@ -955,9 +927,9 @@ function writeOwnerStamp(
   };
   try {
     writeFileSync(ownerStampPath(lockDir), JSON.stringify(owner), {
-      encoding: "utf-8",
+      encoding: 'utf-8',
       mode: 0o600,
-      ...(token ? { flag: "wx" } : {}),
+      ...(token ? { flag: 'wx' } : {}),
     });
     return owner;
   } catch {
@@ -977,38 +949,38 @@ function writeOwnerStamp(
 function inspectOwnerStamp(lockDir: string): OwnerStampRead {
   let raw: string;
   try {
-    raw = readFileSync(ownerStampPath(lockDir), "utf-8");
+    raw = readFileSync(ownerStampPath(lockDir), 'utf-8');
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException)?.code ?? "UNKNOWN";
-    return code === "ENOENT"
-      ? { status: "missing" }
-      : { status: "unreadable", code };
+    const code = (error as NodeJS.ErrnoException)?.code ?? 'UNKNOWN';
+    return code === 'ENOENT' ? { status: 'missing' } : { status: 'unreadable', code };
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return { status: "missing" };
+    return { status: 'missing' };
   }
-  if (!isPlainObject(parsed) || typeof parsed.pid !== "number" || typeof parsed.startedAtMs !== "number") {
-    return { status: "invalid" };
+  if (
+    !isPlainObject(parsed) ||
+    typeof parsed.pid !== 'number' ||
+    typeof parsed.startedAtMs !== 'number'
+  ) {
+    return { status: 'invalid' };
   }
   let token: string | undefined;
   if (parsed.token !== undefined) {
-    if (
-      typeof parsed.token !== "string" ||
-      lockGenerationTokenDir(lockDir, parsed.token) === null
-    ) return { status: "invalid" };
+    if (typeof parsed.token !== 'string' || lockGenerationTokenDir(lockDir, parsed.token) === null)
+      return { status: 'invalid' };
     token = parsed.token;
   }
   return {
-    status: "ok",
+    status: 'ok',
     owner: {
       pid: parsed.pid,
       startedAtMs: parsed.startedAtMs,
       reapLiveOwnerAfterStale: parsed.reapLiveOwnerAfterStale !== false,
       ...(token ? { token } : {}),
-      ...(typeof parsed.processGeneration === "string" && parsed.processGeneration.length > 0
+      ...(typeof parsed.processGeneration === 'string' && parsed.processGeneration.length > 0
         ? { processGeneration: parsed.processGeneration }
         : {}),
     },
@@ -1017,7 +989,7 @@ function inspectOwnerStamp(lockDir: string): OwnerStampRead {
 
 function readOwnerStamp(lockDir: string): LockOwner | null {
   const result = inspectOwnerStamp(lockDir);
-  return result.status === "ok" ? result.owner : null;
+  return result.status === 'ok' ? result.owner : null;
 }
 
 // A monotonic-ish epoch for the owner stamp. performance.timeOrigin + now()
@@ -1042,21 +1014,19 @@ export function isPidAlive(pid: number): boolean {
     return true;
   } catch (e) {
     // EPERM ⇒ the process exists but is owned by another user → still alive.
-    return (e as NodeJS.ErrnoException)?.code === "EPERM";
+    return (e as NodeJS.ErrnoException)?.code === 'EPERM';
   }
 }
 
-type OwnerProcessState = "dead" | "same" | "different" | "unknown";
+type OwnerProcessState = 'dead' | 'same' | 'different' | 'unknown';
 
 function ownerProcessState(owner: LockOwner): OwnerProcessState {
   const injected = AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS?.processProbe?.(owner.pid);
   const alive = injected?.alive ?? isPidAlive(owner.pid);
-  if (!alive) return "dead";
-  const observedGeneration = injected
-    ? injected.generation
-    : processGeneration(owner.pid);
-  if (!owner.processGeneration || !observedGeneration) return "unknown";
-  return owner.processGeneration === observedGeneration ? "same" : "different";
+  if (!alive) return 'dead';
+  const observedGeneration = injected ? injected.generation : processGeneration(owner.pid);
+  if (!owner.processGeneration || !observedGeneration) return 'unknown';
+  return owner.processGeneration === observedGeneration ? 'same' : 'different';
 }
 
 // A monotonic per-process counter for the steal-rename suffix (no Math.random /
@@ -1116,7 +1086,7 @@ function ownerStampsEqual(now: LockOwner, judged: LockOwner): boolean {
 
 function stampMatches(dir: string, judged: LockOwner): boolean {
   const current = inspectOwnerStamp(dir);
-  return current.status === "ok" && ownerStampsEqual(current.owner, judged);
+  return current.status === 'ok' && ownerStampsEqual(current.owner, judged);
 }
 
 interface ReapCandidate {
@@ -1127,9 +1097,9 @@ interface ReapCandidate {
 function unstampedIdentity(lockDir: string): string | null {
   try {
     const stat = statSync(lockDir);
-    return createHash("sha256")
+    return createHash('sha256')
       .update(`${stat.dev}\x00${stat.ino}\x00${stat.birthtimeMs}\x00${stat.mtimeMs}`)
-      .digest("hex")
+      .digest('hex')
       .slice(0, 24);
   } catch {
     return null;
@@ -1138,10 +1108,10 @@ function unstampedIdentity(lockDir: string): string | null {
 
 function reapCandidate(lockDir: string): ReapCandidate | null {
   const inspected = inspectOwnerStamp(lockDir);
-  if (inspected.status === "invalid" || inspected.status === "unreadable") {
+  if (inspected.status === 'invalid' || inspected.status === 'unreadable') {
     return null;
   }
-  if (inspected.status === "missing") {
+  if (inspected.status === 'missing') {
     if (!unstampedPastGrace(lockDir)) return null;
     const identity = unstampedIdentity(lockDir);
     return identity === null
@@ -1152,7 +1122,7 @@ function reapCandidate(lockDir: string): ReapCandidate | null {
         };
   }
   const processState = ownerProcessState(inspected.owner);
-  if (processState === "same" || processState === "unknown") {
+  if (processState === 'same' || processState === 'unknown') {
     // Integrity first: automatic acquisition never reaps the same or
     // generation-unknown live process.
     return null;
@@ -1166,17 +1136,15 @@ function reapCandidate(lockDir: string): ReapCandidate | null {
 function reapCandidateStillMatches(lockDir: string, candidate: ReapCandidate): boolean {
   if (candidate.owner !== null) {
     const current = inspectOwnerStamp(lockDir);
-    const state = current.status === "ok"
-      ? ownerProcessState(current.owner)
-      : "unknown";
+    const state = current.status === 'ok' ? ownerProcessState(current.owner) : 'unknown';
     return (
-      current.status === "ok" &&
+      current.status === 'ok' &&
       ownerStampsEqual(current.owner, candidate.owner) &&
-      (state === "dead" || state === "different")
+      (state === 'dead' || state === 'different')
     );
   }
   return (
-    inspectOwnerStamp(lockDir).status === "missing" &&
+    inspectOwnerStamp(lockDir).status === 'missing' &&
     unstampedIdentity(lockDir) === candidate.unstampedIdentity
   );
 }
@@ -1200,7 +1168,7 @@ function reapPrivateDir(lockDir: string, claimToken: string): string {
 function tryCreateOwnerStampedDir(
   dir: string,
   reapLiveOwnerAfterStale: boolean,
-  kind: "gate" | "lock",
+  kind: 'gate' | 'lock',
 ): OwnerStampedLockReceipt | null {
   const candidate = `${dir}.candidate.${randomUUID()}`;
   try {
@@ -1212,14 +1180,14 @@ function tryCreateOwnerStampedDir(
   const candidateTokenDir = join(candidate, token);
   try {
     mkdirSync(candidateTokenDir, { mode: 0o700 });
-    if (kind === "gate") {
+    if (kind === 'gate') {
       AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS?.beforeGateOwnerStamp?.(candidate, dir, token);
     } else {
       AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS?.beforeAcquirerOwnerStamp?.(candidate, dir, token);
     }
     const owner = writeOwnerStamp(candidate, reapLiveOwnerAfterStale, token);
-    if (!owner?.token) throw new Error("owner stamp failed");
-    if (existsSync(dir)) throw new Error("the name is taken");
+    if (!owner?.token) throw new Error('owner stamp failed');
+    if (existsSync(dir)) throw new Error('the name is taken');
     renameSync(candidate, dir);
     return {
       lockDir: dir,
@@ -1227,15 +1195,16 @@ function tryCreateOwnerStampedDir(
       owner: owner as LockOwner & { token: string },
     };
   } catch {
-    try { rmSync(candidate, { recursive: true, force: true }); } catch { /* private debris */ }
+    try {
+      rmSync(candidate, { recursive: true, force: true });
+    } catch {
+      /* private debris */
+    }
     return null;
   }
 }
 
-function restoreReapPrivate(
-  lockDir: string,
-  privateDir: string,
-): boolean {
+function restoreReapPrivate(lockDir: string, privateDir: string): boolean {
   if (!existsSync(privateDir)) return true;
   if (existsSync(lockDir)) return false;
   for (let attempt = 0; attempt <= 100; attempt++) {
@@ -1263,7 +1232,11 @@ function retireReapClaim(claimDir: string): boolean {
     const retired = `${claimDir}.retired.${randomUUID()}`;
     try {
       renameSync(claimDir, retired);
-      try { rmSync(retired, { recursive: true, force: true }); } catch { /* private debris */ }
+      try {
+        rmSync(retired, { recursive: true, force: true });
+      } catch {
+        /* private debris */
+      }
       return true;
     } catch {
       if (!existsSync(claimDir)) return true;
@@ -1275,7 +1248,7 @@ function retireReapClaim(claimDir: string): boolean {
 
 function recoverReapClaim(lockDir: string, owner: LockOwner): boolean {
   const claimDir = reapClaimDir(lockDir);
-  const privateDir = owner.token ? reapPrivateDir(lockDir, owner.token) : "";
+  const privateDir = owner.token ? reapPrivateDir(lockDir, owner.token) : '';
   if (privateDir && existsSync(privateDir) && !existsSync(lockDir)) {
     // The stale gate still excludes every canonical mutation. Restore first,
     // regardless of whether the displaced generation is dead, live, or
@@ -1285,37 +1258,32 @@ function recoverReapClaim(lockDir: string, owner: LockOwner): boolean {
   return retireReapClaim(claimDir);
 }
 
-const PENDING_REAP_GATE_RELEASES = new Map<string, {
-  receipt: OwnerStampedLockReceipt;
-  handler: () => void;
-}>();
+const PENDING_REAP_GATE_RELEASES = new Map<
+  string,
+  {
+    receipt: OwnerStampedLockReceipt;
+    handler: () => void;
+  }
+>();
 
-type ReapGateReleaseState = "held" | "releasable" | "invalid";
+type ReapGateReleaseState = 'held' | 'releasable' | 'invalid';
 
 function reapGateReleasablePath(
   claimDir: string,
   owner: LockOwner & { token: string },
 ): string | null {
   const tokenDir = lockGenerationTokenDir(claimDir, owner.token);
-  return tokenDir === null ? null : join(tokenDir, "releasable");
+  return tokenDir === null ? null : join(tokenDir, 'releasable');
 }
 
-function reapGateReleaseState(
-  claimDir: string,
-  owner: LockOwner,
-): ReapGateReleaseState {
-  if (typeof owner.token !== "string") return "invalid";
-  const path = reapGateReleasablePath(
-    claimDir,
-    owner as LockOwner & { token: string },
-  );
-  if (path === null) return "invalid";
+function reapGateReleaseState(claimDir: string, owner: LockOwner): ReapGateReleaseState {
+  if (typeof owner.token !== 'string') return 'invalid';
+  const path = reapGateReleasablePath(claimDir, owner as LockOwner & { token: string });
+  if (path === null) return 'invalid';
   try {
-    return lstatSync(path).isFile() ? "releasable" : "invalid";
+    return lstatSync(path).isFile() ? 'releasable' : 'invalid';
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "ENOENT"
-      ? "held"
-      : "invalid";
+    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'held' : 'invalid';
   }
 }
 
@@ -1324,11 +1292,11 @@ function markReapGateReleasable(receipt: OwnerStampedLockReceipt): boolean {
   if (path === null) return false;
   for (let attempt = 0; attempt <= 100; attempt++) {
     try {
-      writeFileSync(path, "", { flag: "wx", mode: 0o600 });
+      writeFileSync(path, '', { flag: 'wx', mode: 0o600 });
       return true;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "EEXIST") {
-        return reapGateReleaseState(receipt.lockDir, receipt.owner) === "releasable";
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+        return reapGateReleaseState(receipt.lockDir, receipt.owner) === 'releasable';
       }
       if (!ownerReceiptMatches(receipt)) return false;
       if (attempt < 100) Bun.sleepSync(5);
@@ -1340,7 +1308,7 @@ function markReapGateReleasable(receipt: OwnerStampedLockReceipt): boolean {
 function clearPendingReapGateRelease(claimDir: string): void {
   const pending = PENDING_REAP_GATE_RELEASES.get(claimDir);
   if (!pending) return;
-  process.off("exit", pending.handler);
+  process.off('exit', pending.handler);
   PENDING_REAP_GATE_RELEASES.delete(claimDir);
 }
 
@@ -1353,7 +1321,7 @@ function retryPendingReapGateRelease(claimDir: string): boolean {
   }
   if (!markReapGateReleasable(pending.receipt)) return false;
   const outcome = releaseOwnerStampedLock(pending.receipt, false, true);
-  if (outcome === "retryable") {
+  if (outcome === 'retryable') {
     // Our own gate folder could not be moved: part of our own release.
     HELD_FOLDER_RENAME_FAILURES++;
     return false;
@@ -1369,29 +1337,27 @@ function acquireReapClaim(lockDir: string): OwnerStampedLockReceipt | null {
   try {
     if (!retryPendingReapGateRelease(claimDir)) return null;
     for (let attempt = 0; attempt <= 3; attempt++) {
-      const created = tryCreateOwnerStampedDir(claimDir, false, "gate");
+      const created = tryCreateOwnerStampedDir(claimDir, false, 'gate');
       if (created) return created;
       const inspected = inspectOwnerStamp(claimDir);
-      if (inspected.status === "ok") {
+      if (inspected.status === 'ok') {
         const releaseState = reapGateReleaseState(claimDir, inspected.owner);
-        if (releaseState === "invalid") return null;
-        if (releaseState === "releasable") {
-          AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS?.afterReleasableGateCheck?.(
-            claimDir,
-          );
+        if (releaseState === 'invalid') return null;
+        if (releaseState === 'releasable') {
+          AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS?.afterReleasableGateCheck?.(claimDir);
           if (!retireReapClaim(claimDir)) {
             // Only a gate whose owner is provably gone: a live owner may still
             // be retrying its own release.
             const owner = ownerProcessState(inspected.owner);
-            if (owner === "dead" || owner === "different") HELD_FOLDER_RENAME_FAILURES++;
+            if (owner === 'dead' || owner === 'different') HELD_FOLDER_RENAME_FAILURES++;
             return null;
           }
           continue;
         }
         const state = ownerProcessState(inspected.owner);
-        if (state === "same" || state === "unknown") return null;
+        if (state === 'same' || state === 'unknown') return null;
         if (!recoverReapClaim(lockDir, inspected.owner)) return null;
-      } else if (inspected.status === "missing") {
+      } else if (inspected.status === 'missing') {
         if (!unstampedPastGrace(claimDir)) return null;
         if (!retireReapClaim(claimDir)) return null;
       } else {
@@ -1406,22 +1372,20 @@ function acquireReapClaim(lockDir: string): OwnerStampedLockReceipt | null {
 }
 
 function releaseReapClaim(receipt: OwnerStampedLockReceipt): boolean {
-  const lockDir = receipt.lockDir.endsWith(".reap")
-    ? receipt.lockDir.slice(0, -".reap".length)
+  const lockDir = receipt.lockDir.endsWith('.reap')
+    ? receipt.lockDir.slice(0, -'.reap'.length)
     : receipt.lockDir;
   const mutex = acquireNativeGateMutex(lockDir);
-  let outcome: LockReleaseOutcome = "retryable";
+  let outcome: LockReleaseOutcome = 'retryable';
   if (mutex) {
     try {
       const marked = markReapGateReleasable(receipt);
-      outcome = marked
-        ? releaseOwnerStampedLock(receipt, false, true)
-        : "retryable";
+      outcome = marked ? releaseOwnerStampedLock(receipt, false, true) : 'retryable';
     } finally {
       releaseNativeGateMutex(mutex);
     }
   }
-  if (outcome !== "retryable") {
+  if (outcome !== 'retryable') {
     clearPendingReapGateRelease(receipt.lockDir);
     return true;
   }
@@ -1430,7 +1394,7 @@ function releaseReapClaim(receipt: OwnerStampedLockReceipt): boolean {
       releaseReapClaim(receipt);
     };
     PENDING_REAP_GATE_RELEASES.set(receipt.lockDir, { receipt, handler });
-    process.on("exit", handler);
+    process.on('exit', handler);
   }
   return false;
 }
@@ -1452,10 +1416,7 @@ function reapStaleLock(lockDir: string, reapUnstamped = true): boolean {
   let moved = false;
   try {
     const candidate = reapCandidate(lockDir);
-    if (
-      candidate === null ||
-      (!reapUnstamped && candidate.owner === null)
-    ) return false;
+    if (candidate === null || (!reapUnstamped && candidate.owner === null)) return false;
     if (!reapCandidateStillMatches(lockDir, candidate)) return false;
     AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS?.afterReapFinalCheck?.(lockDir);
     for (let attempt = 0; attempt <= 100; attempt++) {
@@ -1495,7 +1456,9 @@ function reapStaleLock(lockDir: string, reapUnstamped = true): boolean {
 }
 
 export interface OwnerStampedLockReceipt {
-  lockDir: string; tokenDir: string; owner: LockOwner & { token: string };
+  lockDir: string;
+  tokenDir: string;
+  owner: LockOwner & { token: string };
   // The contention budget the lock was acquired with; release retries within it.
   releaseBudgetMs?: number;
   // A release already spent its budget once, or gave up on a held folder (the
@@ -1514,7 +1477,7 @@ export function ownerReceiptMatches(receipt: OwnerStampedLockReceipt): boolean {
   return stampMatches(receipt.lockDir, receipt.owner);
 }
 
-type LockReleaseOutcome = "released" | "not-owner" | "retryable";
+type LockReleaseOutcome = 'released' | 'not-owner' | 'retryable';
 
 function releaseOwnerStampedLock(
   receipt: OwnerStampedLockReceipt,
@@ -1524,12 +1487,12 @@ function releaseOwnerStampedLock(
   let checked = false;
   for (let attempt = 0; attempt <= 100; attempt++) {
     const current = inspectOwnerStamp(receipt.lockDir);
-    if (current.status === "missing" && !existsSync(receipt.lockDir)) return "not-owner";
-    if (current.status !== "ok") {
+    if (current.status === 'missing' && !existsSync(receipt.lockDir)) return 'not-owner';
+    if (current.status !== 'ok') {
       if (attempt < 100) Bun.sleepSync(5);
       continue;
     }
-    if (!ownerStampsEqual(current.owner, receipt.owner)) return "not-owner";
+    if (!ownerStampsEqual(current.owner, receipt.owner)) return 'not-owner';
     if (!checked && applyFaultHooks) {
       checked = true;
       AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS?.afterReleaseOwnerCheck?.(receipt.lockDir);
@@ -1547,23 +1510,24 @@ function releaseOwnerStampedLock(
     }
     if (
       applyGateFaultHooks &&
-      AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS?.failGateReleaseRename?.(
-        retired,
-        attempt,
-      )
+      AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS?.failGateReleaseRename?.(retired, attempt)
     ) {
       if (attempt < 100) Bun.sleepSync(5);
       continue;
     }
     try {
       renameSync(receipt.lockDir, retired);
-      try { rmSync(retired, { recursive: true, force: true }); } catch { /* private debris */ }
-      return "released";
+      try {
+        rmSync(retired, { recursive: true, force: true });
+      } catch {
+        /* private debris */
+      }
+      return 'released';
     } catch {
       if (attempt < 100) Bun.sleepSync(5);
     }
   }
-  return "retryable";
+  return 'retryable';
 }
 
 export function releaseCanonicalOwnerStampedLock(
@@ -1576,7 +1540,7 @@ export function releaseCanonicalOwnerStampedLock(
   // deferring it to process exit: callers such as sensors run subprocesses
   // between audit windows and must not retain the first window's lock across
   // that work.
-  const budgetMs = Math.max(500, receipt.releaseSpent ? 0 : receipt.releaseBudgetMs ?? 0);
+  const budgetMs = Math.max(500, receipt.releaseSpent ? 0 : (receipt.releaseBudgetMs ?? 0));
   const deadline = process.hrtime.bigint() + BigInt(Math.ceil(budgetMs)) * 1_000_000n;
   // Rounds whose rename of our own folder, or of a dead owner's gate, was refused.
   let heldSince: bigint | null = null;
@@ -1587,17 +1551,17 @@ export function releaseCanonicalOwnerStampedLock(
     if (gate) {
       try {
         const outcome = releaseOwnerStampedLock(receipt);
-        if (outcome !== "retryable") return outcome;
+        if (outcome !== 'retryable') return outcome;
         refused = true;
       } finally {
         releaseReapClaim(gate);
       }
     }
     const now = process.hrtime.bigint();
-    heldSince = refused || HELD_FOLDER_RENAME_FAILURES > failures ? heldSince ?? now : null;
+    heldSince = refused || HELD_FOLDER_RENAME_FAILURES > failures ? (heldSince ?? now) : null;
     if (now >= deadline || heldTooLong(heldSince, now)) {
       receipt.releaseSpent = true;
-      return "retryable";
+      return 'retryable';
     }
     Bun.sleepSync(5);
   }
@@ -1642,7 +1606,7 @@ function acquireOwnerStampedLockFor(
     const gate = acquireReapClaim(lockDir);
     if (!gate) return null;
     try {
-      const created = tryCreateOwnerStampedDir(lockDir, reapLiveOwnerAfterStale, "lock");
+      const created = tryCreateOwnerStampedDir(lockDir, reapLiveOwnerAfterStale, 'lock');
       return created ? { ...created, releaseBudgetMs: maxRetries * retryMs } : null;
     } finally {
       releaseReapClaim(gate);
@@ -1669,7 +1633,7 @@ function acquireOwnerStampedLockFor(
     }
     retryOwnDeferredGateRelease(lockDir);
     const now = process.hrtime.bigint();
-    heldSince = HELD_FOLDER_RENAME_FAILURES > failures ? heldSince ?? now : null;
+    heldSince = HELD_FOLDER_RENAME_FAILURES > failures ? (heldSince ?? now) : null;
     if (attempt >= maxRetries || now >= deadline || heldTooLong(heldSince, now)) break;
     // Not for a round stopped by a folder a program holds: waiting does not
     // free that folder.
@@ -1704,9 +1668,7 @@ function retryOwnDeferredGateRelease(lockDir: string): void {
   }
 }
 
-export type OwnerStampedLockRun<T> =
-  | { acquired: false }
-  | { acquired: true; value: T };
+export type OwnerStampedLockRun<T> = { acquired: false } | { acquired: true; value: T };
 
 export function runWithOwnerStampedLock<T>(
   lockDir: string,
@@ -1719,12 +1681,12 @@ export function runWithOwnerStampedLock<T>(
   const onExit = () => {
     releaseCanonicalOwnerStampedLock(receipt);
   };
-  process.on("exit", onExit);
+  process.on('exit', onExit);
   try {
     return { acquired: true, value: action() };
   } finally {
     const outcome = releaseCanonicalOwnerStampedLock(receipt);
-    if (outcome !== "retryable") process.off("exit", onExit);
+    if (outcome !== 'retryable') process.off('exit', onExit);
   }
 }
 
@@ -1740,7 +1702,12 @@ export function activeDirectiveLockBudgetMs(): number {
 }
 
 export function acquireActiveDirectiveLock(lockDir: string): OwnerStampedLockAcquisition {
-  return acquireOwnerStampedLockFor(lockDir, Math.floor(activeDirectiveLockBudgetMs() / 10), 10, true);
+  return acquireOwnerStampedLockFor(
+    lockDir,
+    Math.floor(activeDirectiveLockBudgetMs() / 10),
+    10,
+    true,
+  );
 }
 
 // Receipts, reentrancy, and exit handlers are keyed by the acquisition-bound
@@ -1754,7 +1721,7 @@ const AUDIT_LOCK_REQUEST_BINDINGS = new Map<string, string>();
 function unregisterAuditLockHandler(identityKey: string): void {
   const handler = AUDIT_LOCK_EXIT_HANDLERS.get(identityKey);
   if (!handler) return;
-  process.off("exit", handler);
+  process.off('exit', handler);
   AUDIT_LOCK_EXIT_HANDLERS.delete(identityKey);
 }
 
@@ -1772,7 +1739,7 @@ function releaseAuditReceipt(identityKey: string): boolean {
     return true;
   }
   const outcome = releaseCanonicalOwnerStampedLock(receipt);
-  if (outcome === "retryable") {
+  if (outcome === 'retryable') {
     receipt.releasePending = true;
     return false;
   }
@@ -1791,8 +1758,7 @@ function auditLockBoundIdentity(
   return {
     requestKey,
     identityKey:
-      AUDIT_LOCK_REQUEST_BINDINGS.get(requestKey) ??
-      auditLockIdentity(projectDir, intent, space),
+      AUDIT_LOCK_REQUEST_BINDINGS.get(requestKey) ?? auditLockIdentity(projectDir, intent, space),
   };
 }
 
@@ -1804,11 +1770,7 @@ export function acquireAuditLock(
   space?: string,
   reapLiveOwnerAfterStale = true,
 ): boolean {
-  const { requestKey, identityKey } = auditLockBoundIdentity(
-    projectDir,
-    intent,
-    space,
-  );
+  const { requestKey, identityKey } = auditLockBoundIdentity(projectDir, intent, space);
   const existing = AUDIT_LOCK_RECEIPTS.get(identityKey);
   if (existing) {
     if (!existing.releasePending || !releaseAuditReceipt(identityKey)) return false;
@@ -1819,9 +1781,10 @@ export function acquireAuditLock(
   // or changing any owner/reaper predicate.
   const raw = process.env.AIDLC_AUDIT_LOCK_TIMEOUT_MS;
   const configured = raw?.trim() ? Number(raw) : NaN;
-  const timeoutMs = Number.isSafeInteger(configured) && configured >= 0
-    ? configured
-    : DEFAULT_SUBPROCESS_TIMEOUT_MS;
+  const timeoutMs =
+    Number.isSafeInteger(configured) && configured >= 0
+      ? configured
+      : DEFAULT_SUBPROCESS_TIMEOUT_MS;
   const receipt = acquireOwnerStampedLock(
     lockDir,
     maxRetries ?? Math.floor(timeoutMs / Math.max(1, retryMs)),
@@ -1839,11 +1802,7 @@ export function acquireAuditLock(
 }
 
 export function releaseAuditLock(projectDir: string, intent?: string, space?: string): void {
-  const { requestKey, identityKey } = auditLockBoundIdentity(
-    projectDir,
-    intent,
-    space,
-  );
+  const { requestKey, identityKey } = auditLockBoundIdentity(projectDir, intent, space);
   if (AUDIT_LOCK_RECEIPTS.has(identityKey)) {
     AUDIT_LOCK_REQUEST_BINDINGS.set(requestKey, identityKey);
   }
@@ -1863,7 +1822,7 @@ export function auditLockOwnedByProcess(
   const owner = readOwnerStamp(auditLockDir(projectDir, intent, space));
   if (owner?.pid !== ownerPid) return false;
   const state = ownerProcessState(owner);
-  return state === "same" || state === "unknown";
+  return state === 'same' || state === 'unknown';
 }
 
 // Tracks per-identity exit handlers that release the audit lock if a caller
@@ -1904,10 +1863,10 @@ const AUDIT_LOCK_DEPTH = new Map<string, number>();
 // replacement until a bounded deadline instead of losing a completed
 // read-modify-write. POSIX replaces the entry regardless of readers.
 const ATOMIC_RENAME_RETRY_MS = 10_000;
-const ATOMIC_RENAME_RETRY_CODES = new Set(["EACCES", "EBUSY", "EEXIST", "ENOTEMPTY", "EPERM"]);
+const ATOMIC_RENAME_RETRY_CODES = new Set(['EACCES', 'EBUSY', 'EEXIST', 'ENOTEMPTY', 'EPERM']);
 
 function replaceAtomically(tmp: string, path: string): void {
-  if (process.platform !== "win32") {
+  if (process.platform !== 'win32') {
     renameSync(tmp, path);
     return;
   }
@@ -1917,7 +1876,7 @@ function replaceAtomically(tmp: string, path: string): void {
       renameSync(tmp, path);
       return;
     } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code ?? "";
+      const code = (error as NodeJS.ErrnoException).code ?? '';
       if (!ATOMIC_RENAME_RETRY_CODES.has(code) || Date.now() >= deadline) throw error;
       Bun.sleepSync(5);
     }
@@ -1925,24 +1884,32 @@ function replaceAtomically(tmp: string, path: string): void {
 }
 
 export function writeFileAtomic(path: string, data: string): void {
-  refuseEngineObserverWrite("writeFileAtomic");
+  refuseEngineObserverWrite('writeFileAtomic');
   const tmp = `${path}.${process.pid}.${randomUUID()}.tmp`;
   let fd: number | undefined;
   let ownsTmp = false;
   try {
-    fd = openSync(tmp, "wx");
+    fd = openSync(tmp, 'wx');
     ownsTmp = true;
-    writeFileSync(fd, data, "utf-8");
+    writeFileSync(fd, data, 'utf-8');
     closeSync(fd);
     fd = undefined;
     replaceAtomically(tmp, path);
     ownsTmp = false;
   } catch (err) {
     if (fd !== undefined) {
-      try { closeSync(fd); } catch { /* preserve the original error */ }
+      try {
+        closeSync(fd);
+      } catch {
+        /* preserve the original error */
+      }
     }
     if (ownsTmp) {
-      try { unlinkSync(tmp); } catch { /* temp may already be gone */ }
+      try {
+        unlinkSync(tmp);
+      } catch {
+        /* temp may already be gone */
+      }
     }
     throw err;
   }
@@ -1954,12 +1921,12 @@ export function writeFileAtomic(path: string, data: string): void {
 // shape so the two cannot drift; the only difference is no utf-8 coercion, so
 // the bytes round-trip identical to the source and stay sha256-verifiable.
 export function writeBufferAtomic(path: string, data: Buffer | Uint8Array): void {
-  refuseEngineObserverWrite("writeBufferAtomic");
+  refuseEngineObserverWrite('writeBufferAtomic');
   const tmp = `${path}.${process.pid}.${randomUUID()}.tmp`;
   let fd: number | undefined;
   let ownsTmp = false;
   try {
-    fd = openSync(tmp, "wx");
+    fd = openSync(tmp, 'wx');
     ownsTmp = true;
     writeFileSync(fd, data);
     closeSync(fd);
@@ -1968,10 +1935,18 @@ export function writeBufferAtomic(path: string, data: Buffer | Uint8Array): void
     ownsTmp = false;
   } catch (err) {
     if (fd !== undefined) {
-      try { closeSync(fd); } catch { /* preserve the original error */ }
+      try {
+        closeSync(fd);
+      } catch {
+        /* preserve the original error */
+      }
     }
     if (ownsTmp) {
-      try { unlinkSync(tmp); } catch { /* temp may already be gone */ }
+      try {
+        unlinkSync(tmp);
+      } catch {
+        /* temp may already be gone */
+      }
     }
     throw err;
   }
@@ -1985,11 +1960,15 @@ export function writeBufferAtomic(path: string, data: Buffer | Uint8Array): void
 // in the moment before the rename is replaced in turn (git's window for its
 // own config).
 export function installWithoutReplacing(from: string, to: string): void {
-  closeSync(openSync(to, "wx"));
+  closeSync(openSync(to, 'wx'));
   try {
     replaceAtomically(from, to);
   } catch (error) {
-    try { if (lstatSync(to).size === 0) unlinkSync(to); } catch { /* claim already gone */ }
+    try {
+      if (lstatSync(to).size === 0) unlinkSync(to);
+    } catch {
+      /* claim already gone */
+    }
     throw error;
   }
 }
@@ -2031,28 +2010,28 @@ export function removeTreeSync(path: string): void {
 // component from a native Windows walk and a Windows root cannot become a
 // relative filename on POSIX.
 function boundaryRelativePartsOrThrow(anchorReal: string, rel: string): string[] {
-  if (win32.parse(rel).root !== "") {
+  if (win32.parse(rel).root !== '') {
     throw new Error(`path escapes its anchor lexically: ${rel}`);
   }
 
   const parts: string[] = [];
   let cursor = rel;
-  while (cursor !== "" && cursor !== ".") {
+  while (cursor !== '' && cursor !== '.') {
     const parsed = win32.parse(cursor);
-    if (parsed.root !== "") {
+    if (parsed.root !== '') {
       throw new Error(`path escapes its anchor lexically: ${rel}`);
     }
-    if (parsed.base !== "" && parsed.base !== ".") {
+    if (parsed.base !== '' && parsed.base !== '.') {
       parts.unshift(parsed.base);
     }
-    if (parsed.dir === "" || parsed.dir === ".") break;
+    if (parsed.dir === '' || parsed.dir === '.') break;
     if (parsed.dir === cursor) {
       throw new Error(`path escapes its anchor lexically: ${rel}`);
     }
     cursor = parsed.dir;
   }
 
-  if (parts.some((part) => part === "..")) {
+  if (parts.some((part) => part === '..')) {
     throw new Error(`path component ".." escapes its anchor ${anchorReal}: ${rel}`);
   }
   return parts;
@@ -2074,7 +2053,7 @@ function boundaryRelativePartsOrThrow(anchorReal: string, rel: string): string[]
 // symlinked file inside an already-trusted directory. Callers must run this for
 // each leaf they touch, not once for the parent.
 export function assertNoSymlinkInChainOrThrow(anchorReal: string, rel: string): string {
-  if (rel === "") return anchorReal;
+  if (rel === '') return anchorReal;
   const parts = boundaryRelativePartsOrThrow(anchorReal, rel);
   let current = anchorReal;
   for (const part of parts) {
@@ -2108,21 +2087,19 @@ export interface FileIdentity {
 
 /** The exact identity of the file at a path, or behind an open descriptor. */
 export function fileIdentity(target: string | number): FileIdentity {
-  const st = typeof target === "number"
-    ? fstatSync(target, { bigint: true })
-    : statSync(target, { bigint: true });
+  const st =
+    typeof target === 'number'
+      ? fstatSync(target, { bigint: true })
+      : statSync(target, { bigint: true });
   return { dev: st.dev, ino: st.ino };
 }
 
-export function sameFileIdentity(
-  left: FileIdentity,
-  right: FileIdentity,
-): boolean {
+export function sameFileIdentity(left: FileIdentity, right: FileIdentity): boolean {
   return left.dev === right.dev && left.ino === right.ino;
 }
 
 // Defined beside hardLinkRefusal, which ends every hardlink refusal with it.
-export { HARDLINK_REMEDY } from "./aidlc-runtime-paths.ts";
+export { HARDLINK_REMEDY } from './aidlc-runtime-paths.ts';
 
 // THE read boundary for any path that came from OUTSIDE the workspace — a CLI
 // flag, a value-transport file, a committed ledger row. Returns the contents of a
@@ -2170,8 +2147,8 @@ export function readRegularFileNoFollowOrThrow(
   expected?: FileIdentity | string,
   withSnapshot = false,
 ): Buffer | { bytes: Buffer; mtimeMs: number } {
-  const expectedIdentity = typeof expected === "object" ? expected : undefined;
-  const expectedRealPath = typeof expected === "string" ? expected : undefined;
+  const expectedIdentity = typeof expected === 'object' ? expected : undefined;
+  const expectedRealPath = typeof expected === 'string' ? expected : undefined;
   let fd: number;
   try {
     // O_NONBLOCK matters as much as O_NOFOLLOW here, and for a non-obvious
@@ -2181,11 +2158,11 @@ export function readRegularFileNoFollowOrThrow(
     // sample showed the process parked in open(), not read().) O_NONBLOCK is
     // harmless for a regular file — it does not make reads short — and the
     // descriptor is rejected below anyway if it is not a regular file.
-    const noFollow = typeof fsConstants.O_NOFOLLOW === "number" ? fsConstants.O_NOFOLLOW : 0;
+    const noFollow = typeof fsConstants.O_NOFOLLOW === 'number' ? fsConstants.O_NOFOLLOW : 0;
     fd = openSync(path, fsConstants.O_RDONLY | noFollow | fsConstants.O_NONBLOCK);
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code;
-    if (code === "ELOOP") {
+    if (code === 'ELOOP') {
       throw new Error(`${what} is a symlink, which is not followed: ${path}`);
     }
     // Preserve the errno so callers (the atomic-replace retry wrapper, shard
@@ -2197,26 +2174,21 @@ export function readRegularFileNoFollowOrThrow(
   try {
     const st = fstatSync(fd);
     const identity = fileIdentity(fd);
-    if (
-      expectedIdentity !== undefined &&
-      !sameFileIdentity(identity, expectedIdentity)
-    ) {
-      throw changedDuringReadError(
-        `${what} changed after project-containment validation: ${path}`,
-      );
+    if (expectedIdentity !== undefined && !sameFileIdentity(identity, expectedIdentity)) {
+      throw changedDuringReadError(`${what} changed after project-containment validation: ${path}`);
     }
     if (!st.isFile()) {
       const kind = st.isFIFO()
-        ? "a FIFO / named pipe"
+        ? 'a FIFO / named pipe'
         : st.isSocket()
-          ? "a socket"
+          ? 'a socket'
           : st.isCharacterDevice()
-            ? "a character device"
+            ? 'a character device'
             : st.isBlockDevice()
-              ? "a block device"
+              ? 'a block device'
               : st.isDirectory()
-                ? "a directory"
-                : "not a regular file";
+                ? 'a directory'
+                : 'not a regular file';
       throw new Error(
         `${what} is not a regular file (${kind}): ${path}. ` +
           `Only regular files are read - a FIFO, socket, or device file can block ` +
@@ -2248,10 +2220,7 @@ export function readRegularFileNoFollowOrThrow(
       throw new Error(`${what} is a symlink, which is not followed: ${path}`);
     }
     const currentRealPath = realpathSync(path);
-    if (
-      expectedRealPath !== undefined &&
-      currentRealPath !== expectedRealPath
-    ) {
+    if (expectedRealPath !== undefined && currentRealPath !== expectedRealPath) {
       throw new Error(
         `${what} resolved outside its prevalidated path: ${path} -> ${currentRealPath}. ` +
           `No path component may be replaced by a symlink while the file is read.`,
@@ -2270,13 +2239,7 @@ export function readRegularFileNoFollowOrThrow(
       const bounded = Buffer.alloc(Math.min(maxBytes + 1, st.size + 1));
       let length = 0;
       while (length < bounded.length) {
-        const count = readSync(
-          fd,
-          bounded,
-          length,
-          bounded.length - length,
-          length,
-        );
+        const count = readSync(fd, bounded, length, bounded.length - length, length);
         if (count === 0) break;
         length += count;
       }
@@ -2284,26 +2247,26 @@ export function readRegularFileNoFollowOrThrow(
         const currentSize = fstatSync(fd).size;
         throw new Error(
           `${what} is ${currentSize} bytes, above the ${maxBytes}-byte limit: ${path}. ` +
-            "Reduce the file before retrying.",
+            'Reduce the file before retrying.',
         );
       }
       bytes = bounded.subarray(0, length);
     }
     const afterRealPath = realpathSync(path);
-    if (
-      expectedRealPath !== undefined &&
-      afterRealPath !== expectedRealPath
-    ) {
+    if (expectedRealPath !== undefined && afterRealPath !== expectedRealPath) {
       throw new Error(
         `${what} resolved outside its prevalidated path while being read: ${path} -> ${afterRealPath}. ` +
           `No path component may be replaced by a symlink while the file is read.`,
       );
     }
     const afterFd = fstatSync(fd);
-    if (!sameFileIdentity(fileIdentity(afterRealPath), identity) ||
-        !linksSteadyWhileReading(st, afterFd, syncUploadAccepted) ||
-        afterFd.size !== st.size || afterFd.mtimeMs !== st.mtimeMs ||
-        bytes.length !== st.size) {
+    if (
+      !sameFileIdentity(fileIdentity(afterRealPath), identity) ||
+      !linksSteadyWhileReading(st, afterFd, syncUploadAccepted) ||
+      afterFd.size !== st.size ||
+      afterFd.mtimeMs !== st.mtimeMs ||
+      bytes.length !== st.size
+    ) {
       throw changedDuringReadError(`${what} changed while reading: ${path}`);
     }
     return withSnapshot ? { bytes, mtimeMs: st.mtimeMs } : bytes;
@@ -2315,7 +2278,7 @@ export function readRegularFileNoFollowOrThrow(
 /** The identity/equality throws above carry a typed code so callers can tell
  *  "the name changed inodes under me" (retryable when the writer is a known
  *  atomic-replacer) from a symlink/kind/permission refusal (never retried). */
-export const FILE_CHANGED_DURING_READ = "AIDLC_FILE_CHANGED_DURING_READ";
+export const FILE_CHANGED_DURING_READ = 'AIDLC_FILE_CHANGED_DURING_READ';
 function changedDuringReadError(message: string): Error {
   const err = new Error(message);
   (err as NodeJS.ErrnoException).code = FILE_CHANGED_DURING_READ;
@@ -2351,8 +2314,7 @@ export function readAtomicReplacedFileNoFollowOrThrow(
       // window; a file that is genuinely gone still propagates once the
       // retries are exhausted.
       const code = (e as NodeJS.ErrnoException).code;
-      if ((code !== FILE_CHANGED_DURING_READ && code !== "ENOENT") ||
-          attempt >= attempts) {
+      if ((code !== FILE_CHANGED_DURING_READ && code !== 'ENOENT') || attempt >= attempts) {
         throw e;
       }
       // 5ms × attempt backoff: the rename itself is instantaneous; the wait
@@ -2389,11 +2351,11 @@ export function readAtomicReplacedFileNoFollowOrThrow(
 export function readAppendOnlyFileNoFollowOrThrow(path: string, what: string): Buffer {
   let fd: number;
   try {
-    const noFollow = typeof fsConstants.O_NOFOLLOW === "number" ? fsConstants.O_NOFOLLOW : 0;
+    const noFollow = typeof fsConstants.O_NOFOLLOW === 'number' ? fsConstants.O_NOFOLLOW : 0;
     fd = openSync(path, fsConstants.O_RDONLY | noFollow | fsConstants.O_NONBLOCK);
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code;
-    if (code === "ELOOP") {
+    if (code === 'ELOOP') {
       throw new Error(`${what} is a symlink, which is not followed: ${path}`);
     }
     const err = new Error(`${what} could not be opened: ${path} (${errorMessage(e)})`);
@@ -2453,19 +2415,11 @@ export function withAuditLock<T>(
 ): T extends Promise<unknown> ? never : T {
   const requestKey = auditLockRequestKey(projectDir, intent, space);
   let key =
-    AUDIT_LOCK_REQUEST_BINDINGS.get(requestKey) ??
-    auditLockIdentity(projectDir, intent, space);
+    AUDIT_LOCK_REQUEST_BINDINGS.get(requestKey) ?? auditLockIdentity(projectDir, intent, space);
   const currentDepth = AUDIT_LOCK_DEPTH.get(key) ?? 0;
   if (currentDepth === 0) {
     if (
-      !acquireAuditLock(
-        projectDir,
-        maxRetries,
-        retryMs,
-        intent,
-        space,
-        reapLiveOwnerAfterStale,
-      )
+      !acquireAuditLock(projectDir, maxRetries, retryMs, intent, space, reapLiveOwnerAfterStale)
     ) {
       throw new Error(`Failed to acquire audit lock for ${key} after retries`);
     }
@@ -2477,9 +2431,11 @@ export function withAuditLock<T>(
     // Safety net: if the body calls process.exit (Bun skips `finally` in that
     // case), the on-exit handler releases the lock dir so the project isn't
     // left waiting for the acquisition backstop on the next invocation.
-    const onExit = () => { releaseCanonicalOwnerStampedLock(receipt); };
+    const onExit = () => {
+      releaseCanonicalOwnerStampedLock(receipt);
+    };
     AUDIT_LOCK_EXIT_HANDLERS.set(key, onExit);
-    process.on("exit", onExit);
+    process.on('exit', onExit);
   }
   AUDIT_LOCK_DEPTH.set(key, currentDepth + 1);
   try {
@@ -2524,50 +2480,40 @@ export function holdsAuditLock(projectDir: string, intent?: string, space?: stri
 
 export interface LeakedLock {
   bucket: string; // "__workspace__" or "<space>/<intent>"
-  lockDir: string; ownerPid: number | null;
+  lockDir: string;
+  ownerPid: number | null;
   reason:
-    | "dead-owner"
-    | "over-age"
-    | "unstamped"
-    | "invalid-owner"
-    | "unreadable-owner"
-    | "generation-unavailable"
-    | "released-gate"
-    | "legacy-transaction";
-  kind:
-    | "audit"
-    | "active-directive"
-    | "coordination-gate"
-    | "legacy-active-directive-transaction";
+    | 'dead-owner'
+    | 'over-age'
+    | 'unstamped'
+    | 'invalid-owner'
+    | 'unreadable-owner'
+    | 'generation-unavailable'
+    | 'released-gate'
+    | 'legacy-transaction';
+  kind: 'audit' | 'active-directive' | 'coordination-gate' | 'legacy-active-directive-transaction';
   cleared: boolean;
 }
 
 function clearCoordinationGate(
   lockDir: string,
   expectedOwner: LockOwner,
-  reason: "released-gate" | "dead-owner",
+  reason: 'released-gate' | 'dead-owner',
 ): boolean {
   const mutex = acquireNativeGateMutex(lockDir);
   if (!mutex) return false;
   try {
     const gateDir = reapClaimDir(lockDir);
     const current = inspectOwnerStamp(gateDir);
-    if (
-      current.status !== "ok" ||
-      !ownerStampsEqual(current.owner, expectedOwner)
-    ) return false;
-    if (reason === "released-gate") {
+    if (current.status !== 'ok' || !ownerStampsEqual(current.owner, expectedOwner)) return false;
+    if (reason === 'released-gate') {
       AUDIT_LOCK_FAULT_HOOKS_FOR_TESTS?.afterReleasableGateCheck?.(gateDir);
       return (
-        reapGateReleaseState(gateDir, current.owner) === "releasable" &&
-        retireReapClaim(gateDir)
+        reapGateReleaseState(gateDir, current.owner) === 'releasable' && retireReapClaim(gateDir)
       );
     }
     const state = ownerProcessState(current.owner);
-    return (
-      (state === "dead" || state === "different") &&
-      recoverReapClaim(lockDir, current.owner)
-    );
+    return (state === 'dead' || state === 'different') && recoverReapClaim(lockDir, current.owner);
   } finally {
     releaseNativeGateMutex(mutex);
   }
@@ -2577,63 +2523,60 @@ function clearCoordinationGate(
 // findings and whether each was cleared. Pure-read when clear=false.
 export function detectLeakedLocks(projectDir: string, clear = false): LeakedLock[] {
   const leaks: LeakedLock[] = [];
-  const probeCoordinationGate = (
-    bucketLabel: string,
-    lockDir: string,
-  ): void => {
+  const probeCoordinationGate = (bucketLabel: string, lockDir: string): void => {
     const gateDir = reapClaimDir(lockDir);
     if (!existsSync(gateDir)) return;
     const inspected = inspectOwnerStamp(gateDir);
-    if (inspected.status === "invalid" || inspected.status === "unreadable") {
+    if (inspected.status === 'invalid' || inspected.status === 'unreadable') {
       leaks.push({
         bucket: bucketLabel,
         lockDir: gateDir,
         ownerPid: null,
-        reason: inspected.status === "invalid" ? "invalid-owner" : "unreadable-owner",
-        kind: "coordination-gate",
+        reason: inspected.status === 'invalid' ? 'invalid-owner' : 'unreadable-owner',
+        kind: 'coordination-gate',
         cleared: false,
       });
       return;
     }
-    if (inspected.status === "ok") {
+    if (inspected.status === 'ok') {
       const releaseState = reapGateReleaseState(gateDir, inspected.owner);
-      if (releaseState === "invalid") {
+      if (releaseState === 'invalid') {
         leaks.push({
           bucket: bucketLabel,
           lockDir: gateDir,
           ownerPid: inspected.owner.pid,
-          reason: "invalid-owner",
-          kind: "coordination-gate",
+          reason: 'invalid-owner',
+          kind: 'coordination-gate',
           cleared: false,
         });
         return;
       }
-      if (releaseState !== "releasable") {
+      if (releaseState !== 'releasable') {
         const state = ownerProcessState(inspected.owner);
-        if (state === "dead" || state === "different") {
+        if (state === 'dead' || state === 'different') {
           const cleared = clear
-            ? clearCoordinationGate(lockDir, inspected.owner, "dead-owner")
+            ? clearCoordinationGate(lockDir, inspected.owner, 'dead-owner')
             : false;
           leaks.push({
             bucket: bucketLabel,
             lockDir: gateDir,
             ownerPid: inspected.owner.pid,
-            reason: "dead-owner",
-            kind: "coordination-gate",
+            reason: 'dead-owner',
+            kind: 'coordination-gate',
             cleared,
           });
         }
         return;
       }
       const cleared = clear
-        ? clearCoordinationGate(lockDir, inspected.owner, "released-gate")
+        ? clearCoordinationGate(lockDir, inspected.owner, 'released-gate')
         : false;
       leaks.push({
         bucket: bucketLabel,
         lockDir: gateDir,
         ownerPid: inspected.owner.pid,
-        reason: "released-gate",
-        kind: "coordination-gate",
+        reason: 'released-gate',
+        kind: 'coordination-gate',
         cleared,
       });
       return;
@@ -2644,82 +2587,105 @@ export function detectLeakedLocks(projectDir: string, clear = false): LeakedLock
     probeCoordinationGate(bucketLabel, lockDir);
     if (!existsSync(lockDir)) return;
     const inspected = inspectOwnerStamp(lockDir);
-    const owner = inspected.status === "ok" ? inspected.owner : null;
-    let reason: LeakedLock["reason"] | null = null;
-    if (inspected.status === "invalid") {
-      reason = "invalid-owner";
-    } else if (inspected.status === "unreadable") {
-      reason = "unreadable-owner";
-    } else if (inspected.status === "missing") {
+    const owner = inspected.status === 'ok' ? inspected.owner : null;
+    let reason: LeakedLock['reason'] | null = null;
+    if (inspected.status === 'invalid') {
+      reason = 'invalid-owner';
+    } else if (inspected.status === 'unreadable') {
+      reason = 'unreadable-owner';
+    } else if (inspected.status === 'missing') {
       // Unstamped (no finished stamp): only a leak once older than the grace.
       if (unstampedPastGrace(lockDir)) {
-        reason = "unstamped";
+        reason = 'unstamped';
       }
-    } else if (inspected.status === "ok") {
+    } else if (inspected.status === 'ok') {
       const state = ownerProcessState(inspected.owner);
-      if (state === "dead" || state === "different") {
-        reason = "dead-owner";
-      } else if (state === "unknown") {
-        reason = "generation-unavailable";
+      if (state === 'dead' || state === 'different') {
+        reason = 'dead-owner';
+      } else if (state === 'unknown') {
+        reason = 'generation-unavailable';
       } else if (
         inspected.owner.reapLiveOwnerAfterStale &&
         lockAcquireEpochMs() - inspected.owner.startedAtMs > lockStaleMs()
       ) {
-        reason = "over-age";
+        reason = 'over-age';
       }
     }
     if (reason === null) return; // a live, fresh, stamped lock is legitimately held
-    const cleared = clear && (reason === "dead-owner" || reason === "unstamped")
-      ? reapStaleLock(lockDir)
-      : false;
-    leaks.push({ bucket: bucketLabel, lockDir, ownerPid: owner?.pid ?? null, reason, kind: "audit", cleared });
+    const cleared =
+      clear && (reason === 'dead-owner' || reason === 'unstamped') ? reapStaleLock(lockDir) : false;
+    leaks.push({
+      bucket: bucketLabel,
+      lockDir,
+      ownerPid: owner?.pid ?? null,
+      reason,
+      kind: 'audit',
+      cleared,
+    });
   };
   const probeActiveDirective = (bucketLabel: string, root: string): void => {
     const lockDir = join(engineDirFor(root), ACTIVE_DIRECTIVE_LOCK);
     probeCoordinationGate(bucketLabel, lockDir);
     if (existsSync(lockDir)) {
       const inspected = inspectOwnerStamp(lockDir);
-      const owner = inspected.status === "ok" ? inspected.owner : null;
-      let reason: LeakedLock["reason"] | null = null;
-      if (inspected.status === "invalid") {
-        reason = "invalid-owner";
-      } else if (inspected.status === "unreadable") {
-        reason = "unreadable-owner";
-      } else if (inspected.status === "missing") {
-        if (unstampedPastGrace(lockDir)) reason = "unstamped";
-      } else if (inspected.status === "ok") {
+      const owner = inspected.status === 'ok' ? inspected.owner : null;
+      let reason: LeakedLock['reason'] | null = null;
+      if (inspected.status === 'invalid') {
+        reason = 'invalid-owner';
+      } else if (inspected.status === 'unreadable') {
+        reason = 'unreadable-owner';
+      } else if (inspected.status === 'missing') {
+        if (unstampedPastGrace(lockDir)) reason = 'unstamped';
+      } else if (inspected.status === 'ok') {
         const state = ownerProcessState(inspected.owner);
-        if (state === "dead" || state === "different") {
-          reason = "dead-owner";
-        } else if (state === "unknown") {
-          reason = "generation-unavailable";
+        if (state === 'dead' || state === 'different') {
+          reason = 'dead-owner';
+        } else if (state === 'unknown') {
+          reason = 'generation-unavailable';
         } else if (
           inspected.owner.reapLiveOwnerAfterStale &&
           lockAcquireEpochMs() - inspected.owner.startedAtMs > lockStaleMs()
         ) {
-          reason = "over-age";
+          reason = 'over-age';
         }
       }
       if (reason !== null) {
-        const cleared = clear && (reason === "dead-owner" || reason === "unstamped")
-          ? reapStaleLock(lockDir)
-          : false;
-        leaks.push({ bucket: bucketLabel, lockDir, ownerPid: owner?.pid ?? null, reason,
-          kind: "active-directive", cleared });
+        const cleared =
+          clear && (reason === 'dead-owner' || reason === 'unstamped')
+            ? reapStaleLock(lockDir)
+            : false;
+        leaks.push({
+          bucket: bucketLabel,
+          lockDir,
+          ownerPid: owner?.pid ?? null,
+          reason,
+          kind: 'active-directive',
+          cleared,
+        });
       }
     }
     const legacy = join(root, LEGACY_ACTIVE_DIRECTIVE_TRANSACTION_FILE);
     if (existsSync(legacy)) {
-      leaks.push({ bucket: bucketLabel, lockDir: legacy, ownerPid: null, reason: "legacy-transaction",
-        kind: "legacy-active-directive-transaction", cleared: false });
+      leaks.push({
+        bucket: bucketLabel,
+        lockDir: legacy,
+        ownerPid: null,
+        reason: 'legacy-transaction',
+        kind: 'legacy-active-directive-transaction',
+        cleared: false,
+      });
     }
   };
   // Workspace sentinel bucket.
   probe(WORKSPACE_LOCK_SENTINEL);
   // Every intent record across every space.
-  const spacesRoot = join(workspaceRoot(projectDir), "spaces");
+  const spacesRoot = join(workspaceRoot(projectDir), 'spaces');
   let spaces: string[] = [];
-  try { spaces = readdirSync(spacesRoot); } catch { /* no spaces dir */ }
+  try {
+    spaces = readdirSync(spacesRoot);
+  } catch {
+    /* no spaces dir */
+  }
   spaces = [...new Set([...spaces, activeSpace(projectDir)])];
   for (const sp of spaces) {
     probeActiveDirective(`${sp}/bare-space`, spaceRecordRoot(projectDir, sp));

@@ -9,7 +9,7 @@
 // This module is standalone (no aidlc-lib import) so aidlc-lib can re-export
 // the primitives below.
 
-import { createHash } from "node:crypto";
+import { createHash } from 'node:crypto';
 
 // A reply with no words in it is nobody's answer. That is the only non-answer
 // a reply's text can show: no host hands the hook dismissal text (measured
@@ -20,7 +20,7 @@ import { createHash } from "node:crypto";
 // words a person typed, kept like any other words of theirs and read by the
 // conductor; the engine never judges them.
 export function isNonAnswer(text: string | undefined | null): boolean {
-  return (text ?? "").trim().length === 0;
+  return (text ?? '').trim().length === 0;
 }
 
 // Every harness question-rendering guide tells the conductor to append
@@ -30,7 +30,7 @@ export function isNonAnswer(text: string | undefined | null): boolean {
 // whitespace tolerated). Nothing else about the text changes.
 const RECOMMENDED_DECORATOR_RE = /\s*\(recommended\)\s*$/i;
 export function stripRecommendedDecorator(text: string): string {
-  return text.replace(RECOMMENDED_DECORATOR_RE, "").trim();
+  return text.replace(RECOMMENDED_DECORATOR_RE, '').trim();
 }
 
 // The choices a question's labels mark as the agent's recommendation, with the
@@ -38,9 +38,10 @@ export function stripRecommendedDecorator(text: string): string {
 // say whether the person followed it. A label that is only the mark names no
 // choice.
 export function recommendedChoices(labels: readonly string[]): string[] {
-  return labels.filter((label) => RECOMMENDED_DECORATOR_RE.test(label))
+  return labels
+    .filter((label) => RECOMMENDED_DECORATOR_RE.test(label))
     .map((label) => stripRecommendedDecorator(label))
-    .filter((choice) => choice !== "");
+    .filter((choice) => choice !== '');
 }
 
 /**
@@ -53,13 +54,15 @@ export function recommendedChoices(labels: readonly string[]): string[] {
  * one owner of the grammar.
  */
 export function optionsList(text: string | null | undefined): string[] {
-  const value = (text ?? "").trimStart();
-  return (value.startsWith("|") ? value.slice(1).split("|") : value.split(",")).map((option) => option.trim());
+  const value = (text ?? '').trimStart();
+  return (value.startsWith('|') ? value.slice(1).split('|') : value.split(',')).map((option) =>
+    option.trim(),
+  );
 }
 
 const RECEIVED_REPLY_DISPLAY_LIMIT = 120;
 export function formatReceivedReply(text: string | undefined | null): string {
-  const normalized = (text ?? "").trim().replace(/\s+/g, " ") || "(empty)";
+  const normalized = (text ?? '').trim().replace(/\s+/g, ' ') || '(empty)';
   const display =
     normalized.length <= RECEIVED_REPLY_DISPLAY_LIMIT
       ? normalized
@@ -83,20 +86,25 @@ export function exactOptionPick(
   labels: readonly string[],
   lettered = false,
 ): number | null {
-  const clean = (value: string): string => stripRecommendedDecorator(
-    value.trim().replace(/^[`*_"'\s]+|[`*_"'\s]+$/g, ""),
-  ).replace(/[\s.!]+$/g, "").replace(/\s+/g, " ").trim().toLowerCase();
-  const reply = clean(text ?? "");
+  const clean = (value: string): string =>
+    stripRecommendedDecorator(value.trim().replace(/^[`*_"'\s]+|[`*_"'\s]+$/g, ''))
+      .replace(/[\s.!]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  const reply = clean(text ?? '');
   if (!reply || labels.length === 0) return null;
-  const index = (position: number): number | null => position >= 0 && position < labels.length ? position : null;
+  const index = (position: number): number | null =>
+    position >= 0 && position < labels.length ? position : null;
   const number = /^(?:option\s+)?[([#]?\s*(\d{1,2})\s*[)\]]?$/.exec(reply);
   if (number) return index(Number(number[1]) - 1);
   const letter = lettered ? /^(?:option\s+)?[([]?([a-z])[)\]]?$/.exec(reply) : null;
   if (letter) return index(letter[1].charCodeAt(0) - 97);
-  const unprefixed = reply.replace(/^(?:(?:\d{1,2}|[a-z])[.):]\s+)/, "");
+  const unprefixed = reply.replace(/^(?:(?:\d{1,2}|[a-z])[.):]\s+)/, '');
   const named = labels.findIndex((label) => clean(label) === unprefixed);
   // Two options with the same label: the words pick neither.
-  if (named < 0 || labels.findLastIndex((label) => clean(label) === unprefixed) !== named) return null;
+  if (named < 0 || labels.findLastIndex((label) => clean(label) === unprefixed) !== named)
+    return null;
   // A prefix must name the same option as the label after it.
   const prefix = /^(\d{1,2}|[a-z])[.):]\s+/.exec(reply)?.[1];
   if (prefix !== undefined) {
@@ -108,7 +116,7 @@ export function exactOptionPick(
 
 // --- The questions the engine asks -------------------------------------------
 
-export const APPROVAL_GATE_CHOICES = ["Approve", "Request Changes"] as const;
+export const APPROVAL_GATE_CHOICES = ['Approve', 'Request Changes'] as const;
 
 // What a question that needs the person's own reply (a Unit or batch
 // checkpoint, the verification command, a Construction policy change) offers,
@@ -116,29 +124,48 @@ export const APPROVAL_GATE_CHOICES = ["Approve", "Request Changes"] as const;
 // batch whose files changed after its check, under a strict Guard Policy). Its
 // row names them as its Options; its record keeps their digests.
 export type ProtectedChoice = (typeof APPROVAL_GATE_CHOICES)[number];
-const PROTECTED_CHOICE_SETS: readonly (readonly ProtectedChoice[])[] = [APPROVAL_GATE_CHOICES, ["Request Changes"]];
+const PROTECTED_CHOICE_SETS: readonly (readonly ProtectedChoice[])[] = [
+  APPROVAL_GATE_CHOICES,
+  ['Request Changes'],
+];
 
-const choiceDigest = (choice: string): string => createHash("sha256").update(choice.toLowerCase(), "utf-8").digest("hex");
+const choiceDigest = (choice: string): string =>
+  createHash('sha256').update(choice.toLowerCase(), 'utf-8').digest('hex');
 
 /** The offered choices these labels name, in order and in any case; null for any other list. */
 export function protectedChoices(labels: readonly string[]): readonly ProtectedChoice[] | null {
   const named = labels.map((label) => label.trim().toLowerCase());
-  return PROTECTED_CHOICE_SETS.find((set) => set.length === named.length &&
-    set.every((choice, at) => choice.toLowerCase() === named[at])) ?? null;
+  return (
+    PROTECTED_CHOICE_SETS.find(
+      (set) =>
+        set.length === named.length &&
+        set.every((choice, at) => choice.toLowerCase() === named[at]),
+    ) ?? null
+  );
 }
 
 /** What a question's record keeps for the choices it offers. */
-export function protectedChoiceDigests(choices: readonly string[] = APPROVAL_GATE_CHOICES): string[] {
+export function protectedChoiceDigests(
+  choices: readonly string[] = APPROVAL_GATE_CHOICES,
+): string[] {
   const offered = protectedChoices(choices);
-  if (offered === null) throw new Error("A protected question offers Approve and Request Changes, or Request Changes alone.");
+  if (offered === null)
+    throw new Error(
+      'A protected question offers Approve and Request Changes, or Request Changes alone.',
+    );
   return offered.map(choiceDigest);
 }
 
 /** The choices a question's record says it offered; null when it names no offered set. */
 export function offeredProtectedChoices(digests: unknown): readonly ProtectedChoice[] | null {
   if (!Array.isArray(digests)) return null;
-  return PROTECTED_CHOICE_SETS.find((set) => set.length === digests.length &&
-    set.every((choice, at) => choiceDigest(choice) === digests[at])) ?? null;
+  return (
+    PROTECTED_CHOICE_SETS.find(
+      (set) =>
+        set.length === digests.length &&
+        set.every((choice, at) => choiceDigest(choice) === digests[at]),
+    ) ?? null
+  );
 }
 
 /**
@@ -146,7 +173,10 @@ export function offeredProtectedChoices(digests: unknown): readonly ProtectedCho
  * picks, by its number or its label ("1", "request changes"). Null for any
  * other reply, a number it did not offer included: the conductor reads those.
  */
-export function protectedQuestionPick(question: { options: unknown }, text: string | undefined): ProtectedChoice | null {
+export function protectedQuestionPick(
+  question: { options: unknown },
+  text: string | undefined,
+): ProtectedChoice | null {
   const offered = offeredProtectedChoices(question.options) ?? [];
   const pick = exactOptionPick(text, offered);
   return pick === null ? null : offered[pick];
@@ -156,12 +186,17 @@ export function protectedQuestionPick(question: { options: unknown }, text: stri
 // both its approve and its change choice (the first two; "(Recommended)"
 // stripped, any case, any order). Leaving out a further choice ("I'll edit the
 // files") still asks it; a lone "Approve" or a label shown twice does not.
-export function pickerOffersChoices(options: readonly string[], choices: readonly string[]): boolean {
+export function pickerOffersChoices(
+  options: readonly string[],
+  choices: readonly string[],
+): boolean {
   const offered = options.map((option) => stripRecommendedDecorator(option).trim().toLowerCase());
   const own = choices.map((choice) => choice.toLowerCase());
-  return new Set(offered).size === offered.length &&
+  return (
+    new Set(offered).size === offered.length &&
     offered.every((label) => own.includes(label)) &&
-    own.slice(0, 2).every((label) => offered.includes(label));
+    own.slice(0, 2).every((label) => offered.includes(label))
+  );
 }
 
 export function isOneOfChoices(label: string, choices: readonly string[]): boolean {
@@ -191,14 +226,24 @@ export function aidlcEntryWords(prompt: string): string | null {
 // arguments that shortcut's generated file runs (aidlc-runner-gen.ts). The name
 // is read as typed. Null for any other prompt, `/aidlc` included, and for a
 // shortcut typed as `$aidlc-<name>` (Codex's form).
-export function shortcutEntryWords(prompt: string, isPlan: (name: string) => boolean): string | null {
+export function shortcutEntryWords(
+  prompt: string,
+  isPlan: (name: string) => boolean,
+): string | null {
   const text = prompt.trim();
   const entry = /^\/aidlc-(\S+)(?:\s+|$)/i.exec(text);
   if (entry === null) return null;
   const name = entry[1];
-  const args = name === "compose" ? "compose" : name === "init" ? "--new-intent" : isPlan(name) ? `--scope ${name}` : null;
+  const args =
+    name === 'compose'
+      ? 'compose'
+      : name === 'init'
+        ? '--new-intent'
+        : isPlan(name)
+          ? `--scope ${name}`
+          : null;
   const rest = text.slice(entry[0].length).trim();
-  return args === null ? null : rest === "" ? args : `${args} ${rest}`;
+  return args === null ? null : rest === '' ? args : `${args} ${rest}`;
 }
 
 // A gap typed between two of the person's words as their request keeps it: the
@@ -209,6 +254,6 @@ export function shortcutEntryWords(prompt: string, isPlan: (name: string) => boo
 // it on.
 export function typedWordGap(gap: string): string | null {
   if (!/^[ \t]+$/.test(gap) && !(/^\s+$/.test(gap) && /[\r\n]/.test(gap))) return null;
-  return gap.replace(/\r\n?/g, "\n").replace(/[^\S\n\t ]/g, " ");
+  return gap.replace(/\r\n?/g, '\n').replace(/[^\S\n\t ]/g, ' ');
 }
-export const SUMMARY_CONFIRMATION_CHOICES = ["Looks correct", "Request changes"] as const;
+export const SUMMARY_CONFIRMATION_CHOICES = ['Looks correct', 'Request changes'] as const;

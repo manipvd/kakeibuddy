@@ -1,11 +1,15 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { isPerUnitStage, relativeSpaceRecordPrefix } from "./aidlc-lib.ts";
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { isPerUnitStage, relativeSpaceRecordPrefix } from './aidlc-lib.ts';
 
 // `<prefix>/construction/<unit>/<stage>/memory.md`: one Unit's own diary for a
 // per-Unit stage, the path a per-Unit wave entry and the run-stage directive
 // name.
-export function unitMemoryPath(stageSlug: string, unit: string, recordPrefix: string | null): string {
+export function unitMemoryPath(
+  stageSlug: string,
+  unit: string,
+  recordPrefix: string | null,
+): string {
   return `${recordPrefix ?? relativeSpaceRecordPrefix()}/construction/${unit}/${stageSlug}/memory.md`;
 }
 
@@ -26,7 +30,7 @@ export function unitStageMemoryPath(
 // the named Unit's, or every Unit's in name order. Work started before the
 // notes moved keeps the stage-level diary too; the reader reads it as well.
 export function unitStageDiaryTexts(record: string, slug: string, unit: string | null): string[] {
-  const construction = join(record, "construction");
+  const construction = join(record, 'construction');
   let units = unit ? [unit] : [];
   if (!unit) {
     try {
@@ -36,9 +40,9 @@ export function unitStageDiaryTexts(record: string, slug: string, unit: string |
     }
   }
   return units
-    .map((name) => join(construction, name, slug, "memory.md"))
+    .map((name) => join(construction, name, slug, 'memory.md'))
     .filter((path) => existsSync(path))
-    .map((path) => readFileSync(path, "utf-8"));
+    .map((path) => readFileSync(path, 'utf-8'));
 }
 
 // An older stage-level diary without the copies a wave Unit's completion made
@@ -46,5 +50,7 @@ export function unitStageDiaryTexts(record: string, slug: string, unit: string |
 // `<!-- aidlc-wave-memory:... -->` marker): the Unit's own diary is read now,
 // so a copy would count its note twice.
 export function withoutWaveCopies(text: string): string {
-  return text.replace(/\r\n/g, "\n").replace(/^[^\n]*\n<!-- aidlc-wave-memory:[^\n]*-->[ \t]*$/gm, "");
+  return text
+    .replace(/\r\n/g, '\n')
+    .replace(/^[^\n]*\n<!-- aidlc-wave-memory:[^\n]*-->[ \t]*$/gm, '');
 }

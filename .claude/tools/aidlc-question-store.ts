@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes } from 'node:crypto';
 import {
   closeSync,
   constants as fsConstants,
@@ -8,8 +8,8 @@ import {
   openSync,
   readdirSync,
   realpathSync,
-} from "node:fs";
-import { dirname, join, relative } from "node:path";
+} from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import {
   assertNoSymlinkInChainOrThrow,
   listSpaces,
@@ -24,8 +24,8 @@ import {
   toPosix,
   validSessionId,
   writeRecordFileNoFollow,
-} from "./aidlc-lib.ts";
-import { resolveAidlcSettings } from "./aidlc-settings.ts";
+} from './aidlc-lib.ts';
+import { resolveAidlcSettings } from './aidlc-settings.ts';
 
 // The copy of a request an engine question was asked about, so its answer
 // commands carry a short id instead of the request text. Each question gets
@@ -40,7 +40,7 @@ import { resolveAidlcSettings } from "./aidlc-settings.ts";
 // a report-only or task-less composition, described only when its plan is
 // approved: it holds no text, and its approval saves the described request
 // with `composedFrom` naming it.
-export type QuestionOrigin = "front" | "routing" | "compose";
+export type QuestionOrigin = 'front' | 'routing' | 'compose';
 
 /** An item a routing question named, by folder and immutable uuid. */
 export interface QuestionTarget {
@@ -137,19 +137,22 @@ export interface QuestionSettings {
 const SETTING_TOKEN = /^(?:--)?[a-z0-9][a-z0-9.,-]*$/;
 
 function isSettingTokens(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((token) => typeof token === "string" && SETTING_TOKEN.test(token));
+  return (
+    Array.isArray(value) &&
+    value.every((token) => typeof token === 'string' && SETTING_TOKEN.test(token))
+  );
 }
 
 export const QUESTION_UNAVAILABLE =
-  "That question is no longer available; please describe the work again.";
+  'That question is no longer available; please describe the work again.';
 
-const QUESTION_ID_BODY = "[0-9a-f]{8}";
+const QUESTION_ID_BODY = '[0-9a-f]{8}';
 const QUESTION_ID = new RegExp(`^${QUESTION_ID_BODY}$`);
 // A record folder name as the record list reports it: any single path
 // component (legacy and migrated folders may hold spaces or punctuation), or
 // "" for a workflow without one.
 function isRecordName(name: string): boolean {
-  return !/[\\/\0]/.test(name) && name !== "." && name !== "..";
+  return !/[\\/\0]/.test(name) && name !== '.' && name !== '..';
 }
 const QUESTION_MAX_BYTES = 4 * 1024 * 1024;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -161,7 +164,7 @@ export function isQuestionId(id: string): boolean {
 // Every path is reached through no symlink, so a redirected session directory
 // can never send a question's reads or writes outside the project.
 function questionRel(projectDir: string, id?: string): string {
-  const dir = join(sessionsDir(projectDir), "questions");
+  const dir = join(sessionsDir(projectDir), 'questions');
   return relative(projectDir, id === undefined ? dir : join(dir, `${id}.json`));
 }
 
@@ -177,9 +180,14 @@ export function questionCopyPath(projectDir: string, id: string): string | null 
 }
 
 function isTargetList(value: unknown): value is QuestionTarget[] {
-  return Array.isArray(value) && value.every((target) =>
-    typeof target?.intent === "string" && isRecordName(target.intent) &&
-    typeof target.uuid === "string"
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (target) =>
+        typeof target?.intent === 'string' &&
+        isRecordName(target.intent) &&
+        typeof target.uuid === 'string',
+    )
   );
 }
 
@@ -187,32 +195,38 @@ function parseQuestion(id: string, raw: unknown): StoredQuestion | null {
   const question = raw as Partial<StoredQuestion> | null;
   if (
     question?.id === id &&
-    typeof question.text === "string" &&
-    (question.origin === "compose" ? question.text === "" : question.text.trim() !== "") &&
-    typeof question.proposedScope === "string" &&
-    (question.origin === "front" || question.origin === "routing" || question.origin === "compose") &&
-    typeof question.createdAt === "string" &&
+    typeof question.text === 'string' &&
+    (question.origin === 'compose' ? question.text === '' : question.text.trim() !== '') &&
+    typeof question.proposedScope === 'string' &&
+    (question.origin === 'front' ||
+      question.origin === 'routing' ||
+      question.origin === 'compose') &&
+    typeof question.createdAt === 'string' &&
     (question.composedFrom === undefined ||
-      (typeof question.composedFrom === "string" && QUESTION_ID.test(question.composedFrom))) &&
+      (typeof question.composedFrom === 'string' && QUESTION_ID.test(question.composedFrom))) &&
     (question.askedAbout === undefined ||
-      (typeof question.askedAbout?.space === "string" &&
+      (typeof question.askedAbout?.space === 'string' &&
         SPACE_NAME_REGEX.test(question.askedAbout.space) &&
         isTargetList(question.askedAbout.targets) &&
         (question.askedAbout.pick === undefined || question.askedAbout.pick === true))) &&
     (question.newWork === undefined || question.newWork === true) &&
     (question.stateSha256 === undefined ||
-      (typeof question.stateSha256 === "string" && /^[0-9a-f]{64}$/.test(question.stateSha256))) &&
+      (typeof question.stateSha256 === 'string' && /^[0-9a-f]{64}$/.test(question.stateSha256))) &&
     (question.settings === undefined ||
-      (isSettingTokens(question.settings?.newWork) && isSettingTokens(question.settings.existingWork))) &&
+      (isSettingTokens(question.settings?.newWork) &&
+        isSettingTokens(question.settings.existingWork))) &&
     (question.approvedRequest === undefined ||
-      (typeof question.approvedRequest === "string" && QUESTION_ID.test(question.approvedRequest))) &&
+      (typeof question.approvedRequest === 'string' &&
+        QUESTION_ID.test(question.approvedRequest))) &&
     (question.answeredBy === undefined ||
-      (typeof question.answeredBy === "string" && QUESTION_ID.test(question.answeredBy))) &&
+      (typeof question.answeredBy === 'string' && QUESTION_ID.test(question.answeredBy))) &&
     (question.replacedBy === undefined ||
-      (typeof question.replacedBy === "string" && QUESTION_ID.test(question.replacedBy))) &&
-    (question.messageId === undefined || (typeof question.messageId === "string" && QUESTION_ID.test(question.messageId))) &&
-    (question.asker === undefined || (typeof question.asker === "string" && validSessionId(question.asker) === question.asker)) &&
-    (question.proposal === undefined || typeof question.proposal === "boolean")
+      (typeof question.replacedBy === 'string' && QUESTION_ID.test(question.replacedBy))) &&
+    (question.messageId === undefined ||
+      (typeof question.messageId === 'string' && QUESTION_ID.test(question.messageId))) &&
+    (question.asker === undefined ||
+      (typeof question.asker === 'string' && validSessionId(question.asker) === question.asker)) &&
+    (question.proposal === undefined || typeof question.proposal === 'boolean')
   ) {
     return question as StoredQuestion;
   }
@@ -225,7 +239,9 @@ function readStoredQuestion(projectDir: string, id: string): StoredQuestion | nu
     const target = recordFileTargetOrThrow(projectDir, questionRel(projectDir, id));
     return parseQuestion(
       id,
-      JSON.parse(readRegularFileNoFollowOrThrow(target, "question", QUESTION_MAX_BYTES).toString("utf-8")),
+      JSON.parse(
+        readRegularFileNoFollowOrThrow(target, 'question', QUESTION_MAX_BYTES).toString('utf-8'),
+      ),
     );
   } catch {
     // Missing, redirected, or unreadable: it cannot stand for any request.
@@ -241,16 +257,17 @@ function readStoredQuestion(projectDir: string, id: string): StoredQuestion | nu
  */
 export function readQuestion(projectDir: string, id: string): StoredQuestion | null {
   const question = readStoredQuestion(projectDir, id);
-  if (question?.origin === "compose" || question?.answeredBy !== undefined) return null;
+  if (question?.origin === 'compose' || question?.answeredBy !== undefined) return null;
   const days = question ? retentionDays(projectDir) : null;
-  if (question && days !== null && Date.parse(question.createdAt) < Date.now() - days * DAY_MS) return null;
+  if (question && days !== null && Date.parse(question.createdAt) < Date.now() - days * DAY_MS)
+    return null;
   return question;
 }
 
 /** The `compose` entry behind `id`, under the same expiry as any question. */
 export function readComposeEntry(projectDir: string, id: string): StoredQuestion | null {
   const entry = readStoredQuestion(projectDir, id);
-  if (entry?.origin !== "compose") return null;
+  if (entry?.origin !== 'compose') return null;
   const days = retentionDays(projectDir);
   if (days !== null && Date.parse(entry.createdAt) < Date.now() - days * DAY_MS) return null;
   return entry;
@@ -291,12 +308,12 @@ export function pruneExpiredQuestions(projectDir: string): void {
     return;
   }
   for (const name of names) {
-    const id = name.endsWith(".json") ? name.slice(0, -".json".length) : "";
+    const id = name.endsWith('.json') ? name.slice(0, -'.json'.length) : '';
     if (!QUESTION_ID.test(id)) continue;
     try {
       const path = recordFileTargetOrThrow(projectDir, questionRel(projectDir, id));
       if (!lstatSync(path).isFile()) continue;
-      const asked = Date.parse(readStoredQuestion(projectDir, id)?.createdAt ?? "");
+      const asked = Date.parse(readStoredQuestion(projectDir, id)?.createdAt ?? '');
       if ((Number.isNaN(asked) ? lstatSync(path).mtimeMs : asked) < cutoff) {
         removeRecordFileNoFollow(projectDir, questionRel(projectDir, id));
       }
@@ -313,7 +330,11 @@ export function pruneExpiredQuestions(projectDir: string): void {
  * With `shown`, a request never put to the person is passed over
  * (neverPutToThePerson).
  */
-export function latestFrontQuestionId(projectDir: string, withinMs: number, options: { shown?: boolean } = {}): string | null {
+export function latestFrontQuestionId(
+  projectDir: string,
+  withinMs: number,
+  options: { shown?: boolean } = {},
+): string | null {
   let names: string[];
   try {
     names = readdirSync(recordFileTargetOrThrow(projectDir, questionRel(projectDir)));
@@ -322,13 +343,19 @@ export function latestFrontQuestionId(projectDir: string, withinMs: number, opti
   }
   let latest: { id: string; at: number } | null = null;
   for (const name of names) {
-    const id = name.endsWith(".json") ? name.slice(0, -".json".length) : "";
+    const id = name.endsWith('.json') ? name.slice(0, -'.json'.length) : '';
     if (!QUESTION_ID.test(id)) continue;
     const question = readStoredQuestion(projectDir, id);
     if (question?.answeredBy !== undefined) continue;
-    const at = Date.parse(question?.createdAt ?? "");
-    if (question === null || question.origin === "routing" || (options.shown && neverPutToThePerson(question)) ||
-      Number.isNaN(at) || Date.now() - at > withinMs) continue;
+    const at = Date.parse(question?.createdAt ?? '');
+    if (
+      question === null ||
+      question.origin === 'routing' ||
+      (options.shown && neverPutToThePerson(question)) ||
+      Number.isNaN(at) ||
+      Date.now() - at > withinMs
+    )
+      continue;
     if (latest === null || at > latest.at) latest = { id, at };
   }
   return latest?.id ?? null;
@@ -339,7 +366,12 @@ export function latestFrontQuestionId(projectDir: string, withinMs: number, opti
 // that shape too and are read the same way: a tailored-plan offer from before the proposal step, and a request typed
 // straight to a tailored plan before the mark.
 function neverPutToThePerson(question: StoredQuestion): boolean {
-  return question.proposal ?? (question.origin === "front" && question.proposedScope === "" && question.composedFrom === undefined);
+  return (
+    question.proposal ??
+    (question.origin === 'front' &&
+      question.proposedScope === '' &&
+      question.composedFrom === undefined)
+  );
 }
 
 /**
@@ -348,7 +380,10 @@ function neverPutToThePerson(question: StoredQuestion): boolean {
  * With `shown`, a request never put to the person is passed over
  * (neverPutToThePerson).
  */
-export function latestQuestion(projectDir: string, options: { shown?: boolean } = {}): StoredQuestion | null {
+export function latestQuestion(
+  projectDir: string,
+  options: { shown?: boolean } = {},
+): StoredQuestion | null {
   let names: string[];
   try {
     names = readdirSync(recordFileTargetOrThrow(projectDir, questionRel(projectDir)));
@@ -357,17 +392,20 @@ export function latestQuestion(projectDir: string, options: { shown?: boolean } 
   }
   let latest: { question: StoredQuestion; at: number } | null = null;
   for (const name of names) {
-    const id = name.endsWith(".json") ? name.slice(0, -".json".length) : "";
+    const id = name.endsWith('.json') ? name.slice(0, -'.json'.length) : '';
     if (!QUESTION_ID.test(id)) continue;
     const question = readStoredQuestion(projectDir, id);
     if (question?.answeredBy !== undefined) continue;
-    const at = Date.parse(question?.createdAt ?? "");
-    if (question === null || Number.isNaN(at) || (options.shown && neverPutToThePerson(question))) continue;
+    const at = Date.parse(question?.createdAt ?? '');
+    if (question === null || Number.isNaN(at) || (options.shown && neverPutToThePerson(question)))
+      continue;
     if (latest === null || at > latest.at) latest = { question, at };
   }
   if (latest === null) return null;
   const { question } = latest;
-  return question.origin === "compose" ? readComposeEntry(projectDir, question.id) : readQuestion(projectDir, question.id);
+  return question.origin === 'compose'
+    ? readComposeEntry(projectDir, question.id)
+    : readQuestion(projectDir, question.id);
 }
 
 /** The new-work requests whose plan question still waits (unanswered, unexpired, not replaced), oldest first. */
@@ -379,9 +417,15 @@ export function waitingFrontRequests(projectDir: string): StoredQuestion[] {
     return [];
   }
   return names
-    .map((name) => (name.endsWith(".json") ? readQuestion(projectDir, name.slice(0, -".json".length)) : null))
-    .filter((question): question is StoredQuestion =>
-      question?.origin === "front" && question.replacedBy === undefined && !startedWorkUses(projectDir, question.id))
+    .map((name) =>
+      name.endsWith('.json') ? readQuestion(projectDir, name.slice(0, -'.json'.length)) : null,
+    )
+    .filter(
+      (question): question is StoredQuestion =>
+        question?.origin === 'front' &&
+        question.replacedBy === undefined &&
+        !startedWorkUses(projectDir, question.id),
+    )
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 }
 
@@ -392,7 +436,11 @@ export function markReplaced(projectDir: string, ids: readonly string[], by: str
     const kept = id === by ? null : readStoredQuestion(projectDir, id);
     if (kept === null || kept.replacedBy !== undefined || kept.answeredBy !== undefined) continue;
     try {
-      writeRecordFileNoFollow(projectDir, questionRel(projectDir, id), `${JSON.stringify({ ...kept, replacedBy: by })}\n`);
+      writeRecordFileNoFollow(
+        projectDir,
+        questionRel(projectDir, id),
+        `${JSON.stringify({ ...kept, replacedBy: by })}\n`,
+      );
     } catch {
       // Best effort: the copy stays as it was.
     }
@@ -408,7 +456,9 @@ export function questionsFromMessage(projectDir: string, messageId: string): Sto
     return [];
   }
   return names
-    .map((name) => (name.endsWith(".json") ? readQuestion(projectDir, name.slice(0, -".json".length)) : null))
+    .map((name) =>
+      name.endsWith('.json') ? readQuestion(projectDir, name.slice(0, -'.json'.length)) : null,
+    )
     .filter((question): question is StoredQuestion => question?.messageId === messageId)
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 }
@@ -439,16 +489,23 @@ export function firstFrontQuestionSince(
   }
   let first: { id: string; at: number } | null = null;
   for (const name of names) {
-    const id = name.endsWith(".json") ? name.slice(0, -".json".length) : "";
+    const id = name.endsWith('.json') ? name.slice(0, -'.json'.length) : '';
     if (!QUESTION_ID.test(id)) continue;
     const question = readStoredQuestion(projectDir, id);
     if (question?.answeredBy !== undefined) continue;
-    const at = Date.parse(question?.createdAt ?? "");
-    if (question === null || (question.origin === "routing" && !options.routing) ||
+    const at = Date.parse(question?.createdAt ?? '');
+    if (
+      question === null ||
+      (question.origin === 'routing' && !options.routing) ||
       (options.shown && neverPutToThePerson(question)) ||
-      (options.waiting && question.replacedBy !== undefined &&
+      (options.waiting &&
+        question.replacedBy !== undefined &&
         startedWorkUses(projectDir, startedRequestFor(projectDir, question.replacedBy))) ||
-      Number.isNaN(at) || at < from || at - from > withinMs) continue;
+      Number.isNaN(at) ||
+      at < from ||
+      at - from > withinMs
+    )
+      continue;
     if (first === null || at < first.at) first = { id, at };
   }
   return first?.id ?? null;
@@ -456,7 +513,7 @@ export function firstFrontQuestionSince(
 
 function startedWorkUses(projectDir: string, id: string): boolean {
   return listSpaces(projectDir).some(({ name }) =>
-    readIntentRegistry(projectDir, name).some((row) => row.request === id)
+    readIntentRegistry(projectDir, name).some((row) => row.request === id),
   );
 }
 
@@ -466,13 +523,15 @@ function startedWorkUses(projectDir: string, id: string): boolean {
  */
 export function mintQuestionId(
   projectDir: string,
-  candidate: () => string = () => randomBytes(4).toString("hex"),
+  candidate: () => string = () => randomBytes(4).toString('hex'),
 ): string {
   for (;;) {
     const id = candidate();
     if (!QUESTION_ID.test(id)) continue;
-    const taken = existsSync(recordFileTargetOrThrow(projectDir, questionRel(projectDir, id))) ||
-      startedWorkUses(projectDir, id) || restartIdUsed(projectDir, id);
+    const taken =
+      existsSync(recordFileTargetOrThrow(projectDir, questionRel(projectDir, id))) ||
+      startedWorkUses(projectDir, id) ||
+      restartIdUsed(projectDir, id);
     if (!taken) return id;
   }
 }
@@ -485,7 +544,7 @@ export function saveQuestion(
   projectDir: string,
   text: string,
   proposedScope: string,
-  origin: QuestionOrigin = "front",
+  origin: QuestionOrigin = 'front',
   askedAbout?: QuestionAskedAbout,
   newWork = false,
   composedFrom?: string,
@@ -500,12 +559,13 @@ export function saveQuestion(
   // a chain of asks stays one hop from where the person's words were said, and
   // the message they came in.
   const parent = composedFrom ? readStoredQuestion(projectDir, composedFrom) : null;
-  const root = composedFrom ? parent?.composedFrom ?? composedFrom : undefined;
+  const root = composedFrom ? (parent?.composedFrom ?? composedFrom) : undefined;
   const carried = parent?.messageId ?? messageId;
   // A routing question stays open when its answer goes on with existing work, so it opens no window; the plan
   // question its new-work answer leads to does.
-  const opensWindow = (origin === "front" || origin === "compose") &&
-    (!root || readStoredQuestion(projectDir, root)?.origin === "routing");
+  const opensWindow =
+    (origin === 'front' || origin === 'compose') &&
+    (!root || readStoredQuestion(projectDir, root)?.origin === 'routing');
   const asker = opensWindow ? validSessionId(askingChat(projectDir) ?? undefined) : null;
   const question: StoredQuestion = {
     id: mintQuestionId(projectDir),
@@ -516,21 +576,31 @@ export function saveQuestion(
     ...(newWork ? { newWork: true as const } : {}),
     ...(root ? { composedFrom: root } : {}),
     ...(stateSha256 ? { stateSha256 } : {}),
-    ...(settings && (settings.newWork.length > 0 || settings.existingWork.length > 0) ? { settings } : {}),
+    ...(settings && (settings.newWork.length > 0 || settings.existingWork.length > 0)
+      ? { settings }
+      : {}),
     ...(approvedRequest && QUESTION_ID.test(approvedRequest) ? { approvedRequest } : {}),
     ...(carried && QUESTION_ID.test(carried) ? { messageId: carried } : {}),
     ...(asker ? { asker } : {}),
     ...(proposal === undefined ? {} : { proposal }),
     createdAt: new Date().toISOString(),
   };
-  writeRecordFileNoFollow(projectDir, questionRel(projectDir, question.id), `${JSON.stringify(question)}\n`);
+  writeRecordFileNoFollow(
+    projectDir,
+    questionRel(projectDir, question.id),
+    `${JSON.stringify(question)}\n`,
+  );
   // Which question is this chat's open plan question, read on every write the agent makes: one small file, so the
   // guard reads one question and never scans the store. A later plan question beside it (the same routing root)
   // keeps the window it opened.
   const open = asker ? openPlanQuestion(projectDir, asker) : null;
   if (asker && !(open !== null && root !== undefined && open.composedFrom === root)) {
     try {
-      writeRecordFileNoFollow(projectDir, relative(projectDir, `${sessionRecordPath(projectDir, asker)}.plan-question`), `${question.id}\n`);
+      writeRecordFileNoFollow(
+        projectDir,
+        relative(projectDir, `${sessionRecordPath(projectDir, asker)}.plan-question`),
+        `${question.id}\n`,
+      );
     } catch {
       // Unkept: the agent's writes before this pick go unnamed, never misnamed.
     }
@@ -557,13 +627,18 @@ export function openPlanQuestion(projectDir: string, chat: string): StoredQuesti
   let id: string;
   try {
     id = readRegularFileNoFollowOrThrow(
-      recordFileTargetOrThrow(projectDir, relative(projectDir, `${path}.plan-question`)), "plan question", 64,
-    ).toString("utf-8").trim();
+      recordFileTargetOrThrow(projectDir, relative(projectDir, `${path}.plan-question`)),
+      'plan question',
+      64,
+    )
+      .toString('utf-8')
+      .trim();
   } catch {
     return null;
   }
   const question = readStoredQuestion(projectDir, id);
-  if (question === null || question.asker !== chat || question.answeredBy !== undefined) return null;
+  if (question === null || question.asker !== chat || question.answeredBy !== undefined)
+    return null;
   const days = retentionDays(projectDir);
   if (days !== null && Date.parse(question.createdAt) < Date.now() - days * DAY_MS) return null;
   return question;
@@ -573,11 +648,16 @@ export function openPlanQuestion(projectDir: string, chat: string): StoredQuesti
  * The plan question window question `id` closes when its answer starts work: the chat that asked it and the root of
  * its chain. Null when no chat asked it as a plan question for new work.
  */
-export function planQuestionWindow(projectDir: string, id: string): { chat: string; chain: string } | null {
+export function planQuestionWindow(
+  projectDir: string,
+  id: string,
+): { chat: string; chain: string } | null {
   const question = readStoredQuestion(projectDir, id);
   if (question === null) return null;
   const chain = question.composedFrom ?? question.id;
-  const chat = (question.composedFrom ? readStoredQuestion(projectDir, chain)?.asker : undefined) ?? question.asker;
+  const chat =
+    (question.composedFrom ? readStoredQuestion(projectDir, chain)?.asker : undefined) ??
+    question.asker;
   return chat ? { chat, chain } : null;
 }
 
@@ -621,7 +701,7 @@ export interface RestartRequest {
 const RESTART_FILE = new RegExp(`^(${QUESTION_ID_BODY})\\.(json|taken)$`);
 
 function restartRel(projectDir: string, name?: string): string {
-  const dir = join(sessionsDir(projectDir), "restarts");
+  const dir = join(sessionsDir(projectDir), 'restarts');
   return relative(projectDir, name === undefined ? dir : join(dir, name));
 }
 
@@ -648,8 +728,10 @@ function pruneExpiredRestartRequests(projectDir: string, cutoff: number): void {
 
 function restartIdUsed(projectDir: string, id: string): boolean {
   try {
-    return existsSync(recordFileTargetOrThrow(projectDir, restartRel(projectDir, `${id}.json`))) ||
-      restartRequestTaken(projectDir, id);
+    return (
+      existsSync(recordFileTargetOrThrow(projectDir, restartRel(projectDir, `${id}.json`))) ||
+      restartRequestTaken(projectDir, id)
+    );
   } catch {
     // A folder reached through a link holds no request this engine reads.
     return false;
@@ -672,14 +754,24 @@ export function saveRestartRequest(
   session?: string,
 ): string {
   pruneExpiredQuestions(projectDir);
-  const same = keptAs !== undefined ? { id: keptAs } : session === undefined ? undefined : keptRestartRequests(projectDir).find((kept) =>
-    kept.session === session &&
-    kept.space === space && kept.args.length === args.length && kept.args.every((arg, i) => arg === args[i]) &&
-    (kept.workflow === null
-      ? workflow === null
-      : workflow !== null && kept.workflow.intent === workflow.intent && kept.workflow.uuid === workflow.uuid) &&
-    !restartRequestTaken(projectDir, kept.id)
-  );
+  const same =
+    keptAs !== undefined
+      ? { id: keptAs }
+      : session === undefined
+        ? undefined
+        : keptRestartRequests(projectDir).find(
+            (kept) =>
+              kept.session === session &&
+              kept.space === space &&
+              kept.args.length === args.length &&
+              kept.args.every((arg, i) => arg === args[i]) &&
+              (kept.workflow === null
+                ? workflow === null
+                : workflow !== null &&
+                  kept.workflow.intent === workflow.intent &&
+                  kept.workflow.uuid === workflow.uuid) &&
+              !restartRequestTaken(projectDir, kept.id),
+          );
   const entry: RestartRequest = {
     id: same?.id ?? mintQuestionId(projectDir),
     args: [...args],
@@ -688,7 +780,11 @@ export function saveRestartRequest(
     ...(session === undefined ? {} : { session }),
     createdAt: new Date().toISOString(),
   };
-  writeRecordFileNoFollow(projectDir, restartRel(projectDir, `${entry.id}.json`), `${JSON.stringify(entry)}\n`);
+  writeRecordFileNoFollow(
+    projectDir,
+    restartRel(projectDir, `${entry.id}.json`),
+    `${JSON.stringify(entry)}\n`,
+  );
   return entry.id;
 }
 
@@ -701,7 +797,7 @@ function keptRestartRequests(projectDir: string): RestartRequest[] {
   }
   return names.flatMap((name) => {
     const file = RESTART_FILE.exec(name);
-    const kept = file?.[2] === "json" ? readRestartRequest(projectDir, file[1]) : null;
+    const kept = file?.[2] === 'json' ? readRestartRequest(projectDir, file[1]) : null;
     return kept === null ? [] : [kept];
   });
 }
@@ -711,20 +807,36 @@ export function readRestartRequest(projectDir: string, id: string): RestartReque
   if (!QUESTION_ID.test(id)) return null;
   try {
     const target = recordFileTargetOrThrow(projectDir, restartRel(projectDir, `${id}.json`));
-    const raw = JSON.parse(readRegularFileNoFollowOrThrow(target, "restart request", QUESTION_MAX_BYTES).toString("utf-8"));
-    const workflow = raw?.workflow === null ? null : isTargetList([raw?.workflow]) ? raw.workflow as QuestionTarget : undefined;
+    const raw = JSON.parse(
+      readRegularFileNoFollowOrThrow(target, 'restart request', QUESTION_MAX_BYTES).toString(
+        'utf-8',
+      ),
+    );
+    const workflow =
+      raw?.workflow === null
+        ? null
+        : isTargetList([raw?.workflow])
+          ? (raw.workflow as QuestionTarget)
+          : undefined;
     if (
-      raw?.id !== id || !Array.isArray(raw.args) || !raw.args.every((arg: unknown) => typeof arg === "string") ||
-      typeof raw.space !== "string" || !SPACE_NAME_REGEX.test(raw.space) || workflow === undefined ||
-      typeof raw.createdAt !== "string"
+      raw?.id !== id ||
+      !Array.isArray(raw.args) ||
+      !raw.args.every((arg: unknown) => typeof arg === 'string') ||
+      typeof raw.space !== 'string' ||
+      !SPACE_NAME_REGEX.test(raw.space) ||
+      workflow === undefined ||
+      typeof raw.createdAt !== 'string'
     ) {
       return null;
     }
     const days = retentionDays(projectDir);
     if (days !== null && Date.parse(raw.createdAt) < Date.now() - days * DAY_MS) return null;
     return {
-      id, args: raw.args, space: raw.space, workflow,
-      ...(typeof raw.session === "string" ? { session: raw.session } : {}),
+      id,
+      args: raw.args,
+      space: raw.space,
+      workflow,
+      ...(typeof raw.session === 'string' ? { session: raw.session } : {}),
       createdAt: raw.createdAt,
     };
   } catch {
@@ -738,7 +850,7 @@ export function readRestartRequest(projectDir: string, id: string): RestartReque
  * any other line, which runs no kept stop.
  */
 export function keptRestartLine(args: readonly string[]): string | null {
-  return args.length === 2 && args[0] === "--request" && QUESTION_ID.test(args[1]) ? args[1] : null;
+  return args.length === 2 && args[0] === '--request' && QUESTION_ID.test(args[1]) ? args[1] : null;
 }
 
 /**
@@ -773,9 +885,9 @@ export function restartRequestTaken(projectDir: string, id: string): boolean {
  * gets "ran". A mark that cannot be written ("unmarked") does not keep the
  * person's request from running; the caller says so.
  */
-export function takeRestartRequest(projectDir: string, id: string): "taken" | "ran" | "unmarked" {
-  if (!QUESTION_ID.test(id)) return "ran";
-  if (restartRequestTaken(projectDir, id)) return "ran";
+export function takeRestartRequest(projectDir: string, id: string): 'taken' | 'ran' | 'unmarked' {
+  if (!QUESTION_ID.test(id)) return 'ran';
+  if (restartRequestTaken(projectDir, id)) return 'ran';
   let target: string;
   try {
     const rel = restartRel(projectDir, `${id}.taken`);
@@ -783,14 +895,18 @@ export function takeRestartRequest(projectDir: string, id: string): "taken" | "r
     mkdirSync(dirname(assertNoSymlinkInChainOrThrow(anchor, rel)), { recursive: true });
     target = assertNoSymlinkInChainOrThrow(anchor, rel);
   } catch {
-    return "unmarked";
+    return 'unmarked';
   }
   try {
-    const flags = fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL | (fsConstants.O_NOFOLLOW ?? 0);
+    const flags =
+      fsConstants.O_WRONLY |
+      fsConstants.O_CREAT |
+      fsConstants.O_EXCL |
+      (fsConstants.O_NOFOLLOW ?? 0);
     closeSync(openSync(target, flags, 0o600));
-    return "taken";
+    return 'taken';
   } catch (e) {
-    return (e as NodeJS.ErrnoException).code === "EEXIST" ? "ran" : "unmarked";
+    return (e as NodeJS.ErrnoException).code === 'EEXIST' ? 'ran' : 'unmarked';
   }
 }
 
@@ -816,24 +932,35 @@ export function retireRequest(projectDir: string, id: string): void {
   // The request was asked when its first copy was, or when its own was where that first copy is gone by design (a
   // composition entry once its description is approved).
   const first = root === id ? own : readStoredQuestion(projectDir, root);
-  const asked = own === null || (first === null && retentionDays(projectDir) !== null)
-    ? Number.NaN
-    : Date.parse((first ?? own).createdAt);
+  const asked =
+    own === null || (first === null && retentionDays(projectDir) !== null)
+      ? Number.NaN
+      : Date.parse((first ?? own).createdAt);
   const overtaken: StoredQuestion[] = [];
   try {
     for (const name of readdirSync(recordFileTargetOrThrow(projectDir, questionRel(projectDir)))) {
-      const other = name.endsWith(".json") ? name.slice(0, -".json".length) : "";
+      const other = name.endsWith('.json') ? name.slice(0, -'.json'.length) : '';
       const kept = QUESTION_ID.test(other) ? readStoredQuestion(projectDir, other) : null;
       if (kept?.composedFrom === root) chain.add(other);
-      else if (kept !== null && other !== root && kept.origin !== "routing" && kept.answeredBy === undefined &&
-        Date.parse(kept.createdAt) < asked) overtaken.push(kept);
+      else if (
+        kept !== null &&
+        other !== root &&
+        kept.origin !== 'routing' &&
+        kept.answeredBy === undefined &&
+        Date.parse(kept.createdAt) < asked
+      )
+        overtaken.push(kept);
     }
   } catch {
     // No question directory: nothing derived is left to mark.
   }
   for (const kept of overtaken) {
     try {
-      writeRecordFileNoFollow(projectDir, questionRel(projectDir, kept.id), `${JSON.stringify({ ...kept, replacedBy: id })}\n`);
+      writeRecordFileNoFollow(
+        projectDir,
+        questionRel(projectDir, kept.id),
+        `${JSON.stringify({ ...kept, replacedBy: id })}\n`,
+      );
     } catch {
       // Best effort: the copy stays as it was.
     }
@@ -843,7 +970,11 @@ export function retireRequest(projectDir: string, id: string): void {
     const kept = readStoredQuestion(projectDir, member);
     if (kept === null || kept.answeredBy !== undefined) continue;
     try {
-      writeRecordFileNoFollow(projectDir, questionRel(projectDir, member), `${JSON.stringify({ ...kept, answeredBy: id })}\n`);
+      writeRecordFileNoFollow(
+        projectDir,
+        questionRel(projectDir, member),
+        `${JSON.stringify({ ...kept, answeredBy: id })}\n`,
+      );
     } catch {
       // Best effort: the copy stays as it was.
     }
@@ -868,8 +999,11 @@ export function questionTargetSelected(
   question: StoredQuestion,
   selection: { space: string; intent: string | null; uuid: string | null },
 ): boolean {
-  return question.askedAbout?.space === selection.space &&
-    question.askedAbout.targets.some((target) =>
-      target.intent === (selection.intent ?? "") && target.uuid === (selection.uuid ?? "")
-    );
+  return (
+    question.askedAbout?.space === selection.space &&
+    question.askedAbout.targets.some(
+      (target) =>
+        target.intent === (selection.intent ?? '') && target.uuid === (selection.uuid ?? ''),
+    )
+  );
 }

@@ -25,9 +25,9 @@
 // across concurrent sub-agent files, so `(sourceFile, uuid)` is the only unique
 // key) are documented in docs/reference/06-hooks-and-tools.md.
 
-import { dlopen, ptr } from "bun:ffi";
-import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from "./aidlc-runtime-budget.ts";
-import { createHash } from "node:crypto";
+import { dlopen, ptr } from 'bun:ffi';
+import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from './aidlc-runtime-budget.ts';
+import { createHash } from 'node:crypto';
 import {
   closeSync,
   existsSync,
@@ -38,8 +38,8 @@ import {
   readdirSync,
   readFileSync,
   statSync,
-} from "node:fs";
-import { basename, dirname, join } from "node:path";
+} from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import {
   auditLockIdentity,
   intentUuidForSelection,
@@ -50,7 +50,7 @@ import {
   sessionsDir,
   withAuditLock,
   writeFileAtomic,
-} from "./aidlc-lib.ts";
+} from './aidlc-lib.ts';
 
 // ===========================================================================
 // Task 1 - Rate table + pure cost math (no transcript I/O)
@@ -86,21 +86,27 @@ export type PriceRow = {
 // install. The override layers ON TOP of these defaults - a partial file only
 // changes the models it names; an unknown model stays tokens-with-null-cost.
 export const DEFAULT_RATES: Record<string, PriceRow> = {
-  "opus-5-5": { input: 4.0, output: 20.0, cacheWrite5m: 5.0, cacheWrite1h: 8.0, cacheRead: 0.2 },
-  "opus-5": { input: 5.0, output: 25.0, cacheWrite5m: 6.25, cacheWrite1h: 10.0, cacheRead: 0.5 },
-  "opus-4-8": { input: 5.0, output: 25.0, cacheWrite5m: 6.25, cacheWrite1h: 10.0, cacheRead: 0.5 },
-  "opus-4-7": { input: 5.0, output: 25.0, cacheWrite5m: 6.25, cacheWrite1h: 10.0, cacheRead: 0.5 },
-  "opus-4-6": { input: 5.0, output: 25.0, cacheWrite5m: 6.25, cacheWrite1h: 10.0, cacheRead: 0.5 },
-  "opus-4-5": { input: 5.0, output: 25.0, cacheWrite5m: 6.25, cacheWrite1h: 10.0, cacheRead: 0.5 },
-  "sonnet-5-5": { input: 2.0, output: 10.0, cacheWrite5m: 2.5, cacheWrite1h: 4.0, cacheRead: 0.1 },
-  "sonnet-5": { input: 2.0, output: 10.0, cacheWrite5m: 2.5, cacheWrite1h: 4.0, cacheRead: 0.2 },
-  "sonnet-4-6": { input: 3.0, output: 15.0, cacheWrite5m: 3.75, cacheWrite1h: 6.0, cacheRead: 0.3 },
-  "sonnet-4-5": { input: 3.0, output: 15.0, cacheWrite5m: 3.75, cacheWrite1h: 6.0, cacheRead: 0.3 },
-  "haiku-5-5": { input: 0.1, output: 0.5, cacheWrite5m: 0.125, cacheWrite1h: 0.2, cacheRead: 0.01 },
-  "haiku-4-5": { input: 1.0, output: 5.0, cacheWrite5m: 1.25, cacheWrite1h: 2.0, cacheRead: 0.1 },
-  "fable-5-2": { input: 8.0, output: 40.0, cacheWrite5m: 10.0, cacheWrite1h: 16.0, cacheRead: 0.2 },
-  "fable-5-1": { input: 10.0, output: 50.0, cacheWrite5m: 12.5, cacheWrite1h: 20.0, cacheRead: 0.25 },
-  "fable-5": { input: 10.0, output: 50.0, cacheWrite5m: 12.5, cacheWrite1h: 20.0, cacheRead: 1.0 },
+  'opus-5-5': { input: 4.0, output: 20.0, cacheWrite5m: 5.0, cacheWrite1h: 8.0, cacheRead: 0.2 },
+  'opus-5': { input: 5.0, output: 25.0, cacheWrite5m: 6.25, cacheWrite1h: 10.0, cacheRead: 0.5 },
+  'opus-4-8': { input: 5.0, output: 25.0, cacheWrite5m: 6.25, cacheWrite1h: 10.0, cacheRead: 0.5 },
+  'opus-4-7': { input: 5.0, output: 25.0, cacheWrite5m: 6.25, cacheWrite1h: 10.0, cacheRead: 0.5 },
+  'opus-4-6': { input: 5.0, output: 25.0, cacheWrite5m: 6.25, cacheWrite1h: 10.0, cacheRead: 0.5 },
+  'opus-4-5': { input: 5.0, output: 25.0, cacheWrite5m: 6.25, cacheWrite1h: 10.0, cacheRead: 0.5 },
+  'sonnet-5-5': { input: 2.0, output: 10.0, cacheWrite5m: 2.5, cacheWrite1h: 4.0, cacheRead: 0.1 },
+  'sonnet-5': { input: 2.0, output: 10.0, cacheWrite5m: 2.5, cacheWrite1h: 4.0, cacheRead: 0.2 },
+  'sonnet-4-6': { input: 3.0, output: 15.0, cacheWrite5m: 3.75, cacheWrite1h: 6.0, cacheRead: 0.3 },
+  'sonnet-4-5': { input: 3.0, output: 15.0, cacheWrite5m: 3.75, cacheWrite1h: 6.0, cacheRead: 0.3 },
+  'haiku-5-5': { input: 0.1, output: 0.5, cacheWrite5m: 0.125, cacheWrite1h: 0.2, cacheRead: 0.01 },
+  'haiku-4-5': { input: 1.0, output: 5.0, cacheWrite5m: 1.25, cacheWrite1h: 2.0, cacheRead: 0.1 },
+  'fable-5-2': { input: 8.0, output: 40.0, cacheWrite5m: 10.0, cacheWrite1h: 16.0, cacheRead: 0.2 },
+  'fable-5-1': {
+    input: 10.0,
+    output: 50.0,
+    cacheWrite5m: 12.5,
+    cacheWrite1h: 20.0,
+    cacheRead: 0.25,
+  },
+  'fable-5': { input: 10.0, output: 50.0, cacheWrite5m: 12.5, cacheWrite1h: 20.0, cacheRead: 1.0 },
 };
 
 // Validate one parsed JSON object into a PriceRow, or null when it is not a
@@ -108,10 +114,10 @@ export const DEFAULT_RATES: Record<string, PriceRow> = {
 // file from poisoning a real rate with NaN - the offending row is dropped and
 // the default (or nothing) stands.
 function coercePriceRow(raw: unknown): PriceRow | null {
-  if (!raw || typeof raw !== "object") return null;
+  if (!raw || typeof raw !== 'object') return null;
   const o = raw as Record<string, unknown>;
   const num = (v: unknown): number | null =>
-    typeof v === "number" && Number.isFinite(v) ? v : null;
+    typeof v === 'number' && Number.isFinite(v) ? v : null;
   const input = num(o.input);
   const output = num(o.output);
   const cacheWrite5m = num(o.cacheWrite5m);
@@ -134,14 +140,14 @@ function coercePriceRow(raw: unknown): PriceRow | null {
 function readRatesFile(path: string): Record<string, PriceRow> {
   let raw: string;
   try {
-    raw = readFileSync(path, "utf-8");
+    raw = readFileSync(path, 'utf-8');
   } catch {
     return {};
   }
   try {
     const parsed = JSON.parse(raw) as { rates?: unknown };
     const rates = parsed?.rates;
-    if (!rates || typeof rates !== "object") return {};
+    if (!rates || typeof rates !== 'object') return {};
     const out: Record<string, PriceRow> = {};
     for (const [key, value] of Object.entries(rates as Record<string, unknown>)) {
       const row = coercePriceRow(value);
@@ -161,7 +167,7 @@ function readRatesFile(path: string): Record<string, PriceRow> {
 // call time, never cached - each hook/tool is a fresh process, and tests
 // toggle it mid-process.
 export function usageTrackingDisabled(): boolean {
-  return resolveProjectFlag("AIDLC_DISABLE_USAGE_TRACKING") === "1";
+  return resolveProjectFlag('AIDLC_DISABLE_USAGE_TRACKING') === '1';
 }
 
 let _rates: Record<string, PriceRow> | null = null;
@@ -206,10 +212,10 @@ export function _resetRatesCacheForTest(): void {
 // carries a version token. `opus`/`sonnet`/`haiku` map to the version
 // this harness ships as its default model set.
 const BARE_ALIASES: Record<string, string> = {
-  opus: "opus-4-8",
-  sonnet: "sonnet-4-6",
-  haiku: "haiku-4-5",
-  fable: "fable-5",
+  opus: 'opus-4-8',
+  sonnet: 'sonnet-4-6',
+  haiku: 'haiku-4-5',
+  fable: 'fable-5',
 };
 
 // Map a transcript `message.model` to a rate-table key, or null if unknown.
@@ -231,13 +237,13 @@ const BARE_ALIASES: Record<string, string> = {
 // keys come from the EFFECTIVE rate table, so an AIDLC_MODEL_RATES override can
 // add a new version without a source-code matcher change.
 export function normalizeModel(modelId: string): string | null {
-  if (!modelId || typeof modelId !== "string") return null;
+  if (!modelId || typeof modelId !== 'string') return null;
   let s = modelId.trim().toLowerCase();
   if (BARE_ALIASES[s]) return BARE_ALIASES[s];
   // 1. Drop a leading `converse/` provider tag. MUST run before step 2 - the
   //    region wildcard is anchored at the string start.
-  const hadConversePrefix = s.startsWith("converse/");
-  if (hadConversePrefix) s = s.slice("converse/".length);
+  const hadConversePrefix = s.startsWith('converse/');
+  if (hadConversePrefix) s = s.slice('converse/'.length);
   // 2. Drop an inference-profile region prefix + `anthropic.`. WILDCARDED:
   //    `<region>` is any `[a-z0-9-]+` token, so a new region (eu/apac/global/
   //    ... or one not yet seen) never silently breaks normalization. The
@@ -254,8 +260,8 @@ export function normalizeModel(modelId: string): string | null {
   // accepting them after `converse/` or `anthropic.` would price malformed
   // provider shapes such as `converse/opus-4-8`.
   const rates = loadRates();
-  if (!s.startsWith("claude-")) return null;
-  s = s.slice("claude-".length);
+  if (!s.startsWith('claude-')) return null;
+  s = s.slice('claude-'.length);
 
   // 4. Strip only the suffixes that never change the price: a `[1m]`-style
   // settings tag, a Bedrock `-v<N>[:<M>]` revision, and an 8-digit snapshot
@@ -263,9 +269,9 @@ export function normalizeModel(modelId: string): string | null {
   // exactly. No prefix matching: a point release such as `opus-5-5` is its own
   // model with its own price, never `opus-5`.
   s = s
-    .replace(/\[[^\]]*\]$/, "")
-    .replace(/-v\d+(?::\d+)?$/, "")
-    .replace(/-\d{8}$/, "");
+    .replace(/\[[^\]]*\]$/, '')
+    .replace(/-v\d+(?::\d+)?$/, '')
+    .replace(/-\d{8}$/, '');
   if (Object.hasOwn(rates, s)) return s;
   // Unknown version / non-Claude => null (tokens recorded, cost withheld).
   return null;
@@ -333,7 +339,7 @@ export type UsageRow = {
 // lives under `cache_creation`; when that object is absent we treat the flat
 // `cache_creation_input_tokens` total as 5m (its pre-split form).
 function countsFromUsage(usage: Record<string, unknown>): TokenCounts {
-  const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
   const cc = (usage.cache_creation ?? {}) as Record<string, unknown>;
   const e5 = num(cc.ephemeral_5m_input_tokens);
   const e1 = num(cc.ephemeral_1h_input_tokens);
@@ -377,17 +383,16 @@ function parseTranscriptLine(
   }
   const message = obj.message as Record<string, unknown> | undefined;
   if (!message) return null;
-  if (message.role !== "assistant") return null;
+  if (message.role !== 'assistant') return null;
   const usage = message.usage as Record<string, unknown> | undefined;
-  if (!usage || typeof usage !== "object") return null;
+  if (!usage || typeof usage !== 'object') return null;
   const counts = countsFromUsage(usage);
-  const model = typeof message.model === "string" ? message.model : "";
-  const agentId =
-    typeof obj.agentId === "string" ? obj.agentId : fallbackAgentId;
+  const model = typeof message.model === 'string' ? message.model : '';
+  const agentId = typeof obj.agentId === 'string' ? obj.agentId : fallbackAgentId;
   return {
-    uuid: typeof obj.uuid === "string" ? obj.uuid : "",
-    msgId: typeof message.id === "string" ? message.id : "",
-    timestamp: typeof obj.timestamp === "string" ? obj.timestamp : "",
+    uuid: typeof obj.uuid === 'string' ? obj.uuid : '',
+    msgId: typeof message.id === 'string' ? message.id : '',
+    timestamp: typeof obj.timestamp === 'string' ? obj.timestamp : '',
     model,
     isSidechain: obj.isSidechain === true,
     sourceKey,
@@ -487,16 +492,16 @@ export function readClaudeTranscript(
   path: string,
   opts?: { sourceKey?: string; agentId?: string | null },
 ): UsageRow[] {
-  const sourceKey = opts?.sourceKey ?? "main";
+  const sourceKey = opts?.sourceKey ?? 'main';
   const fallbackAgentId = opts?.agentId ?? null;
   let raw: string;
   try {
-    raw = readFileSync(path, "utf-8");
+    raw = readFileSync(path, 'utf-8');
   } catch {
     return [];
   }
   const rows: UsageRow[] = [];
-  for (const line of raw.split("\n")) {
+  for (const line of raw.split('\n')) {
     const row = parseTranscriptLine(line, sourceKey, fallbackAgentId);
     if (row) rows.push(row);
   }
@@ -508,16 +513,16 @@ export function readClaudeTranscript(
 // `<projects>/<slug>/<session>/subagents/agent-<agentId>.jsonl`.
 export function subagentDir(mainTranscriptPath: string): string {
   const dir = dirname(mainTranscriptPath);
-  const session = basename(mainTranscriptPath).replace(/\.jsonl$/, "");
-  return join(dir, session, "subagents");
+  const session = basename(mainTranscriptPath).replace(/\.jsonl$/, '');
+  return join(dir, session, 'subagents');
 }
 
 // Read one `agent-<id>.meta.json` sidecar; return its parsed object or null.
 function readMetaSidecar(jsonlPath: string): { agentType?: string } | null {
-  const metaPath = jsonlPath.replace(/\.jsonl$/, ".meta.json");
+  const metaPath = jsonlPath.replace(/\.jsonl$/, '.meta.json');
   if (!existsSync(metaPath)) return null;
   try {
-    return JSON.parse(readFileSync(metaPath, "utf-8")) as { agentType?: string };
+    return JSON.parse(readFileSync(metaPath, 'utf-8')) as { agentType?: string };
   } catch {
     return null;
   }
@@ -531,7 +536,7 @@ function readMetaSidecar(jsonlPath: string): { agentType?: string } | null {
 // returning. A missing `subagents/` dir => just the main rows. Never throws.
 export function readClaudeSession(mainPath: string): UsageRow[] {
   const rows: UsageRow[] = readClaudeTranscript(mainPath, {
-    sourceKey: "main",
+    sourceKey: 'main',
     agentId: null,
   });
   const metaByAgentId: Record<string, string> = {};
@@ -539,18 +544,16 @@ export function readClaudeSession(mainPath: string): UsageRow[] {
   let entries: string[] = [];
   try {
     if (existsSync(subDir)) {
-      entries = readdirSync(subDir).filter(
-        (f) => f.startsWith("agent-") && f.endsWith(".jsonl"),
-      );
+      entries = readdirSync(subDir).filter((f) => f.startsWith('agent-') && f.endsWith('.jsonl'));
     }
   } catch {
     entries = [];
   }
   for (const file of entries) {
-    const agentId = file.replace(/^agent-/, "").replace(/\.jsonl$/, "");
+    const agentId = file.replace(/^agent-/, '').replace(/\.jsonl$/, '');
     const full = join(subDir, file);
     const meta = readMetaSidecar(full);
-    if (meta && typeof meta.agentType === "string" && meta.agentType) {
+    if (meta && typeof meta.agentType === 'string' && meta.agentType) {
       metaByAgentId[agentId] = meta.agentType;
     }
     rows.push(
@@ -571,11 +574,11 @@ export function readClaudeSession(mainPath: string): UsageRow[] {
 export function readTranscript(path: string): UsageRow[] {
   let raw: string;
   try {
-    raw = readFileSync(path, "utf-8");
+    raw = readFileSync(path, 'utf-8');
   } catch {
     return [];
   }
-  for (const line of raw.split("\n")) {
+  for (const line of raw.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     let obj: Record<string, unknown>;
@@ -584,7 +587,7 @@ export function readTranscript(path: string): UsageRow[] {
     } catch {
       continue;
     }
-    if ("message" in obj || "uuid" in obj) {
+    if ('message' in obj || 'uuid' in obj) {
       return readClaudeSession(path);
     }
     // Sniffed a line we don't recognise - keep looking at subsequent lines.
@@ -605,11 +608,11 @@ export function attributeAgents(
   metaByAgentId: Record<string, string>,
 ): UsageRow[] {
   for (const row of rows) {
-    if (row.sourceKey === "main") {
-      row.agentType = "main";
+    if (row.sourceKey === 'main') {
+      row.agentType = 'main';
     } else {
-      const id = row.agentId ?? "";
-      row.agentType = metaByAgentId[id] ?? "subagent";
+      const id = row.agentId ?? '';
+      row.agentType = metaByAgentId[id] ?? 'subagent';
     }
   }
   return rows;
@@ -621,9 +624,7 @@ export function attributeAgents(
 // for that same tool_use_id. Used ONLY for agentIds absent from the sidecar map
 // (the sidecar `agentType` is present in ~100% of sampled sidecars; `toolUseId`
 // only ~86%). Never throws.
-export function buildAgentTypeMapFromParent(
-  parentLines: string[],
-): Record<string, string> {
+export function buildAgentTypeMapFromParent(parentLines: string[]): Record<string, string> {
   const typeByToolUseId: Record<string, string> = {};
   const map: Record<string, string> = {};
   for (const line of parentLines) {
@@ -642,12 +643,12 @@ export function buildAgentTypeMapFromParent(
       for (const block of content) {
         const b = block as Record<string, unknown>;
         if (
-          b.type === "tool_use" &&
-          (b.name === "Task" || b.name === "Agent") &&
-          typeof b.id === "string"
+          b.type === 'tool_use' &&
+          (b.name === 'Task' || b.name === 'Agent') &&
+          typeof b.id === 'string'
         ) {
           const input = (b.input ?? {}) as Record<string, unknown>;
-          if (typeof input.subagent_type === "string") {
+          if (typeof input.subagent_type === 'string') {
             typeByToolUseId[b.id] = input.subagent_type;
           }
         }
@@ -656,13 +657,12 @@ export function buildAgentTypeMapFromParent(
     // (b) Join a toolUseResult's agentId back to the tool_use's subagent_type.
     const tur = obj.toolUseResult as Record<string, unknown> | undefined;
     const toolUseId =
-      typeof obj.tool_use_id === "string"
+      typeof obj.tool_use_id === 'string'
         ? obj.tool_use_id
-        : typeof tur?.tool_use_id === "string"
+        : typeof tur?.tool_use_id === 'string'
           ? (tur.tool_use_id as string)
           : undefined;
-    const agentId =
-      typeof tur?.agentId === "string" ? (tur.agentId as string) : undefined;
+    const agentId = typeof tur?.agentId === 'string' ? (tur.agentId as string) : undefined;
     if (toolUseId && agentId && typeByToolUseId[toolUseId]) {
       map[agentId] = typeByToolUseId[toolUseId];
     }
@@ -784,7 +784,7 @@ function emptyLedger(): Ledger {
 
 // The gitignored runtime ledger path: `aidlc/.aidlc-engine/sessions/usage-ledger.json`.
 export function ledgerPath(projectDir: string): string {
-  return join(sessionsDir(projectDir), "usage-ledger.json");
+  return join(sessionsDir(projectDir), 'usage-ledger.json');
 }
 
 export type UsageContext = {
@@ -796,22 +796,16 @@ export type UsageContext = {
 // The transcript path is the stable session identity available to both the fold
 // hook and statusline. A caller without a transcript can supply an explicit
 // session key (the row-based test/utility seam) or fall back to session_id.
-export function sessionUsageKey(
-  transcriptPath?: string,
-  sessionId?: string,
-): string {
+export function sessionUsageKey(transcriptPath?: string, sessionId?: string): string {
   const transcript = transcriptPath?.trim();
   if (transcript) return `transcript:${transcript}`;
-  const session = safeSessionSegment(sessionId ?? "");
-  return session ? `session:${session}` : "session:unknown";
+  const session = safeSessionSegment(sessionId ?? '');
+  return session ? `session:${session}` : 'session:unknown';
 }
 
 // Resolve the active intent to a stable UUID when possible. Legacy/orphan
 // records fall back to their space + record-dir identity.
-export function intentUsageKey(
-  projectDir: string,
-  sessionId?: string,
-): string {
+export function intentUsageKey(projectDir: string, sessionId?: string): string {
   try {
     const selection = resolveWorkflowSelection(projectDir, { sessionId });
     if (sessionId) {
@@ -819,38 +813,37 @@ export function intentUsageKey(
       // One identity per session: a binding outweighs a stamp that names another
       // record, and a binding to no record outweighs every stamp.
       const bound = selection.binding;
-      const stampCounts = stamped !== null && (
-        bound === null ? true
-          : bound.intent !== null && stamped === intentUuidForSelection(projectDir, selection)
-      );
+      const stampCounts =
+        stamped !== null &&
+        (bound === null
+          ? true
+          : bound.intent !== null && stamped === intentUuidForSelection(projectDir, selection));
       if (stampCounts) return `intent:${stamped}`;
     }
     const uuid = intentUuidForSelection(projectDir, selection);
     if (uuid) return `intent:${uuid}`;
-    return `record:${selection.space}/${selection.intent ?? "legacy"}`;
+    return `record:${selection.space}/${selection.intent ?? 'legacy'}`;
   } catch {
-    return "record:default/legacy";
+    return 'record:default/legacy';
   }
 }
 
 // Coerce a possibly-old-shape byStage map into the StageBucket shape. An older
 // ledger stored a flat Totals per stage; treat that as `{ totals, byModel:{},
 // byAgent:{} }`. A missing sub-map on a new-shape entry becomes {}. Never throws.
-function normalizeByStage(
-  raw: Record<string, unknown> | undefined,
-): Record<string, StageBucket> {
+function normalizeByStage(raw: Record<string, unknown> | undefined): Record<string, StageBucket> {
   const out: Record<string, StageBucket> = {};
-  if (!raw || typeof raw !== "object") return out;
+  if (!raw || typeof raw !== 'object') return out;
   for (const [slug, val] of Object.entries(raw)) {
     const v = (val ?? {}) as Record<string, unknown>;
-    if (v.totals && typeof v.totals === "object") {
+    if (v.totals && typeof v.totals === 'object') {
       // New shape (StageBucket) - tolerate missing sub-maps.
       out[slug] = {
         totals: v.totals as Totals,
         byModel: (v.byModel as Record<string, Totals>) ?? {},
         byAgent: (v.byAgent as Record<string, Totals>) ?? {},
       };
-    } else if (v.tokens && typeof v.tokens === "object") {
+    } else if (v.tokens && typeof v.tokens === 'object') {
       // Old shape (flat Totals) - wrap it, no per-model/agent history available.
       out[slug] = { totals: v as unknown as Totals, byModel: {}, byAgent: {} };
     } else {
@@ -861,7 +854,7 @@ function normalizeByStage(
 }
 
 function normalizeUsageAggregate(raw: unknown): UsageAggregate {
-  if (!raw || typeof raw !== "object") return emptyUsageAggregate();
+  if (!raw || typeof raw !== 'object') return emptyUsageAggregate();
   const value = raw as Partial<UsageAggregate> & {
     byStage?: Record<string, unknown>;
   };
@@ -877,7 +870,7 @@ function normalizeAggregateMap(
   raw: Record<string, unknown> | undefined,
 ): Record<string, UsageAggregate> {
   const out: Record<string, UsageAggregate> = {};
-  if (!raw || typeof raw !== "object") return out;
+  if (!raw || typeof raw !== 'object') return out;
   for (const [key, value] of Object.entries(raw)) {
     out[key] = normalizeUsageAggregate(value);
   }
@@ -888,14 +881,12 @@ function normalizeWorkflowMap(
   raw: Record<string, unknown> | undefined,
 ): Record<string, WorkflowUsage> {
   const out: Record<string, WorkflowUsage> = {};
-  if (!raw || typeof raw !== "object") return out;
+  if (!raw || typeof raw !== 'object') return out;
   for (const [key, value] of Object.entries(raw)) {
     const aggregate = normalizeUsageAggregate(value);
     const sessions =
-      value && typeof value === "object"
-        ? normalizeAggregateMap(
-            (value as { sessions?: Record<string, unknown> }).sessions,
-          )
+      value && typeof value === 'object'
+        ? normalizeAggregateMap((value as { sessions?: Record<string, unknown> }).sessions)
         : {};
     out[key] = { ...aggregate, sessions };
   }
@@ -910,15 +901,13 @@ function normalizeWorkflowMap(
 // legacy per-line counter, so we treat the whole ledger as pre-v2. An empty
 // cursors map is NOT a downgrade signal (a fresh ledger has none yet); the
 // schemaVersion check is authoritative there.
-function cursorsLackByteOffset(
-  cursors: Record<string, unknown> | undefined,
-): boolean {
-  if (!cursors || typeof cursors !== "object") return false;
+function cursorsLackByteOffset(cursors: Record<string, unknown> | undefined): boolean {
+  if (!cursors || typeof cursors !== 'object') return false;
   for (const c of Object.values(cursors)) {
     if (
       c === null ||
-      typeof c !== "object" ||
-      typeof (c as { byteOffset?: unknown }).byteOffset !== "number"
+      typeof c !== 'object' ||
+      typeof (c as { byteOffset?: unknown }).byteOffset !== 'number'
     ) {
       return true;
     }
@@ -940,7 +929,7 @@ function cursorsLackByteOffset(
 export function loadLedger(projectDir: string): Ledger {
   let raw: string;
   try {
-    raw = readFileSync(ledgerPath(projectDir), "utf-8");
+    raw = readFileSync(ledgerPath(projectDir), 'utf-8');
   } catch {
     return emptyLedger();
   }
@@ -951,15 +940,11 @@ export function loadLedger(projectDir: string): Ledger {
       cursors?: Record<string, unknown>;
       workflows?: Record<string, unknown>;
     };
-    if (!parsed || typeof parsed !== "object") return emptyLedger();
+    if (!parsed || typeof parsed !== 'object') return emptyLedger();
     // Migration reset: an older ledger cannot supply the current ownership and
     // counting guarantees, so discard and rebuild rather than folding onto it.
-    const onDiskVersion =
-      typeof parsed.schemaVersion === "number" ? parsed.schemaVersion : 0;
-    if (
-      onDiskVersion < CURRENT_SCHEMA_VERSION ||
-      cursorsLackByteOffset(parsed.cursors)
-    ) {
+    const onDiskVersion = typeof parsed.schemaVersion === 'number' ? parsed.schemaVersion : 0;
+    if (onDiskVersion < CURRENT_SCHEMA_VERSION || cursorsLackByteOffset(parsed.cursors)) {
       return emptyLedger();
     }
     // Merge onto an empty ledger so a partial/old file can't crash a consumer.
@@ -984,14 +969,14 @@ function addInto(t: Totals, row: UsageRow): Totals {
   t.tokens.cacheCreate5m += row.counts.cacheCreate5m;
   t.tokens.cacheCreate1h += row.counts.cacheCreate1h;
   t.tokens.cacheRead += row.counts.cacheRead;
-  if (typeof row.usd === "number" && Number.isFinite(row.usd)) t.usd += row.usd;
+  if (typeof row.usd === 'number' && Number.isFinite(row.usd)) t.usd += row.usd;
   return t;
 }
 
 // The bucket key for byModel: the normalized rate-table key when known, else the
 // raw model string, else "unknown". Keeps unknown-model tokens visible.
 function modelBucketKey(row: UsageRow): string {
-  return normalizeModel(row.model) ?? row.model ?? "unknown";
+  return normalizeModel(row.model) ?? row.model ?? 'unknown';
 }
 
 function foldRowIntoAggregate(
@@ -1001,7 +986,7 @@ function foldRowIntoAggregate(
 ): void {
   addInto(aggregate.totals, row);
   const mk = modelBucketKey(row);
-  const ak = row.agentType ?? "subagent";
+  const ak = row.agentType ?? 'subagent';
   aggregate.byModel[mk] = addInto(aggregate.byModel[mk] ?? emptyTotals(), row);
   aggregate.byAgent[ak] = addInto(aggregate.byAgent[ak] ?? emptyTotals(), row);
   if (stageSlug) {
@@ -1036,17 +1021,17 @@ function foldRowIntoLedger(
   ledger.workflows[workflowKey] = workflow;
 }
 
-const USAGE_LOCK_INTENT = "__usage-ledger__";
-const USAGE_LOCK_SPACE = "__runtime__";
+const USAGE_LOCK_INTENT = '__usage-ledger__';
+const USAGE_LOCK_SPACE = '__runtime__';
 // The directory lock's stale-reaper restore gap can admit two holders on Win32.
 // A kernel mutex closes that gap and transfers ownership after an abandoned owner.
 const WIN32_USAGE_MUTEX =
-  process.platform === "win32"
-    ? dlopen("kernel32.dll", {
-        CreateMutexW: { args: ["ptr", "i32", "ptr"], returns: "ptr" },
-        WaitForSingleObject: { args: ["ptr", "u32"], returns: "u32" },
-        ReleaseMutex: { args: ["ptr"], returns: "i32" },
-        CloseHandle: { args: ["ptr"], returns: "i32" },
+  process.platform === 'win32'
+    ? dlopen('kernel32.dll', {
+        CreateMutexW: { args: ['ptr', 'i32', 'ptr'], returns: 'ptr' },
+        WaitForSingleObject: { args: ['ptr', 'u32'], returns: 'u32' },
+        ReleaseMutex: { args: ['ptr'], returns: 'i32' },
+        CloseHandle: { args: ['ptr'], returns: 'i32' },
       })
     : null;
 
@@ -1060,7 +1045,10 @@ const USAGE_MUTEX_WAIT_MS = DEFAULT_SUBPROCESS_TIMEOUT_MS;
 export function usageTrace(phase: string, detail?: Record<string, unknown>): void {
   if (!process.env.AIDLC_HOOK_TRACE_DIR) return;
   try {
-    (require("./aidlc-hook-trace.ts") as typeof import("./aidlc-hook-trace.ts")).hookTrace(phase, detail);
+    (require('./aidlc-hook-trace.ts') as typeof import('./aidlc-hook-trace.ts')).hookTrace(
+      phase,
+      detail,
+    );
   } catch {
     // Diagnostics only.
   }
@@ -1068,39 +1056,30 @@ export function usageTrace(phase: string, detail?: Record<string, unknown>): voi
 
 function withUsageLedgerLock(projectDir: string, fn: () => Ledger): Ledger {
   if (WIN32_USAGE_MUTEX !== null) {
-    const identity = auditLockIdentity(
-      projectDir,
-      USAGE_LOCK_INTENT,
-      USAGE_LOCK_SPACE,
-    );
-    const hash = createHash("sha256").update(identity).digest("hex").slice(0, 32);
-    const name = Buffer.from(`Global\\aidlc-usage-${hash}\0`, "utf16le");
+    const identity = auditLockIdentity(projectDir, USAGE_LOCK_INTENT, USAGE_LOCK_SPACE);
+    const hash = createHash('sha256').update(identity).digest('hex').slice(0, 32);
+    const name = Buffer.from(`Global\\aidlc-usage-${hash}\0`, 'utf16le');
     const handle = WIN32_USAGE_MUTEX.symbols.CreateMutexW(null, 0, ptr(name));
     if (handle === null) {
-      throw new Error("Failed to create the Windows usage-ledger mutex");
+      throw new Error('Failed to create the Windows usage-ledger mutex');
     }
-    usageTrace("usage-lock-wait", { lock: "win32-mutex", boundMs: USAGE_MUTEX_WAIT_MS });
+    usageTrace('usage-lock-wait', { lock: 'win32-mutex', boundMs: USAGE_MUTEX_WAIT_MS });
     const waitStarted = Date.now();
-    const waitResult = WIN32_USAGE_MUTEX.symbols.WaitForSingleObject(
-      handle,
-      USAGE_MUTEX_WAIT_MS,
-    );
-    usageTrace("usage-lock-wait-end", { result: waitResult, waitedMs: Date.now() - waitStarted });
+    const waitResult = WIN32_USAGE_MUTEX.symbols.WaitForSingleObject(handle, USAGE_MUTEX_WAIT_MS);
+    usageTrace('usage-lock-wait-end', { result: waitResult, waitedMs: Date.now() - waitStarted });
     if (waitResult !== WAIT_OBJECT_0 && waitResult !== WAIT_ABANDONED) {
       WIN32_USAGE_MUTEX.symbols.CloseHandle(handle);
-      throw new Error(
-        `Failed to acquire the Windows usage-ledger mutex: ${waitResult}`,
-      );
+      throw new Error(`Failed to acquire the Windows usage-ledger mutex: ${waitResult}`);
     }
     try {
       return fn();
     } finally {
       WIN32_USAGE_MUTEX.symbols.ReleaseMutex(handle);
       WIN32_USAGE_MUTEX.symbols.CloseHandle(handle);
-      usageTrace("usage-lock-released");
+      usageTrace('usage-lock-released');
     }
   }
-  usageTrace("usage-lock-wait", { lock: "audit-lock", boundMs: USAGE_MUTEX_WAIT_MS });
+  usageTrace('usage-lock-wait', { lock: 'audit-lock', boundMs: USAGE_MUTEX_WAIT_MS });
   const waitStarted = Date.now();
   let acquired = false;
   try {
@@ -1108,7 +1087,7 @@ function withUsageLedgerLock(projectDir: string, fn: () => Ledger): Ledger {
       projectDir,
       () => {
         acquired = true;
-        usageTrace("usage-lock-wait-end", { waitedMs: Date.now() - waitStarted });
+        usageTrace('usage-lock-wait-end', { waitedMs: Date.now() - waitStarted });
         return fn();
       },
       USAGE_LOCK_INTENT,
@@ -1117,7 +1096,7 @@ function withUsageLedgerLock(projectDir: string, fn: () => Ledger): Ledger {
       25,
     );
   } finally {
-    usageTrace(acquired ? "usage-lock-released" : "usage-lock-not-acquired");
+    usageTrace(acquired ? 'usage-lock-released' : 'usage-lock-not-acquired');
   }
 }
 
@@ -1145,10 +1124,8 @@ export function updateLedger(
 ): Ledger {
   return withUsageLedgerLock(projectDir, () => {
     const ledger = loadLedger(projectDir);
-    const sessionKey =
-      context.sessionKey ?? sessionUsageKey(undefined, context.sessionId);
-    const workflowKey =
-      context.workflowKey ?? intentUsageKey(projectDir, context.sessionId);
+    const sessionKey = context.sessionKey ?? sessionUsageKey(undefined, context.sessionId);
+    const workflowKey = context.workflowKey ?? intentUsageKey(projectDir, context.sessionId);
 
     // 1. Group by sourceKey, preserving file order within each group.
     const groups = new Map<string, UsageRow[]>();
@@ -1192,8 +1169,7 @@ export function updateLedger(
       ledger.cursors[sourceKey] = {
         lastUuid: last.uuid,
         lastTimestamp: last.timestamp,
-        lastMessageId:
-          last.msgId || ledger.cursors[sourceKey]?.lastMessageId || "",
+        lastMessageId: last.msgId || ledger.cursors[sourceKey]?.lastMessageId || '',
         byteOffset: prevOffset,
       };
     }
@@ -1219,8 +1195,8 @@ export function updateLedger(
 // import a hook, and the metrics reader un-abbreviates this same form). One
 // decimal at k/M scale, trailing ".0" trimmed.
 function fmtTokensCompact(n: number): string {
-  if (!Number.isFinite(n) || n <= 0) return "0";
-  const trim = (s: string): string => s.replace(/\.0$/, "");
+  if (!Number.isFinite(n) || n <= 0) return '0';
+  const trim = (s: string): string => s.replace(/\.0$/, '');
   if (n >= 1e6) return `${trim((n / 1e6).toFixed(1))}M`;
   if (n >= 1e3) return `${trim((n / 1e3).toFixed(1))}k`;
   return String(Math.round(n));
@@ -1236,7 +1212,7 @@ function formatByCost(buckets: Record<string, Totals>): string {
   for (const [key, t] of Object.entries(buckets)) {
     if (t.usd > 0) parts.push(`${key}=${t.usd.toFixed(2)}`);
   }
-  return parts.join("; ");
+  return parts.join('; ');
 }
 
 // Format the per-MODEL cost breakdown with null-visibility: a known
@@ -1249,7 +1225,7 @@ function formatModelCost(buckets: Record<string, Totals>): string {
   for (const [key, t] of Object.entries(buckets)) {
     parts.push(key in rates ? `${key}=${t.usd.toFixed(2)}` : `${key}=null`);
   }
-  return parts.join("; ");
+  return parts.join('; ');
 }
 
 // Format a per-key TOKEN breakdown - `k=in/out/cacheRead/cacheWrite; k2=...`
@@ -1273,7 +1249,7 @@ function formatByTokens(buckets: Record<string, Totals>): string {
       `${key}=${fmtTokensCompact(input)}/${fmtTokensCompact(output)}/${fmtTokensCompact(cacheRead)}/${fmtTokensCompact(cacheWrite)}`,
     );
   }
-  return parts.join("; ");
+  return parts.join('; ');
 }
 
 // Whether a stage bucket carries any priceable (known-model) sub-bucket.
@@ -1286,11 +1262,7 @@ function hasKnownModel(byModel: Record<string, Totals>): boolean {
 function hasAnyTokens(t: Totals): boolean {
   const c = t.tokens;
   return (
-    c.input > 0 ||
-    c.output > 0 ||
-    c.cacheCreate5m > 0 ||
-    c.cacheCreate1h > 0 ||
-    c.cacheRead > 0
+    c.input > 0 || c.output > 0 || c.cacheCreate5m > 0 || c.cacheCreate1h > 0 || c.cacheRead > 0
   );
 }
 
@@ -1308,33 +1280,33 @@ function hasAnyTokens(t: Totals): boolean {
 // (in/out/cacheRead/cacheWrite) per model and per agent, so the breakdowns are
 // token-aware, not cost-only.
 function aggregateUsageAuditFields(
-  stage: Pick<UsageAggregate, "totals" | "byModel" | "byAgent">,
+  stage: Pick<UsageAggregate, 'totals' | 'byModel' | 'byAgent'>,
 ): Record<string, string> {
   const t = stage.totals;
   const fields: Record<string, string> = {
-    "Tokens In": String(t.tokens.input),
-    "Tokens Out": String(t.tokens.output),
-    "Cache Read": String(t.tokens.cacheRead),
-    "Cache Write": String(t.tokens.cacheCreate5m + t.tokens.cacheCreate1h),
+    'Tokens In': String(t.tokens.input),
+    'Tokens Out': String(t.tokens.output),
+    'Cache Read': String(t.tokens.cacheRead),
+    'Cache Write': String(t.tokens.cacheCreate5m + t.tokens.cacheCreate1h),
   };
   // Cost USD - three-state. Priced => 2dp; unpriceable-but-used => "null";
   // genuinely no usage => omitted.
   if (t.usd > 0 || hasKnownModel(stage.byModel)) {
-    fields["Cost USD"] = t.usd.toFixed(2);
+    fields['Cost USD'] = t.usd.toFixed(2);
   } else if (hasAnyTokens(t)) {
-    fields["Cost USD"] = "null"; // recorded usage, all unknown-model => unpriceable
+    fields['Cost USD'] = 'null'; // recorded usage, all unknown-model => unpriceable
   }
   // Stage-scoped breakdowns - read the stage's OWN sub-maps, never the global
   // byModel/byAgent (those sum every stage and would contradict Cost USD).
   const byModel = formatModelCost(stage.byModel);
-  if (byModel) fields["By Model"] = byModel;
+  if (byModel) fields['By Model'] = byModel;
   const byAgent = formatByCost(stage.byAgent);
-  if (byAgent) fields["By Agent"] = byAgent;
+  if (byAgent) fields['By Agent'] = byAgent;
   // Token counts grouped by model and by agent (in/out/cacheRead/cacheWrite).
   const tokModel = formatByTokens(stage.byModel);
-  if (tokModel) fields["Tokens By Model"] = tokModel;
+  if (tokModel) fields['Tokens By Model'] = tokModel;
   const tokAgent = formatByTokens(stage.byAgent);
-  if (tokAgent) fields["Tokens By Agent"] = tokAgent;
+  if (tokAgent) fields['Tokens By Agent'] = tokAgent;
   return fields;
 }
 
@@ -1344,8 +1316,7 @@ export function stageUsageAuditFields(
   workflowKey: string = intentUsageKey(projectDir),
 ): Record<string, string> {
   if (usageTrackingDisabled()) return {};
-  const stage =
-    loadLedger(projectDir).workflows[workflowKey]?.byStage[stageSlug];
+  const stage = loadLedger(projectDir).workflows[workflowKey]?.byStage[stageSlug];
   return stage ? aggregateUsageAuditFields(stage) : {};
 }
 
@@ -1355,9 +1326,7 @@ export function workflowUsageAuditFields(
 ): Record<string, string> {
   if (usageTrackingDisabled()) return {};
   const workflow = loadLedger(projectDir).workflows[workflowKey];
-  return workflow && hasAnyTokens(workflow.totals)
-    ? aggregateUsageAuditFields(workflow)
-    : {};
+  return workflow && hasAnyTokens(workflow.totals) ? aggregateUsageAuditFields(workflow) : {};
 }
 
 export function sessionUsageAggregate(
@@ -1370,12 +1339,8 @@ export function sessionUsageAggregate(
   const resolvedTranscript =
     transcriptPath ?? (sessionId ? readCurrentTranscriptPath(projectDir, sessionId) : null);
   const sessionKey = sessionUsageKey(resolvedTranscript ?? undefined, sessionId);
-  const resolvedWorkflowKey =
-    workflowKey ?? intentUsageKey(projectDir, sessionId);
-  return (
-    loadLedger(projectDir).workflows[resolvedWorkflowKey]?.sessions[sessionKey] ??
-    null
-  );
+  const resolvedWorkflowKey = workflowKey ?? intentUsageKey(projectDir, sessionId);
+  return loadLedger(projectDir).workflows[resolvedWorkflowKey]?.sessions[sessionKey] ?? null;
 }
 
 // ===========================================================================
@@ -1385,7 +1350,7 @@ export function sessionUsageAggregate(
 // Normalise a session id to a safe filename segment (mirrors aidlc-record-core's
 // sessionRecordPath sanitisation) so a host-supplied id can't escape the dir.
 function safeSessionSegment(sessionId: string): string {
-  return sessionId.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
+  return sessionId.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
 // Atomically persist the live transcript path so transcript-blind CLI tools
@@ -1409,15 +1374,9 @@ export function writeCurrentTranscriptPath(
   const seg = safeSessionSegment(sessionId);
   try {
     if (seg) {
-      writeFileAtomic(
-        join(sessionsDir(projectDir), `${seg}.transcript`),
-        transcriptPath,
-      );
+      writeFileAtomic(join(sessionsDir(projectDir), `${seg}.transcript`), transcriptPath);
     }
-    writeFileAtomic(
-      join(sessionsDir(projectDir), "current.transcript"),
-      transcriptPath,
-    );
+    writeFileAtomic(join(sessionsDir(projectDir), 'current.transcript'), transcriptPath);
   } catch {
     /* best-effort */
   }
@@ -1426,20 +1385,17 @@ export function writeCurrentTranscriptPath(
 // Read back the persisted transcript path. With a sessionId, reads the
 // session-scoped file; without one, falls back to `current.transcript`. Returns
 // null if absent/empty. Never throws.
-export function readCurrentTranscriptPath(
-  projectDir: string,
-  sessionId?: string,
-): string | null {
+export function readCurrentTranscriptPath(projectDir: string, sessionId?: string): string | null {
   const candidates: string[] = [];
   if (sessionId) {
     const seg = safeSessionSegment(sessionId);
     if (seg) candidates.push(join(sessionsDir(projectDir), `${seg}.transcript`));
   } else {
-    candidates.push(join(sessionsDir(projectDir), "current.transcript"));
+    candidates.push(join(sessionsDir(projectDir), 'current.transcript'));
   }
   for (const path of candidates) {
     try {
-      const raw = readFileSync(path, "utf-8").trim();
+      const raw = readFileSync(path, 'utf-8').trim();
       if (raw) return raw;
     } catch {
       /* try next candidate */
@@ -1469,14 +1425,10 @@ type ChunkRead = {
 // byte safe - offsets are byte positions, never char indices). Returns the
 // complete lines in that window, each line's absolute byte start, and the
 // advanced byte offset. Never throws.
-function readChunkFromOffset(
-  path: string,
-  byteOffset: number,
-  flush: boolean,
-): ChunkRead | null {
+function readChunkFromOffset(path: string, byteOffset: number, flush: boolean): ChunkRead | null {
   let fd: number;
   try {
-    fd = openSync(path, "r");
+    fd = openSync(path, 'r');
   } catch {
     return null; // file absent / unreadable
   }
@@ -1511,7 +1463,7 @@ function readChunkFromOffset(
     let lineStart = 0;
     for (let idx = 0; idx <= lastNl; idx++) {
       if (chunk[idx] === 0x0a) {
-        lines.push(chunk.subarray(lineStart, idx).toString("utf-8"));
+        lines.push(chunk.subarray(lineStart, idx).toString('utf-8'));
         lineByteStarts.push(start + lineStart);
         lineStart = idx + 1;
       }
@@ -1522,7 +1474,7 @@ function readChunkFromOffset(
     // appended `\n`. Parse only syntactically complete JSON at EOF; malformed
     // trailing bytes keep the old offset so a later append can complete them.
     if (flush && trailingPartial) {
-      const trailing = chunk.subarray(lineStart).toString("utf-8");
+      const trailing = chunk.subarray(lineStart).toString('utf-8');
       try {
         JSON.parse(trailing);
         lines.push(trailing);
@@ -1643,9 +1595,9 @@ function foldFileIntoLedger(
   attributeAgents(toFold, metaByAgentId);
 
   const newCursor = {
-    lastUuid: cursor?.lastUuid ?? "",
-    lastTimestamp: cursor?.lastTimestamp ?? "",
-    lastMessageId: cursor?.lastMessageId ?? "",
+    lastUuid: cursor?.lastUuid ?? '',
+    lastTimestamp: cursor?.lastTimestamp ?? '',
+    lastMessageId: cursor?.lastMessageId ?? '',
     byteOffset: newByteOffset,
     pending: chunk.reset ? undefined : cursor?.pending,
   };
@@ -1654,9 +1606,7 @@ function foldFileIntoLedger(
   for (let i = 0; i < toFold.length; i++) {
     const group = groups[i];
     const captured =
-      i === 0 &&
-      priorPending !== undefined &&
-      priorPending.byteOffset === group.byteStart
+      i === 0 && priorPending !== undefined && priorPending.byteOffset === group.byteStart
         ? priorPending
         : null;
     foldRowIntoLedger(
@@ -1702,13 +1652,13 @@ function foldFileIntoLedger(
 // Fold modes. `holdback` retains every file's last group for PostToolUse;
 // `seal-main` closes only the main group; `flush-all` closes every complete
 // group at an engine boundary or Stop.
-export type FoldMode = "holdback" | "seal-main" | "flush-all";
+export type FoldMode = 'holdback' | 'seal-main' | 'flush-all';
 
 export function foldTranscriptIntoLedger(
   projectDir: string,
   transcriptPath: string,
   stageSlug: string | null,
-  modeOrFlush: FoldMode | boolean = "holdback",
+  modeOrFlush: FoldMode | boolean = 'holdback',
   context: UsageContext = {},
 ): Ledger {
   // Kill switch: the producer writes nothing (existing ledger left untouched).
@@ -1716,29 +1666,22 @@ export function foldTranscriptIntoLedger(
   try {
     return withUsageLedgerLock(projectDir, () => {
       const mode: FoldMode =
-        typeof modeOrFlush === "boolean"
-          ? modeOrFlush
-            ? "flush-all"
-            : "holdback"
-          : modeOrFlush;
-      const sessionKey =
-        context.sessionKey ??
-        sessionUsageKey(transcriptPath, context.sessionId);
-      const workflowKey =
-        context.workflowKey ?? intentUsageKey(projectDir, context.sessionId);
+        typeof modeOrFlush === 'boolean' ? (modeOrFlush ? 'flush-all' : 'holdback') : modeOrFlush;
+      const sessionKey = context.sessionKey ?? sessionUsageKey(transcriptPath, context.sessionId);
+      const workflowKey = context.workflowKey ?? intentUsageKey(projectDir, context.sessionId);
       const ledger = loadLedger(projectDir);
 
       // Main transcript.
       foldFileIntoLedger(
         ledger,
-        "main",
+        'main',
         transcriptPath,
         null,
         {},
         stageSlug,
         sessionKey,
         workflowKey,
-        mode !== "holdback",
+        mode !== 'holdback',
       );
 
       // Each sibling sub-agent file, with its sidecar agentType map (rebuilt each
@@ -1748,18 +1691,18 @@ export function foldTranscriptIntoLedger(
       try {
         if (existsSync(subDir)) {
           entries = readdirSync(subDir).filter(
-            (f) => f.startsWith("agent-") && f.endsWith(".jsonl"),
+            (f) => f.startsWith('agent-') && f.endsWith('.jsonl'),
           );
         }
       } catch {
         entries = [];
       }
       for (const file of entries) {
-        const agentId = file.replace(/^agent-/, "").replace(/\.jsonl$/, "");
+        const agentId = file.replace(/^agent-/, '').replace(/\.jsonl$/, '');
         const full = join(subDir, file);
         const metaByAgentId: Record<string, string> = {};
         const meta = readMetaSidecar(full);
-        if (meta && typeof meta.agentType === "string" && meta.agentType) {
+        if (meta && typeof meta.agentType === 'string' && meta.agentType) {
           metaByAgentId[agentId] = meta.agentType;
         }
         foldFileIntoLedger(
@@ -1771,7 +1714,7 @@ export function foldTranscriptIntoLedger(
           stageSlug,
           sessionKey,
           workflowKey,
-          mode === "flush-all",
+          mode === 'flush-all',
         );
       }
 
@@ -1795,14 +1738,17 @@ export function foldTranscriptIntoLedger(
 function ledgerOnDiskIsCurrent(projectDir: string): boolean {
   let raw: string;
   try {
-    raw = readFileSync(ledgerPath(projectDir), "utf-8");
+    raw = readFileSync(ledgerPath(projectDir), 'utf-8');
   } catch {
     return true;
   }
   try {
-    const parsed = JSON.parse(raw) as { schemaVersion?: unknown; cursors?: Record<string, unknown> } | null;
-    if (!parsed || typeof parsed !== "object") return false;
-    const onDiskVersion = typeof parsed.schemaVersion === "number" ? parsed.schemaVersion : 0;
+    const parsed = JSON.parse(raw) as {
+      schemaVersion?: unknown;
+      cursors?: Record<string, unknown>;
+    } | null;
+    if (!parsed || typeof parsed !== 'object') return false;
+    const onDiskVersion = typeof parsed.schemaVersion === 'number' ? parsed.schemaVersion : 0;
     return onDiskVersion >= CURRENT_SCHEMA_VERSION && !cursorsLackByteOffset(parsed.cursors);
   } catch {
     return false;
@@ -1824,7 +1770,8 @@ export function skipTranscriptUsage(projectDir: string, transcriptPath: string):
       try {
         if (existsSync(subDir)) {
           for (const file of readdirSync(subDir)) {
-            if (file.startsWith("agent-") && file.endsWith(".jsonl")) files.push(join(subDir, file));
+            if (file.startsWith('agent-') && file.endsWith('.jsonl'))
+              files.push(join(subDir, file));
           }
         }
       } catch {
@@ -1841,9 +1788,9 @@ export function skipTranscriptUsage(projectDir: string, transcriptPath: string):
         const cursor = ledger.cursors[path];
         if (cursor && cursor.byteOffset === size && cursor.pending === undefined) continue;
         ledger.cursors[path] = {
-          lastUuid: cursor?.lastUuid ?? "",
-          lastTimestamp: cursor?.lastTimestamp ?? "",
-          lastMessageId: cursor?.lastMessageId ?? "",
+          lastUuid: cursor?.lastUuid ?? '',
+          lastTimestamp: cursor?.lastTimestamp ?? '',
+          lastMessageId: cursor?.lastMessageId ?? '',
           byteOffset: size,
         };
         moved = true;

@@ -13,13 +13,13 @@ Practical principles for designing consistent, predictable, and evolvable HTTP A
 
 ## HTTP Method Semantics
 
-| Method | Purpose | Idempotent | Safe |
-|--------|---------|------------|------|
-| GET | Retrieve resource(s) | Yes | Yes |
-| POST | Create a resource or trigger a process | No | No |
-| PUT | Full replace of a resource | Yes | No |
-| PATCH | Partial update of a resource | No* | No |
-| DELETE | Remove a resource | Yes | No |
+| Method | Purpose                                | Idempotent | Safe |
+| ------ | -------------------------------------- | ---------- | ---- |
+| GET    | Retrieve resource(s)                   | Yes        | Yes  |
+| POST   | Create a resource or trigger a process | No         | No   |
+| PUT    | Full replace of a resource             | Yes        | No   |
+| PATCH  | Partial update of a resource           | No*        | No   |
+| DELETE | Remove a resource                      | Yes        | No   |
 
 Use POST for actions that do not map to CRUD: `POST /orders/{id}/cancel`.
 
@@ -46,9 +46,7 @@ Use a consistent envelope for every error. Include a machine-readable code, a hu
   "error": {
     "code": "VALIDATION_FAILED",
     "message": "One or more fields failed validation.",
-    "details": [
-      { "field": "email", "reason": "Must be a valid email address." }
-    ],
+    "details": [{ "field": "email", "reason": "Must be a valid email address." }],
     "requestId": "abc-123"
   }
 }

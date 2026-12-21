@@ -46,10 +46,10 @@ import {
   rmSync,
   type Stats,
   writeFileSync,
-} from "node:fs";
-import { createHash } from "node:crypto";
-import { homedir } from "node:os";
-import { basename, join, sep } from "node:path";
+} from 'node:fs';
+import { createHash } from 'node:crypto';
+import { homedir } from 'node:os';
+import { basename, join, sep } from 'node:path';
 import {
   activeSpace,
   auditBlockField,
@@ -72,15 +72,19 @@ import {
   runtimeGraphPath,
   stateFilePath,
   stopHookDir,
-} from "./aidlc-lib.ts";
-import { SECRET_SHAPES } from "./aidlc-audit.ts";
-import { aidlcToolInvocation, entrySkillInvocation, workspaceEngineFile } from "./aidlc-runtime-paths.ts";
-import { AIDLC_VERSION } from "./aidlc-version.ts";
-import { type ArchiveEntry, createTarGz } from "./aidlc-archive.ts";
+} from './aidlc-lib.ts';
+import { SECRET_SHAPES } from './aidlc-audit.ts';
+import {
+  aidlcToolInvocation,
+  entrySkillInvocation,
+  workspaceEngineFile,
+} from './aidlc-runtime-paths.ts';
+import { AIDLC_VERSION } from './aidlc-version.ts';
+import { type ArchiveEntry, createTarGz } from './aidlc-archive.ts';
 
 // The bundle format version — bumped when the report/manifest/evidence SHAPE
 // changes so a maintainer reading an old bundle knows what to expect.
-export const BUNDLE_SCHEMA_VERSION = "2";
+export const BUNDLE_SCHEMA_VERSION = '2';
 
 // Caps. A diagnostic bundle should never approach the size of the thing it is
 // meant to replace; a runaway audit or a pathological graph is truncated with a
@@ -96,7 +100,7 @@ export const LONG_STAGE_MS = 6 * 60 * 60 * 1000; // 6h
 // Shared diagnostic model
 // ===========================================================================
 
-export type Severity = "info" | "warning" | "error";
+export type Severity = 'info' | 'warning' | 'error';
 
 // The single structured finding shape shared by the live doctor report and the
 // exported bundle (issue #575 "Shared Diagnostic Model"). `evidence` carries
@@ -121,7 +125,7 @@ export interface LegacyDoctorResult {
   label: string;
   fix?: string;
   id?: string;
-  severity?: Severity | "warn";
+  severity?: Severity | 'warn';
   exportLabel?: string;
 }
 
@@ -131,10 +135,10 @@ export interface LegacyDoctorResult {
 export function findingIdFromLabel(label: string): string {
   const head = label.split(/[:(—]/)[0].trim().toLowerCase();
   const slug = head
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
     .slice(0, 48);
-  return slug.length > 0 ? slug : "check";
+  return slug.length > 0 ? slug : 'check';
 }
 
 // Lift a live row into the shared model. Explicit id/severity win; legacy rows
@@ -143,11 +147,9 @@ export function findingIdFromLabel(label: string): string {
 // your workspace") is never safe to automate.
 export function adaptLegacyResult(r: LegacyDoctorResult): DoctorFinding {
   const advisory = /\(advisory\)/i.test(r.label);
-  const explicit: Severity | undefined =
-    r.severity === "warn" ? "warning" : r.severity;
-  const severity: Severity =
-    explicit ?? (!r.pass ? "error" : advisory ? "warning" : "info");
-  const remedy = r.fix ?? "";
+  const explicit: Severity | undefined = r.severity === 'warn' ? 'warning' : r.severity;
+  const severity: Severity = explicit ?? (!r.pass ? 'error' : advisory ? 'warning' : 'info');
+  const remedy = r.fix ?? '';
   return {
     id: r.id ?? findingIdFromLabel(r.label),
     severity,
@@ -176,7 +178,7 @@ export function isRecoveryBypass(remedy: string): boolean {
 // id) so two occurrences of the same id stay correlatable in the bundle while
 // the original value never appears.
 export function shortHash(value: string): string {
-  return createHash("sha256").update(value).digest("hex").slice(0, 8);
+  return createHash('sha256').update(value).digest('hex').slice(0, 8);
 }
 
 export interface RedactionContext {
@@ -205,7 +207,11 @@ export function newRedactionContext(projectDir: string): RedactionContext {
 // (acceptable); a miss leaks a secret (not). Applied to every emitted string.
 const SECRET_PATTERNS: Array<{ rule: string; re: RegExp; replace: string }> = [
   ...SECRET_SHAPES.map(({ rule, re, doctor }) => ({ rule, re, replace: doctor })),
-  { rule: "bearer-token", re: /\bBearer\s+[A-Za-z0-9._~+/=-]{12,}\b/g, replace: "Bearer <redacted-token>" },
+  {
+    rule: 'bearer-token',
+    re: /\bBearer\s+[A-Za-z0-9._~+/=-]{12,}\b/g,
+    replace: 'Bearer <redacted-token>',
+  },
   {
     // Matches `password=hunter2`, JSON-shaped `"password": "hunter2"`, AND the
     // JSON-ESCAPED form `{\"password\":\"hunter2\"}` that arises when a secret
@@ -216,16 +222,16 @@ const SECRET_PATTERNS: Array<{ rule: string; re: RegExp; replace: string }> = [
     // punctuation (@#$%^&*!) so `password=p@ssw0rd!` is caught. Over-redaction
     // of a benign value is acceptable per this module's stated bias; a miss is
     // not. Whole JSON documents are redacted post-serialization.
-    rule: "assignment-secret",
+    rule: 'assignment-secret',
     // No trailing quote match: consuming a closing quote corrupted JSON when a
     // secret ended a string value (Arden r4 #2). JSON files now redact before
     // serialization (stageJson) so quotes never reach here for them; dropping
     // the trailing quote also keeps report.md prose intact. Leading `\\?['"]?`
     // still absorbs an opening/escaped quote so the JSON-quoted key form matches.
     re: /\b(api[_-]?key|secret|token|password|passwd|pwd)\b\\?['"]?\s*[:=]\s*\\?['"]?[A-Za-z0-9!@#$%^&*._~+/=-]{6,}/gi,
-    replace: "$1=<redacted>",
+    replace: '$1=<redacted>',
   },
-  { rule: "long-hex-or-b64", re: /\b[A-Fa-f0-9]{40,}\b/g, replace: "<redacted-hex>" },
+  { rule: 'long-hex-or-b64', re: /\b[A-Fa-f0-9]{40,}\b/g, replace: '<redacted-hex>' },
 ];
 
 export function redactSecretPatterns(value: string): string {
@@ -246,12 +252,12 @@ export function redactString(value: string, ctx: RedactionContext): string {
   // Project root before home: the project dir is usually deeper than home, so
   // replacing it first avoids a half-replaced "~/.../project" fragment.
   if (ctx.projectDir && out.includes(ctx.projectDir)) {
-    out = out.split(ctx.projectDir).join("<project>");
-    ctx.rulesApplied.add("project-root");
+    out = out.split(ctx.projectDir).join('<project>');
+    ctx.rulesApplied.add('project-root');
   }
   if (ctx.home && out.includes(ctx.home)) {
-    out = out.split(ctx.home).join("~");
-    ctx.rulesApplied.add("home-dir");
+    out = out.split(ctx.home).join('~');
+    ctx.rulesApplied.add('home-dir');
   }
   // Seeded-id redaction by a SINGLE token scan. Seeded ids are all slug-shaped
   // (intent/stage/agent slugs: [A-Za-z0-9_-]), so we scan the content once for
@@ -266,7 +272,7 @@ export function redactString(value: string, ctx: RedactionContext): string {
     out = out.replace(/[A-Za-z0-9_-]{4,}/g, (tok) => {
       const hash = ctx.idHashes.get(tok);
       if (hash === undefined) return tok;
-      ctx.rulesApplied.add("intent-id");
+      ctx.rulesApplied.add('intent-id');
       return `<id:${hash}>`;
     });
   }
@@ -280,14 +286,13 @@ export function redactString(value: string, ctx: RedactionContext): string {
   return out;
 }
 
-
 // Deep-redact a JSON-able value: strings pass through redactString, arrays and
 // plain objects recurse. Object KEYS are left intact (they are allowlisted
 // field names, not user data); only values are scrubbed.
 export function redactValue(value: unknown, ctx: RedactionContext): unknown {
-  if (typeof value === "string") return redactString(value, ctx);
+  if (typeof value === 'string') return redactString(value, ctx);
   if (Array.isArray(value)) return value.map((v) => redactValue(v, ctx));
-  if (value && typeof value === "object") {
+  if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value)) out[k] = redactValue(v, ctx);
     return out;
@@ -321,9 +326,9 @@ export function parseAuditEvents(audit: string): AuditEvent[] {
   if (!audit.trim()) return events;
   let pos = 0;
   for (const block of audit.split(/\n\s*\n/)) {
-    const event = auditBlockField(block, "Event");
+    const event = auditBlockField(block, 'Event');
     if (!event) continue;
-    const tsRaw = auditBlockField(block, "Timestamp") ?? "";
+    const tsRaw = auditBlockField(block, 'Timestamp') ?? '';
     const ms = tsRaw ? Date.parse(tsRaw) : NaN;
     events.push({ event, timestampMs: ms, timestampRaw: tsRaw, block, pos: pos++ });
   }
@@ -338,14 +343,14 @@ export function parseAuditEvents(audit: string): AuditEvent[] {
 
 // A "?" literal is the report's honest representation of missing evidence —
 // the timeline never infers an event that was not recorded.
-export const UNKNOWN = "unknown";
+export const UNKNOWN = 'unknown';
 
 export interface StageTimelineEntry {
   slug: string;
   startedRaw: string | typeof UNKNOWN;
   completedRaw: string | typeof UNKNOWN; // a skip ends the attempt too, flagged "skipped"
   durationMs: number | null; // null when either endpoint is unknown
-  gate: "approved" | "rejected" | "unresolved" | "none";
+  gate: 'approved' | 'rejected' | 'unresolved' | 'none';
   revisionCount: number | null;
   gapFromPrevMs: number | null; // time between previous stage's end and this start
   abnormal: string[]; // e.g. ["long-duration"], ["incomplete"], ["skipped"]
@@ -380,18 +385,22 @@ export function reconstructTimeline(audit: string, stateContent: string): Timeli
   // → keep all events (a partial/legacy trail is better than an empty report).
   let startIdx = -1;
   for (let i = allEvents.length - 1; i >= 0; i--) {
-    if (allEvents[i].event === "WORKFLOW_STARTED") {
+    if (allEvents[i].event === 'WORKFLOW_STARTED') {
       startIdx = i;
       break;
     }
   }
-  const priorRuns = allEvents.slice(0, Math.max(0, startIdx)).filter((e) => e.event === "WORKFLOW_STARTED").length;
+  const priorRuns = allEvents
+    .slice(0, Math.max(0, startIdx))
+    .filter((e) => e.event === 'WORKFLOW_STARTED').length;
   const events = startIdx >= 0 ? allEvents.slice(startIdx) : allEvents;
   if (priorRuns > 0) {
-    notes.push(`Scoped to the latest of ${priorRuns + 1} recorded workflow runs; earlier runs are omitted.`);
+    notes.push(
+      `Scoped to the latest of ${priorRuns + 1} recorded workflow runs; earlier runs are omitted.`,
+    );
   }
 
-  const workflowStarted = events.find((e) => e.event === "WORKFLOW_STARTED");
+  const workflowStarted = events.find((e) => e.event === 'WORKFLOW_STARTED');
   const status = stateContent ? extractStatus(stateContent) : UNKNOWN;
 
   // Group events by stage slug (the **Stage** field, or **Slug** on some
@@ -399,7 +408,7 @@ export function reconstructTimeline(audit: string, stateContent: string): Timeli
   const byStage = new Map<string, AuditEvent[]>();
   const stageOrder: string[] = [];
   for (const e of events) {
-    const slug = auditBlockField(e.block, "Stage") ?? auditBlockField(e.block, "Slug");
+    const slug = auditBlockField(e.block, 'Stage') ?? auditBlockField(e.block, 'Slug');
     if (!slug) continue;
     if (!byStage.has(slug)) {
       byStage.set(slug, []);
@@ -410,7 +419,9 @@ export function reconstructTimeline(audit: string, stateContent: string): Timeli
 
   // First-wins, the same resolution the drift rule and setCheckbox use: a
   // repeated slug's FIRST line is the one the engine flips.
-  const checkboxBySlug = stateContent ? checkboxStateBySlug(stateContent) : new Map<string, string>();
+  const checkboxBySlug = stateContent
+    ? checkboxStateBySlug(stateContent)
+    : new Map<string, string>();
 
   // Render in CURRENT-ATTEMPT chronological order, not first-seen order. A stage
   // jumped back to (alpha → beta → alpha) has its latest attempt start LATER
@@ -420,7 +431,7 @@ export function reconstructTimeline(audit: string, stateContent: string): Timeli
   // rendered order and the gap arithmetic consistent. Ties (equal/absent starts)
   // fall back to first-seen order via the stableOrder index.
   const attemptStartMs = (slug: string): number => {
-    const i = lastEventIndex(byStage.get(slug)!, "STAGE_STARTED");
+    const i = lastEventIndex(byStage.get(slug)!, 'STAGE_STARTED');
     const ms = i >= 0 ? byStage.get(slug)![i].timestampMs : NaN;
     return Number.isFinite(ms) ? ms : Number.POSITIVE_INFINITY;
   };
@@ -444,18 +455,15 @@ export function reconstructTimeline(audit: string, stateContent: string): Timeli
     // incomplete/in-progress. A skip ends the attempt because the engine skips
     // a started stage on the conditional-skip path, and that stage is settled,
     // not unfinished.
-    const startIdx = lastEventIndex(evs, "STAGE_STARTED");
+    const startIdx = lastEventIndex(evs, 'STAGE_STARTED');
     const started = startIdx >= 0 ? evs[startIdx] : undefined;
-    const isEnd = (e: AuditEvent) => e.event === "STAGE_COMPLETED" || e.event === "STAGE_SKIPPED";
-    const completed =
-      startIdx >= 0 ? evs.slice(startIdx).find(isEnd) : evs.findLast(isEnd);
+    const isEnd = (e: AuditEvent) => e.event === 'STAGE_COMPLETED' || e.event === 'STAGE_SKIPPED';
+    const completed = startIdx >= 0 ? evs.slice(startIdx).find(isEnd) : evs.findLast(isEnd);
     const startedMs = started?.timestampMs ?? NaN;
     const completedMs = completed?.timestampMs ?? NaN;
 
     const durationMs =
-      Number.isFinite(startedMs) && Number.isFinite(completedMs)
-        ? completedMs - startedMs
-        : null;
+      Number.isFinite(startedMs) && Number.isFinite(completedMs) ? completedMs - startedMs : null;
 
     // Gate: the last gate-resolution event for this stage, else "unresolved"
     // when the stage started but never completed and its checkbox is awaiting
@@ -464,16 +472,16 @@ export function reconstructTimeline(audit: string, stateContent: string): Timeli
 
     // Revision count: STAGE_REVISING occurrences, or the state field when the
     // stage is the current one. Null when neither is available.
-    const revisions = evs.filter((e) => e.event === "STAGE_REVISING").length;
+    const revisions = evs.filter((e) => e.event === 'STAGE_REVISING').length;
     const revisionCount = revisions > 0 ? revisions : completed || started ? 0 : null;
 
     const gapFromPrevMs =
       prevEndMs !== null && Number.isFinite(startedMs) ? startedMs - prevEndMs : null;
 
     const abnormal: string[] = [];
-    if (durationMs !== null && durationMs > LONG_STAGE_MS) abnormal.push("long-duration");
-    if (started && !completed) abnormal.push("incomplete");
-    if (completed?.event === "STAGE_SKIPPED") abnormal.push("skipped");
+    if (durationMs !== null && durationMs > LONG_STAGE_MS) abnormal.push('long-duration');
+    if (started && !completed) abnormal.push('incomplete');
+    if (completed?.event === 'STAGE_SKIPPED') abnormal.push('skipped');
 
     stages.push({
       slug,
@@ -489,8 +497,8 @@ export function reconstructTimeline(audit: string, stateContent: string): Timeli
     if (Number.isFinite(completedMs)) prevEndMs = completedMs;
   }
 
-  if (events.length === 0) notes.push("No audit events found - timeline is empty.");
-  if (stateContent === "") notes.push("No state file - status and checkbox cross-checks skipped.");
+  if (events.length === 0) notes.push('No audit events found - timeline is empty.');
+  if (stateContent === '') notes.push('No state file - status and checkbox cross-checks skipped.');
 
   return {
     stages,
@@ -499,11 +507,15 @@ export function reconstructTimeline(audit: string, stateContent: string): Timeli
     // Completed unless something reopened the run since: a stage started, or
     // a Unit's step reopened (aidlc-jump reopen writes its GATE_REJECTED rows
     // with Reopen and no STAGE_STARTED, so only those Units start it over).
-    workflowCompleted: lastEventIndex(events, "WORKFLOW_COMPLETED") !== -1 &&
-      lastEventIndex(events, "WORKFLOW_COMPLETED") > Math.max(
-        lastEventIndex(events, "STAGE_STARTED"),
-        events.findLastIndex((e) => e.event === "GATE_REJECTED" && auditBlockField(e.block, "Reopen") !== null),
-      ),
+    workflowCompleted:
+      lastEventIndex(events, 'WORKFLOW_COMPLETED') !== -1 &&
+      lastEventIndex(events, 'WORKFLOW_COMPLETED') >
+        Math.max(
+          lastEventIndex(events, 'STAGE_STARTED'),
+          events.findLastIndex(
+            (e) => e.event === 'GATE_REJECTED' && auditBlockField(e.block, 'Reopen') !== null,
+          ),
+        ),
     notes,
   };
 }
@@ -519,16 +531,18 @@ function extractStatus(stateContent: string): string {
 }
 
 // The state field where `intent archive` keeps the Status it replaced.
-export const ARCHIVED_FROM_FIELD = "Archived From";
+export const ARCHIVED_FROM_FIELD = 'Archived From';
 
 // Whether the state agrees with a recorded WORKFLOW_COMPLETED: Completed, or a
 // completed workflow the person archived. Both doctor surfaces read it, and so
 // does the finished-work window (keptSinceFinished), whose finish it picks.
 export function stateShowsCompletion(stateContent: string): boolean {
   const status = extractStatus(stateContent);
-  if (status === "Completed") return true;
-  const from = stateContent.match(new RegExp(`^- \\*\\*${ARCHIVED_FROM_FIELD}\\*\\*:\\s*(\\S+)`, "m"))?.[1];
-  return status === "Archived" && from === "Completed";
+  if (status === 'Completed') return true;
+  const from = stateContent.match(
+    new RegExp(`^- \\*\\*${ARCHIVED_FROM_FIELD}\\*\\*:\\s*(\\S+)`, 'm'),
+  )?.[1];
+  return status === 'Archived' && from === 'Completed';
 }
 
 function extractCurrentStage(stateContent: string): string {
@@ -555,11 +569,14 @@ function checkboxStateBySlug(stateContent: string): Map<string, string> {
 // WORKFLOW_STARTED would read a routine jump as drift. Isolated `--single`
 // runs are dropped for the same reason they are dropped everywhere else: they
 // deliberately leave the main workflow's checkboxes untouched.
-export function ledgerStageActivity(audit: string): { started: Set<string>; completed: Set<string> } {
+export function ledgerStageActivity(audit: string): {
+  started: Set<string>;
+  completed: Set<string>;
+} {
   const events = parseAuditEvents(audit);
   let floor = 0;
   for (let i = events.length - 1; i >= 0; i--) {
-    if (events[i].event === "WORKFLOW_STARTED" || events[i].event === "STAGE_JUMPED") {
+    if (events[i].event === 'WORKFLOW_STARTED' || events[i].event === 'STAGE_JUMPED') {
       floor = i;
       break;
     }
@@ -567,11 +584,11 @@ export function ledgerStageActivity(audit: string): { started: Set<string>; comp
   const started = new Set<string>();
   const completed = new Set<string>();
   for (const event of events.slice(floor)) {
-    if (event.event !== "STAGE_STARTED" && event.event !== "STAGE_COMPLETED") continue;
-    if ((auditBlockField(event.block, "Workflow") ?? "").startsWith("single-stage:")) continue;
-    const slug = auditBlockField(event.block, "Stage") ?? auditBlockField(event.block, "Slug");
+    if (event.event !== 'STAGE_STARTED' && event.event !== 'STAGE_COMPLETED') continue;
+    if ((auditBlockField(event.block, 'Workflow') ?? '').startsWith('single-stage:')) continue;
+    const slug = auditBlockField(event.block, 'Stage') ?? auditBlockField(event.block, 'Slug');
     if (!slug) continue;
-    (event.event === "STAGE_STARTED" ? started : completed).add(slug);
+    (event.event === 'STAGE_STARTED' ? started : completed).add(slug);
   }
   return { started, completed };
 }
@@ -588,8 +605,8 @@ export function checkboxIsUnitProjection(stateContent: string, slug: string): bo
 // The exact Stage Progress line edit that brings a pending checkbox back in
 // line with the audit: `[x]` for a stage the audit completed, `[-]` for one it
 // only started.
-function checkboxEdit(slug: string, target: "started" | "completed"): string {
-  return `change \`- [ ] ${slug}\` to \`- [${target === "completed" ? "x" : "-"}] ${slug}\``;
+function checkboxEdit(slug: string, target: 'started' | 'completed'): string {
+  return `change \`- [ ] ${slug}\` to \`- [${target === 'completed' ? 'x' : '-'}] ${slug}\``;
 }
 
 // Gate outcome for a stage: the LATEST gate event wins, honouring order. `evs`
@@ -601,20 +618,20 @@ function checkboxEdit(slug: string, target: "started" | "completed"): string {
 function gateOutcome(
   evs: AuditEvent[],
   checkboxState: string | undefined,
-): StageTimelineEntry["gate"] {
-  let latest: "approved" | "rejected" | "awaiting" | null = null;
+): StageTimelineEntry['gate'] {
+  let latest: 'approved' | 'rejected' | 'awaiting' | null = null;
   for (const e of evs) {
-    if (e.event === "GATE_APPROVED") latest = "approved";
-    else if (e.event === "GATE_REJECTED") latest = "rejected";
-    else if (e.event === "STAGE_AWAITING_APPROVAL") latest = "awaiting";
+    if (e.event === 'GATE_APPROVED') latest = 'approved';
+    else if (e.event === 'GATE_REJECTED') latest = 'rejected';
+    else if (e.event === 'STAGE_AWAITING_APPROVAL') latest = 'awaiting';
     // A stage skipped while its gate was open (a forward jump or a scope
     // change) has no gate left to answer.
-    else if (e.event === "STAGE_SKIPPED" && latest === "awaiting") latest = null;
+    else if (e.event === 'STAGE_SKIPPED' && latest === 'awaiting') latest = null;
   }
-  if (latest === "approved") return "approved";
-  if (latest === "rejected") return "rejected";
-  if (latest === "awaiting" || checkboxState === "awaiting-approval") return "unresolved";
-  return "none";
+  if (latest === 'approved') return 'approved';
+  if (latest === 'rejected') return 'rejected';
+  if (latest === 'awaiting' || checkboxState === 'awaiting-approval') return 'unresolved';
+  return 'none';
 }
 
 // ===========================================================================
@@ -685,11 +702,11 @@ export function runDiagnosis(input: DiagnosisInput): DoctorFinding[] {
   // for the person, which the live report calls healthy waiting (the
   // "Approval gate pending" row in collectDoctorReport), so it rides at info:
   // the report keeps it beside the timeline, and no warning says otherwise.
-  const unresolved = timeline.stages.filter((s) => s.gate === "unresolved");
+  const unresolved = timeline.stages.filter((s) => s.gate === 'unresolved');
   for (const s of unresolved) {
     findings.push({
-      id: "gate-unresolved",
-      severity: "info",
+      id: 'gate-unresolved',
+      severity: 'info',
       summary: `Stage "${hashSlugForDisplay(s.slug)}" has an unresolved approval gate.`,
       evidence: {
         stage: hashSlugForDisplay(s.slug),
@@ -699,7 +716,7 @@ export function runDiagnosis(input: DiagnosisInput): DoctorFinding[] {
       },
       remedy:
         `The workflow is waiting at an approval gate. Resolve it with \`${entrySkillInvocation()}\` ` +
-        "(answer the open question / approve or reject the stage), then continue.",
+        '(answer the open question / approve or reject the stage), then continue.',
       safeToAutomate: false,
     });
   }
@@ -719,14 +736,13 @@ export function runDiagnosis(input: DiagnosisInput): DoctorFinding[] {
   if (recordAbsDir) {
     for (const stage of graphStages) {
       const needs =
-        stage.mode === "mob" ||
-        (stage.mode === "subagent" && stage.support_agents.length > 0);
+        stage.mode === 'mob' || (stage.mode === 'subagent' && stage.support_agents.length > 0);
       if (!needs) continue;
       // Only diagnose a stage the run actually reached (started in the audit or
       // has a checkbox) — a not-yet-run ensemble stage is not a fault.
       const tl = timeline.stages.find((t) => t.slug === stage.slug);
       if (!tl) continue;
-      const contribDir = join(recordAbsDir, stage.phase, stage.slug, "contributions");
+      const contribDir = join(recordAbsDir, stage.phase, stage.slug, 'contributions');
       // Mechanism not in use on this project — no contributions/ dir was ever
       // written for this stage, so there is no evidence contract to enforce.
       if (!existsSync(contribDir)) continue;
@@ -751,14 +767,18 @@ export function runDiagnosis(input: DiagnosisInput): DoctorFinding[] {
       }
       if (problems.length > 0) {
         findings.push({
-          id: "ensemble-evidence-missing",
-          severity: "error",
+          id: 'ensemble-evidence-missing',
+          severity: 'error',
           summary: `Ensemble stage "${hashSlugForDisplay(stage.slug)}" is missing or has malformed collaborator evidence.`,
-          evidence: { stage: hashSlugForDisplay(stage.slug), mode: stage.mode, collaborators: problems },
+          evidence: {
+            stage: hashSlugForDisplay(stage.slug),
+            mode: stage.mode,
+            collaborators: problems,
+          },
           remedy:
-            "Each declared collaborator must write its contribution file with the " +
-            "identity-marker first line before approval. Dispatch the missing " +
-            "collaborator(s) to write their contribution, then re-report.",
+            'Each declared collaborator must write its contribution file with the ' +
+            'identity-marker first line before approval. Dispatch the missing ' +
+            'collaborator(s) to write their contribution, then re-report.',
           safeToAutomate: false,
         });
       }
@@ -775,13 +795,13 @@ export function runDiagnosis(input: DiagnosisInput): DoctorFinding[] {
     const status = extractStatus(stateContent);
     if (status !== UNKNOWN && !stateShowsCompletion(stateContent)) {
       findings.push({
-        id: "state-audit-drift",
-        severity: "error",
+        id: 'state-audit-drift',
+        severity: 'error',
         summary: `Audit recorded WORKFLOW_COMPLETED but state Status=${status}.`,
-        evidence: { auditEvent: "WORKFLOW_COMPLETED", stateStatus: status },
+        evidence: { auditEvent: 'WORKFLOW_COMPLETED', stateStatus: status },
         remedy:
-          "A state write was lost after the audit event landed. Set Status=Completed " +
-          "in aidlc-state.md, or restart the workflow if the state is otherwise inconsistent.",
+          'A state write was lost after the audit event landed. Set Status=Completed ' +
+          'in aidlc-state.md, or restart the workflow if the state is otherwise inconsistent.',
         safeToAutomate: false,
       });
     }
@@ -797,29 +817,29 @@ export function runDiagnosis(input: DiagnosisInput): DoctorFinding[] {
     const boxes = checkboxStateBySlug(stateContent);
     const ledger = ledgerStageActivity(audit);
     const uncheckedRecord = (slug: string): boolean =>
-      boxes.get(slug) === "pending" && !checkboxIsUnitProjection(stateContent, slug);
+      boxes.get(slug) === 'pending' && !checkboxIsUnitProjection(stateContent, slug);
     const completedButPending = [...ledger.completed].filter(uncheckedRecord);
     const startedButPending = [...ledger.started].filter(
       (slug) => uncheckedRecord(slug) && !ledger.completed.has(slug),
     );
     const named = [...completedButPending, ...startedButPending].sort();
     if (named.length > 0) {
-      const outcome = (slug: string): "started" | "completed" =>
-        ledger.completed.has(slug) ? "completed" : "started";
+      const outcome = (slug: string): 'started' | 'completed' =>
+        ledger.completed.has(slug) ? 'completed' : 'started';
       findings.push({
-        id: "stage-state-audit-drift",
-        severity: "warning",
+        id: 'stage-state-audit-drift',
+        severity: 'warning',
         summary:
           named.length === 1
             ? `aidlc-state.md shows ${named[0]} as not started, but the audit log shows it ${outcome(named[0])}.`
             : `aidlc-state.md shows ${named.length} stages as not started, but the audit log shows them ` +
-              `underway or done: ${named.map((slug) => `${slug} (${outcome(slug)})`).join(", ")}.`,
+              `underway or done: ${named.map((slug) => `${slug} (${outcome(slug)})`).join(', ')}.`,
         evidence: { completedButPending, startedButPending },
         remedy:
-          "aidlc-state.md most likely missed an update after the audit was written. Until the two " +
-          "agree, the workflow can refuse to finish a stage it already ran, and the status view and " +
-          "statusline show less progress than was made. To fix it, edit aidlc-state.md: " +
-          `${named.map((slug) => checkboxEdit(slug, outcome(slug))).join("; ")}. Then continue the workflow.`,
+          'aidlc-state.md most likely missed an update after the audit was written. Until the two ' +
+          'agree, the workflow can refuse to finish a stage it already ran, and the status view and ' +
+          'statusline show less progress than was made. To fix it, edit aidlc-state.md: ' +
+          `${named.map((slug) => checkboxEdit(slug, outcome(slug))).join('; ')}. Then continue the workflow.`,
         safeToAutomate: false,
       });
     }
@@ -834,17 +854,21 @@ export function runDiagnosis(input: DiagnosisInput): DoctorFinding[] {
     // state-transition guard refuses it as a direct call, so a hit here is not
     // a routine pause between stages unless a human lowered that guard.
     const currentStage = extractCurrentStage(stateContent);
-    if (currentStage !== UNKNOWN && uncheckedRecord(currentStage) && !named.includes(currentStage)) {
+    if (
+      currentStage !== UNKNOWN &&
+      uncheckedRecord(currentStage) &&
+      !named.includes(currentStage)
+    ) {
       findings.push({
-        id: "current-stage-not-started",
-        severity: "warning",
+        id: 'current-stage-not-started',
+        severity: 'warning',
         summary: `aidlc-state.md names ${currentStage} as the current stage but shows it as not started.`,
-        evidence: { currentStage, checkbox: "pending" },
+        evidence: { currentStage, checkbox: 'pending' },
         remedy:
           `The workflow refuses to finish ${currentStage} while it shows as not started. If ` +
           `${currentStage} is the stage you are working on, edit aidlc-state.md: ` +
-          `${checkboxEdit(currentStage, "started")}. Otherwise set Current Stage to the stage ` +
-          "the workflow is actually on.",
+          `${checkboxEdit(currentStage, 'started')}. Otherwise set Current Stage to the stage ` +
+          'the workflow is actually on.',
         safeToAutomate: false,
       });
     }
@@ -856,7 +880,7 @@ export function runDiagnosis(input: DiagnosisInput): DoctorFinding[] {
   // hookLiveness's to report.
   if (
     !runtimeGraphExists &&
-    (stateContent !== "" ||
+    (stateContent !== '' ||
       timeline.stages.some((s) => s.startedRaw !== UNKNOWN || s.completedRaw !== UNKNOWN) ||
       timeline.workflowStartedRaw !== UNKNOWN)
   ) {
@@ -867,12 +891,12 @@ export function runDiagnosis(input: DiagnosisInput): DoctorFinding[] {
     // (aidlc-utility.ts) records the stage the deleted work stood at. A fresh
     // install (no intent, no state, empty timeline) has no graph to compile yet.
     findings.push({
-      id: "runtime-graph-missing",
-      severity: "warning",
-      summary: "runtime-graph.json is missing for the active workflow.",
+      id: 'runtime-graph-missing',
+      severity: 'warning',
+      summary: 'runtime-graph.json is missing for the active workflow.',
       evidence: { runtimeGraphExists: false },
       remedy:
-        `No compiled runtime graph. Re-run \`${aidlcToolInvocation("runtime")} compile\`. ` +
+        `No compiled runtime graph. Re-run \`${aidlcToolInvocation('runtime')} compile\`. ` +
         "If it goes missing again, AI-DLC's hooks are not running here: doctor's hooks check says what to do.",
       safeToAutomate: true,
     });
@@ -884,40 +908,40 @@ export function runDiagnosis(input: DiagnosisInput): DoctorFinding[] {
   // when the newest beat is, as hookLiveness reads them for the live row.
   if (!hooksHealth.dirExists) {
     findings.push({
-      id: "hooks-never-fired",
-      severity: "info",
-      summary: "No hook heartbeats yet (fresh install or hooks not registered).",
+      id: 'hooks-never-fired',
+      severity: 'info',
+      summary: 'No hook heartbeats yet (fresh install or hooks not registered).',
       evidence: { healthDirExists: false },
-      remedy: "If a workflow has run, verify hooks are registered in the harness wiring config.",
+      remedy: 'If a workflow has run, verify hooks are registered in the harness wiring config.',
       safeToAutomate: true,
     });
   } else {
-    const ages = hooksHealth.heartbeats.flatMap((hb) => hb.ageMs === null ? [] : [hb.ageMs]);
+    const ages = hooksHealth.heartbeats.flatMap((hb) => (hb.ageMs === null ? [] : [hb.ageMs]));
     const cold = ages.length > 0 && Math.min(...ages) > FROZEN_HEARTBEAT_MS;
     for (const hb of cold ? hooksHealth.heartbeats : []) {
       if (hb.ageMs !== null && hb.ageMs > FROZEN_HEARTBEAT_MS) {
         findings.push({
-          id: "hook-heartbeat-frozen",
-          severity: "warning",
+          id: 'hook-heartbeat-frozen',
+          severity: 'warning',
           summary: `Hook "${hb.hook}" has not fired in over ${Math.floor(hb.ageMs / (60 * 60 * 1000))}h.`,
           evidence: { hook: hb.hook, lastFired: hb.timestampRaw, ageMs: hb.ageMs },
           remedy:
-            "A hook that last fired long ago is expected on an intent nobody is working on, " +
-            "but work on this intent was recorded more than a day after this hook last fired. " +
-            "A hook that does not run skips its side effects (audit, sensors, runtime compile): " +
-            "check the hook is wired and firing on this harness.",
+            'A hook that last fired long ago is expected on an intent nobody is working on, ' +
+            'but work on this intent was recorded more than a day after this hook last fired. ' +
+            'A hook that does not run skips its side effects (audit, sensors, runtime compile): ' +
+            'check the hook is wired and firing on this harness.',
           safeToAutomate: true,
         });
       }
     }
     for (const d of hooksHealth.degradedDrops) {
       findings.push({
-        id: "hook-degraded",
-        severity: "error",
+        id: 'hook-degraded',
+        severity: 'error',
         summary: `Hook "${d.hook}" recorded ${d.count} degraded drop(s).`,
         evidence: { hook: d.hook, degradedCount: d.count },
         remedy:
-          "A hook silently half-applied something (a dropped contribution or a failed " +
+          'A hook silently half-applied something (a dropped contribution or a failed ' +
           "recompile). Inspect the hook's .drops file, fix the cause, and re-compose.",
         safeToAutomate: false,
       });
@@ -928,13 +952,13 @@ export function runDiagnosis(input: DiagnosisInput): DoctorFinding[] {
   // be parsed will misroute the next `next`.
   if (markers.planExists && markers.planParseable === false) {
     findings.push({
-      id: "plan-marker-malformed",
-      severity: "error",
-      summary: ".aidlc-engine/plan.json is present but not parseable.",
+      id: 'plan-marker-malformed',
+      severity: 'error',
+      summary: '.aidlc-engine/plan.json is present but not parseable.',
       evidence: { planExists: true, planParseable: false },
       remedy:
         `The resolve output is corrupt. Re-run the resolve step (\`${entrySkillInvocation()}\` will ` +
-        "recompute the plan), or remove .aidlc-engine/plan.json to force a fresh resolve.",
+        'recompute the plan), or remove .aidlc-engine/plan.json to force a fresh resolve.',
       safeToAutomate: false,
     });
   }
@@ -985,12 +1009,12 @@ function firstLineIsMarker(file: string, agent: string): boolean {
     // Read only enough to cover the marker line, not the whole file (a
     // contribution body can be large). A 4 KiB prefix comfortably holds the
     // first line; the fd is closed before we split.
-    const fd = openSync(file, "r");
+    const fd = openSync(file, 'r');
     let firstLine: string;
     try {
       const buf = Buffer.alloc(4096);
       const n = readSync(fd, buf, 0, buf.length, 0);
-      firstLine = buf.toString("utf-8", 0, n).split("\n", 1)[0].trim();
+      firstLine = buf.toString('utf-8', 0, n).split('\n', 1)[0].trim();
     } finally {
       closeSync(fd);
     }
@@ -1014,66 +1038,66 @@ function firstLineIsMarker(file: string, agent: string): boolean {
 // A paused Unit's Reason and Next Action are the agent's own text, which can
 // quote the person, so they stay off it; Unit State says the Unit is paused.
 const STATE_ALLOWLIST = [
-  "State Version",
-  "Status",
-  "Scope",
-  "Lifecycle Phase",
-  "Current Stage",
-  "Last Completed Stage",
-  "Next Stage",
-  "Active Agent",
-  "Revision Count",
-  "Parked",
-  "Parked At Stage",
-  "Active Unit",
-  "Unit Stage",
-  "Unit State",
-  "Construction Autonomy Mode",
-  "Construction Iteration",
+  'State Version',
+  'Status',
+  'Scope',
+  'Lifecycle Phase',
+  'Current Stage',
+  'Last Completed Stage',
+  'Next Stage',
+  'Active Agent',
+  'Revision Count',
+  'Parked',
+  'Parked At Stage',
+  'Active Unit',
+  'Unit Stage',
+  'Unit State',
+  'Construction Autonomy Mode',
+  'Construction Iteration',
 ] as const;
 
 // State fields that hold only a Unit name (hashed whole, see hashUnitNames).
-const STATE_UNIT_FIELDS = ["Active Unit"] as const;
+const STATE_UNIT_FIELDS = ['Active Unit'] as const;
 
 // Audit event types that carry routing/gate signal. Other event types (and all
 // free-text Details/Request fields) are dropped.
 const AUDIT_EVENT_ALLOWLIST = new Set([
-  "WORKFLOW_STARTED",
-  "WORKFLOW_COMPLETED",
-  "WORKFLOW_PARKED",
-  "WORKFLOW_UNPARKED",
-  "STAGE_STARTED",
-  "STAGE_COMPLETED",
-  "STAGE_AWAITING_APPROVAL",
-  "STAGE_REVISING",
-  "STAGE_SKIPPED",
-  "GATE_APPROVED",
-  "GATE_REJECTED",
-  "HUMAN_TURN",
-  "SUMMARY_CONFIRMATION_RECORDED",
-  "PHASE_STARTED",
-  "PHASE_COMPLETED",
-  "SCOPE_DETECTED",
-  "SCOPE_CHANGED",
-  "RECOMPOSED",
-  "DOCUMENT_INDEXED",
-  "DOCUMENT_UPDATED",
-  "DOCUMENT_REMOVED",
-  "STAGE_JUMPED",
-  "UNIT_STARTED",
-  "UNIT_PAUSED",
-  "UNIT_RESUMED",
-  "UNIT_COMPLETED",
-  "UNIT_SKIPPED",
-  "UNIT_MERGED",
-  "UNIT_SENT_BACK",
-  "UNIT_MERGE_TAKEN_BACK",
-  "UNIT_OWNERSHIP_SET",
-  "UNIT_GATE_RHYTHM_SET",
-  "LEAD_SIGN_OFF_SET",
-  "LEAD_HERE_SET",
-  "AUTONOMY_MODE_SET",
-  "CONSTRUCTION_POLICY_SET",
+  'WORKFLOW_STARTED',
+  'WORKFLOW_COMPLETED',
+  'WORKFLOW_PARKED',
+  'WORKFLOW_UNPARKED',
+  'STAGE_STARTED',
+  'STAGE_COMPLETED',
+  'STAGE_AWAITING_APPROVAL',
+  'STAGE_REVISING',
+  'STAGE_SKIPPED',
+  'GATE_APPROVED',
+  'GATE_REJECTED',
+  'HUMAN_TURN',
+  'SUMMARY_CONFIRMATION_RECORDED',
+  'PHASE_STARTED',
+  'PHASE_COMPLETED',
+  'SCOPE_DETECTED',
+  'SCOPE_CHANGED',
+  'RECOMPOSED',
+  'DOCUMENT_INDEXED',
+  'DOCUMENT_UPDATED',
+  'DOCUMENT_REMOVED',
+  'STAGE_JUMPED',
+  'UNIT_STARTED',
+  'UNIT_PAUSED',
+  'UNIT_RESUMED',
+  'UNIT_COMPLETED',
+  'UNIT_SKIPPED',
+  'UNIT_MERGED',
+  'UNIT_SENT_BACK',
+  'UNIT_MERGE_TAKEN_BACK',
+  'UNIT_OWNERSHIP_SET',
+  'UNIT_GATE_RHYTHM_SET',
+  'LEAD_SIGN_OFF_SET',
+  'LEAD_HERE_SET',
+  'AUTONOMY_MODE_SET',
+  'CONSTRUCTION_POLICY_SET',
 ]);
 
 // Audit block fields kept per event (structural only — no Details/Request/
@@ -1083,17 +1107,17 @@ const AUDIT_EVENT_ALLOWLIST = new Set([
 // filenames, while the diagnostic bundle is redacted by design. `Unit` is
 // hashed before it is written (hashUnitNames).
 const AUDIT_FIELD_ALLOWLIST = [
-  "Event",
-  "Timestamp",
-  "Stage",
-  "Slug",
-  "Phase",
-  "Space",
-  "Document",
-  "Change",
-  "Digest",
-  "Last Digest",
-  "Unit",
+  'Event',
+  'Timestamp',
+  'Stage',
+  'Slug',
+  'Phase',
+  'Space',
+  'Document',
+  'Change',
+  'Digest',
+  'Last Digest',
+  'Unit',
 ];
 
 // Fields kept on one event only, because another event uses the same name for
@@ -1101,12 +1125,12 @@ const AUDIT_FIELD_ALLOWLIST = [
 // refusal row, recordGuardBlockedRow). Each value here is a stage slug or one
 // of its setter's fixed values.
 const AUDIT_EVENT_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  STAGE_JUMPED: ["Direction", "Source", "Target"],
-  STAGE_SKIPPED: ["Skip Kind"],
-  AUTONOMY_MODE_SET: ["Mode"],
-  UNIT_OWNERSHIP_SET: ["Mode"],
-  UNIT_GATE_RHYTHM_SET: ["Rhythm"],
-  CONSTRUCTION_POLICY_SET: ["Field", "Value", "Previous Value"],
+  STAGE_JUMPED: ['Direction', 'Source', 'Target'],
+  STAGE_SKIPPED: ['Skip Kind'],
+  AUTONOMY_MODE_SET: ['Mode'],
+  UNIT_OWNERSHIP_SET: ['Mode'],
+  UNIT_GATE_RHYTHM_SET: ['Rhythm'],
+  CONSTRUCTION_POLICY_SET: ['Field', 'Value', 'Previous Value'],
 };
 
 export interface NormalizedEvidence {
@@ -1122,7 +1146,10 @@ export interface NormalizedEvidence {
 export function extractStateFields(stateContent: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const field of STATE_ALLOWLIST) {
-    const re = new RegExp(`^- \\*\\*${field.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&")}\\*\\*:\\s*(.*)$`, "m");
+    const re = new RegExp(
+      `^- \\*\\*${field.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')}\\*\\*:\\s*(.*)$`,
+      'm',
+    );
     const m = stateContent.match(re);
     if (m) out[field] = m[1].trim();
   }
@@ -1198,12 +1225,12 @@ function seedCustomIdentifiers(
     // Defense-in-depth: a corrupt graph (valid JSON, wrong element types) can
     // hand a non-string here; shortHash/createHash would throw. Ignore it —
     // a non-string is not an identifying value and was never redactable.
-    if (typeof id !== "string") return;
+    if (typeof id !== 'string') return;
     if (id.length < 4) return; // too short to redact safely (would eat substrings)
     if (coreSlugs.has(id) || coreAgents.has(id)) return; // framework-known, keep readable
     if (!ctx.idHashes.has(id)) {
       ctx.idHashes.set(id, shortHash(id));
-      ctx.rulesApplied.add("custom-id");
+      ctx.rulesApplied.add('custom-id');
     }
   };
   // Every intent dir across every space (filenames + inline references).
@@ -1242,7 +1269,7 @@ function hashUnitNames(
   const names: string[] = [];
   const hashed = (name: string): string => {
     names.push(name);
-    ctx.rulesApplied.add("unit-name");
+    ctx.rulesApplied.add('unit-name');
     return `<id:${shortHash(name)}>`;
   };
   for (const field of STATE_UNIT_FIELDS) {
@@ -1265,7 +1292,7 @@ export function runDoctorAnalysis(projectDir: string): DoctorAnalysis {
 
   const relRec = relativeRecordDir(projectDir);
   const intentSlug = relRec ? basename(relRec) : null;
-  const intentHash = intentSlug ? shortHash(intentSlug) : "no-intent";
+  const intentHash = intentSlug ? shortHash(intentSlug) : 'no-intent';
 
   // Read sources (never emitted raw; symlinked inputs are refused by safeRead).
   const stateContent = safeRead(stateFilePath(projectDir));
@@ -1297,9 +1324,17 @@ export function runDoctorAnalysis(projectDir: string): DoctorAnalysis {
   // Seed the active intent + every other custom id BEFORE serialization.
   if (intentSlug) {
     ctx.idHashes.set(intentSlug, intentHash);
-    ctx.rulesApplied.add("intent-id");
+    ctx.rulesApplied.add('intent-id');
   }
-  seedCustomIdentifiers(ctx, projectDir, coreSlugs, coreAgents, stagesForDiagnosis, timeline, unitNames);
+  seedCustomIdentifiers(
+    ctx,
+    projectDir,
+    coreSlugs,
+    coreAgents,
+    stagesForDiagnosis,
+    timeline,
+    unitNames,
+  );
 
   const findings = runDiagnosis({
     projectDir,
@@ -1341,12 +1376,14 @@ export function buildBundle(
   // structured `timeline`/`graph` JSON is scrubbed here too — not only the
   // Markdown render.
   const staged: StagedFile[] = [];
-  staged.push(stage("report.md", renderReportMd(timeline, findings, intentHash), ctx));
+  staged.push(stage('report.md', renderReportMd(timeline, findings, intentHash), ctx));
   // JSON files redact-then-serialize (stageJson) so a secret-scan replacement
   // can never corrupt JSON syntax; report.md stays serialize-then-redact (prose,
   // no structural contract).
-  staged.push(stageJson("report.json", { schemaVersion: BUNDLE_SCHEMA_VERSION, timeline, findings }, ctx));
-  staged.push(stageJson(join("evidence", "normalized.json"), evidence, ctx));
+  staged.push(
+    stageJson('report.json', { schemaVersion: BUNDLE_SCHEMA_VERSION, timeline, findings }, ctx),
+  );
+  staged.push(stageJson(join('evidence', 'normalized.json'), evidence, ctx));
 
   // Enforce the total-size budget across staged content, recording truncation.
   enforceTotalBudget(staged);
@@ -1357,14 +1394,24 @@ export function buildBundle(
   // would otherwise mangle as "long hex"). Redaction already ran on every file
   // the manifest describes.
   const manifest = buildManifest(staged, ctx, intentHash);
-  staged.push({ relPath: "manifest.json", content: JSON.stringify(manifest, null, 2), truncated: false });
+  staged.push({
+    relPath: 'manifest.json',
+    content: JSON.stringify(manifest, null, 2),
+    truncated: false,
+  });
 
   // Write the canonical directory (owner-only).
   const bundleDir = join(outParentDir, `aidlc-diagnostic-report-${tsToken}-${intentHash}`);
   writeBundleDir(bundleDir, staged);
 
   // Best-effort archive.
-  const { archivePath, manualShareNote } = tryArchive(bundleDir, outParentDir, tsToken, intentHash, staged);
+  const { archivePath, manualShareNote } = tryArchive(
+    bundleDir,
+    outParentDir,
+    tsToken,
+    intentHash,
+    staged,
+  );
 
   return { bundleDir, archivePath, findings, manualShareNote };
 }
@@ -1378,7 +1425,7 @@ export function buildBundle(
 // The manifest independently records the truncation (buildManifest reads
 // `truncated`), so the placeholder is the whole surviving content.
 function truncatePlaceholder(relPath: string, originalBytes: number, reason: string): string {
-  if (relPath.endsWith(".json")) {
+  if (relPath.endsWith('.json')) {
     return JSON.stringify({ truncated: true, reason, originalBytes }, null, 2);
   }
   return `[TRUNCATED: ${reason} - original ${originalBytes} bytes]\n`;
@@ -1402,7 +1449,7 @@ function stageJson(relPath: string, value: unknown, ctx: RedactionContext): Stag
 // already-redacted content.
 function stageContent(relPath: string, content: string): StagedFile {
   let truncated = false;
-  const bytes = Buffer.byteLength(content, "utf-8");
+  const bytes = Buffer.byteLength(content, 'utf-8');
   if (bytes > MAX_EVIDENCE_FILE_BYTES) {
     content = truncatePlaceholder(relPath, bytes, `file exceeded ${MAX_EVIDENCE_FILE_BYTES} bytes`);
     truncated = true;
@@ -1416,16 +1463,16 @@ function stageContent(relPath: string, content: string): StagedFile {
 // is replaced by a format-preserving placeholder (valid JSON for .json), never
 // a byte slice, so the machine-readable artifacts always parse.
 function enforceTotalBudget(staged: StagedFile[]): void {
-  const total = () => staged.reduce((n, f) => n + Buffer.byteLength(f.content, "utf-8"), 0);
+  const total = () => staged.reduce((n, f) => n + Buffer.byteLength(f.content, 'utf-8'), 0);
   if (total() <= MAX_BUNDLE_BYTES) return;
   const bySize = [...staged].sort(
-    (a, b) => Buffer.byteLength(b.content, "utf-8") - Buffer.byteLength(a.content, "utf-8"),
+    (a, b) => Buffer.byteLength(b.content, 'utf-8') - Buffer.byteLength(a.content, 'utf-8'),
   );
   for (const f of bySize) {
     if (total() <= MAX_BUNDLE_BYTES) break;
-    if (f.relPath === "report.md") continue;
-    const bytes = Buffer.byteLength(f.content, "utf-8");
-    f.content = truncatePlaceholder(f.relPath, bytes, "total-bundle budget exceeded");
+    if (f.relPath === 'report.md') continue;
+    const bytes = Buffer.byteLength(f.content, 'utf-8');
+    f.content = truncatePlaceholder(f.relPath, bytes, 'total-bundle budget exceeded');
     f.truncated = true;
   }
 }
@@ -1453,22 +1500,22 @@ function buildManifest(staged: StagedFile[], ctx: RedactionContext, intentHash: 
     intentIdHash: intentHash,
     files: staged.map((f) => ({
       path: f.relPath,
-      sha256: createHash("sha256").update(f.content, "utf-8").digest("hex"),
-      bytes: Buffer.byteLength(f.content, "utf-8"),
+      sha256: createHash('sha256').update(f.content, 'utf-8').digest('hex'),
+      bytes: Buffer.byteLength(f.content, 'utf-8'),
       truncated: f.truncated,
     })),
     redactionsApplied: [...ctx.rulesApplied].sort(),
     truncationNotices: staged.filter((f) => f.truncated).map((f) => `${f.relPath} was truncated`),
     excluded: [
-      "aidlc-state.md (raw)",
-      "audit shards (raw)",
-      "runtime-graph.json (raw)",
-      "artifact bodies",
-      "contribution bodies",
-      "question/answer bodies",
-      "memory files",
-      "environment variables",
-      "command output",
+      'aidlc-state.md (raw)',
+      'audit shards (raw)',
+      'runtime-graph.json (raw)',
+      'artifact bodies',
+      'contribution bodies',
+      'question/answer bodies',
+      'memory files',
+      'environment variables',
+      'command output',
     ],
   };
 }
@@ -1481,8 +1528,8 @@ function writeBundleDir(bundleDir: string, staged: StagedFile[]): void {
   tryChmod(bundleDir, 0o700);
   for (const f of staged) {
     const abs = join(bundleDir, f.relPath);
-    mkdirSync(join(abs, ".."), { recursive: true });
-    writeFileSync(abs, f.content, "utf-8");
+    mkdirSync(join(abs, '..'), { recursive: true });
+    writeFileSync(abs, f.content, 'utf-8');
     tryChmod(abs, 0o600);
   }
 }
@@ -1509,10 +1556,16 @@ function tryArchive(
     const entries: ArchiveEntry[] = [];
     for (const f of staged) {
       const parts = [dirName, ...f.relPath.split(/[\\/]/)];
-      for (let i = 2; i < parts.length; i++) dirs.add(parts.slice(0, i).join("/"));
-      entries.push({ path: parts.join("/"), type: "file", mode: 0o600, data: Buffer.from(f.content, "utf-8") });
+      for (let i = 2; i < parts.length; i++) dirs.add(parts.slice(0, i).join('/'));
+      entries.push({
+        path: parts.join('/'),
+        type: 'file',
+        mode: 0o600,
+        data: Buffer.from(f.content, 'utf-8'),
+      });
     }
-    for (const dir of dirs) entries.push({ path: dir, type: "directory", mode: 0o700, data: Buffer.alloc(0) });
+    for (const dir of dirs)
+      entries.push({ path: dir, type: 'directory', mode: 0o700, data: Buffer.alloc(0) });
     writeFileSync(archivePath, createTarGz(entries), { mode: 0o600 });
     tryChmod(archivePath, 0o600);
     return { archivePath, manualShareNote: null };
@@ -1532,39 +1585,42 @@ function tryArchive(
 function renderReportMd(timeline: Timeline, findings: DoctorFinding[], intentHash: string): string {
   const L: string[] = [];
   L.push(`# AI-DLC Diagnostic Report`);
-  L.push("");
+  L.push('');
   L.push(`- Bundle schema: ${BUNDLE_SCHEMA_VERSION}`);
   L.push(`- AI-DLC version: ${AIDLC_VERSION}`);
   L.push(`- Harness: ${harnessDir()}`);
   L.push(`- Intent (hashed): ${intentHash}`);
   L.push(`- Workflow status: ${timeline.workflowStatus}`);
   L.push(`- Workflow started: ${timeline.workflowStartedRaw}`);
-  L.push("");
-  L.push(`No source files or artifact bodies are included. Identifiers are hashed and paths are redacted.`);
-  L.push("");
+  L.push('');
+  L.push(
+    `No source files or artifact bodies are included. Identifiers are hashed and paths are redacted.`,
+  );
+  L.push('');
 
   L.push(`## Findings`);
-  L.push("");
-  const errors = findings.filter((f) => f.severity === "error");
-  const warnings = findings.filter((f) => f.severity === "warning");
+  L.push('');
+  const errors = findings.filter((f) => f.severity === 'error');
+  const warnings = findings.filter((f) => f.severity === 'warning');
   if (errors.length === 0 && warnings.length === 0) {
     L.push(`No errors or warnings.`);
   } else {
     for (const f of [...errors, ...warnings]) {
       L.push(`### ${f.severity.toUpperCase()} ${f.id}`);
-      L.push("");
+      L.push('');
       L.push(f.summary);
-      L.push("");
+      L.push('');
       if (f.remedy) {
         L.push(`Remedy: ${f.remedy}`);
-        if (!f.safeToAutomate) L.push(`(Not safe to automate - run this yourself after confirming.)`);
-        L.push("");
+        if (!f.safeToAutomate)
+          L.push(`(Not safe to automate - run this yourself after confirming.)`);
+        L.push('');
       }
     }
   }
 
   L.push(`## Timeline`);
-  L.push("");
+  L.push('');
   if (timeline.stages.length === 0) {
     L.push(`No stages recorded.`);
   } else {
@@ -1572,16 +1628,16 @@ function renderReportMd(timeline: Timeline, findings: DoctorFinding[], intentHas
     L.push(`|---|---|---|---|---|---|---|---|`);
     for (const s of timeline.stages) {
       L.push(
-        `| ${hashSlugForDisplay(s.slug)} | ${s.startedRaw} | ${s.completedRaw} | ${fmtMs(s.durationMs)} | ${s.gate} | ${s.revisionCount ?? UNKNOWN} | ${fmtMs(s.gapFromPrevMs)} | ${s.abnormal.join(",") || "-"} |`,
+        `| ${hashSlugForDisplay(s.slug)} | ${s.startedRaw} | ${s.completedRaw} | ${fmtMs(s.durationMs)} | ${s.gate} | ${s.revisionCount ?? UNKNOWN} | ${fmtMs(s.gapFromPrevMs)} | ${s.abnormal.join(',') || '-'} |`,
       );
     }
   }
   for (const n of timeline.notes) {
-    L.push("");
+    L.push('');
     L.push(`> ${n}`);
   }
-  L.push("");
-  return L.join("\n");
+  L.push('');
+  return L.join('\n');
 }
 
 function fmtMs(ms: number | null): string {
@@ -1617,7 +1673,7 @@ export function mergeFindings(live: DoctorFinding[], diagnosis: DoctorFinding[])
 // tools/data/stage-graph.json). Used to seed the core-slug allowlist and as
 // the ensemble-mode source when the per-intent runtime graph is absent.
 function readShippedStageGraph(projectDir: string): GraphStageLite[] {
-  const p = join(projectDir, harnessDir(), "tools", "data", "stage-graph.json");
+  const p = join(projectDir, harnessDir(), 'tools', 'data', 'stage-graph.json');
   if (!existsSync(p)) return [];
   return readGraphStages(p);
 }
@@ -1627,18 +1683,22 @@ function readGraphStages(rgPath: string): GraphStageLite[] {
     const parsed = JSON.parse(safeRead(rgPath)) as unknown;
     const stages = Array.isArray(parsed)
       ? parsed
-      : parsed && typeof parsed === "object" && Array.isArray((parsed as { stages?: unknown }).stages)
+      : parsed &&
+          typeof parsed === 'object' &&
+          Array.isArray((parsed as { stages?: unknown }).stages)
         ? (parsed as { stages: unknown[] }).stages
         : [];
-    return (stages as Array<Record<string, unknown>>).map((s) => ({
-      slug: typeof s.slug === "string" ? s.slug : "",
-      phase: typeof s.phase === "string" ? s.phase : "",
-      mode: typeof s.mode === "string" ? s.mode : "inline",
-      lead_agent: typeof s.lead_agent === "string" ? s.lead_agent : "",
-      support_agents: Array.isArray(s.support_agents)
-        ? s.support_agents.filter((a): a is string => typeof a === "string")
-        : [],
-    })).filter((s) => s.slug !== "");
+    return (stages as Array<Record<string, unknown>>)
+      .map((s) => ({
+        slug: typeof s.slug === 'string' ? s.slug : '',
+        phase: typeof s.phase === 'string' ? s.phase : '',
+        mode: typeof s.mode === 'string' ? s.mode : 'inline',
+        lead_agent: typeof s.lead_agent === 'string' ? s.lead_agent : '',
+        support_agents: Array.isArray(s.support_agents)
+          ? s.support_agents.filter((a): a is string => typeof a === 'string')
+          : [],
+      }))
+      .filter((s) => s.slug !== '');
   } catch {
     return [];
   }
@@ -1647,8 +1707,8 @@ function readGraphStages(rgPath: string): GraphStageLite[] {
 function readHookHealth(projectDir: string, audit: string): HookHealthSnapshot {
   const dir = hooksHealthReadDir(projectDir);
   const dirExists = existsSync(dir);
-  const heartbeats: HookHealthSnapshot["heartbeats"] = [];
-  const degradedDrops: HookHealthSnapshot["degradedDrops"] = [];
+  const heartbeats: HookHealthSnapshot['heartbeats'] = [];
+  const degradedDrops: HookHealthSnapshot['degradedDrops'] = [];
   // Age is measured against the newest recorded work (the run's own clock),
   // not wall-clock: a bundle produced days later must not flag every hook.
   const latestAudit = newestWorkAuditMs(audit);
@@ -1659,22 +1719,25 @@ function readHookHealth(projectDir: string, audit: string): HookHealthSnapshot {
     } catch {
       return { dirExists, heartbeats, degradedDrops };
     }
-    for (const f of files.filter((x) => x.endsWith(".last"))) {
+    for (const f of files.filter((x) => x.endsWith('.last'))) {
       const tsRaw = safeRead(join(dir, f)).trim();
       const ms = tsRaw ? Date.parse(tsRaw) : NaN;
       const ageMs =
         Number.isFinite(ms) && latestAudit !== null ? Math.max(0, latestAudit - ms) : null;
-      heartbeats.push({ hook: f.replace(/\.last$/, ""), timestampRaw: tsRaw || UNKNOWN, ageMs });
+      heartbeats.push({ hook: f.replace(/\.last$/, ''), timestampRaw: tsRaw || UNKNOWN, ageMs });
     }
-    for (const f of files.filter((x) => x.endsWith(".drops"))) {
-      const lines = safeRead(join(dir, f)).split("\n").filter((l) => l.includes("[degraded]"));
-      if (lines.length > 0) degradedDrops.push({ hook: f.replace(/\.drops$/, ""), count: lines.length });
+    for (const f of files.filter((x) => x.endsWith('.drops'))) {
+      const lines = safeRead(join(dir, f))
+        .split('\n')
+        .filter((l) => l.includes('[degraded]'));
+      if (lines.length > 0)
+        degradedDrops.push({ hook: f.replace(/\.drops$/, ''), count: lines.length });
     }
   }
   return { dirExists, heartbeats, degradedDrops };
 }
 
-function readMarkers(projectDir: string): NormalizedEvidence["markers"] {
+function readMarkers(projectDir: string): NormalizedEvidence['markers'] {
   const planPath = planFilePath(projectDir);
   const planExists = existsSync(planPath);
   let planParseable: boolean | null = null;
@@ -1687,8 +1750,8 @@ function readMarkers(projectDir: string): NormalizedEvidence["markers"] {
     }
   }
   const stopDir = stopHookDir(projectDir);
-  const turnCounterPath = workspaceEngineFile(projectDir, "sessions/kiro-turn-counter");
-  const latchPath = workspaceEngineFile(projectDir, "sessions/kiro-readonly-latch");
+  const turnCounterPath = workspaceEngineFile(projectDir, 'sessions/kiro-turn-counter');
+  const latchPath = workspaceEngineFile(projectDir, 'sessions/kiro-readonly-latch');
   return {
     planExists,
     planParseable,
@@ -1754,14 +1817,14 @@ function withinProjectRoot(path: string): boolean {
 // parent that escapes the tree. A symlink (or any read error) yields "".
 function safeRead(path: string): string {
   try {
-    if (lstatSync(path).isSymbolicLink()) return "";
+    if (lstatSync(path).isSymbolicLink()) return '';
     const real = realpathSync(path);
-    if (!withinProjectRoot(real)) return "";
-    const content = readRegularFileNoFollowOrThrow(real, "doctor input").toString("utf-8");
-    if (!withinProjectRoot(real)) return "";
+    if (!withinProjectRoot(real)) return '';
+    const content = readRegularFileNoFollowOrThrow(real, 'doctor input').toString('utf-8');
+    if (!withinProjectRoot(real)) return '';
     return content;
   } catch {
-    return "";
+    return '';
   }
 }
 
@@ -1786,13 +1849,13 @@ function readAuditSafely(projectDir: string): string {
     // Refuse a symlinked audit/ dir itself (existsSync/readdirSync traverse a
     // symlinked directory happily) or a real dir that escapes the project root,
     // then refuse any symlinked shard file inside it.
-    if (isSymlink(dir) || !withinProjectRoot(dir)) return "";
+    if (isSymlink(dir) || !withinProjectRoot(dir)) return '';
     try {
       for (const e of readdirSync(dir)) {
-        if (isSymlink(join(dir, e))) return "";
+        if (isSymlink(join(dir, e))) return '';
       }
     } catch {
-      return "";
+      return '';
     }
   }
   return readAllAuditShards(projectDir, undefined, activeSpace(projectDir));
@@ -1812,6 +1875,6 @@ function safeIso(): string {
   try {
     return isoTimestamp();
   } catch {
-    return "unknown";
+    return 'unknown';
   }
 }

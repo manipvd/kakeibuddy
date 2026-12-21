@@ -2,9 +2,17 @@
 // project and for the offer to write repos.json. repoDir in aidlc-lib.ts is the
 // one resolver; this module builds on it.
 
-import { createHash } from "node:crypto";
-import { mkdirSync, lstatSync, readFileSync, realpathSync, existsSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from "node:path";
+import { createHash } from 'node:crypto';
+import { mkdirSync, lstatSync, readFileSync, realpathSync, existsSync } from 'node:fs';
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve as resolvePath,
+  sep,
+} from 'node:path';
 import {
   attemptEventDefinitelyBefore,
   auditBlockField,
@@ -20,8 +28,8 @@ import {
   type UnitsRepoChange,
   unitsRepoChangeAcceptance,
   writeFileAtomic,
-} from "./aidlc-lib.ts";
-import { readWorkspaceRepos, reposManifestPath } from "./aidlc-workspace-manifest.ts";
+} from './aidlc-lib.ts';
+import { readWorkspaceRepos, reposManifestPath } from './aidlc-workspace-manifest.ts';
 
 // The checkouts repos.json and repos.local.json place at a path of their own.
 function mappedRepoDirs(projectDir: string): string[] {
@@ -52,7 +60,7 @@ function expandedRealPath(path: string): string {
 export function insideProject(projectDir: string, target: string): boolean {
   const within = (path: string, dir: string): boolean => {
     const rel = relative(dir, path);
-    return rel === "" || (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`));
+    return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`));
   };
   try {
     const roots: string[] = [];
@@ -87,9 +95,9 @@ export function insideProject(projectDir: string, target: string): boolean {
 // workspace (`../payments-api/...` reaches a repo mapped beside it). Whether it
 // stays inside is insideProject's to say.
 export function workspaceTargetPath(projectDir: string, target: string): string {
-  const [first, ...rest] = target.split("/");
+  const [first, ...rest] = target.split('/');
   if (rest.length > 0 && readWorkspaceRepos(projectDir).entries.get(first)?.path !== undefined) {
-    return resolvePath(repoDir(projectDir, first), rest.join("/"));
+    return resolvePath(repoDir(projectDir, first), rest.join('/'));
   }
   return resolvePath(projectDir, target);
 }
@@ -97,10 +105,15 @@ export function workspaceTargetPath(projectDir: string, target: string): string 
 // The other way: a target in a repo repos.json maps elsewhere, spelled
 // `<repo>/<path>` as a plan names it, with that repo's folder. Null for any
 // other target, and for a mapped folder that is the workspace or holds it.
-export function mappedRepoTarget(projectDir: string, target: string): { spelled: string; root: string } | null {
+export function mappedRepoTarget(
+  projectDir: string,
+  target: string,
+): { spelled: string; root: string } | null {
   const within = (path: string, dir: string): string | null => {
     const rel = relative(dir, path);
-    return rel !== "" && !isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`) ? rel : null;
+    return rel !== '' && !isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`)
+      ? rel
+      : null;
   };
   const workspace = resolvePath(projectDir);
   const targetAbs = resolvePath(target);
@@ -109,7 +122,7 @@ export function mappedRepoTarget(projectDir: string, target: string): { spelled:
     const root = resolvePath(repoDir(projectDir, entry.name));
     if (root === workspace || within(workspace, root) !== null) continue;
     const rel = within(targetAbs, root);
-    if (rel !== null) return { spelled: `${entry.name}/${rel.split(sep).join("/")}`, root };
+    if (rel !== null) return { spelled: `${entry.name}/${rel.split(sep).join('/')}`, root };
   }
   return null;
 }
@@ -119,28 +132,36 @@ export function mappedRepoTarget(projectDir: string, target: string): { spelled:
 // `ssh://git@host/o/r` and `https://host/o/r.git` are one. A local path or
 // file:// URL is its absolute path.
 export function gitAddressKey(address: string): string {
-  const value = address.trim().replace(/[\\/]+$/, "").replace(/\.git$/i, "");
+  const value = address
+    .trim()
+    .replace(/[\\/]+$/, '')
+    .replace(/\.git$/i, '');
   if (!/^file:\/\//i.test(value)) {
     const url = /^([a-z][a-z0-9+.-]*):\/\/(?:[^/@]*@)?([^/:]+)(?::(\d+))?(\/.*)?$/i.exec(value);
     if (url) {
       const scheme = url[1].toLowerCase();
-      const port = url[3] && !(url[3] === "22" && scheme.includes("ssh")) && !(url[3] === "443" && scheme === "https") &&
-          !(url[3] === "80" && scheme === "http")
-        ? `:${url[3]}`
-        : "";
-      return `${url[2].toLowerCase()}${port}${url[4] ?? ""}`;
+      const port =
+        url[3] &&
+        !(url[3] === '22' && scheme.includes('ssh')) &&
+        !(url[3] === '443' && scheme === 'https') &&
+        !(url[3] === '80' && scheme === 'http')
+          ? `:${url[3]}`
+          : '';
+      return `${url[2].toLowerCase()}${port}${url[4] ?? ''}`;
     }
     // scp-style host:path; a one-letter "host" is a Windows drive.
     const scp = /^(?:[^@/\\]+@)?([^/\\:]{2,}):(?!\/\/)(.+)$/.exec(value);
-    if (scp) return `${scp[1].toLowerCase()}/${scp[2].replace(/^\/+/, "")}`;
+    if (scp) return `${scp[1].toLowerCase()}/${scp[2].replace(/^\/+/, '')}`;
   }
-  const path = /^file:\/\//i.test(value) ? decodeURIComponent(value.slice("file://".length)).replace(/^\/([a-z]:)/i, "$1") : value;
-  const absolute = resolvePath(path).replace(/\\/g, "/");
-  return process.platform === "win32" ? absolute.toLowerCase() : absolute;
+  const path = /^file:\/\//i.test(value)
+    ? decodeURIComponent(value.slice('file://'.length)).replace(/^\/([a-z]:)/i, '$1')
+    : value;
+  const absolute = resolvePath(path).replace(/\\/g, '/');
+  return process.platform === 'win32' ? absolute.toLowerCase() : absolute;
 }
 
 // The offer to write repos.json is made once per clone (decision 21).
-const REPOS_OFFER_FILE = "repos-offer.json";
+const REPOS_OFFER_FILE = 'repos-offer.json';
 
 export function reposManifestOffered(projectDir: string): boolean {
   return existsSync(join(sessionsDir(projectDir), REPOS_OFFER_FILE));
@@ -149,7 +170,10 @@ export function reposManifestOffered(projectDir: string): boolean {
 export function noteReposManifestOffered(projectDir: string): void {
   try {
     mkdirSync(sessionsDir(projectDir), { recursive: true });
-    writeFileAtomic(join(sessionsDir(projectDir), REPOS_OFFER_FILE), `${JSON.stringify({ offered_at: isoTimestamp() })}\n`);
+    writeFileAtomic(
+      join(sessionsDir(projectDir), REPOS_OFFER_FILE),
+      `${JSON.stringify({ offered_at: isoTimestamp() })}\n`,
+    );
   } catch {
     // Without the mark the offer comes once more.
   }
@@ -157,10 +181,10 @@ export function noteReposManifestOffered(projectDir: string): void {
 
 // The repos.json add-repo made in this clone, by the sha256 of what it wrote.
 // One a person wrote, or changed since, never matches it.
-const REPOS_WRITTEN_FILE = "repos-written.json";
+const REPOS_WRITTEN_FILE = 'repos-written.json';
 
 function textDigest(text: string): string {
-  return `sha256:${createHash("sha256").update(text, "utf-8").digest("hex")}`;
+  return `sha256:${createHash('sha256').update(text, 'utf-8').digest('hex')}`;
 }
 
 export function noteReposManifestWritten(projectDir: string, text: string): void {
@@ -182,13 +206,20 @@ export function noteReposManifestWritten(projectDir: string, text: string): void
 // this one.
 export function reposManifestListsOnlyAddedWorkspace(projectDir: string): boolean {
   try {
-    const mark = JSON.parse(readFileSync(join(sessionsDir(projectDir), REPOS_WRITTEN_FILE), "utf-8")) as { digest?: unknown };
-    if (mark.digest !== textDigest(readFileSync(reposManifestPath(projectDir), "utf-8"))) return false;
+    const mark = JSON.parse(
+      readFileSync(join(sessionsDir(projectDir), REPOS_WRITTEN_FILE), 'utf-8'),
+    ) as { digest?: unknown };
+    if (mark.digest !== textDigest(readFileSync(reposManifestPath(projectDir), 'utf-8')))
+      return false;
   } catch {
     return false;
   }
   const manifest = readWorkspaceRepos(projectDir).manifest;
-  return manifest !== null && manifest.repos.length > 0 && manifest.repos.every((repo) => repoIsWorkspace(projectDir, repo.name));
+  return (
+    manifest !== null &&
+    manifest.repos.length > 0 &&
+    manifest.repos.every((repo) => repoIsWorkspace(projectDir, repo.name))
+  );
 }
 
 export function unitsRepoChange(
@@ -197,30 +228,50 @@ export function unitsRepoChange(
   intent?: string,
   space?: string,
 ): UnitsRepoChange | null {
-  if (parseCheckboxes(stateContent).find((box) => box.slug === "units-generation")?.state !== "completed") return null;
+  if (
+    parseCheckboxes(stateContent).find((box) => box.slug === 'units-generation')?.state !==
+    'completed'
+  )
+    return null;
   const events = readAuditShardEvents(projectDir, intent, space);
-  const approval = sortAttemptEvents(events.filter((row) =>
-    row.event === "STAGE_COMPLETED" && auditBlockField(row.block, "Stage") === "units-generation")).at(-1);
+  const approval = sortAttemptEvents(
+    events.filter(
+      (row) =>
+        row.event === 'STAGE_COMPLETED' &&
+        auditBlockField(row.block, 'Stage') === 'units-generation',
+    ),
+  ).at(-1);
   if (approval === undefined) return null;
   const current = intentRepos(projectDir, intent, space);
   const approved = new Set(current);
   // A row in the same second on another shard counts as after the approval.
-  for (const row of sortAttemptEvents(events.filter((candidate) =>
-    candidate.event === "INTENT_REPOS_CHANGED" && !attemptEventDefinitelyBefore(candidate, approval))).reverse()) {
+  for (const row of sortAttemptEvents(
+    events.filter(
+      (candidate) =>
+        candidate.event === 'INTENT_REPOS_CHANGED' &&
+        !attemptEventDefinitelyBefore(candidate, approval),
+    ),
+  ).reverse()) {
     // The workspace's own row: the work covered that folder before, so the Units' repos did not change by it.
-    if (auditBlockField(row.block, "Listed At") === ".") continue;
-    for (const name of parseRefsList(auditBlockField(row.block, "Added") ?? "")) approved.delete(name);
-    for (const name of parseRefsList(auditBlockField(row.block, "Removed") ?? "")) approved.add(name);
+    if (auditBlockField(row.block, 'Listed At') === '.') continue;
+    for (const name of parseRefsList(auditBlockField(row.block, 'Added') ?? ''))
+      approved.delete(name);
+    for (const name of parseRefsList(auditBlockField(row.block, 'Removed') ?? ''))
+      approved.add(name);
   }
   const before = [...approved].sort();
   const added = current.filter((name) => !approved.has(name));
   const removed = before.filter((name) => !current.includes(name));
   if (added.length === 0 && removed.length === 0) return null;
   const change = { approvedAt: approval.timestamp, approved: before, current, added, removed };
-  const accepted = unitsRepoChangeAcceptance(change, "");
-  return events.some((row) =>
-      row.event === "CHANGE_ACCEPTED" && auditBlockField(row.block, "Checkpoint") === accepted.checkpoint &&
-      auditBlockField(row.block, "Recorded") === accepted.recorded && auditBlockField(row.block, "Current") === accepted.current)
+  const accepted = unitsRepoChangeAcceptance(change, '');
+  return events.some(
+    (row) =>
+      row.event === 'CHANGE_ACCEPTED' &&
+      auditBlockField(row.block, 'Checkpoint') === accepted.checkpoint &&
+      auditBlockField(row.block, 'Recorded') === accepted.recorded &&
+      auditBlockField(row.block, 'Current') === accepted.current,
+  )
     ? null
     : change;
 }

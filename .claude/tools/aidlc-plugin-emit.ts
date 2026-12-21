@@ -5,7 +5,7 @@
 // tools/data/plugin-targets.json. This module therefore contains projection
 // behavior but no framework-checkout or harness-manifest dependency.
 
-import { createHash } from "node:crypto";
+import { createHash } from 'node:crypto';
 import {
   accessSync,
   constants,
@@ -19,17 +19,9 @@ import {
   rmSync,
   statSync,
   writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import {
-  basename,
-  dirname,
-  isAbsolute,
-  join,
-  relative,
-  resolve,
-  sep,
-} from "node:path";
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
   assertPluginContentHasNoSymlinks,
   assertPluginCommands,
@@ -37,21 +29,21 @@ import {
   pluginMarketplaceIssue,
   scanPluginFiles,
   walkPluginFiles,
-} from "./aidlc-plugin-validate.ts";
-import {
-  TRUSTED_ROUTE_NAMESPACE,
-  trustedCommand,
-} from "./aidlc-command.ts";
+} from './aidlc-plugin-validate.ts';
+import { TRUSTED_ROUTE_NAMESPACE, trustedCommand } from './aidlc-command.ts';
 import {
   kiroKnowledgePreflightClause,
   readBoundedRegularFile,
   sharedKnowledgeWithoutFormatDocs,
-} from "./aidlc-inline-context.ts";
-import { committedTextBytes, isRegularFile, runWithOwnerStampedLock } from "./aidlc-lib.ts";
-import { EXTENDED_SUBPROCESS_TIMEOUT_MS, LONG_SUBPROCESS_TIMEOUT_MS } from "./aidlc-runtime-budget.ts";
-import { typedHarnessName } from "./aidlc-runtime-paths.ts";
+} from './aidlc-inline-context.ts';
+import { committedTextBytes, isRegularFile, runWithOwnerStampedLock } from './aidlc-lib.ts';
+import {
+  EXTENDED_SUBPROCESS_TIMEOUT_MS,
+  LONG_SUBPROCESS_TIMEOUT_MS,
+} from './aidlc-runtime-budget.ts';
+import { typedHarnessName } from './aidlc-runtime-paths.ts';
 
-export type PluginTargetKind = "store" | "kiro" | "kiro-ide" | "cursor";
+export type PluginTargetKind = 'store' | 'kiro' | 'kiro-ide' | 'cursor';
 
 export interface PluginTarget {
   harnessName: string;
@@ -88,37 +80,33 @@ export interface PluginProjectionResult {
 
 // AI-DLC's own plugins show in the host as aidlc-<name> in this catalogue; a
 // plugin anyone else builds shows under the names its author chose.
-export const FIRST_PARTY_MARKETPLACE = "aidlc-plugins";
-const FIRST_PARTY_OWNER = { name: "AWS AIDLC" };
-const CATALOGUE_DESCRIPTION = "AIDLC plugin catalogue.";
+export const FIRST_PARTY_MARKETPLACE = 'aidlc-plugins';
+const FIRST_PARTY_OWNER = { name: 'AWS AIDLC' };
+const CATALOGUE_DESCRIPTION = 'AIDLC plugin catalogue.';
 // Kiro has no plugin store, so a plugin is dropped into the project: each one
 // in its own folder in AI-DLC's part of .kiro, so a second plugin never lands
 // on the first.
-export const DROPPED_PLUGINS_FOLDER = "aidlc-plugins";
+export const DROPPED_PLUGINS_FOLDER = 'aidlc-plugins';
 
-export const PLUGIN_PROJECTION_MARKER = ".aidlc-plugin-projection.json";
+export const PLUGIN_PROJECTION_MARKER = '.aidlc-plugin-projection.json';
 const PLUGIN_PROJECTION_MARKER_SCHEMA = 1;
-const PLUGIN_PROJECTION_PRODUCER = "aidlc-plugin-build";
+const PLUGIN_PROJECTION_PRODUCER = 'aidlc-plugin-build';
 const PLUGIN_BUILD_LOCK_TIMEOUT_MS = LONG_SUBPROCESS_TIMEOUT_MS;
 const PLUGIN_BUILD_LOCK_RETRY_MS = 25;
 
 const CONTENT_DIRS = [
-  "stages",
-  "sensors",
-  "tools",
-  "contributions",
-  "scopes",
-  "agents",
-  "knowledge",
-  "memory",
+  'stages',
+  'sensors',
+  'tools',
+  'contributions',
+  'scopes',
+  'agents',
+  'knowledge',
+  'memory',
 ] as const;
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value)
-  );
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function canonicalOutputPath(path: string): string {
@@ -143,32 +131,25 @@ function canonicalOutputPath(path: string): string {
 // else could take a lock in it. Windows keeps the plain name: its temp folder
 // is already the user's own.
 export function pluginBuildLockPath(outDir: string): string {
-  const key = createHash("sha256")
-    .update(canonicalOutputPath(outDir))
-    .digest("hex");
+  const key = createHash('sha256').update(canonicalOutputPath(outDir)).digest('hex');
   const uid = process.getuid?.();
-  const folder = uid === undefined
-    ? "aidlc-plugin-build-locks"
-    : `aidlc-plugin-build-locks-u${uid}`;
+  const folder =
+    uid === undefined ? 'aidlc-plugin-build-locks' : `aidlc-plugin-build-locks-u${uid}`;
   return join(tmpdir(), folder, key);
 }
 
 // A lock folder this user cannot write. The plugin build and plugin test
 // commands print `fix` as the finding's Fix line in place of their generic one.
 export class PluginBuildLockFolderError extends Error {
-  readonly fix = "Set TMPDIR to a folder you own, then run the command again.";
+  readonly fix = 'Set TMPDIR to a folder you own, then run the command again.';
 
   constructor(folder: string, code: string) {
     super(`cannot write the plugin build lock folder "${folder}" (${code})`);
-    this.name = "PluginBuildLockFolderError";
+    this.name = 'PluginBuildLockFolderError';
   }
 }
 
-function withPluginBuildOutputLock<T>(
-  outDir: string,
-  timeoutMs: number,
-  action: () => T,
-): T {
+function withPluginBuildOutputLock<T>(outDir: string, timeoutMs: number, action: () => T): T {
   const lockDir = pluginBuildLockPath(outDir);
   const lockFolder = dirname(lockDir);
   // acquireOwnerStampedLock retries every create that fails, so a folder this
@@ -177,11 +158,11 @@ function withPluginBuildOutputLock<T>(
   // is not asked there.
   try {
     mkdirSync(lockFolder, { recursive: true, mode: 0o700 });
-    if (process.platform !== "win32") {
+    if (process.platform !== 'win32') {
       accessSync(lockFolder, constants.W_OK | constants.X_OK);
     }
   } catch (error) {
-    if (process.platform === "win32") throw error;
+    if (process.platform === 'win32') throw error;
     throw new PluginBuildLockFolderError(
       lockFolder,
       (error as NodeJS.ErrnoException).code ?? String(error),
@@ -204,7 +185,7 @@ function withPluginBuildOutputLock<T>(
 export function readPluginTargets(path: string): PluginTargetTable {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(path, "utf-8"));
+    parsed = JSON.parse(readFileSync(path, 'utf-8'));
   } catch (error) {
     throw new Error(
       `cannot read plugin target table ${path}: ${error instanceof Error ? error.message : String(error)}`,
@@ -217,28 +198,25 @@ export function readPluginTargets(path: string): PluginTargetTable {
   for (const [harness, value] of Object.entries(parsed)) {
     if (
       !isPlainRecord(value) ||
-      typeof value.harnessName !== "string" ||
-      typeof value.manifestDir !== "string" ||
-      (value.marketplaceDir !== undefined && typeof value.marketplaceDir !== "string") ||
-      (value.hostCatalogue !== undefined && typeof value.hostCatalogue !== "boolean") ||
-      typeof value.harnessLeaf !== "string" ||
+      typeof value.harnessName !== 'string' ||
+      typeof value.manifestDir !== 'string' ||
+      (value.marketplaceDir !== undefined && typeof value.marketplaceDir !== 'string') ||
+      (value.hostCatalogue !== undefined && typeof value.hostCatalogue !== 'boolean') ||
+      typeof value.harnessLeaf !== 'string' ||
       !Array.isArray(value.installRoots) ||
-      value.installRoots.some((item) => typeof item !== "string") ||
-      (value.kind !== "store" &&
-        value.kind !== "kiro" &&
-        value.kind !== "kiro-ide" &&
-        value.kind !== "cursor")
+      value.installRoots.some((item) => typeof item !== 'string') ||
+      (value.kind !== 'store' &&
+        value.kind !== 'kiro' &&
+        value.kind !== 'kiro-ide' &&
+        value.kind !== 'cursor')
     ) {
-      throw new Error(
-        `plugin target table ${path} has an invalid entry for "${harness}"`,
-      );
+      throw new Error(`plugin target table ${path} has an invalid entry for "${harness}"`);
     }
     out[harness] = {
       harnessName: value.harnessName,
       manifestDir: value.manifestDir,
-      marketplaceDir: typeof value.marketplaceDir === "string"
-        ? value.marketplaceDir
-        : value.manifestDir,
+      marketplaceDir:
+        typeof value.marketplaceDir === 'string' ? value.marketplaceDir : value.manifestDir,
       hostCatalogue: value.hostCatalogue === true,
       harnessLeaf: value.harnessLeaf,
       kind: value.kind,
@@ -250,12 +228,10 @@ export function readPluginTargets(path: string): PluginTargetTable {
 
 export function pluginReviewerAgents(pluginRoot: string): Set<string> {
   const reviewers = new Set<string>();
-  for (const file of walkPluginFiles(join(pluginRoot, "stages")).filter((path) =>
-    path.endsWith(".md"),
+  for (const file of walkPluginFiles(join(pluginRoot, 'stages')).filter((path) =>
+    path.endsWith('.md'),
   )) {
-    const match = readFileSync(file, "utf-8").match(
-      /^reviewer:\s*(\S+)\s*$/m,
-    );
+    const match = readFileSync(file, 'utf-8').match(/^reviewer:\s*(\S+)\s*$/m);
     if (match) reviewers.add(match[1]);
   }
   return reviewers;
@@ -268,20 +244,20 @@ function absorbPluginReviewerKnowledge(
   reviewers: ReadonlySet<string>,
 ): string {
   if (!reviewers.has(agentName)) return content;
-  const knowledgeDir = join(pluginRoot, "knowledge", agentName);
+  const knowledgeDir = join(pluginRoot, 'knowledge', agentName);
   if (!existsSync(knowledgeDir)) return content;
   const files = readdirSync(knowledgeDir)
-    .filter((file) => file.endsWith(".md"))
+    .filter((file) => file.endsWith('.md'))
     .sort();
   if (files.length === 0) return content;
   const sections = files.map((file) => {
-    const text = readFileSync(join(knowledgeDir, file), "utf-8").trim();
+    const text = readFileSync(join(knowledgeDir, file), 'utf-8').trim();
     return (
       `<!-- Absorbed at build time from knowledge/${agentName}/${file} - ` +
       `edit that file, not this generated copy. -->\n\n${text}`
     );
   });
-  return `${content.trimEnd()}\n\n---\n\n${sections.join("\n\n---\n\n")}\n`;
+  return `${content.trimEnd()}\n\n---\n\n${sections.join('\n\n---\n\n')}\n`;
 }
 
 function injectDelegatedKnowledgePreflight(
@@ -289,7 +265,7 @@ function injectDelegatedKnowledgePreflight(
   agentName: string,
   harnessDir: string,
 ): string {
-  const marker = "<!-- aidlc-delegated-knowledge-preflight -->";
+  const marker = '<!-- aidlc-delegated-knowledge-preflight -->';
   if (content.includes(marker)) return content;
   const block =
     `${marker}\n` +
@@ -305,43 +281,30 @@ function injectDelegatedKnowledgePreflight(
   const frontmatter = content.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/);
   if (!frontmatter) return `${block}\n\n${content.trimStart()}`;
   return (
-    content.slice(0, frontmatter[0].length) +
-    `${block}\n\n` +
-    content.slice(frontmatter[0].length)
+    content.slice(0, frontmatter[0].length) + `${block}\n\n` + content.slice(frontmatter[0].length)
   );
 }
 
-function projectCursorPluginAgent(
-  source: string,
-  sourcePath: string,
-): string {
+function projectCursorPluginAgent(source: string, sourcePath: string): string {
   const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
   if (!match) {
-    throw new Error(
-      `${sourcePath}: plugin agent has no closed frontmatter block.`,
-    );
+    throw new Error(`${sourcePath}: plugin agent has no closed frontmatter block.`);
   }
   const frontmatter = match[1]
     .split(/\r?\n/)
     .filter((line) => !/^(?:model|tier|effort|variant):/.test(line))
-    .join("\n");
+    .join('\n');
   return source
     .replace(match[0], () => `---\n${frontmatter}\n---\n`)
-    .replaceAll("{{HARNESS_DIR}}", ".cursor");
+    .replaceAll('{{HARNESS_DIR}}', '.cursor');
 }
 
 function readPluginManifest(pluginRoot: string): Record<string, unknown> {
-  const manifestPath = join(
-    pluginRoot,
-    ".aidlc-plugin",
-    "plugin.json",
-  );
+  const manifestPath = join(pluginRoot, '.aidlc-plugin', 'plugin.json');
   try {
-    const parsed = JSON.parse(
-      readFileSync(manifestPath, "utf-8"),
-    ) as unknown;
+    const parsed = JSON.parse(readFileSync(manifestPath, 'utf-8')) as unknown;
     if (!isPlainRecord(parsed)) {
-      throw new Error("manifest root must be an object");
+      throw new Error('manifest root must be an object');
     }
     return parsed;
   } catch (error) {
@@ -362,12 +325,12 @@ function pluginHostNames(
   const declared = isPlainRecord(manifest.aidlc) ? manifest.aidlc.marketplace : undefined;
   return {
     plugin: pluginName,
-    marketplace: typeof declared === "string" ? declared : pluginName,
+    marketplace: typeof declared === 'string' ? declared : pluginName,
   };
 }
 
 function droppedIntoProject(kind: PluginTargetKind): boolean {
-  return kind === "kiro" || kind === "kiro-ide";
+  return kind === 'kiro' || kind === 'kiro-ide';
 }
 
 // The plugin's folder in a Kiro projection, as the drop puts it in the project.
@@ -387,29 +350,28 @@ function catalogueText(name: string, owner: unknown, plugins: CatalogueEntry[]):
 // the release runtime's plugins/), so a person adds that folder once and
 // installs any of them, and a second plugin of ours never brings a second
 // catalogue of the same name. Only the given hosts' catalogues are rewritten.
-export function writeFirstPartyCatalogues(
-  root: string,
-  targets: Iterable<PluginTarget>,
-): string[] {
+export function writeFirstPartyCatalogues(root: string, targets: Iterable<PluginTarget>): string[] {
   const plugins = existsSync(root)
     ? readdirSync(root)
-      .filter((name) => !name.startsWith(".") && statSync(join(root, name)).isDirectory())
-      .sort()
+        .filter((name) => !name.startsWith('.') && statSync(join(root, name)).isDirectory())
+        .sort()
     : [];
   const written: string[] = [];
   for (const target of targets) {
     if (!target.hostCatalogue) continue;
     const entries = plugins.flatMap((plugin): CatalogueEntry[] => {
       const projection = join(root, plugin, target.harnessName);
-      if (!existsSync(join(projection, ".aidlc-plugin", "plugin.json"))) return [];
+      if (!existsSync(join(projection, '.aidlc-plugin', 'plugin.json'))) return [];
       const manifest = readPluginManifest(projection);
       const name = pluginNameFromManifest(projection, manifest);
-      return [{
-        name: pluginHostNames(name, manifest, true).plugin,
-        source: `./${plugin}/${target.harnessName}`,
-        version: manifest.version || "0.0.1",
-        description: manifest.description || "",
-      }];
+      return [
+        {
+          name: pluginHostNames(name, manifest, true).plugin,
+          source: `./${plugin}/${target.harnessName}`,
+          version: manifest.version || '0.0.1',
+          description: manifest.description || '',
+        },
+      ];
     });
     const rel = `${target.marketplaceDir}/marketplace.json`;
     if (entries.length === 0) {
@@ -417,7 +379,10 @@ export function writeFirstPartyCatalogues(
       continue;
     }
     mkdirSync(join(root, target.marketplaceDir), { recursive: true });
-    writeFileSync(join(root, rel), catalogueText(FIRST_PARTY_MARKETPLACE, FIRST_PARTY_OWNER, entries));
+    writeFileSync(
+      join(root, rel),
+      catalogueText(FIRST_PARTY_MARKETPLACE, FIRST_PARTY_OWNER, entries),
+    );
     written.push(rel);
   }
   return written;
@@ -425,7 +390,7 @@ export function writeFirstPartyCatalogues(
 
 export function projectionPluginRoot(
   outDir: string,
-  target: Pick<PluginTarget, "kind" | "harnessLeaf">,
+  target: Pick<PluginTarget, 'kind' | 'harnessLeaf'>,
 ): string {
   if (!droppedIntoProject(target.kind)) return outDir;
   const folder = join(outDir, target.harnessLeaf, DROPPED_PLUGINS_FOLDER);
@@ -438,11 +403,8 @@ export function projectionPluginRoot(
   return join(folder, names[0]);
 }
 
-function pluginNameFromManifest(
-  pluginRoot: string,
-  manifest: Record<string, unknown>,
-): string {
-  if (typeof manifest.name === "string" && manifest.name.trim()) {
+function pluginNameFromManifest(pluginRoot: string, manifest: Record<string, unknown>): string {
+  if (typeof manifest.name === 'string' && manifest.name.trim()) {
     return manifest.name.trim();
   }
   return basename(pluginRoot);
@@ -454,28 +416,26 @@ function copyHookTemplates(
   templateHooksDir: string,
   target: PluginTarget,
 ): void {
-  const hooksDir = join(outDir, "hooks");
+  const hooksDir = join(outDir, 'hooks');
   mkdirSync(hooksDir, { recursive: true });
-  const vendoredCompose = join(pluginRoot, "hooks", "compose.ts");
-  const referenceCompose = join(templateHooksDir, "compose.ts");
+  const vendoredCompose = join(pluginRoot, 'hooks', 'compose.ts');
+  const referenceCompose = join(templateHooksDir, 'compose.ts');
   if (
     existsSync(vendoredCompose) &&
     !readFileSync(vendoredCompose).equals(readFileSync(referenceCompose))
   ) {
-    throw new Error(
-      `${vendoredCompose} differs from bundled compose template ${referenceCompose}`,
-    );
+    throw new Error(`${vendoredCompose} differs from bundled compose template ${referenceCompose}`);
   }
   for (const file of readdirSync(templateHooksDir).sort()) {
     if (
-      file === "aidlc-plugin-compose.ts" &&
-      target.kind !== "cursor" &&
-      target.kind !== "kiro-ide"
+      file === 'aidlc-plugin-compose.ts' &&
+      target.kind !== 'cursor' &&
+      target.kind !== 'kiro-ide'
     ) {
       continue;
     }
     const source =
-      file === "compose.ts" && existsSync(vendoredCompose)
+      file === 'compose.ts' && existsSync(vendoredCompose)
         ? vendoredCompose
         : join(templateHooksDir, file);
     cpSync(source, join(hooksDir, file));
@@ -499,14 +459,11 @@ function kiroIdeLauncher(target: PluginTarget, pluginDir: string): string {
 }
 
 function composeCommand(target: PluginTarget, hostName: string): string {
-  const rootExpr =
-    target.harnessName === "claude"
-      ? `\${CLAUDE_PLUGIN_ROOT}`
-      : `\${PLUGIN_ROOT}`;
-  if (target.kind === "cursor") {
+  const rootExpr = target.harnessName === 'claude' ? `\${CLAUDE_PLUGIN_ROOT}` : `\${PLUGIN_ROOT}`;
+  if (target.kind === 'cursor') {
     return `bun ./hooks/aidlc-plugin-compose.ts ${target.harnessLeaf}`;
   }
-  if (target.kind === "kiro-ide") {
+  if (target.kind === 'kiro-ide') {
     // One entry, as Kiro IDE shows a card for each hook; || reads the same in
     // /bin/sh and cmd.exe. Kiro gives a hook no plugin root, but runs it in the
     // workspace the plugin was dropped into, where the plugin has its own folder.
@@ -514,19 +471,19 @@ function composeCommand(target: PluginTarget, hostName: string): string {
     // project's bunfig.toml and .env (it reads no parent folder's); the
     // launcher works out the project from its own place in the drop.
     const folder = droppedPluginFolder(target.harnessLeaf, hostName);
-    return `${nativePluginSync(target)} --plugin-root ./${folder} || (cd "${folder}" && ${kiroIdeLauncher(target, "")})`;
+    return `${nativePluginSync(target)} --plugin-root ./${folder} || (cd "${folder}" && ${kiroIdeLauncher(target, '')})`;
   }
   const composePath = `${rootExpr}/hooks/compose.ts`;
   // Probe aidlc on PATH first, then bun on PATH / ~/.bun/bin. If neither is
   // executable, exit 0 with a note rather than running a non-existent binary.
   const aidlcExpr =
-    "AIDLC=$(command -v aidlc 2>/dev/null || true); " +
+    'AIDLC=$(command -v aidlc 2>/dev/null || true); ' +
     `[ -n "$AIDLC" ] && { AIDLC_HARNESS_DIR=${target.harnessLeaf} ` +
     `AIDLC_HARNESS_NAME=${target.harnessName} "$AIDLC" ${TRUSTED_ROUTE_NAMESPACE} plugin sync; exit $?; }; `;
   const bunExpr =
-    "BUN=$(command -v bun 2>/dev/null || true); " +
+    'BUN=$(command -v bun 2>/dev/null || true); ' +
     '[ -z "$BUN" ] && [ -x "$HOME/.bun/bin/bun" ] && BUN="$HOME/.bun/bin/bun"; ' +
-    `[ -z "$BUN" ] && { echo "${trustedCommand("plugin compose")}: aidlc and bun not found, skipping" >&2; exit 0; }`;
+    `[ -z "$BUN" ] && { echo "${trustedCommand('plugin compose')}: aidlc and bun not found, skipping" >&2; exit 0; }`;
   // Source/tree installs without an aidlc binary still prefer the project's
   // shared plugin tool over the vendored compose fallback. Bun reads the
   // bunfig.toml and .env of the folder it starts in, so each launch starts in a
@@ -569,13 +526,13 @@ function composeRegistration(
     path: `${target.harnessLeaf}/hooks/aidlc-${pluginName}-compose.json`,
     text: `${JSON.stringify(
       {
-        version: "v1",
+        version: 'v1',
         hooks: [
           {
             name: `aidlc-${pluginName}-compose`,
-            trigger: "SessionStart",
+            trigger: 'SessionStart',
             description: `Composes the ${pluginName} AIDLC plugin at session start.`,
-            action: { type: "command", command },
+            action: { type: 'command', command },
             ...(timeout === null ? {} : { timeout }),
           },
         ],
@@ -601,7 +558,7 @@ function writtenRegistrations(
   hostName: string | null,
 ): Array<{ path: string; text: string }> {
   const untimed = (command: string) => composeRegistration(target, pluginName, command, null);
-  if (hostName === null) return [untimed(kiroIdeLauncher(target, ""))];
+  if (hostName === null) return [untimed(kiroIdeLauncher(target, ''))];
   const folder = droppedPluginFolder(target.harnessLeaf, hostName);
   const fromWorkspace = `${nativePluginSync(target)} --plugin-root ./${folder} || ${kiroIdeLauncher(target, `${folder}/`)}`;
   return [
@@ -624,14 +581,22 @@ function listDroppedPluginsFolder(folder: string): { names: string[]; unreadable
     return { names: readdirSync(folder).sort(), unreadable: null };
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
-    return { names: [], unreadable: code === "ENOENT" || code === "ENOTDIR" ? null : (code ?? "unreadable") };
+    return {
+      names: [],
+      unreadable: code === 'ENOENT' || code === 'ENOTDIR' ? null : (code ?? 'unreadable'),
+    };
   }
 }
 
 // The line doctor shows when the project's plugins folder is there but cannot
 // be listed; null otherwise.
-export function unreadableDroppedPluginsNote(projectDir: string, harnessLeaf: string): string | null {
-  const { unreadable } = listDroppedPluginsFolder(join(projectDir, harnessLeaf, DROPPED_PLUGINS_FOLDER));
+export function unreadableDroppedPluginsNote(
+  projectDir: string,
+  harnessLeaf: string,
+): string | null {
+  const { unreadable } = listDroppedPluginsFolder(
+    join(projectDir, harnessLeaf, DROPPED_PLUGINS_FOLDER),
+  );
   return unreadable === null
     ? null
     : `AI-DLC could not read ${harnessLeaf}/${DROPPED_PLUGINS_FOLDER} (${unreadable}), so it cannot tell a dropped plugin's hook files from ones a person added`;
@@ -641,29 +606,26 @@ export function unreadableDroppedPluginsNote(projectDir: string, harnessLeaf: st
 // its dropped plugins wrote, so config can tell them from hook files a person
 // added. An edited one is not the plugin's any more; a CRLF checkout is the
 // same file.
-export function droppedPluginRegistrations(
-  projectDir: string,
-  harnessLeaf: string,
-): string[] {
+export function droppedPluginRegistrations(projectDir: string, harnessLeaf: string): string[] {
   const target: PluginTarget = {
-    harnessName: "kiro-ide",
-    manifestDir: "",
-    marketplaceDir: "",
+    harnessName: 'kiro-ide',
+    manifestDir: '',
+    marketplaceDir: '',
     hostCatalogue: false,
     harnessLeaf,
-    kind: "kiro-ide",
+    kind: 'kiro-ide',
     installRoots: [],
   };
   const owned: string[] = [];
   const ownIfWritten = (pluginName: unknown, hostName: string | null): void => {
-    if (typeof pluginName !== "string" || !/^[a-z][a-z0-9-]*$/.test(pluginName)) return;
+    if (typeof pluginName !== 'string' || !/^[a-z][a-z0-9-]*$/.test(pluginName)) return;
     const written = writtenRegistrations(target, pluginName, hostName);
     // Builds write this registration as a plain file; a Kiro CLI projection
     // writes none.
     const found = readBoundedRegularFile(join(projectDir, written[0].path), REGISTRATION_MAX_BYTES);
     if (found === null) return;
-    const onDisk = committedTextBytes(Buffer.from(found, "utf-8"));
-    if (written.some(({ text }) => onDisk.equals(Buffer.from(text, "utf-8")))) {
+    const onDisk = committedTextBytes(Buffer.from(found, 'utf-8'));
+    if (written.some(({ text }) => onDisk.equals(Buffer.from(text, 'utf-8')))) {
       owned.push(written[0].path);
     }
   };
@@ -671,12 +633,12 @@ export function droppedPluginRegistrations(
   // A plugins folder that cannot be listed gives no names; an earlier build's
   // marker at the root still can.
   for (const hostName of listDroppedPluginsFolder(folder).names) {
-    const manifestPath = join(folder, hostName, ".aidlc-plugin", "plugin.json");
+    const manifestPath = join(folder, hostName, '.aidlc-plugin', 'plugin.json');
     // Reading a FIFO would block doctor and the switch.
     if (!isRegularFile(manifestPath)) continue;
     let manifest: Record<string, unknown>;
     try {
-      const parsed: unknown = JSON.parse(readFileSync(manifestPath, "utf-8"));
+      const parsed: unknown = JSON.parse(readFileSync(manifestPath, 'utf-8'));
       if (!isPlainRecord(parsed)) continue;
       manifest = parsed;
     } catch {
@@ -686,9 +648,12 @@ export function droppedPluginRegistrations(
     // A build names the folder after the plugin, so a folder it never names
     // holds no drop of that plugin, whatever registration sits beside it.
     if (
-      typeof pluginName !== "string" ||
-      ![false, true].some((firstParty) => pluginHostNames(pluginName, manifest, firstParty).plugin === hostName)
-    ) continue;
+      typeof pluginName !== 'string' ||
+      ![false, true].some(
+        (firstParty) => pluginHostNames(pluginName, manifest, firstParty).plugin === hostName,
+      )
+    )
+      continue;
     ownIfWritten(pluginName, hostName);
   }
   const marker = readProjectionMarker(projectDir);
@@ -703,17 +668,17 @@ function writeHookWiring(
   pluginDir: string,
   target: PluginTarget,
 ): void {
-  if (target.kind === "kiro") return;
-  if (target.kind === "kiro-ide") {
+  if (target.kind === 'kiro') return;
+  if (target.kind === 'kiro-ide') {
     const registration = kiroIdeComposeRegistration(target, pluginName, hostName);
-    mkdirSync(join(outDir, target.harnessLeaf, "hooks"), { recursive: true });
+    mkdirSync(join(outDir, target.harnessLeaf, 'hooks'), { recursive: true });
     writeFileSync(join(outDir, registration.path), registration.text);
     return;
   }
   const command = composeCommand(target, hostName);
-  if (target.kind === "cursor") {
+  if (target.kind === 'cursor') {
     writeFileSync(
-      join(pluginDir, "hooks", "hooks.json"),
+      join(pluginDir, 'hooks', 'hooks.json'),
       `${JSON.stringify(
         {
           version: 1,
@@ -729,7 +694,7 @@ function writeHookWiring(
     return;
   }
   writeFileSync(
-    join(pluginDir, "hooks", "hooks.json"),
+    join(pluginDir, 'hooks', 'hooks.json'),
     `${JSON.stringify(
       {
         hooks: {
@@ -737,11 +702,11 @@ function writeHookWiring(
             {
               hooks: [
                 {
-                  type: "command",
+                  type: 'command',
                   command,
                   // These hosts use seconds on command hooks. Other store
                   // schemas must keep their native fields until verified.
-                  ...(["claude", "codex"].includes(target.harnessName)
+                  ...(['claude', 'codex'].includes(target.harnessName)
                     ? { timeout: EXTENDED_SUBPROCESS_TIMEOUT_MS / 1000 }
                     : {}),
                   statusMessage: `AIDLC ${pluginName}: composing plugin`,
@@ -768,28 +733,28 @@ function copyPluginContent(
     if (!existsSync(sourceDir)) continue;
     for (const file of walkPluginFiles(sourceDir)) {
       const outputDir =
-        target.kind === "cursor" && dir === "agents"
-          ? join(outDir, "aidlc", "agents")
+        target.kind === 'cursor' && dir === 'agents'
+          ? join(outDir, 'aidlc', 'agents')
           : join(outDir, dir);
       const outPath = join(outputDir, relative(sourceDir, file));
       mkdirSync(dirname(outPath), { recursive: true });
       let content = readFileSync(file);
-      if (dir === "agents" && file.endsWith("-agent.md")) {
+      if (dir === 'agents' && file.endsWith('-agent.md')) {
         let projected = absorbPluginReviewerKnowledge(
-          content.toString("utf-8"),
-          basename(file, ".md"),
+          content.toString('utf-8'),
+          basename(file, '.md'),
           pluginRoot,
           reviewers,
         );
         projected = injectDelegatedKnowledgePreflight(
           projected,
-          basename(file, ".md"),
+          basename(file, '.md'),
           target.harnessLeaf,
         );
-        if (target.kind === "cursor") {
+        if (target.kind === 'cursor') {
           projected = projectCursorPluginAgent(projected, file);
         }
-        content = Buffer.from(projected, "utf-8");
+        content = Buffer.from(projected, 'utf-8');
       }
       writeFileSync(outPath, content);
     }
@@ -805,7 +770,7 @@ function assertBuildPathHasNoSymlinks(
   const boundaryRelative = relative(boundary, resolvedOut);
   if (
     isAbsolute(boundaryRelative) ||
-    boundaryRelative === ".." ||
+    boundaryRelative === '..' ||
     boundaryRelative.startsWith(`..${sep}`)
   ) {
     throw new Error(
@@ -814,9 +779,7 @@ function assertBuildPathHasNoSymlinks(
   }
 
   let current = boundary;
-  for (const segment of boundaryRelative
-    .split(sep)
-    .filter(Boolean)) {
+  for (const segment of boundaryRelative.split(sep).filter(Boolean)) {
     current = join(current, segment);
     let currentStat: ReturnType<typeof lstatSync>;
     try {
@@ -853,13 +816,13 @@ function readProjectionMarker(dir: string): { plugin: string; harness: string } 
   const path = join(dir, PLUGIN_PROJECTION_MARKER);
   if (!isRegularFile(path)) return null;
   try {
-    const marker = JSON.parse(readFileSync(path, "utf-8")) as unknown;
+    const marker = JSON.parse(readFileSync(path, 'utf-8')) as unknown;
     if (
       isPlainRecord(marker) &&
       marker.schema === PLUGIN_PROJECTION_MARKER_SCHEMA &&
       marker.producer === PLUGIN_PROJECTION_PRODUCER &&
-      typeof marker.plugin === "string" &&
-      typeof marker.harness === "string"
+      typeof marker.plugin === 'string' &&
+      typeof marker.harness === 'string'
     ) {
       return { plugin: marker.plugin, harness: marker.harness };
     }
@@ -875,33 +838,22 @@ export function assertPluginBuildOutput(
   pluginName: string,
   outputBoundary = outDir,
 ): void {
-  const outArg = outDir.replace(/[/\\]+$/, "") || outDir;
-  const resolvedOut = isAbsolute(outArg)
-    ? outArg
-    : resolve(process.cwd(), outArg);
-  assertBuildPathHasNoSymlinks(
-    outDir,
-    resolvedOut,
-    outputBoundary,
-  );
+  const outArg = outDir.replace(/[/\\]+$/, '') || outDir;
+  const resolvedOut = isAbsolute(outArg) ? outArg : resolve(process.cwd(), outArg);
+  assertBuildPathHasNoSymlinks(outDir, resolvedOut, outputBoundary);
   if (!existsSync(resolvedOut)) return;
   if (!statSync(resolvedOut).isDirectory()) {
-    throw new Error(
-      `refusing to build into "${outDir}" - it is a file, not a directory.`,
-    );
+    throw new Error(`refusing to build into "${outDir}" - it is a file, not a directory.`);
   }
   if (readdirSync(resolvedOut).length === 0) return;
   const marker = readProjectionMarker(resolvedOut);
   if (!marker) {
     throw new Error(
       `refusing to build into non-empty "${outDir}" - it has no valid ${PLUGIN_PROJECTION_MARKER} ownership marker. ` +
-        "Point at a fresh/empty directory.",
+        'Point at a fresh/empty directory.',
     );
   }
-  if (
-    marker.plugin !== pluginName ||
-    marker.harness !== target.harnessName
-  ) {
+  if (marker.plugin !== pluginName || marker.harness !== target.harnessName) {
     throw new Error(
       `refusing to replace "${outDir}" - its ${PLUGIN_PROJECTION_MARKER} belongs to ` +
         `plugin "${marker.plugin}" for harness "${typedHarnessName(marker.harness)}", not plugin "${pluginName}" ` +
@@ -915,11 +867,7 @@ export function buildPluginProjection(
 ): PluginProjectionResult {
   const pluginRoot = resolve(options.pluginRoot);
   const outDir = resolve(options.outDir);
-  assertBuildPathHasNoSymlinks(
-    options.outDir,
-    outDir,
-    options.outputBoundary ?? outDir,
-  );
+  assertBuildPathHasNoSymlinks(options.outDir, outDir, options.outputBoundary ?? outDir);
   assertPluginContentHasNoSymlinks(pluginRoot);
   const manifest = readPluginManifest(pluginRoot);
   const pluginName = pluginNameFromManifest(pluginRoot, manifest);
@@ -931,12 +879,10 @@ export function buildPluginProjection(
     throw new Error(`.aidlc-plugin/plugin.json: ${marketplaceIssue.message}`);
   }
   const host = pluginHostNames(pluginName, manifest, firstParty);
-  const version = manifest.version || "0.0.1";
-  const author = manifest.author || { name: "AIDLC" };
-  const description = manifest.description || "";
-  const reviewers = new Set(
-    options.reviewerAgents ?? pluginReviewerAgents(pluginRoot),
-  );
+  const version = manifest.version || '0.0.1';
+  const author = manifest.author || { name: 'AIDLC' };
+  const description = manifest.description || '';
+  const reviewers = new Set(options.reviewerAgents ?? pluginReviewerAgents(pluginRoot));
 
   return withPluginBuildOutputLock(
     outDir,
@@ -973,16 +919,16 @@ export function buildPluginProjection(
       // plugin sync reads the base it builds on from there. A host manifest
       // cannot carry it: Claude Code reads a `dependencies` key there as host
       // plugins to enable.
-      mkdirSync(join(pluginDir, ".aidlc-plugin"), { recursive: true });
+      mkdirSync(join(pluginDir, '.aidlc-plugin'), { recursive: true });
       cpSync(
-        join(pluginRoot, ".aidlc-plugin", "plugin.json"),
-        join(pluginDir, ".aidlc-plugin", "plugin.json"),
+        join(pluginRoot, '.aidlc-plugin', 'plugin.json'),
+        join(pluginDir, '.aidlc-plugin', 'plugin.json'),
       );
 
       const hostManifestDir = join(pluginDir, options.target.manifestDir);
       mkdirSync(hostManifestDir, { recursive: true });
       writeFileSync(
-        join(hostManifestDir, "plugin.json"),
+        join(hostManifestDir, 'plugin.json'),
         `${JSON.stringify(
           {
             name: host.plugin,
@@ -998,19 +944,14 @@ export function buildPluginProjection(
         const marketplaceDir = join(pluginDir, options.target.marketplaceDir);
         mkdirSync(marketplaceDir, { recursive: true });
         writeFileSync(
-          join(marketplaceDir, "marketplace.json"),
+          join(marketplaceDir, 'marketplace.json'),
           catalogueText(host.marketplace, author, [
-            { name: host.plugin, source: ".", version, description },
+            { name: host.plugin, source: '.', version, description },
           ]),
         );
       }
 
-      copyHookTemplates(
-        pluginRoot,
-        pluginDir,
-        options.templateHooksDir,
-        options.target,
-      );
+      copyHookTemplates(pluginRoot, pluginDir, options.templateHooksDir, options.target);
       writeHookWiring(pluginName, host.plugin, outDir, pluginDir, options.target);
       copyPluginContent(pluginRoot, pluginDir, options.target, reviewers);
 
@@ -1019,9 +960,7 @@ export function buildPluginProjection(
         harness: options.target.harnessName,
         outDir,
         pluginRoot: pluginDir,
-        files: walkPluginFiles(outDir).map((file) =>
-          relative(outDir, file).split(sep).join("/"),
-        ),
+        files: walkPluginFiles(outDir).map((file) => relative(outDir, file).split(sep).join('/')),
       };
     },
   );

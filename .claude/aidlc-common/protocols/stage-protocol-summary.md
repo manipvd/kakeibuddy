@@ -9,6 +9,7 @@ Load this module when the engine lists `summary` in `directive.protocol_modules`
   decision brief verbatim before presenting this structured question. The brief
   names the stage, the questions file and artifacts being confirmed, and the
   exact effect of both choices:
+
   ```question
   prompt: "Does this all look correct before I generate the artifact?"
   header: Confirm
@@ -19,15 +20,18 @@ Load this module when the engine lists `summary` in `directive.protocol_modules`
     - label: Request changes
       description: Revise one or more answers before generation
   ```
+
   Before presenting it, append or update a dedicated **Consolidated Summary Confirmation**
   entry in `<slug>-questions.md` with this prompt, both options **without
   file-letter prefixes**, and a blank `[Answer]:` tag:
+
   ```markdown
   - Looks correct
   - Request changes
 
   [Answer]:
   ```
+
   This confirmation entry is the exception to ordinary file-backed A-D/X
   labels. Fill its tag only after the user responds, storing exactly
   `[Answer]: Looks correct` or `[Answer]: Request changes`. Strip any source
@@ -35,9 +39,9 @@ Load this module when the engine lists `summary` in `directive.protocol_modules`
   `[Answer]: A. Looks correct` and `[Answer]: 1. Looks correct` are invalid.
   Before presenting it, record the checkpoint prompt:
   `aidlc engine log decision --stage <slug>
-  --checkpoint summary-confirmation --questions-file "<questions-path>"
-  --decision "Does this all look correct before I generate the artifact?"
-  --options "Looks correct,Request changes"`; add `--unit "<directive.unit>"`
+--checkpoint summary-confirmation --questions-file "<questions-path>"
+--decision "Does this all look correct before I generate the artifact?"
+--options "Looks correct,Request changes"`; add `--unit "<directive.unit>"`
   for a per-unit stage and `--single` for an isolated run. Never ask for this confirmation as bare prose: the harness must render an answerable structured
   question before the turn ends.
 
@@ -45,9 +49,9 @@ Load this module when the engine lists `summary` in `directive.protocol_modules`
   confirmation `[Answer]:` tag (`Looks correct` or `Request changes`), then
   record the human-backed receipt with
   `aidlc engine log answer --stage <slug>
-  --checkpoint summary-confirmation --questions-file "<questions-path>"
-  --details "Looks correct"` (or `--details 'Request changes: <what they asked
-  to change>'`, single-quoted as below) using the same `--unit` / `--single`
+--checkpoint summary-confirmation --questions-file "<questions-path>"
+--details "Looks correct"` (or `--details 'Request changes: <what they asked
+to change>'`, single-quoted as below) using the same `--unit` / `--single`
   identity (see "Reading the person's reply at a checkpoint" in stage-protocol.md section 1). The tool refuses a
   self-selected answer, a response without a matching prompt record or with no
   reply of theirs since you recorded it, or a questions file whose stored

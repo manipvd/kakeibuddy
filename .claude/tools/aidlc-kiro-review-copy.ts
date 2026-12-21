@@ -14,8 +14,8 @@
 // The copy opens no file of another unit, not even one the unit's design names
 // as an integration point: the reviewer notes that point as a finding instead.
 
-import { existsSync, lstatSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, lstatSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   type AuditShardEvent,
   attemptEventDefinitelyBefore,
@@ -38,16 +38,16 @@ import {
   unitGateStatus,
   withAuditLock,
   writeFileAtomic,
-} from "./aidlc-lib.ts";
-import { resolveHarnessPath } from "./aidlc-runtime-paths.ts";
+} from './aidlc-lib.ts';
+import { resolveHarnessPath } from './aidlc-runtime-paths.ts';
 
 // Where the reviewer can reach the Units' folders: every intent's record, and
 // a parallel batch's worktrees under .aidlc/worktrees/ (the reviewer's own
 // filesystem rule reaches them). All of them are denied; only this review's
 // Unit folder, in this intent's record, is opened again.
 const DENIED_ROOTS = [
-  "aidlc/spaces/*/intents/*/construction",
-  ".aidlc/worktrees/*/aidlc/spaces/*/intents/*/construction",
+  'aidlc/spaces/*/intents/*/construction',
+  '.aidlc/worktrees/*/aidlc/spaces/*/intents/*/construction',
 ];
 
 /**
@@ -61,16 +61,29 @@ const DENIED_ROOTS = [
  * unit cannot be written as an exact pattern, or the file has no frontmatter,
  * no `name`, or no `permissions.rules` list in the shipped shape.
  */
-export function renderReviewCopy(reviewerText: string, copyName: string, record: string, unit: string): string | null {
+export function renderReviewCopy(
+  reviewerText: string,
+  copyName: string,
+  record: string,
+  unit: string,
+): string | null {
   const plain = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
-  const recordParts = record.split("/");
-  if (!plain.test(unit) || recordParts.length !== 5 || recordParts[0] !== "aidlc" || recordParts[1] !== "spaces" ||
-    recordParts[3] !== "intents" || !plain.test(recordParts[2]) || !plain.test(recordParts[4])) return null;
-  const text = reviewerText.replace(/^\uFEFF/, "");
-  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const recordParts = record.split('/');
+  if (
+    !plain.test(unit) ||
+    recordParts.length !== 5 ||
+    recordParts[0] !== 'aidlc' ||
+    recordParts[1] !== 'spaces' ||
+    recordParts[3] !== 'intents' ||
+    !plain.test(recordParts[2]) ||
+    !plain.test(recordParts[4])
+  )
+    return null;
+  const text = reviewerText.replace(/^\uFEFF/, '');
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const lines = text.split(/\r?\n/);
-  if (lines[0] !== "---") return null;
-  const end = lines.indexOf("---", 1);
+  if (lines[0] !== '---') return null;
+  const end = lines.indexOf('---', 1);
   if (end === -1) return null;
   const front = lines.slice(1, end);
 
@@ -82,10 +95,11 @@ export function renderReviewCopy(reviewerText: string, copyName: string, record:
     // A double-quoted name takes the words inside its quotes; a plain one only
     // when it is plain words, so the result is always a quoted YAML string.
     // Any other form is left as it is.
-    const value = front[displayAt].slice("display_name:".length).trim();
+    const value = front[displayAt].slice('display_name:'.length).trim();
     const quoted = /^"(.*)"$/.exec(value);
     if (quoted) front[displayAt] = `display_name: "${quoted[1]} (this review)"`;
-    else if (/^[A-Za-z0-9][^"\\#:]*$/.test(value)) front[displayAt] = `display_name: "${value} (this review)"`;
+    else if (/^[A-Za-z0-9][^"\\#:]*$/.test(value))
+      front[displayAt] = `display_name: "${value} (this review)"`;
   }
 
   // `rules:` must be the permissions block's own key: every line between them
@@ -94,20 +108,24 @@ export function renderReviewCopy(reviewerText: string, copyName: string, record:
   if (permissionsAt === -1) return null;
   let rulesAt = permissionsAt + 1;
   while (rulesAt < front.length && !/^ {2}rules:\s*$/.test(front[rulesAt])) {
-    if (front[rulesAt].trim() !== "" && !/^ /.test(front[rulesAt])) return null;
+    if (front[rulesAt].trim() !== '' && !/^ /.test(front[rulesAt])) return null;
     rulesAt++;
   }
-  if (rulesAt === front.length || !/^ {4}- /.test(front[rulesAt + 1] ?? "")) return null;
+  if (rulesAt === front.length || !/^ {4}- /.test(front[rulesAt + 1] ?? '')) return null;
   let insertAt = rulesAt + 1;
-  while (insertAt < front.length && (front[insertAt].trim() === "" || /^ {4}/.test(front[insertAt]))) insertAt++;
+  while (
+    insertAt < front.length &&
+    (front[insertAt].trim() === '' || /^ {4}/.test(front[insertAt]))
+  )
+    insertAt++;
   front.splice(
     insertAt,
     0,
-    "    - capability: fs_read",
-    "      effect: deny",
-    "      match:",
+    '    - capability: fs_read',
+    '      effect: deny',
+    '      match:',
     ...DENIED_ROOTS.map((root) => `        - "${root}/**"`),
-    "      exclude:",
+    '      exclude:',
     `        - "${record}/construction/${unit}"`,
     `        - "${record}/construction/${unit}/**"`,
   );
@@ -117,7 +135,7 @@ export function renderReviewCopy(reviewerText: string, copyName: string, record:
 // The installed agents folder, refused when a link on the way would lead the
 // copy's write or removal somewhere else.
 function writableAgentsDir(projectDir: string): string {
-  return resolveHarnessPath(["agents"], { mutable: true, projectDir });
+  return resolveHarnessPath(['agents'], { mutable: true, projectDir });
 }
 
 /** What the review request does with the reviewer copy. */
@@ -148,54 +166,56 @@ export function prepareReviewCopy(
   const drop = (cause: string, detail: string) =>
     recordHookDrop(
       projectDir,
-      "reviewer-scope",
-      `reviewer copy not written, ${cause}: ${review.reviewer} for unit ${review.unit}${detail ? `; ${detail}` : ""}`,
+      'reviewer-scope',
+      `reviewer copy not written, ${cause}: ${review.reviewer} for unit ${review.unit}${detail ? `; ${detail}` : ''}`,
     );
   // Whether a copy is due here at all. A check that cannot be read
   // leaves the review as it always was, with a drop line and no notice: it is
   // not known that the person's check was on.
   try {
-    if (installedKiroLayout(projectDir) !== "kas") return null;
+    if (installedKiroLayout(projectDir) !== 'kas') return null;
     if (swarmWorkerWorktreeMeta(projectDir) !== null) return null;
-    if (resolveProjectFlag("AIDLC_DISABLE_REVIEWER_SCOPE_HOOK", process.env, projectDir) === "1") return null;
-    if (decideFence(projectDir, "reviewer-scope").decision === "stand-aside") return null;
+    if (resolveProjectFlag('AIDLC_DISABLE_REVIEWER_SCOPE_HOOK', process.env, projectDir) === '1')
+      return null;
+    if (decideFence(projectDir, 'reviewer-scope').decision === 'stand-aside') return null;
   } catch (e) {
-    drop("its conditions could not be read", e instanceof Error ? e.message : String(e));
+    drop('its conditions could not be read', e instanceof Error ? e.message : String(e));
     return null;
   }
-  const skipped = (cause: string, detail = ""): ReviewCopyOutcome => {
+  const skipped = (cause: string, detail = ''): ReviewCopyOutcome => {
     drop(cause, detail);
     return {
       notice:
         `This review of ${review.unit} can read other Units' files: AI-DLC could not hold the reviewer to this Unit ` +
-        "this time.",
+        'this time.',
     };
   };
   const copyName = scopedReviewCopyName(review.requestId);
-  if (copyName === null) return skipped("the request id names no copy", review.requestId);
+  if (copyName === null) return skipped('the request id names no copy', review.requestId);
   try {
-    if (!/^[a-z0-9][a-z0-9-]*$/.test(review.reviewer)) return skipped("the reviewer name is not plain");
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(review.reviewer))
+      return skipped('the reviewer name is not plain');
     const record = relativeRecordDir(projectDir);
-    if (record === null) return skipped("no intent record");
+    if (record === null) return skipped('no intent record');
     const agents = writableAgentsDir(projectDir);
     const reviewerPath = join(agents, `${review.reviewer}.md`);
-    if (!existsSync(reviewerPath)) return skipped("the reviewer file is missing", reviewerPath);
+    if (!existsSync(reviewerPath)) return skipped('the reviewer file is missing', reviewerPath);
     const text = renderReviewCopy(
-      readFileSync(reviewerPath, "utf-8"),
+      readFileSync(reviewerPath, 'utf-8'),
       copyName,
       record,
       review.unit,
     );
     if (text === null) {
       return skipped(
-        "a name is not plain or the reviewer file is not in the installed shape",
+        'a name is not plain or the reviewer file is not in the installed shape',
         `${record}, unit ${review.unit}, ${reviewerPath}`,
       );
     }
     writeFileAtomic(join(agents, `${copyName}.md`), text);
     return { dispatchAgent: copyName };
   } catch (e) {
-    return skipped("the copy could not be written", e instanceof Error ? e.message : String(e));
+    return skipped('the copy could not be written', e instanceof Error ? e.message : String(e));
   }
 }
 
@@ -225,37 +245,59 @@ export function removeReviewCopy(projectDir: string, requestId: string | null | 
 // recorded. A request of the main workflow reads no row of an isolated stage
 // run (`--single`), whose approvals are its own, and an isolated run's copy
 // goes with its verdict or replacement only.
-function reviewCopyRetired(projectDir: string, rows: readonly AuditShardEvent[], latest: readonly AuditShardEvent[]): boolean {
+function reviewCopyRetired(
+  projectDir: string,
+  rows: readonly AuditShardEvent[],
+  latest: readonly AuditShardEvent[],
+): boolean {
   const request = latest[0];
-  const requestId = auditBlockField(request.block, "Request Id");
-  const stage = auditBlockField(request.block, "Stage");
-  const unit = auditBlockField(request.block, "Unit");
+  const requestId = auditBlockField(request.block, 'Request Id');
+  const stage = auditBlockField(request.block, 'Stage');
+  const unit = auditBlockField(request.block, 'Unit');
   if (requestId === null || stage === null || unit === null) return false;
   const binding = reviewRequestBindingFromBlock(request.block);
-  const after = sortAttemptEvents(rows.filter((row) => latest.every((mine) => attemptEventDefinitelyBefore(mine, row))));
-  const closed = after.some((row) =>
-    (row.event === "REVIEW_COMPLETED" && auditBlockField(row.block, "Request Id") === requestId) ||
-    (row.event === "REVIEW_REQUESTED" && reviewRequestReplaces(row.block, { binding })));
+  const after = sortAttemptEvents(
+    rows.filter((row) => latest.every((mine) => attemptEventDefinitelyBefore(mine, row))),
+  );
+  const closed = after.some(
+    (row) =>
+      (row.event === 'REVIEW_COMPLETED' &&
+        auditBlockField(row.block, 'Request Id') === requestId) ||
+      (row.event === 'REVIEW_REQUESTED' && reviewRequestReplaces(row.block, { binding })),
+  );
   if (closed) return true;
-  const isolated = (row: AuditShardEvent) => auditBlockField(row.block, "Workflow")?.startsWith("single-stage:") === true;
+  const isolated = (row: AuditShardEvent) =>
+    auditBlockField(row.block, 'Workflow')?.startsWith('single-stage:') === true;
   if (latest.some(isolated)) return false;
   const main = after.filter((row) => !isolated(row));
   // A stage gate's approval names no Unit and no checkpoint; a batch of Units
   // built side by side is approved as a checkpoint naming its Units.
-  if (main.some((row) => row.event === "GATE_APPROVED" && auditBlockField(row.block, "Checkpoint") === null &&
-    gateEventMatchesUnit(row.block, stage, undefined))) return true;
+  if (
+    main.some(
+      (row) =>
+        row.event === 'GATE_APPROVED' &&
+        auditBlockField(row.block, 'Checkpoint') === null &&
+        gateEventMatchesUnit(row.block, stage, undefined),
+    )
+  )
+    return true;
   // The Unit as it stood at each of its approvals since, with the rows another
   // clone's log holds for that same second (their order against it is not
   // known): a later reopen does not bring the review back.
   const notIsolated = rows.filter((row) => !isolated(row));
   return main.some((row) => {
-    if (row.event !== "GATE_APPROVED" || !gateEventMatchesUnit(row.block, stage, unit)) return false;
+    if (row.event !== 'GATE_APPROVED' || !gateEventMatchesUnit(row.block, stage, unit))
+      return false;
     const upTo = sortAttemptEvents([
       ...main.filter((other) => !attemptEventDefinitelyBefore(row, other)),
-      ...notIsolated.filter((other) => other.timestamp === row.timestamp && other.shard !== row.shard && !main.includes(other)),
+      ...notIsolated.filter(
+        (other) =>
+          other.timestamp === row.timestamp && other.shard !== row.shard && !main.includes(other),
+      ),
     ]);
-    return (["per-stage", "unit-end"] as const).some((scope) =>
-      unitGateStatus(projectDir, stage, unit, scope, upTo) === "approved");
+    return (['per-stage', 'unit-end'] as const).some(
+      (scope) => unitGateStatus(projectDir, stage, unit, scope, upTo) === 'approved',
+    );
   });
 }
 
@@ -273,15 +315,18 @@ function reviewCopyRetired(projectDir: string, rows: readonly AuditShardEvent[],
  * record is not the one the engine reads for this folder (the Unit and gate
  * readers take that one).
  */
-export function sweepReviewCopies(projectDir: string, record: { intent?: string; space?: string } = {}): void {
+export function sweepReviewCopies(
+  projectDir: string,
+  record: { intent?: string; space?: string } = {},
+): void {
   const { intent, space } = record;
   try {
-    if (installedKiroLayout(projectDir) !== "kas") return;
+    if (installedKiroLayout(projectDir) !== 'kas') return;
     const agents = writableAgentsDir(projectDir);
     // lstat, not the folder listing's file type: some mounts report none.
     const copies = readdirSync(agents)
       .filter((name) => {
-        if (!name.endsWith(".md") || !isScopedReviewCopy(name)) return false;
+        if (!name.endsWith('.md') || !isScopedReviewCopy(name)) return false;
         try {
           return lstatSync(join(agents, name)).isFile();
         } catch {
@@ -289,37 +334,45 @@ export function sweepReviewCopies(projectDir: string, record: { intent?: string;
           return false;
         }
       })
-      .map((name) => name.slice(0, -".md".length));
+      .map((name) => name.slice(0, -'.md'.length));
     if (copies.length === 0) return;
     // Ten tries a tenth of a second apart: a chat's start does not wait on
     // another chat's long command for the lock.
-    withAuditLock(projectDir, () => {
-      if (recordDir(projectDir, intent, space) !== recordDir(projectDir)) return;
-      const unreadable: string[] = [];
-      const rows = readAuditShardEvents(projectDir, intent, space, unreadable);
-      if (unreadable.length > 0) return;
-      // Each copy's request rows; a name two request ids share is no one's.
-      const requests = new Map<string, AuditShardEvent[] | null>();
-      for (const row of rows) {
-        if (row.event !== "REVIEW_REQUESTED") continue;
-        const id = auditBlockField(row.block, "Request Id");
-        const name = id === null ? null : scopedReviewCopyName(id);
-        if (name === null) continue;
-        const seen = requests.get(name);
-        if (seen === undefined) requests.set(name, [row]);
-        else if (seen !== null && auditBlockField(seen[0].block, "Request Id") === id) seen.push(row);
-        else requests.set(name, null);
-      }
-      for (const copyName of copies) {
-        const own = requests.get(copyName);
-        if (!own) continue;
-        try {
-          if (reviewCopyRetired(projectDir, rows, maximalAttemptEvents(own))) rmSync(join(agents, `${copyName}.md`), { force: true });
-        } catch {
-          // This copy stays; the next sweep reads it again.
+    withAuditLock(
+      projectDir,
+      () => {
+        if (recordDir(projectDir, intent, space) !== recordDir(projectDir)) return;
+        const unreadable: string[] = [];
+        const rows = readAuditShardEvents(projectDir, intent, space, unreadable);
+        if (unreadable.length > 0) return;
+        // Each copy's request rows; a name two request ids share is no one's.
+        const requests = new Map<string, AuditShardEvent[] | null>();
+        for (const row of rows) {
+          if (row.event !== 'REVIEW_REQUESTED') continue;
+          const id = auditBlockField(row.block, 'Request Id');
+          const name = id === null ? null : scopedReviewCopyName(id);
+          if (name === null) continue;
+          const seen = requests.get(name);
+          if (seen === undefined) requests.set(name, [row]);
+          else if (seen !== null && auditBlockField(seen[0].block, 'Request Id') === id)
+            seen.push(row);
+          else requests.set(name, null);
         }
-      }
-    }, intent, space, 10);
+        for (const copyName of copies) {
+          const own = requests.get(copyName);
+          if (!own) continue;
+          try {
+            if (reviewCopyRetired(projectDir, rows, maximalAttemptEvents(own)))
+              rmSync(join(agents, `${copyName}.md`), { force: true });
+          } catch {
+            // This copy stays; the next sweep reads it again.
+          }
+        }
+      },
+      intent,
+      space,
+      10,
+    );
   } catch {
     // Nothing removed: the copies are AI-DLC's own gitignored files.
   }

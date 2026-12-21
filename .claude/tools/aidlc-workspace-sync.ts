@@ -18,7 +18,7 @@
 // alone never prove recoverability: matching object graphs must be fetched into
 // an isolated probe before removal.
 
-import { spawnSync } from "node:child_process";
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   lstatSync,
@@ -31,13 +31,13 @@ import {
   rmdirSync,
   rmSync,
   writeFileSync,
-} from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { tmpdir } from "node:os";
-import { fileURLToPath } from "node:url";
-import { jsoncSettingValue } from "./aidlc-distribution.ts";
-import { gitCommonDirOf } from "./aidlc-git.ts";
-import { aidlcInvocation, discoverProjectHarnesses } from "./aidlc-runtime-paths.ts";
+} from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { jsoncSettingValue } from './aidlc-distribution.ts';
+import { gitCommonDirOf } from './aidlc-git.ts';
+import { aidlcInvocation, discoverProjectHarnesses } from './aidlc-runtime-paths.ts';
 import {
   asksForHelp,
   discoverSiblingRepos,
@@ -47,11 +47,11 @@ import {
   printUsageAndExit,
   resolveProjectDir,
   withAuditLock,
-} from "./aidlc-lib.ts";
-import { reposManifestListsOnlyAddedWorkspace } from "./aidlc-workspace-repos.ts";
-import { isProjectSubmodule } from "./aidlc-git.ts";
-import { LAUNCHER_GLOBAL_FLAGS } from "./aidlc-command.ts";
-import { routePolicyFor } from "./aidlc.ts";
+} from './aidlc-lib.ts';
+import { reposManifestListsOnlyAddedWorkspace } from './aidlc-workspace-repos.ts';
+import { isProjectSubmodule } from './aidlc-git.ts';
+import { LAUNCHER_GLOBAL_FLAGS } from './aidlc-command.ts';
+import { routePolicyFor } from './aidlc.ts';
 import {
   displayRepoPath,
   parseWorkspaceManifest,
@@ -66,22 +66,20 @@ import {
   workspaceGitignoreEntries,
   workspaceManifestWith,
   withoutCredentials,
-} from "./aidlc-workspace-manifest.ts";
+} from './aidlc-workspace-manifest.ts';
 
-const COLOR =
-  !!process.stdout.isTTY && !process.env.NO_COLOR && process.env.TERM !== "dumb";
-const c = (code: string, value: string) =>
-  COLOR ? `\x1b[${code}m${value}\x1b[0m` : value;
-const green = (value: string) => c("32", value);
-const yellow = (value: string) => c("33", value);
-const red = (value: string) => c("31", value);
-const dim = (value: string) => c("2", value);
+const COLOR = !!process.stdout.isTTY && !process.env.NO_COLOR && process.env.TERM !== 'dumb';
+const c = (code: string, value: string) => (COLOR ? `\x1b[${code}m${value}\x1b[0m` : value);
+const green = (value: string) => c('32', value);
+const yellow = (value: string) => c('33', value);
+const red = (value: string) => c('31', value);
+const dim = (value: string) => c('2', value);
 
 const GITIGNORE_HEADER = [
-  "# Child code repos are cloned in as siblings, each with its own git + origin.",
-  "# The workspace tracks only the AI-DLC records under aidlc/, not the child source.",
+  '# Child code repos are cloned in as siblings, each with its own git + origin.',
+  '# The workspace tracks only the AI-DLC records under aidlc/, not the child source.',
 ];
-const CODE_WORKSPACE_NAME = "aidlc.code-workspace";
+const CODE_WORKSPACE_NAME = 'aidlc.code-workspace';
 
 class SyncFailure extends Error {}
 
@@ -127,15 +125,15 @@ interface RemoteObjectProof {
 }
 
 function git(dir: string, args: string[], input?: string): GitResult {
-  const result = spawnSync("git", args, {
+  const result = spawnSync('git', args, {
     cwd: dir,
-    encoding: "utf-8",
+    encoding: 'utf-8',
     ...(input === undefined ? {} : { input }),
   });
   return {
     status: result.status,
-    stdout: result.stdout ?? "",
-    stderr: result.stderr ?? "",
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
   };
 }
 
@@ -148,7 +146,7 @@ function readManifest(path: string): ManifestSnapshot {
     );
   }
   try {
-    const raw = readFileSync(path, "utf-8");
+    const raw = readFileSync(path, 'utf-8');
     return { manifest: parseWorkspaceManifest(raw), raw };
   } catch (err) {
     throw new SyncFailure((err as Error).message);
@@ -156,19 +154,15 @@ function readManifest(path: string): ManifestSnapshot {
 }
 
 function currentBranch(dir: string): string {
-  const result = git(dir, ["rev-parse", "--abbrev-ref", "HEAD"]);
-  if (result.status !== 0) return "(unknown)";
-  return result.stdout.trim() || "(unknown)";
+  const result = git(dir, ['rev-parse', '--abbrev-ref', 'HEAD']);
+  if (result.status !== 0) return '(unknown)';
+  return result.stdout.trim() || '(unknown)';
 }
 
 function detectDefaultBranch(dir: string): string | null {
-  const result = git(dir, [
-    "symbolic-ref",
-    "--short",
-    "refs/remotes/origin/HEAD",
-  ]);
+  const result = git(dir, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']);
   if (result.status !== 0) return null;
-  return result.stdout.trim().replace(/^origin\//, "") || null;
+  return result.stdout.trim().replace(/^origin\//, '') || null;
 }
 
 // The address a missing checkout is cloned from: its own `url`, null without
@@ -187,7 +181,7 @@ export function workspaceCloneUrl(repo: WorkspaceRepoEntry): string | null {
 // token in a repos.json url stays off the screen and out of the agent's
 // transcript; git still gets the address as written.
 export function maskUserinfo(text: string): string {
-  return text.replace(/([A-Za-z][A-Za-z0-9+.-]*:\/\/)[^\s/?#]*@/g, "$1***@");
+  return text.replace(/([A-Za-z][A-Za-z0-9+.-]*:\/\/)[^\s/?#]*@/g, '$1***@');
 }
 
 function unique(values: string[]): string[] {
@@ -219,42 +213,42 @@ function gitCommonDir(dir: string): string | null {
 function worktreeSafetyReasons(dir: string): string[] {
   const reasons: string[] = [];
   const status = git(dir, [
-    "-c",
-    "status.showUntrackedFiles=all",
-    "status",
-    "--porcelain=v1",
-    "--untracked-files=all",
-    "--ignored=matching",
+    '-c',
+    'status.showUntrackedFiles=all',
+    'status',
+    '--porcelain=v1',
+    '--untracked-files=all',
+    '--ignored=matching',
   ]);
   if (status.status !== 0) {
-    reasons.push("working tree state could not be verified");
+    reasons.push('working tree state could not be verified');
   } else {
-    const rows = status.stdout.split("\n").filter((row) => row.length > 0);
-    if (rows.some((row) => row.startsWith("!!"))) reasons.push("ignored files");
-    if (rows.some((row) => !row.startsWith("!!"))) reasons.push("dirty working tree");
+    const rows = status.stdout.split('\n').filter((row) => row.length > 0);
+    if (rows.some((row) => row.startsWith('!!'))) reasons.push('ignored files');
+    if (rows.some((row) => !row.startsWith('!!'))) reasons.push('dirty working tree');
 
     // Git status never reports empty untracked directories. A dry-run clean
     // supplies the complementary filesystem view without changing anything.
-    const untracked = git(dir, ["clean", "--dry-run", "-d", "-x"]);
+    const untracked = git(dir, ['clean', '--dry-run', '-d', '-x']);
     if (untracked.status !== 0) {
-      reasons.push("untracked filesystem entries could not be verified");
+      reasons.push('untracked filesystem entries could not be verified');
     } else if (rows.length === 0 && untracked.stdout.trim().length > 0) {
-      reasons.push("untracked filesystem entries (including empty directories)");
+      reasons.push('untracked filesystem entries (including empty directories)');
     }
   }
 
-  const stash = git(dir, ["stash", "list"]);
+  const stash = git(dir, ['stash', 'list']);
   if (stash.status !== 0) {
-    reasons.push("stash state could not be verified");
+    reasons.push('stash state could not be verified');
   } else if (stash.stdout.trim().length > 0) {
-    reasons.push("stashed changes");
+    reasons.push('stashed changes');
   }
 
-  const indexFlags = git(dir, ["ls-files", "-v"]);
+  const indexFlags = git(dir, ['ls-files', '-v']);
   if (indexFlags.status !== 0) {
-    reasons.push("index visibility flags could not be verified");
+    reasons.push('index visibility flags could not be verified');
   } else if (/^(?:[a-z]|S) /m.test(indexFlags.stdout)) {
-    reasons.push("assume-unchanged or skip-worktree files");
+    reasons.push('assume-unchanged or skip-worktree files');
   }
   return reasons;
 }
@@ -273,17 +267,14 @@ function localRemotePath(baseDir: string, url: string): string | null | undefine
   ) {
     return undefined;
   }
-  if (url.startsWith("~")) return null;
+  if (url.startsWith('~')) return null;
   return resolve(baseDir, url);
 }
 
 function pathIsWithin(root: string, candidate: string): boolean | null {
   try {
     const child = relative(realpathSync(root), realpathSync(candidate));
-    return (
-      child === "" ||
-      (child !== ".." && !child.startsWith(`..${sep}`) && !isAbsolute(child))
-    );
+    return child === '' || (child !== '..' && !child.startsWith(`..${sep}`) && !isAbsolute(child));
   } catch {
     return null;
   }
@@ -294,7 +285,7 @@ function localRemoteAlternateReasons(
   remote: string,
   remoteDir: string,
 ): string[] {
-  const objectPath = git(remoteDir, ["rev-parse", "--git-path", "objects"]);
+  const objectPath = git(remoteDir, ['rev-parse', '--git-path', 'objects']);
   if (objectPath.status !== 0 || objectPath.stdout.trim().length === 0) {
     return [`remote '${remote}' object storage could not be verified`];
   }
@@ -319,17 +310,15 @@ function localRemoteAlternateReasons(
       return [`remote '${remote}' object storage could not be verified`];
     }
     if (contained) {
-      return [
-        `remote '${remote}' object alternates depend on recovery data inside the checkout`,
-      ];
+      return [`remote '${remote}' object alternates depend on recovery data inside the checkout`];
     }
 
-    const alternatesPath = join(canonical, "info", "alternates");
+    const alternatesPath = join(canonical, 'info', 'alternates');
     if (!existsSync(alternatesPath)) continue;
     let alternates: string[];
     try {
-      alternates = readFileSync(alternatesPath, "utf-8")
-        .split("\n")
+      alternates = readFileSync(alternatesPath, 'utf-8')
+        .split('\n')
         .map((line) => line.trim())
         .filter((line) => line.length > 0);
     } catch {
@@ -341,7 +330,7 @@ function localRemoteAlternateReasons(
       if (entry.startsWith('"')) {
         try {
           const parsed: unknown = JSON.parse(entry);
-          if (typeof parsed !== "string") throw new Error("not a string");
+          if (typeof parsed !== 'string') throw new Error('not a string');
           alternate = parsed;
         } catch {
           return [`remote '${remote}' object alternates could not be verified`];
@@ -353,16 +342,12 @@ function localRemoteAlternateReasons(
   return [];
 }
 
-function remoteStorageReasons(
-  dir: string,
-  remote: string,
-  remoteUrlBaseDir: string,
-): string[] {
-  const urls = git(dir, ["remote", "get-url", "--all", remote]);
+function remoteStorageReasons(dir: string, remote: string, remoteUrlBaseDir: string): string[] {
+  const urls = git(dir, ['remote', 'get-url', '--all', remote]);
   if (urls.status !== 0 || urls.stdout.trim().length === 0) {
     return [`remote '${remote}' storage location could not be verified`];
   }
-  for (const url of urls.stdout.split("\n").filter((value) => value.length > 0)) {
+  for (const url of urls.stdout.split('\n').filter((value) => value.length > 0)) {
     const candidate = localRemotePath(remoteUrlBaseDir, url);
     if (candidate === undefined) continue;
     if (candidate === null) {
@@ -388,18 +373,16 @@ function verifyRemoteObjectProofs(
 ): string[] {
   if (proofs.length === 0) return [];
 
-  const probeRoot = mkdtempSync(join(tmpdir(), "aidlc-workspace-sync-proof-"));
+  const probeRoot = mkdtempSync(join(tmpdir(), 'aidlc-workspace-sync-proof-'));
   const probes = new Map<string, { dir: string; nextRef: number }>();
   const reasons: string[] = [];
 
   try {
-    const probeFor = (
-      remote: string,
-    ): { dir: string; nextRef: number } | null => {
+    const probeFor = (remote: string): { dir: string; nextRef: number } | null => {
       const existing = probes.get(remote);
       if (existing) return existing;
 
-      const url = git(dir, ["remote", "get-url", remote]);
+      const url = git(dir, ['remote', 'get-url', remote]);
       if (url.status !== 0 || url.stdout.trim().length === 0) return null;
       const configuredUrl = url.stdout.trim();
       const localPath = localRemotePath(remoteUrlBaseDir, configuredUrl);
@@ -407,14 +390,9 @@ function verifyRemoteObjectProofs(
       const probeUrl = localPath ?? configuredUrl;
 
       const probeDir = join(probeRoot, `remote-${probes.size}.git`);
-      const initialized = git(probeRoot, ["init", "--quiet", "--bare", probeDir]);
+      const initialized = git(probeRoot, ['init', '--quiet', '--bare', probeDir]);
       if (initialized.status !== 0) return null;
-      const added = git(probeDir, [
-        "remote",
-        "add",
-        "source",
-        probeUrl,
-      ]);
+      const added = git(probeDir, ['remote', 'add', 'source', probeUrl]);
       if (added.status !== 0) return null;
 
       const probe = { dir: probeDir, nextRef: 0 };
@@ -432,19 +410,19 @@ function verifyRemoteObjectProofs(
         const probe = probeFor(candidate.remote);
         if (!probe) continue;
 
-        const sourceRef = candidate.ref.replace(/\^\{\}$/, "");
+        const sourceRef = candidate.ref.replace(/\^\{\}$/, '');
         const destinationRef = `refs/aidlc-proof/object-${probe.nextRef++}`;
         const fetched = git(probe.dir, [
-          "fetch",
-          "--quiet",
-          "--no-tags",
-          "--no-write-fetch-head",
-          "source",
+          'fetch',
+          '--quiet',
+          '--no-tags',
+          '--no-write-fetch-head',
+          'source',
           `+${sourceRef}:${destinationRef}`,
         ]);
         if (fetched.status !== 0) continue;
 
-        const object = git(probe.dir, ["cat-file", "-e", `${oid}^{object}`]);
+        const object = git(probe.dir, ['cat-file', '-e', `${oid}^{object}`]);
         if (object.status === 0) {
           verified = true;
           verifiedObjects.add(oid);
@@ -465,24 +443,21 @@ function verifyRemoteObjectProofs(
   return reasons;
 }
 
-function remoteRecoveryReasons(
-  dir: string,
-  remoteUrlBaseDir: string,
-): string[] {
-  const remotesResult = git(dir, ["remote"]);
-  if (remotesResult.status !== 0) return ["remote refs could not be verified"];
+function remoteRecoveryReasons(dir: string, remoteUrlBaseDir: string): string[] {
+  const remotesResult = git(dir, ['remote']);
+  if (remotesResult.status !== 0) return ['remote refs could not be verified'];
   const remotes = remotesResult.stdout
-    .split("\n")
+    .split('\n')
     .map((value) => value.trim())
     .filter((value) => value.length > 0);
-  if (remotes.length === 0) return ["no remote can recover the checkout"];
+  if (remotes.length === 0) return ['no remote can recover the checkout'];
 
   const remoteRefs = new Map<string, Map<string, Set<string>>>();
   const remoteObjects = new Map<string, RemoteObjectCandidate[]>();
   for (const remote of remotes) {
     const storageReasons = remoteStorageReasons(dir, remote, remoteUrlBaseDir);
     if (storageReasons.length > 0) return storageReasons;
-    const url = git(dir, ["remote", "get-url", remote]);
+    const url = git(dir, ['remote', 'get-url', remote]);
     if (url.status !== 0 || url.stdout.trim().length === 0) {
       return [`remote '${remote}' could not be queried`];
     }
@@ -491,10 +466,10 @@ function remoteRecoveryReasons(
     if (localPath === null) {
       return [`remote '${remote}' local storage location could not be verified`];
     }
-    const result = git(dir, ["ls-remote", localPath ?? configuredUrl]);
+    const result = git(dir, ['ls-remote', localPath ?? configuredUrl]);
     if (result.status !== 0) return [`remote '${remote}' could not be queried`];
     const refs = new Map<string, Set<string>>();
-    for (const row of result.stdout.split("\n")) {
+    for (const row of result.stdout.split('\n')) {
       const match = row.match(/^([0-9a-fA-F]+)\s+(.+)$/);
       if (!match) continue;
       const oid = match[1].toLowerCase();
@@ -509,30 +484,25 @@ function remoteRecoveryReasons(
     remoteRefs.set(remote, refs);
   }
 
-  const refsResult = git(dir, [
-    "for-each-ref",
-    "--format=%(refname)%09%(objectname)",
-  ]);
-  if (refsResult.status !== 0) return ["local refs could not be verified"];
+  const refsResult = git(dir, ['for-each-ref', '--format=%(refname)%09%(objectname)']);
+  if (refsResult.status !== 0) return ['local refs could not be verified'];
 
   const unmatchedRefs: string[] = [];
   const localRoots: string[] = [];
   const proofs: RemoteObjectProof[] = [];
-  for (const row of refsResult.stdout.split("\n")) {
+  for (const row of refsResult.stdout.split('\n')) {
     if (!row) continue;
-    const [ref, oid] = row.split("\t");
-    if (!ref || !oid || ref === "refs/stash") {
+    const [ref, oid] = row.split('\t');
+    if (!ref || !oid || ref === 'refs/stash') {
       continue;
     }
 
-    if (ref.startsWith("refs/remotes/")) {
+    if (ref.startsWith('refs/remotes/')) {
       const remote = [...remotes]
         .sort((a, b) => b.length - a.length)
         .find((name) => ref.startsWith(`refs/remotes/${name}/`));
-      const branch = remote
-        ? ref.slice(`refs/remotes/${remote}/`.length)
-        : "";
-      if (!remote || branch.length === 0 || branch === "HEAD") continue;
+      const branch = remote ? ref.slice(`refs/remotes/${remote}/`.length) : '';
+      if (!remote || branch.length === 0 || branch === 'HEAD') continue;
 
       const sourceRef = `refs/heads/${branch}`;
       if (remoteRefs.get(remote)?.has(sourceRef)) {
@@ -558,48 +528,37 @@ function remoteRecoveryReasons(
     }
   }
 
-  const head = git(dir, ["rev-parse", "HEAD"]);
+  const head = git(dir, ['rev-parse', 'HEAD']);
   const headOid = head.stdout.trim();
   const headCandidates = remoteObjects.get(headOid.toLowerCase()) ?? [];
   if (head.status !== 0 || headCandidates.length === 0) {
-    unmatchedRefs.push("HEAD");
+    unmatchedRefs.push('HEAD');
   } else {
-    proofs.push({ label: "HEAD", oid: headOid, candidates: headCandidates });
+    proofs.push({ label: 'HEAD', oid: headOid, candidates: headCandidates });
   }
 
   const reasons: string[] = [];
   if (unmatchedRefs.length > 0) {
     reasons.push(
-      `unpushed commits or local refs absent from live remotes (${unique(unmatchedRefs).join(", ")})`,
+      `unpushed commits or local refs absent from live remotes (${unique(unmatchedRefs).join(', ')})`,
     );
   }
   if (head.status === 0) localRoots.push(headOid);
-  const reflogOnly = git(dir, [
-    "rev-list",
-    "--reflog",
-    "--not",
-    ...unique(localRoots),
-  ]);
+  const reflogOnly = git(dir, ['rev-list', '--reflog', '--not', ...unique(localRoots)]);
   if (reflogOnly.status !== 0) {
-    reasons.push("reflog-only commits could not be verified");
+    reasons.push('reflog-only commits could not be verified');
   } else if (reflogOnly.stdout.trim().length > 0) {
-    reasons.push("reflog-only commits");
+    reasons.push('reflog-only commits');
   }
   reasons.push(...verifyRemoteObjectProofs(dir, proofs, remoteUrlBaseDir));
   return reasons;
 }
 
 function localObjectSafetyReasons(dir: string): string[] {
-  const result = git(dir, [
-    "fsck",
-    "--full",
-    "--unreachable",
-    "--no-reflogs",
-    "--no-progress",
-  ]);
-  if (result.status !== 0) return ["local Git object reachability could not be verified"];
+  const result = git(dir, ['fsck', '--full', '--unreachable', '--no-reflogs', '--no-progress']);
+  if (result.status !== 0) return ['local Git object reachability could not be verified'];
   if (/^(?:dangling|unreachable) /m.test(`${result.stdout}\n${result.stderr}`)) {
-    return ["unreachable local Git objects"];
+    return ['unreachable local Git objects'];
   }
   return [];
 }
@@ -607,31 +566,31 @@ function localObjectSafetyReasons(dir: string): string[] {
 function repositoryShapeReasons(dir: string): string[] {
   const reasons: string[] = [];
   try {
-    if (lstatSync(dir).isSymbolicLink()) reasons.push("symbolic-link checkout");
-    if (!lstatSync(join(dir, ".git")).isDirectory()) {
-      reasons.push("linked worktree or submodule checkout");
+    if (lstatSync(dir).isSymbolicLink()) reasons.push('symbolic-link checkout');
+    if (!lstatSync(join(dir, '.git')).isDirectory()) {
+      reasons.push('linked worktree or submodule checkout');
     }
   } catch {
-    reasons.push("checkout shape could not be verified");
+    reasons.push('checkout shape could not be verified');
   }
 
-  const top = git(dir, ["rev-parse", "--show-toplevel"]);
+  const top = git(dir, ['rev-parse', '--show-toplevel']);
   try {
     if (top.status !== 0 || realpathSync(top.stdout.trim()) !== realpathSync(dir)) {
-      reasons.push("checkout root could not be verified");
+      reasons.push('checkout root could not be verified');
     }
   } catch {
-    reasons.push("checkout root could not be verified");
+    reasons.push('checkout root could not be verified');
   }
 
-  const worktrees = git(dir, ["worktree", "list", "--porcelain"]);
+  const worktrees = git(dir, ['worktree', 'list', '--porcelain']);
   if (worktrees.status !== 0) {
-    reasons.push("linked worktrees could not be verified");
+    reasons.push('linked worktrees could not be verified');
   } else {
     const paths = worktrees.stdout
-      .split("\n")
-      .filter((row) => row.startsWith("worktree "))
-      .map((row) => row.slice("worktree ".length));
+      .split('\n')
+      .filter((row) => row.startsWith('worktree '))
+      .map((row) => row.slice('worktree '.length));
     let onlyThisCheckout = paths.length === 1;
     if (onlyThisCheckout) {
       try {
@@ -640,40 +599,40 @@ function repositoryShapeReasons(dir: string): string[] {
         onlyThisCheckout = false;
       }
     }
-    if (!onlyThisCheckout) reasons.push("secondary linked worktrees");
+    if (!onlyThisCheckout) reasons.push('secondary linked worktrees');
   }
 
-  const tracked = git(dir, ["ls-files", "--stage"]);
+  const tracked = git(dir, ['ls-files', '--stage']);
   if (tracked.status !== 0) {
-    reasons.push("submodule state could not be verified");
-  } else if (tracked.stdout.split("\n").some((row) => row.startsWith("160000 "))) {
-    reasons.push("submodule repositories");
+    reasons.push('submodule state could not be verified');
+  } else if (tracked.stdout.split('\n').some((row) => row.startsWith('160000 '))) {
+    reasons.push('submodule repositories');
   }
   const commonDir = gitCommonDir(dir);
   if (commonDir === null) {
-    reasons.push("local Git object stores could not be verified");
-  } else if (directoryHasContent(join(commonDir, "modules"))) {
-    reasons.push("submodule repositories");
+    reasons.push('local Git object stores could not be verified');
+  } else if (directoryHasContent(join(commonDir, 'modules'))) {
+    reasons.push('submodule repositories');
   }
   return reasons;
 }
 
 function lfsSafetyReasons(dir: string): string[] {
   const commonDir = gitCommonDir(dir);
-  if (commonDir === null) return ["Git LFS object storage could not be verified"];
-  if (directoryHasContent(join(commonDir, "lfs", "objects"))) {
-    return ["local Git LFS objects"];
+  if (commonDir === null) return ['Git LFS object storage could not be verified'];
+  if (directoryHasContent(join(commonDir, 'lfs', 'objects'))) {
+    return ['local Git LFS objects'];
   }
 
-  const files = git(dir, ["ls-files", "-z"]);
-  if (files.status !== 0) return ["Git LFS attributes could not be verified"];
+  const files = git(dir, ['ls-files', '-z']);
+  if (files.status !== 0) return ['Git LFS attributes could not be verified'];
   if (files.stdout.length === 0) return [];
-  const attributes = git(dir, ["check-attr", "-z", "--stdin", "filter"], files.stdout);
-  if (attributes.status !== 0) return ["Git LFS attributes could not be verified"];
-  const fields = attributes.stdout.split("\0");
+  const attributes = git(dir, ['check-attr', '-z', '--stdin', 'filter'], files.stdout);
+  if (attributes.status !== 0) return ['Git LFS attributes could not be verified'];
+  const fields = attributes.stdout.split('\0');
   for (let i = 0; i + 2 < fields.length; i += 3) {
-    if (fields[i + 1] === "filter" && fields[i + 2] === "lfs") {
-      return ["Git LFS-managed files"];
+    if (fields[i + 1] === 'filter' && fields[i + 2] === 'lfs') {
+      return ['Git LFS-managed files'];
     }
   }
   return [];
@@ -688,31 +647,24 @@ function orphanLocalSafetyReasons(dir: string): string[] {
   ]);
 }
 
-function orphanSafetyReasons(
-  dir: string,
-  remoteUrlBaseDir = dir,
-): string[] {
+function orphanSafetyReasons(dir: string, remoteUrlBaseDir = dir): string[] {
   return unique([
     ...orphanLocalSafetyReasons(dir),
     ...remoteRecoveryReasons(dir, remoteUrlBaseDir),
   ]);
 }
 
-function renderGitignore(
-  existing: string,
-  manifest: WorkspaceManifest,
-): string {
+function renderGitignore(existing: string, manifest: WorkspaceManifest): string {
   const entries = workspaceGitignoreEntries(manifest);
-  const block = [GATE_BEGIN, ...entries, GATE_END].join("\n");
+  const block = [GATE_BEGIN, ...entries, GATE_END].join('\n');
   const begin = existing.indexOf(GATE_BEGIN);
   const end = existing.indexOf(GATE_END);
   if (begin !== -1 && end !== -1 && end > begin) {
     return `${existing.slice(0, begin)}${block}${existing.slice(end + GATE_END.length)}`;
   }
-  const prefix =
-    existing.length === 0 || existing.endsWith("\n") ? existing : `${existing}\n`;
-  const separator = existing.length === 0 ? "" : "\n";
-  return `${prefix}${separator}${GITIGNORE_HEADER.join("\n")}\n${block}\n`;
+  const prefix = existing.length === 0 || existing.endsWith('\n') ? existing : `${existing}\n`;
+  const separator = existing.length === 0 ? '' : '\n';
+  return `${prefix}${separator}${GITIGNORE_HEADER.join('\n')}\n${block}\n`;
 }
 
 // In a multi-root window VS Code reads window-scoped settings, such as its
@@ -722,24 +674,28 @@ function renderGitignore(
 // new file, or one written before this release). A settings object already
 // in the file is the team's and is kept as it is, so a key the team removes
 // stays removed.
-export const WORKSPACE_REQUEST_CAP_KEY = "chat.agent.maxRequests";
+export const WORKSPACE_REQUEST_CAP_KEY = 'chat.agent.maxRequests';
 
 function copilotProject(root: string): boolean {
   try {
-    return discoverProjectHarnesses(root).some((harness) => harness.distribution === "copilot");
+    return discoverProjectHarnesses(root).some((harness) => harness.distribution === 'copilot');
   } catch {
     return false;
   }
 }
 
-function renderCodeWorkspace(manifest: WorkspaceManifest, existing: string | null, copilot: boolean): string {
+function renderCodeWorkspace(
+  manifest: WorkspaceManifest,
+  existing: string | null,
+  copilot: boolean,
+): string {
   const folders = [
-    { path: "." },
+    { path: '.' },
     ...manifest.repos
       .filter((repo) => repo.path === undefined || !/^\.[\\/]*$/.test(repo.path))
       .map((repo) => ({ path: displayRepoPath(repo.path ?? repo.name) })),
   ];
-  const kept = existing === null ? undefined : jsoncSettingValue(existing, "settings");
+  const kept = existing === null ? undefined : jsoncSettingValue(existing, 'settings');
   const settings = kept ?? (copilot ? { [WORKSPACE_REQUEST_CAP_KEY]: 200 } : undefined);
   return `${JSON.stringify(settings === undefined ? { folders } : { folders, settings }, null, 2)}\n`;
 }
@@ -750,7 +706,7 @@ function validateOutputPath(path: string): void {
       throw new SyncFailure(`${path} exists but is not a regular file`);
     }
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
   }
 }
 
@@ -759,24 +715,21 @@ function pathEntryExists(path: string): boolean {
     lstatSync(path);
     return true;
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return false;
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
     throw err;
   }
 }
 
 function snapshotOutput(path: string): FileSnapshot {
   validateOutputPath(path);
-  if (!pathEntryExists(path)) return { exists: false, content: "" };
-  return { exists: true, content: readFileSync(path, "utf-8") };
+  if (!pathEntryExists(path)) return { exists: false, content: '' };
+  return { exists: true, content: readFileSync(path, 'utf-8') };
 }
 
 function assertOutputUnchanged(path: string, snapshot: FileSnapshot): void {
   validateOutputPath(path);
   const exists = pathEntryExists(path);
-  if (
-    exists !== snapshot.exists ||
-    (exists && readFileSync(path, "utf-8") !== snapshot.content)
-  ) {
+  if (exists !== snapshot.exists || (exists && readFileSync(path, 'utf-8') !== snapshot.content)) {
     throw new SyncFailure(
       `${path} changed while workspace-sync was staging; no generated files were replaced`,
     );
@@ -787,13 +740,15 @@ function assertOutputUnchanged(path: string, snapshot: FileSnapshot): void {
 function assertManifestUnchanged(path: string, raw: string | null): void {
   if (raw === null) {
     if (pathEntryExists(path)) {
-      throw new SyncFailure(`${path} appeared while workspace-sync was staging; the stale plan was not applied`);
+      throw new SyncFailure(
+        `${path} appeared while workspace-sync was staging; the stale plan was not applied`,
+      );
     }
     return;
   }
   let current: string;
   try {
-    current = readFileSync(path, "utf-8");
+    current = readFileSync(path, 'utf-8');
   } catch {
     throw new SyncFailure(
       `${path} changed while workspace-sync was staging; the stale plan was not applied`,
@@ -832,22 +787,22 @@ function parseFlags(argv: string[]): {
   let refused: string | undefined;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === "--") break;
+    if (arg === '--') break;
     if (asksForHelp([arg])) {
       help = true;
-    } else if (arg === "--force") {
+    } else if (arg === '--force') {
       force = true;
-    } else if (arg === "--write-manifest") {
+    } else if (arg === '--write-manifest') {
       writeManifest = true;
-    } else if (arg === "--project-dir") {
+    } else if (arg === '--project-dir') {
       projectDir = argv[++i];
-    } else if (arg.startsWith("--project-dir=")) {
-      projectDir = arg.slice("--project-dir=".length);
-    } else if (arg !== "" && (arg === "--offline" || !LAUNCHER_GLOBAL_FLAGS.has(arg))) {
+    } else if (arg.startsWith('--project-dir=')) {
+      projectDir = arg.slice('--project-dir='.length);
+    } else if (arg !== '' && (arg === '--offline' || !LAUNCHER_GLOBAL_FLAGS.has(arg))) {
       const masked = maskUserinfo(arg);
-      const equals = masked.indexOf("=");
+      const equals = masked.indexOf('=');
       const name = equals < 0 ? masked : masked.slice(0, equals + 1);
-      refused ??= arg.startsWith("-") ? name : `"${name}"`;
+      refused ??= arg.startsWith('-') ? name : `"${name}"`;
     }
   }
   return { force, writeManifest, projectDir, help, refused };
@@ -865,8 +820,8 @@ function isEmptyDirectory(path: string): boolean {
 // `aidlc system --help` prints it; its second form is AI-DLC's own step
 // (--write-manifest).
 function syncUsage(): string {
-  const route = ["system", "workspace-sync"];
-  return `usage: ${[aidlcInvocation(), ...route, ...(routePolicyFor(route)?.all?.slice(0, 1) ?? [])].join(" ")}`;
+  const route = ['system', 'workspace-sync'];
+  return `usage: ${[aidlcInvocation(), ...route, ...(routePolicyFor(route)?.all?.slice(0, 1) ?? [])].join(' ')}`;
 }
 
 function preflight(
@@ -907,7 +862,7 @@ function preflight(
     } catch {
       // The following .git check reports the unstable path as broken.
     }
-    if (isSymlink || !existsSync(join(dir, ".git"))) {
+    if (isSymlink || !existsSync(join(dir, '.git'))) {
       broken.push(
         `${repo.name} exists at ${displayRepoPath(dir)} but is not a git checkout there. ` +
           `Remove or fix ${dir}, then re-run.`,
@@ -916,13 +871,11 @@ function preflight(
     }
     toKeep.push(repo);
     const branch = currentBranch(dir);
-    if (branch !== "(unknown)") {
+    if (branch !== '(unknown)') {
       const expected = repo.branch ?? detectDefaultBranch(dir);
       if (expected && branch !== expected) {
-        const source = repo.branch ? "repos.json" : "origin default";
-        branchWarnings.push(
-          `${repo.name} is on '${branch}' but ${source} is '${expected}'`,
-        );
+        const source = repo.branch ? 'repos.json' : 'origin default';
+        branchWarnings.push(`${repo.name} is on '${branch}' but ${source} is '${expected}'`);
       }
     }
   }
@@ -935,7 +888,7 @@ function preflight(
     const reasons = orphanSafetyReasons(dir);
     if (reasons.length > 0) {
       unsafe.push(
-        `${name} is an orphan (not in repos.json) with ${reasons.join(", ")}. ` +
+        `${name} is an orphan (not in repos.json) with ${reasons.join(', ')}. ` +
           `Preserve or remove ${dir} manually.`,
       );
     } else if (force) {
@@ -948,14 +901,14 @@ function preflight(
   }
 
   if (broken.length + unsafe.length + needForce.length > 0) {
-    console.error(red("\n✗ workspace-sync blocked - no changes made:\n"));
+    console.error(red('\n✗ workspace-sync blocked - no changes made:\n'));
     for (const message of broken) console.error(red(`  [broken]     ${message}`));
     for (const message of unsafe) console.error(red(`  [unsafe]     ${message}`));
     for (const message of needForce) {
       console.error(red(`  [need-force] ${message}`));
     }
     if (branchWarnings.length > 0) {
-      console.error("\n  Branch warnings (advisory):");
+      console.error('\n  Branch warnings (advisory):');
       for (const warning of branchWarnings) {
         console.error(yellow(`  ⚠ ${warning}`));
       }
@@ -969,10 +922,10 @@ function preflight(
 // open (a virus scan of a fresh clone is the usual one), so a move waits a few
 // seconds for it to let go; never over something already at the target.
 const WINDOWS_MOVE_RETRY_MS = 3_000;
-const WINDOWS_MOVE_RETRY_CODES = new Set(["EACCES", "EBUSY", "EPERM"]);
+const WINDOWS_MOVE_RETRY_CODES = new Set(['EACCES', 'EBUSY', 'EPERM']);
 
 export function renameRetryingOnWindows(from: string, to: string): void {
-  if (process.platform !== "win32") {
+  if (process.platform !== 'win32') {
     renameSync(from, to);
     return;
   }
@@ -982,8 +935,9 @@ export function renameRetryingOnWindows(from: string, to: string): void {
       renameSync(from, to);
       return;
     } catch (err) {
-      const code = (err as NodeJS.ErrnoException).code ?? "";
-      if (!WINDOWS_MOVE_RETRY_CODES.has(code) || pathEntryExists(to) || Date.now() >= deadline) throw err;
+      const code = (err as NodeJS.ErrnoException).code ?? '';
+      if (!WINDOWS_MOVE_RETRY_CODES.has(code) || pathEntryExists(to) || Date.now() >= deadline)
+        throw err;
       Bun.sleepSync(50);
     }
   }
@@ -996,7 +950,9 @@ function move(from: string, to: string, moves: Move[]): void {
     // A folder another sync put there meanwhile is kept (ENOTEMPTY, or EPERM
     // or EEXIST on Windows), and this sync rolls back.
     if (pathEntryExists(to)) {
-      throw new SyncFailure(`${basename(to)} appeared while sync was staging; no changes were applied`);
+      throw new SyncFailure(
+        `${basename(to)} appeared while sync was staging; no changes were applied`,
+      );
     }
     throw err;
   }
@@ -1017,9 +973,7 @@ function rollbackMoves(moves: Move[]): string[] {
     try {
       renameRetryingOnWindows(operation.to, operation.from);
     } catch (err) {
-      failures.push(
-        `${operation.to} -> ${operation.from}: ${(err as Error).message}`,
-      );
+      failures.push(`${operation.to} -> ${operation.from}: ${(err as Error).message}`);
     }
   }
   return failures;
@@ -1029,15 +983,20 @@ function installStagedFile(from: string, to: string, moves: Move[]): void {
   try {
     installWithoutReplacing(from, to);
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
-    throw new SyncFailure(`${to} changed while workspace-sync was staging; no generated files were replaced`);
+    if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+    throw new SyncFailure(
+      `${to} changed while workspace-sync was staging; no generated files were replaced`,
+    );
   }
   moves.push({ from, to });
 }
 
 // git's own reason, without its "Cloning into <staging folder>" progress line.
 export class CloneFailure extends SyncFailure {
-  constructor(message: string, readonly reason: string) {
+  constructor(
+    message: string,
+    readonly reason: string,
+  ) {
     super(message);
   }
 }
@@ -1049,24 +1008,29 @@ function cloneIntoStage(
   log: (line: string) => void,
 ): void {
   for (const repo of repos) {
-    const destination = stagePaths.get(repo.name) ?? "";
-    const url = cloneUrl(repo) ?? "";
+    const destination = stagePaths.get(repo.name) ?? '';
+    const url = cloneUrl(repo) ?? '';
     log(
       `  staging clone ${repo.name} from ${maskUserinfo(url)}` +
-        (repo.branch ? ` (branch ${repo.branch})` : "") +
-        " ...",
+        (repo.branch ? ` (branch ${repo.branch})` : '') +
+        ' ...',
     );
-    const args = ["clone"];
-    if (repo.branch) args.push("--branch", repo.branch);
-    args.push("--", url, destination);
+    const args = ['clone'];
+    if (repo.branch) args.push('--branch', repo.branch);
+    args.push('--', url, destination);
     const result = git(root, args);
     if (result.status !== 0) {
-      const reason = maskUserinfo(
-        result.stderr.split(/\r?\n/).filter((line) => line.trim() !== "" && !line.startsWith("Cloning into ")).join(" ").trim(),
-      ) || "check the clone URL and credentials";
+      const reason =
+        maskUserinfo(
+          result.stderr
+            .split(/\r?\n/)
+            .filter((line) => line.trim() !== '' && !line.startsWith('Cloning into '))
+            .join(' ')
+            .trim(),
+        ) || 'check the clone URL and credentials';
       throw new CloneFailure(
         `git clone failed for ${repo.name} (exit ${result.status}): ` +
-          (maskUserinfo(result.stderr.trim()) || "check the clone URL and credentials"),
+          (maskUserinfo(result.stderr.trim()) || 'check the clone URL and credentials'),
         reason,
       );
     }
@@ -1085,7 +1049,7 @@ interface OutputSnapshots {
 
 function snapshotOutputs(root: string): OutputSnapshots {
   return {
-    gitignore: snapshotOutput(join(root, ".gitignore")),
+    gitignore: snapshotOutput(join(root, '.gitignore')),
     codeWorkspace: snapshotOutput(join(root, CODE_WORKSPACE_NAME)),
   };
 }
@@ -1108,7 +1072,7 @@ export interface OutsideStage {
   repo: string;
 }
 
-const OUTSIDE_STAGE_PREFIX = ".aidlc-workspace-sync-clone-";
+const OUTSIDE_STAGE_PREFIX = '.aidlc-workspace-sync-clone-';
 // mkdtemp's own six characters after the prefix.
 const OUTSIDE_STAGE_SUFFIX_LENGTH = 6;
 
@@ -1183,21 +1147,28 @@ function stagePlan(
   log: (line: string) => void,
   targets: ReadonlyMap<string, string> = new Map(),
 ): StagedClones {
-  const transactionDir = mkdtempSync(join(root, ".aidlc-workspace-sync-txn-"));
-  const staged: StagedClones = { transactionDir, stagePaths: new Map(), outsideStages: [], targets: new Map(targets) };
+  const transactionDir = mkdtempSync(join(root, '.aidlc-workspace-sync-txn-'));
+  const staged: StagedClones = {
+    transactionDir,
+    stagePaths: new Map(),
+    outsideStages: [],
+    targets: new Map(targets),
+  };
   try {
-    for (const dir of ["clones", "generated", "backups", "orphans"]) {
+    for (const dir of ['clones', 'generated', 'backups', 'orphans']) {
       mkdirSync(join(transactionDir, dir));
     }
     for (const repo of repos) {
       const destination = cloneDestination(root, staged, repo.name);
       const rel = relative(root, destination);
-      if (rel !== "" && !rel.startsWith("..") && !isAbsolute(rel)) {
-        staged.stagePaths.set(repo.name, join(transactionDir, "clones", repo.name));
+      if (rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)) {
+        staged.stagePaths.set(repo.name, join(transactionDir, 'clones', repo.name));
       } else {
         mkdirSync(dirname(destination), { recursive: true });
         noteEarlierStages(dirname(destination), repo.name);
-        const stage = mkdtempSync(join(dirname(destination), `${OUTSIDE_STAGE_PREFIX}${repo.name}-`));
+        const stage = mkdtempSync(
+          join(dirname(destination), `${OUTSIDE_STAGE_PREFIX}${repo.name}-`),
+        );
         staged.outsideStages.push({ dir: stage, repo: repo.name });
         staged.stagePaths.set(repo.name, join(stage, repo.name));
       }
@@ -1255,7 +1226,7 @@ function commitPlan(
   const { transactionDir, stagePaths, outsideStages } = staged;
   const manifestPath = manifestFile.path;
   const manifestRaw = manifestFile.raw;
-  const liveGitignore = join(root, ".gitignore");
+  const liveGitignore = join(root, '.gitignore');
   const liveCodeWorkspace = join(root, CODE_WORKSPACE_NAME);
   const gitignoreBefore = before.gitignore;
   const codeWorkspaceBefore = before.codeWorkspace;
@@ -1265,14 +1236,14 @@ function commitPlan(
     codeWorkspaceBefore.exists ? codeWorkspaceBefore.content : null,
     copilotProject(root),
   );
-  const clonesDir = join(transactionDir, "clones");
-  const generatedDir = join(transactionDir, "generated");
-  const backupsDir = join(transactionDir, "backups");
-  const orphansDir = join(transactionDir, "orphans");
+  const clonesDir = join(transactionDir, 'clones');
+  const generatedDir = join(transactionDir, 'generated');
+  const backupsDir = join(transactionDir, 'backups');
+  const orphansDir = join(transactionDir, 'orphans');
 
-  const stagedGitignore = join(generatedDir, "gitignore");
+  const stagedGitignore = join(generatedDir, 'gitignore');
   const stagedCodeWorkspace = join(generatedDir, CODE_WORKSPACE_NAME);
-  const stagedManifest = join(generatedDir, "repos.json");
+  const stagedManifest = join(generatedDir, 'repos.json');
   // Empty folders a clone goes into: removed just before the install, put back
   // on a rollback.
   const emptiedTargets: string[] = [];
@@ -1280,8 +1251,8 @@ function commitPlan(
   const recoveryDir = join(
     root,
     basename(transactionDir).replace(
-      ".aidlc-workspace-sync-txn-",
-      ".aidlc-workspace-sync-recovery-",
+      '.aidlc-workspace-sync-txn-',
+      '.aidlc-workspace-sync-recovery-',
     ),
   );
   let retainedRecovery = false;
@@ -1289,9 +1260,9 @@ function commitPlan(
   let committed = false;
   let cleanupTransaction = true;
   try {
-    writeFileSync(stagedGitignore, gitignore, "utf-8");
-    writeFileSync(stagedCodeWorkspace, codeWorkspace, "utf-8");
-    if (manifestFile.next !== null) writeFileSync(stagedManifest, manifestFile.next, "utf-8");
+    writeFileSync(stagedGitignore, gitignore, 'utf-8');
+    writeFileSync(stagedCodeWorkspace, codeWorkspace, 'utf-8');
+    if (manifestFile.next !== null) writeFileSync(stagedManifest, manifestFile.next, 'utf-8');
 
     for (const repo of plan.toClone) {
       const destination = cloneDestination(root, staged, repo.name);
@@ -1315,18 +1286,18 @@ function commitPlan(
       const reasons = orphanSafetyReasons(source);
       if (reasons.length > 0) {
         throw new SyncFailure(
-          `${name} changed after preflight (${reasons.join(", ")}); no changes were applied`,
+          `${name} changed after preflight (${reasons.join(', ')}); no changes were applied`,
         );
       }
       const quarantined = join(orphansDir, name);
       move(source, quarantined, moves);
       const quarantinedReasons = orphanSafetyReasons(quarantined, source);
       if (pathEntryExists(source)) {
-        quarantinedReasons.push("checkout path reappeared during quarantine");
+        quarantinedReasons.push('checkout path reappeared during quarantine');
       }
       if (quarantinedReasons.length > 0) {
         throw new SyncFailure(
-          `${name} changed during quarantine (${unique(quarantinedReasons).join(", ")}); no changes were applied`,
+          `${name} changed during quarantine (${unique(quarantinedReasons).join(', ')}); no changes were applied`,
         );
       }
     }
@@ -1334,13 +1305,12 @@ function commitPlan(
     assertManifestUnchanged(manifestPath, manifestRaw);
     assertOutputUnchanged(liveGitignore, gitignoreBefore);
     assertOutputUnchanged(liveCodeWorkspace, codeWorkspaceBefore);
-    const replaceGitignore =
-      !gitignoreBefore.exists || gitignoreBefore.content !== gitignore;
+    const replaceGitignore = !gitignoreBefore.exists || gitignoreBefore.content !== gitignore;
     const replaceCodeWorkspace =
       !codeWorkspaceBefore.exists || codeWorkspaceBefore.content !== codeWorkspace;
     if (replaceGitignore && gitignoreBefore.exists) {
-      move(liveGitignore, join(backupsDir, "gitignore"), moves);
-      if (readFileSync(join(backupsDir, "gitignore"), "utf-8") !== gitignoreBefore.content) {
+      move(liveGitignore, join(backupsDir, 'gitignore'), moves);
+      if (readFileSync(join(backupsDir, 'gitignore'), 'utf-8') !== gitignoreBefore.content) {
         throw new SyncFailure(
           `${liveGitignore} changed while workspace-sync was staging; no generated files were replaced`,
         );
@@ -1349,8 +1319,7 @@ function commitPlan(
     if (replaceCodeWorkspace && codeWorkspaceBefore.exists) {
       move(liveCodeWorkspace, join(backupsDir, CODE_WORKSPACE_NAME), moves);
       if (
-        readFileSync(join(backupsDir, CODE_WORKSPACE_NAME), "utf-8") !==
-        codeWorkspaceBefore.content
+        readFileSync(join(backupsDir, CODE_WORKSPACE_NAME), 'utf-8') !== codeWorkspaceBefore.content
       ) {
         throw new SyncFailure(
           `${liveCodeWorkspace} changed while workspace-sync was staging; no generated files were replaced`,
@@ -1358,8 +1327,8 @@ function commitPlan(
       }
     }
     if (manifestFile.next !== null && manifestRaw !== null) {
-      move(manifestPath, join(backupsDir, "repos.json"), moves);
-      if (readFileSync(join(backupsDir, "repos.json"), "utf-8") !== manifestRaw) {
+      move(manifestPath, join(backupsDir, 'repos.json'), moves);
+      if (readFileSync(join(backupsDir, 'repos.json'), 'utf-8') !== manifestRaw) {
         throw new SyncFailure(
           `${manifestPath} changed while workspace-sync was staging; the stale plan was not applied`,
         );
@@ -1385,21 +1354,14 @@ function commitPlan(
       installStagedFile(stagedCodeWorkspace, liveCodeWorkspace, moves);
     }
 
-    if (
-      plan.toRemove.length > 0 ||
-      directoryHasContent(backupsDir)
-    ) {
+    if (plan.toRemove.length > 0 || directoryHasContent(backupsDir)) {
       mkdirSync(recoveryDir);
       recoveryDirCreated = true;
       for (const name of plan.toRemove) {
         move(join(orphansDir, name), join(recoveryDir, name), moves);
       }
       if (directoryHasContent(backupsDir)) {
-        move(
-          backupsDir,
-          join(recoveryDir, "generated-file-backups"),
-          moves,
-        );
+        move(backupsDir, join(recoveryDir, 'generated-file-backups'), moves);
       }
       retainedRecovery = true;
     }
@@ -1413,7 +1375,7 @@ function commitPlan(
       cleanupTransaction = false;
       throw new SyncFailure(
         `${(err as Error).message}. Rollback was incomplete; recovery data remains at ` +
-          `${transactionDir}: ${rollbackFailures.join("; ")}`,
+          `${transactionDir}: ${rollbackFailures.join('; ')}`,
       );
     }
     if (recoveryDirCreated && pathEntryExists(recoveryDir)) {
@@ -1449,32 +1411,29 @@ function reportApplied(
   retainedRecovery: boolean,
 ): void {
   for (const repo of plan.toKeep) {
-    console.log(`  ${green("✓")} ${repo.name} already on disk - leaving untouched`);
+    console.log(`  ${green('✓')} ${repo.name} already on disk - leaving untouched`);
   }
   for (const repo of plan.toClone) {
     console.log(
-      `  ${green("✓")} cloned ${repo.name}` +
-        (repo.branch ? ` on '${repo.branch}'` : ""),
+      `  ${green('✓')} cloned ${repo.name}` + (repo.branch ? ` on '${repo.branch}'` : ''),
     );
   }
   for (const name of plan.toRemove) {
     console.log(
-      `  ${green("✓")} removed ${name} from the active workspace; recovery retained at ` +
+      `  ${green('✓')} removed ${name} from the active workspace; recovery retained at ` +
         `${join(recoveryDir, name)}`,
     );
   }
-  if (retainedRecovery && directoryHasContent(join(recoveryDir, "generated-file-backups"))) {
+  if (retainedRecovery && directoryHasContent(join(recoveryDir, 'generated-file-backups'))) {
     console.log(
-      `  ${green("✓")} prior generated files retained at ` +
-        `${join(recoveryDir, "generated-file-backups")}`,
+      `  ${green('✓')} prior generated files retained at ` +
+        `${join(recoveryDir, 'generated-file-backups')}`,
     );
   }
   console.log(
-    `  ${green("✓")} .gitignore managed block → ${workspaceGitignoreEntries(manifest).length - 2} repo dir(s) inside the workspace`,
+    `  ${green('✓')} .gitignore managed block → ${workspaceGitignoreEntries(manifest).length - 2} repo dir(s) inside the workspace`,
   );
-  console.log(
-    `  ${green("✓")} ${CODE_WORKSPACE_NAME} → ${manifest.repos.length} repo root(s)`,
-  );
+  console.log(`  ${green('✓')} ${CODE_WORKSPACE_NAME} → ${manifest.repos.length} repo root(s)`);
 }
 
 // --- One repo joining a piece of work (`intent add-repo`) --------------------
@@ -1492,7 +1451,11 @@ export interface StagedWorkspaceRepo {
  * goes to: `target` when the caller names the folder, else where repoDir puts
  * it. Throws CloneFailure.
  */
-export function stageWorkspaceRepo(root: string, repo: WorkspaceRepoEntry, target?: string): StagedWorkspaceRepo {
+export function stageWorkspaceRepo(
+  root: string,
+  repo: WorkspaceRepoEntry,
+  target?: string,
+): StagedWorkspaceRepo {
   const targets = new Map(target === undefined ? [] : [[repo.name, target]]);
   return { clones: stagePlan(root, [repo], () => {}, targets), repo };
 }
@@ -1518,13 +1481,13 @@ export function installWorkspaceRepo(
       removeTransaction(staged.clones);
       cleaned = true;
       throw new SyncFailure(
-        `${staged.repo.name} appeared while it was being cloned; ${stagingLeftByThisRun() ? "nothing in the workspace was changed" : "nothing was changed"}`,
+        `${staged.repo.name} appeared while it was being cloned; ${stagingLeftByThisRun() ? 'nothing in the workspace was changed' : 'nothing was changed'}`,
       );
     }
     if (text === null) {
       if (isEmptyDirectory(target)) rmdirSync(target);
       else mkdirSync(dirname(target), { recursive: true });
-      move(staged.clones.stagePaths.get(staged.repo.name) ?? "", target, []);
+      move(staged.clones.stagePaths.get(staged.repo.name) ?? '', target, []);
       return;
     }
     const parsed = parseWorkspaceManifest(text);
@@ -1551,7 +1514,10 @@ export function installWorkspaceRepo(
  * .gitignore block and aidlc.code-workspace follow it, all rolled back on any
  * error.
  */
-export function installWorkspaceManifest(root: string, manifest: { raw: string | null; next: string }): void {
+export function installWorkspaceManifest(
+  root: string,
+  manifest: { raw: string | null; next: string },
+): void {
   const parsed = parseWorkspaceManifest(manifest.next);
   const before = snapshotOutputs(root);
   commitPlan(
@@ -1575,26 +1541,29 @@ function reconcile(root: string, force: boolean): number {
   console.log(
     dim(
       `aidlc workspace-sync: reconciling ${root} against repos.json (${manifest.repos.length} repo(s))` +
-        (force ? " [--force]" : ""),
+        (force ? ' [--force]' : ''),
     ),
   );
   const plan = preflight(root, manifest, force);
   if (!plan) return 1;
   applyPlan(root, manifest, manifestPath, manifestRaw, plan);
-  const advisories = [...plan.notCloned, ...readWorkspaceRepos(root).ignored, ...plan.branchWarnings];
+  const advisories = [
+    ...plan.notCloned,
+    ...readWorkspaceRepos(root).ignored,
+    ...plan.branchWarnings,
+  ];
   const localError = readWorkspaceRepos(root).localError;
-  if (localError !== undefined) advisories.unshift(`${localError} Your own paths in it are not used until it reads.`);
+  if (localError !== undefined)
+    advisories.unshift(`${localError} Your own paths in it are not used until it reads.`);
   for (const warning of advisories) {
     console.log(yellow(`  ⚠ ${warning}`));
   }
   if (advisories.length === 0) {
-    console.log(green("✓ workspace in sync"));
+    console.log(green('✓ workspace in sync'));
     return 0;
   }
   console.log(
-    yellow(
-      `⚠ workspace synced, but NOT fully in sync - ${advisories.length} warning(s) above`,
-    ),
+    yellow(`⚠ workspace synced, but NOT fully in sync - ${advisories.length} warning(s) above`),
   );
   return 2;
 }
@@ -1602,9 +1571,9 @@ function reconcile(root: string, force: boolean): number {
 // The address a checkout's origin points to, read and never changed; null when
 // it has none. A caller writing it to repos.json leaves its credential out.
 export function originUrl(dir: string): string | null {
-  const result = git(dir, ["remote", "get-url", "origin"]);
+  const result = git(dir, ['remote', 'get-url', 'origin']);
   const url = result.stdout.trim();
-  return result.status === 0 && url !== "" ? url : null;
+  return result.status === 0 && url !== '' ? url : null;
 }
 
 // repos.json written from the repos found here: each child repo, or the
@@ -1614,45 +1583,60 @@ export function originUrl(dir: string): string | null {
 // folder itself gains the repos found here that the offer named.
 function writeManifest(root: string): number {
   const manifestPath = reposManifestPath(root);
-  const shown = relative(root, manifestPath).replaceAll("\\", "/");
-  const origin = (dir: string): string => withoutCredentials(originUrl(dir) ?? "");
+  const shown = relative(root, manifestPath).replaceAll('\\', '/');
+  const origin = (dir: string): string => withoutCredentials(originUrl(dir) ?? '');
   if (pathEntryExists(manifestPath)) {
-    const raw = reposManifestListsOnlyAddedWorkspace(root) ? readFileSync(manifestPath, "utf-8") : null;
+    const raw = reposManifestListsOnlyAddedWorkspace(root)
+      ? readFileSync(manifestPath, 'utf-8')
+      : null;
     const manifest = raw === null ? null : parseWorkspaceManifest(raw);
-    const found = manifest === null ? [] : discoverSiblingRepos(root)
-      .filter((name) => !isProjectSubmodule(root, name) && !manifest.repos.some((repo) => repo.name === name));
+    const found =
+      manifest === null
+        ? []
+        : discoverSiblingRepos(root).filter(
+            (name) =>
+              !isProjectSubmodule(root, name) && !manifest.repos.some((repo) => repo.name === name),
+          );
     const next = found.reduce<string | null>(
-      (text, name) => text === null ? null : workspaceManifestWith(text, { name, url: origin(join(root, name)), path: name }),
+      (text, name) =>
+        text === null
+          ? null
+          : workspaceManifestWith(text, { name, url: origin(join(root, name)), path: name }),
       raw,
     );
     if (raw === null || next === null || found.length === 0) {
       console.log(`${shown} is already here; nothing was written.`);
       return 0;
     }
-    writeFileSync(manifestPath, next, "utf-8");
-    const blank = found.filter((name) => origin(join(root, name)) === "");
+    writeFileSync(manifestPath, next, 'utf-8');
+    const blank = found.filter((name) => origin(join(root, name)) === '');
     console.log(
-      `Added ${found.join(", ")} to ${shown}: each one's folder and the address its origin points to.` +
-        (blank.length > 0 ? ` ${blank.join(", ")} has no origin, so its "url" is blank for now.` : ""),
+      `Added ${found.join(', ')} to ${shown}: each one's folder and the address its origin points to.` +
+        (blank.length > 0
+          ? ` ${blank.join(', ')} has no origin, so its "url" is blank for now.`
+          : ''),
     );
     return 0;
   }
   const children = discoverSiblingRepos(root);
-  const repos = children.length > 0
-    ? children.map((name) => ({ name, url: origin(join(root, name)), path: name }))
-    : existsSync(join(root, ".git"))
-    ? [{ name: basename(resolve(root)), url: origin(root), path: "." }]
-    : [];
+  const repos =
+    children.length > 0
+      ? children.map((name) => ({ name, url: origin(join(root, name)), path: name }))
+      : existsSync(join(root, '.git'))
+        ? [{ name: basename(resolve(root)), url: origin(root), path: '.' }]
+        : [];
   if (repos.length === 0) {
-    console.log("No repos were found here, so repos.json was not written.");
+    console.log('No repos were found here, so repos.json was not written.');
     return 0;
   }
-  writeFileSync(manifestPath, `${JSON.stringify({ repos }, null, 2)}\n`, "utf-8");
-  const blank = repos.filter((repo) => repo.url === "").map((repo) => repo.name);
+  writeFileSync(manifestPath, `${JSON.stringify({ repos }, null, 2)}\n`, 'utf-8');
+  const blank = repos.filter((repo) => repo.url === '').map((repo) => repo.name);
   console.log(
-    `Wrote ${shown} with ${repos.map((repo) => repo.name).join(", ")}: each one's folder and the address its ` +
-      "origin points to." +
-      (blank.length > 0 ? ` ${blank.join(", ")} has no origin, so its "url" is blank for now.` : ""),
+    `Wrote ${shown} with ${repos.map((repo) => repo.name).join(', ')}: each one's folder and the address its ` +
+      'origin points to.' +
+      (blank.length > 0
+        ? ` ${blank.join(', ')} has no origin, so its "url" is blank for now.`
+        : ''),
   );
   return 0;
 }
@@ -1670,7 +1654,7 @@ export function main(argv: string[]): void {
   try {
     exitCode = withAuditLock(
       root,
-      () => writeOnly ? writeManifest(root) : reconcile(root, force),
+      () => (writeOnly ? writeManifest(root) : reconcile(root, force)),
       undefined,
       undefined,
       50,

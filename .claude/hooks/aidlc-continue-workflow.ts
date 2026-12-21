@@ -188,10 +188,18 @@
 // unexpected error also falls through to allow the stop - failing open is the
 // only safe failure mode for a hook that can otherwise trap a turn.
 
-import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from "../tools/aidlc-runtime-budget.ts";
-import { createHash } from "node:crypto";
-import { closeSync, existsSync, fstatSync, openSync, readFileSync, readdirSync, readSync } from "node:fs";
-import { join } from "node:path";
+import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from '../tools/aidlc-runtime-budget.ts';
+import { createHash } from 'node:crypto';
+import {
+  closeSync,
+  existsSync,
+  fstatSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  readSync,
+} from 'node:fs';
+import { join } from 'node:path';
 import {
   hookStandsOutside,
   enterHookWorkflow,
@@ -254,17 +262,14 @@ import {
   validateUnitName,
   withAuditLock,
   writeEngineFileNoFollow,
-} from "../tools/aidlc-lib.ts";
-import { compareVersions } from "../tools/aidlc-channel.ts";
-import { aidlcEngineCommand, runtimeHarnessName } from "../tools/aidlc-runtime-paths.ts";
-import {
-  foldTranscriptIntoLedger,
-  writeCurrentTranscriptPath,
-} from "../tools/aidlc-usage.ts";
-import { questionsFileHasPendingPlanApproval } from "./aidlc-plan-approval-guard.ts";
-import { pendingPersonLinesPath } from "../tools/aidlc-record-core.ts";
+} from '../tools/aidlc-lib.ts';
+import { compareVersions } from '../tools/aidlc-channel.ts';
+import { aidlcEngineCommand, runtimeHarnessName } from '../tools/aidlc-runtime-paths.ts';
+import { foldTranscriptIntoLedger, writeCurrentTranscriptPath } from '../tools/aidlc-usage.ts';
+import { questionsFileHasPendingPlanApproval } from './aidlc-plan-approval-guard.ts';
+import { pendingPersonLinesPath } from '../tools/aidlc-record-core.ts';
 
-const HOOK_NAME = "continue-workflow";
+const HOOK_NAME = 'continue-workflow';
 
 // The block-cap ceiling: the maximum number of consecutive no-progress blocks
 // before the hook releases the session. Exposed as an env var so a fork can
@@ -290,7 +295,7 @@ function blockCap(stateContent: string): number {
 }
 
 function defaultBlockCap(stateContent: string): number {
-  return getField(stateContent, "Construction Autonomy Mode")?.trim() === "autonomous"
+  return getField(stateContent, 'Construction Autonomy Mode')?.trim() === 'autonomous'
     ? AUTONOMOUS_BLOCK_CAP
     : INTERACTIVE_BLOCK_CAP;
 }
@@ -305,20 +310,20 @@ const INTERACTIVE_BLOCK_CAP = 2;
 // OPEN (allows the stop).
 const ENGINE_TIMEOUT_MS = DEFAULT_SUBPROCESS_TIMEOUT_MS;
 const ERROR_DIRECTIVE_FINGERPRINT_LIMIT = 32;
-const STOPPED_ON_A_PROBLEM = "The last AI-DLC step stopped on a problem: ";
+const STOPPED_ON_A_PROBLEM = 'The last AI-DLC step stopped on a problem: ';
 const KNOWN_DIRECTIVE_KINDS = new Set([
-  "load-steering",
-  "run-stage",
-  "dispatch-subagent",
-  "invoke-swarm",
-  "present-gate",
-  "ask",
-  "print",
-  "error",
-  "done",
-  "parked",
-  "notice",
-  "rehydrate",
+  'load-steering',
+  'run-stage',
+  'dispatch-subagent',
+  'invoke-swarm',
+  'present-gate',
+  'ask',
+  'print',
+  'error',
+  'done',
+  'parked',
+  'notice',
+  'rehydrate',
 ]);
 
 // Set when this stop is let through and ends the turn, so the chat's marked
@@ -340,27 +345,29 @@ function allowStop(turnEnds = true): number {
 // on is no error, so there the carry-on goes as feedback (carryOnShape). A
 // problem keeps the block, which that label fits; so does every other tool,
 // whose adapter reads the block.
-type StopShape = "block" | "feedback";
-function blockStop(reason: string, shape: StopShape = "block"): number {
-  console.log(JSON.stringify(
-    shape === "feedback"
-      ? { hookSpecificOutput: { hookEventName: "Stop", additionalContext: reason } }
-      : { decision: "block", reason },
-  ));
+type StopShape = 'block' | 'feedback';
+function blockStop(reason: string, shape: StopShape = 'block'): number {
+  console.log(
+    JSON.stringify(
+      shape === 'feedback'
+        ? { hookSpecificOutput: { hookEventName: 'Stop', additionalContext: reason } }
+        : { decision: 'block', reason },
+    ),
+  );
   return 0;
 }
 
 // Feedback on Claude Code 2.1.163 or later, read from the version Claude Code
 // stamps on every transcript entry; the block everywhere else, and wherever the
 // version cannot be read, since an older Claude Code ends the turn on feedback.
-const FEEDBACK_FLOOR = "2.1.163";
+const FEEDBACK_FLOOR = '2.1.163';
 function carryOnShape(projectDir: string, transcriptPath: string | null): StopShape {
   try {
-    if (runtimeHarnessName(projectDir) !== "claude") return "block";
+    if (runtimeHarnessName(projectDir) !== 'claude') return 'block';
     const version = claudeCodeVersion(transcriptPath);
-    return version !== null && compareVersions(version, FEEDBACK_FLOOR) >= 0 ? "feedback" : "block";
+    return version !== null && compareVersions(version, FEEDBACK_FLOOR) >= 0 ? 'feedback' : 'block';
   } catch {
-    return "block";
+    return 'block';
   }
 }
 
@@ -370,13 +377,13 @@ function carryOnShape(projectDir: string, transcriptPath: string | null): StopSh
 function claudeCodeVersion(transcriptPath: string | null): string | null {
   if (!transcriptPath) return null;
   try {
-    const fd = openSync(transcriptPath, "r");
+    const fd = openSync(transcriptPath, 'r');
     try {
       const size = fstatSync(fd).size;
       const length = Math.min(size, 65_536);
       const tail = Buffer.alloc(length);
       readSync(fd, tail, 0, length, size - length);
-      const lines = tail.toString("utf-8").split("\n");
+      const lines = tail.toString('utf-8').split('\n');
       for (let i = lines.length - 1; i >= 0; i--) {
         const stamped = /"version":"(\d+\.\d+\.\d+)"/.exec(lines[i] as string);
         if (stamped) return stamped[1] as string;
@@ -413,26 +420,19 @@ interface GuardRecord {
 }
 
 // Under the record's engine folder: `.aidlc-engine/stop-hook/block-count.json`.
-const GUARD_FILE_NAME = "stop-hook/block-count.json";
-const ERROR_DIRECTIVE_FILE_NAME = "stop-hook/error-directive.json";
+const GUARD_FILE_NAME = 'stop-hook/block-count.json';
+const ERROR_DIRECTIVE_FILE_NAME = 'stop-hook/error-directive.json';
 
 function guardFilePath(projectDir: string): string {
-  return join(stopHookDir(projectDir), "block-count.json");
+  return join(stopHookDir(projectDir), 'block-count.json');
 }
 
 interface ErrorDirectiveRecord {
   fingerprints: string[];
 }
 
-function errorDirectiveFilePath(
-  projectDir: string,
-  intent: string | null,
-  space: string,
-): string {
-  return join(
-    stopHookDir(projectDir, intent ?? undefined, space),
-    "error-directive.json",
-  );
+function errorDirectiveFilePath(projectDir: string, intent: string | null, space: string): string {
+  return join(stopHookDir(projectDir, intent ?? undefined, space), 'error-directive.json');
 }
 
 function claimErrorDirectiveDelivery(
@@ -440,45 +440,50 @@ function claimErrorDirectiveDelivery(
   intent: string | null,
   space: string,
   fingerprint: string,
-): "deliver" | "duplicate" | "failed" {
+): 'deliver' | 'duplicate' | 'failed' {
   try {
     // Serialize read-modify-write across sessions; atomic replacement alone
     // prevents torn JSON, not one session losing another's delivered errors.
-    return withAuditLock(projectDir, () => {
-      const path = errorDirectiveFilePath(projectDir, intent, space);
-      let fingerprints: string[] = [];
-      if (existsSync(path)) {
-        const parsed: unknown = JSON.parse(readFileSync(path, "utf-8"));
-        if (
-          parsed === null ||
-          typeof parsed !== "object" ||
-          !("fingerprints" in parsed) ||
-          !Array.isArray(parsed.fingerprints) ||
-          parsed.fingerprints.length > ERROR_DIRECTIVE_FINGERPRINT_LIMIT ||
-          !parsed.fingerprints.every(
-            (entry: unknown) => typeof entry === "string" && /^[0-9a-f]{64}$/.test(entry),
-          )
-        ) {
-          return "failed";
+    return withAuditLock(
+      projectDir,
+      () => {
+        const path = errorDirectiveFilePath(projectDir, intent, space);
+        let fingerprints: string[] = [];
+        if (existsSync(path)) {
+          const parsed: unknown = JSON.parse(readFileSync(path, 'utf-8'));
+          if (
+            parsed === null ||
+            typeof parsed !== 'object' ||
+            !('fingerprints' in parsed) ||
+            !Array.isArray(parsed.fingerprints) ||
+            parsed.fingerprints.length > ERROR_DIRECTIVE_FINGERPRINT_LIMIT ||
+            !parsed.fingerprints.every(
+              (entry: unknown) => typeof entry === 'string' && /^[0-9a-f]{64}$/.test(entry),
+            )
+          ) {
+            return 'failed';
+          }
+          fingerprints = parsed.fingerprints;
+          if (fingerprints.includes(fingerprint)) return 'duplicate';
         }
-        fingerprints = parsed.fingerprints;
-        if (fingerprints.includes(fingerprint)) return "duplicate";
-      }
-      // FIFO, not LRU: repeats never refresh a delivered diagnostic. Once 32
-      // newer errors evict an entry, that diagnostic may be delivered again.
-      if (fingerprints.length === ERROR_DIRECTIVE_FINGERPRINT_LIMIT) fingerprints.shift();
-      fingerprints.push(fingerprint);
-      writeEngineFileNoFollow(
-        projectDir,
-        ERROR_DIRECTIVE_FILE_NAME,
-        JSON.stringify({ fingerprints } satisfies ErrorDirectiveRecord),
-        intent ?? undefined,
-        space,
-      );
-      return "deliver";
-    }, intent ?? undefined, space);
+        // FIFO, not LRU: repeats never refresh a delivered diagnostic. Once 32
+        // newer errors evict an entry, that diagnostic may be delivered again.
+        if (fingerprints.length === ERROR_DIRECTIVE_FINGERPRINT_LIMIT) fingerprints.shift();
+        fingerprints.push(fingerprint);
+        writeEngineFileNoFollow(
+          projectDir,
+          ERROR_DIRECTIVE_FILE_NAME,
+          JSON.stringify({ fingerprints } satisfies ErrorDirectiveRecord),
+          intent ?? undefined,
+          space,
+        );
+        return 'deliver';
+      },
+      intent ?? undefined,
+      space,
+    );
   } catch {
-    return "failed";
+    return 'failed';
   }
 }
 
@@ -489,10 +494,10 @@ function errorDirectiveFingerprint(
   stage: string,
   message: string,
 ): string {
-  return createHash("sha256")
+  return createHash('sha256')
     .update(
       JSON.stringify({
-        intent_uuid: intentUuid ?? "",
+        intent_uuid: intentUuid ?? '',
         session_id: sessionId,
         // The canonical projection the no-progress signature uses, so a
         // cache-only field (Last Updated, Active Unit) is not a new state.
@@ -500,9 +505,9 @@ function errorDirectiveFingerprint(
         stage,
         message,
       }),
-      "utf-8",
+      'utf-8',
     )
-    .digest("hex");
+    .digest('hex');
 }
 
 async function emitErrorDirectiveAudit(
@@ -516,16 +521,22 @@ async function emitErrorDirectiveAudit(
   try {
     // Lazy import mirrors aidlc-lib.ts emitError and avoids loading the audit
     // module unless the hook is delivering a new engine error diagnostic.
-    const audit = await import("../tools/aidlc-audit.ts");
-    audit.appendAuditEntry("ERROR_LOGGED", {
-      Tool: "aidlc-orchestrate",
-      Command: command,
-      Error: message,
-      Source: "error-directive",
-      "Exit Code": "0",
-      "Observed By": "aidlc-continue-workflow",
-      "Error Fingerprint": fingerprint,
-    }, projectDir, intent ?? undefined, space);
+    const audit = await import('../tools/aidlc-audit.ts');
+    audit.appendAuditEntry(
+      'ERROR_LOGGED',
+      {
+        Tool: 'aidlc-orchestrate',
+        Command: command,
+        Error: message,
+        Source: 'error-directive',
+        'Exit Code': '0',
+        'Observed By': 'aidlc-continue-workflow',
+        'Error Fingerprint': fingerprint,
+      },
+      projectDir,
+      intent ?? undefined,
+      space,
+    );
   } catch (error) {
     recordHookDrop(
       projectDir,
@@ -546,7 +557,7 @@ function errorDirectiveReason(message: string): string {
 // backticks.
 function currentStageSlug(stateContent: string): string {
   const stageMatch = stateContent.match(/Current Stage\*{0,2}:?\s*`?([^\n`]*)`?/);
-  return (stageMatch?.[1] ?? "").trim();
+  return (stageMatch?.[1] ?? '').trim();
 }
 
 // The current workflow position signature. It changes when workflow state or
@@ -556,35 +567,33 @@ function progressSignature(stateContent: string, directive: EngineDirective): st
   // The same projection the engine binds a directive to, so "did the workflow
   // advance?" and "is the issued directive still current?" cannot disagree.
   const stateSha256 = stateDigest(stateContent);
-  const directiveFingerprint = createHash("sha256")
+  const directiveFingerprint = createHash('sha256')
     .update(
       JSON.stringify({
         kind: directive.kind,
-        stage: directive.stage ?? "",
-        unit: directive.unit ?? "",
+        stage: directive.stage ?? '',
+        unit: directive.unit ?? '',
         part: directive.part ?? null,
         parts: directive.parts ?? null,
         continue_token_sha256: directive.continueToken
-          ? createHash("sha256").update(directive.continueToken, "utf-8").digest("hex")
-          : "",
+          ? createHash('sha256').update(directive.continueToken, 'utf-8').digest('hex')
+          : '',
         rules_content_sha256: directive.rulesContent
-          ? createHash("sha256")
-              .update(JSON.stringify(directive.rulesContent), "utf-8")
-              .digest("hex")
-          : "",
+          ? createHash('sha256')
+              .update(JSON.stringify(directive.rulesContent), 'utf-8')
+              .digest('hex')
+          : '',
         units: directive.units ?? [],
-        worker: directive.worker ?? "",
-        repo: directive.repo ?? "",
+        worker: directive.worker ?? '',
+        repo: directive.repo ?? '',
         wave_sha256:
           directive.wave === undefined
-            ? ""
-            : createHash("sha256")
-                .update(JSON.stringify(directive.wave), "utf-8")
-                .digest("hex"),
+            ? ''
+            : createHash('sha256').update(JSON.stringify(directive.wave), 'utf-8').digest('hex'),
       }),
-      "utf-8",
+      'utf-8',
     )
-    .digest("hex");
+    .digest('hex');
   return `${stage}::${stateSha256}::${directiveFingerprint}`;
 }
 
@@ -592,14 +601,14 @@ function readGuard(projectDir: string): GuardRecord | null {
   try {
     const path = guardFilePath(projectDir);
     if (!existsSync(path)) return null;
-    const raw: unknown = JSON.parse(readFileSync(path, "utf-8"));
+    const raw: unknown = JSON.parse(readFileSync(path, 'utf-8'));
     if (
       raw !== null &&
-      typeof raw === "object" &&
-      "signature" in raw &&
-      typeof (raw as { signature: unknown }).signature === "string" &&
-      "count" in raw &&
-      typeof (raw as { count: unknown }).count === "number"
+      typeof raw === 'object' &&
+      'signature' in raw &&
+      typeof (raw as { signature: unknown }).signature === 'string' &&
+      'count' in raw &&
+      typeof (raw as { count: unknown }).count === 'number'
     ) {
       return raw as GuardRecord;
     }
@@ -682,7 +691,11 @@ function decideBlock(
 // earlier, since-resolved hang.
 function resetGuard(projectDir: string): void {
   try {
-    writeEngineFileNoFollow(projectDir, GUARD_FILE_NAME, JSON.stringify({ signature: "", count: 0 }));
+    writeEngineFileNoFollow(
+      projectDir,
+      GUARD_FILE_NAME,
+      JSON.stringify({ signature: '', count: 0 }),
+    );
   } catch {
     // Non-fatal — a stale streak only ever makes us release SOONER, never trap.
   }
@@ -737,25 +750,22 @@ function isHumanWaitStop(
   activeUnit?: string,
 ): boolean {
   try {
-    if (
-      isTeamUnitOwnership(stateContent) &&
-      activeStage &&
-      activeUnit
-    ) {
+    if (isTeamUnitOwnership(stateContent) && activeStage && activeUnit) {
       const status = unitGateStatus(
         projectDir,
         activeStage,
         activeUnit,
         effectiveUnitGateRhythm(projectDir, stateContent),
       );
-      if (status === "revising") return true;
-      if (status === "awaiting-approval") return !repliedToGate(projectDir, { stage: activeStage, unit: activeUnit });
+      if (status === 'revising') return true;
+      if (status === 'awaiting-approval')
+        return !repliedToGate(projectDir, { stage: activeStage, unit: activeUnit });
     }
     const slug = currentStageSlug(stateContent);
     if (slug.length === 0) return false;
     const row = parseCheckboxes(stateContent).find((c) => c.slug === slug);
-    if (row?.state === "revising") return true;
-    return row?.state === "awaiting-approval" && !repliedToGate(projectDir, { stage: slug });
+    if (row?.state === 'revising') return true;
+    return row?.state === 'awaiting-approval' && !repliedToGate(projectDir, { stage: slug });
   } catch {
     // Unparseable / odd content — fall through to decideBlock (never trap).
     return false;
@@ -765,7 +775,9 @@ function isHumanWaitStop(
 // The person replied to the open gate: the presence approve requires before it
 // records their choice (aidlc-state.ts). A record that cannot be read is no reply.
 function repliedToGate(projectDir: string, gate: { stage: string; unit?: string }): boolean {
-  return humanRepliedSinceGate(projectDir) && personRepliedSincePresentation(projectDir, gate) === true;
+  return (
+    humanRepliedSinceGate(projectDir) && personRepliedSincePresentation(projectDir, gate) === true
+  );
 }
 
 // --- Tier-2: pending mid-stage question carve-out -----------------------------
@@ -813,7 +825,7 @@ export function hasPendingQuestion(
   if (slug.length === 0 || phase.length === 0) return false;
   const normalizedPhase = phase.toLowerCase();
   const stageDirPath =
-    normalizedPhase === "construction" && unit
+    normalizedPhase === 'construction' && unit
       ? join(docsRoot(projectDir), normalizedPhase, unit, slug)
       : stageDir(projectDir, normalizedPhase, slug);
   if (!existsSync(stageDirPath)) return false;
@@ -821,14 +833,14 @@ export function hasPendingQuestion(
   try {
     files = planApprovalOnly
       ? readdirSync(stageDirPath).filter((f) => f === `${slug}-questions.md`)
-      : readdirSync(stageDirPath).filter((f) => f.endsWith("-questions.md"));
+      : readdirSync(stageDirPath).filter((f) => f.endsWith('-questions.md'));
   } catch {
     return false;
   }
   for (const f of files) {
     let body: string;
     try {
-      body = readFileSync(join(stageDirPath, f), "utf-8");
+      body = readFileSync(join(stageDirPath, f), 'utf-8');
     } catch {
       continue;
     }
@@ -855,14 +867,14 @@ function isPendingQuestionStop(
   try {
     const currentSlug = currentStageSlug(stateContent);
     const slug = activeStage?.trim() || currentSlug;
-    const phase = getField(stateContent, "Lifecycle Phase") ?? "";
+    const phase = getField(stateContent, 'Lifecycle Phase') ?? '';
     const unitMajorCodeGeneration =
-      slug === "code-generation" &&
+      slug === 'code-generation' &&
       unit !== undefined &&
-      phase.trim().toLowerCase() === "construction" &&
-      getField(stateContent, "Construction Iteration")?.trim() === "unit-major";
+      phase.trim().toLowerCase() === 'construction' &&
+      getField(stateContent, 'Construction Iteration')?.trim() === 'unit-major';
     if (
-      getField(stateContent, "Construction Autonomy Mode")?.trim() === "autonomous" &&
+      getField(stateContent, 'Construction Autonomy Mode')?.trim() === 'autonomous' &&
       !unitMajorCodeGeneration
     ) {
       return false; // autonomy guard — keep the loop alive
@@ -872,12 +884,10 @@ function isPendingQuestionStop(
       isTeamUnitOwnership(stateContent) &&
       activeStage !== undefined &&
       unit !== undefined &&
-      getField(stateContent, "Construction Iteration")?.trim() === "unit-major";
+      getField(stateContent, 'Construction Iteration')?.trim() === 'unit-major';
     if (!teamUnitMajorDirective) {
-      const row = parseCheckboxes(stateContent).find(
-        (c) => c.slug === currentSlug,
-      );
-      if (row?.state !== "in-progress") return false; // positive [-] only
+      const row = parseCheckboxes(stateContent).find((c) => c.slug === currentSlug);
+      if (row?.state !== 'in-progress') return false; // positive [-] only
     }
     return hasPendingQuestion(
       projectDir,
@@ -885,7 +895,7 @@ function isPendingQuestionStop(
       phase,
       unit,
       unitMajorCodeGeneration &&
-        getField(stateContent, "Construction Autonomy Mode")?.trim() === "autonomous",
+        getField(stateContent, 'Construction Autonomy Mode')?.trim() === 'autonomous',
     );
   } catch {
     // Unparseable / odd content — fall through to decideBlock (never trap).
@@ -918,29 +928,33 @@ function isPendingDecisionStop(
       isTeamUnitOwnership(stateContent) &&
       activeStage !== undefined &&
       activeUnit !== undefined &&
-      getField(stateContent, "Construction Iteration")?.trim() === "unit-major";
-    const slug = teamUnitMajorDirective
-      ? (activeStage?.trim() || currentSlug)
-      : currentSlug;
+      getField(stateContent, 'Construction Iteration')?.trim() === 'unit-major';
+    const slug = teamUnitMajorDirective ? activeStage?.trim() || currentSlug : currentSlug;
     if (slug.length === 0) return false;
     if (!teamUnitMajorDirective) {
       const row = parseCheckboxes(stateContent).find((c) => c.slug === slug);
-      if (row?.state !== "in-progress") return false;
+      if (row?.state !== 'in-progress') return false;
       // A unit-major walk, and a Unit's checkpoint (its learnings question and
       // approval), can run ahead of Current Stage and log under the active
       // stage, the same stage the questions-file carve-out reads.
       const ahead = activeStage?.trim();
-      if (ahead && ahead !== slug && waitsOnThePerson(openPendingDecision(projectDir, ahead, undefined, undefined, true))) {
+      if (
+        ahead &&
+        ahead !== slug &&
+        waitsOnThePerson(openPendingDecision(projectDir, ahead, undefined, undefined, true))
+      ) {
         return true;
       }
     }
-    return waitsOnThePerson(openPendingDecision(
-      projectDir,
-      slug,
-      teamUnitMajorDirective ? undefined : "STAGE_STARTED",
-      teamUnitMajorDirective ? activeUnit : undefined,
-      teamUnitMajorDirective,
-    ));
+    return waitsOnThePerson(
+      openPendingDecision(
+        projectDir,
+        slug,
+        teamUnitMajorDirective ? undefined : 'STAGE_STARTED',
+        teamUnitMajorDirective ? activeUnit : undefined,
+        teamUnitMajorDirective,
+      ),
+    );
   } catch {
     return false;
   }
@@ -963,7 +977,10 @@ function isPendingDecisionStop(
 // allows before this).
 function isPendingComposeStop(projectDir: string, stateContent: string): boolean {
   try {
-    if (!humanTurnMintAllowed() && getField(stateContent, "Construction Autonomy Mode")?.trim() === "autonomous") {
+    if (
+      !humanTurnMintAllowed() &&
+      getField(stateContent, 'Construction Autonomy Mode')?.trim() === 'autonomous'
+    ) {
       return false; // nobody answers the gate - keep the loop alive
     }
     return composeGateOpen(projectDir);
@@ -995,7 +1012,10 @@ function isPendingSubagentStop(
   sessionId: unknown,
 ): boolean {
   try {
-    if (!humanTurnMintAllowed() && getField(stateContent, "Construction Autonomy Mode")?.trim() === "autonomous") {
+    if (
+      !humanTurnMintAllowed() &&
+      getField(stateContent, 'Construction Autonomy Mode')?.trim() === 'autonomous'
+    ) {
       return false; // nobody waits with the helper - keep the loop alive
     }
     const match = matchSubagentInflight(projectDir, sessionId);
@@ -1003,7 +1023,7 @@ function isPendingSubagentStop(
       recordHookDrop(
         projectDir,
         HOOK_NAME,
-        "background-subagent in-flight ledger is malformed; refusing the pending-subagent carve-out",
+        'background-subagent in-flight ledger is malformed; refusing the pending-subagent carve-out',
       );
       return false;
     }
@@ -1011,7 +1031,7 @@ function isPendingSubagentStop(
       recordHookTrace(
         projectDir,
         HOOK_NAME,
-        `pruned ${match.staleRemoved} orphaned background-subagent in-flight ${match.staleRemoved === 1 ? "entry" : "entries"} before evaluating the pending-subagent carve-out`,
+        `pruned ${match.staleRemoved} orphaned background-subagent in-flight ${match.staleRemoved === 1 ? 'entry' : 'entries'} before evaluating the pending-subagent carve-out`,
       );
     }
     return match.active;
@@ -1053,14 +1073,15 @@ function isPendingSubagentStop(
 
 // The line continuationReason() writes ("AI-DLC is carrying on with <stage>."
 // or "AI-DLC is carrying on.").
-const CARRYING_ON = "AI-DLC is carrying on";
+const CARRYING_ON = 'AI-DLC is carrying on';
 const STAGE_SLUG = /^[a-z0-9][a-z0-9-]*$/;
 
 // Codex 0.160 stores a Stop reason as a user message of its own,
 // <hook_prompt hook_run_id="stop:...">REASON</hook_prompt>. That wrapper around
 // the whole message is Codex's own mark that a Stop hook sent it; nothing inside
 // it is read. Any other user message is the person's, whatever its words.
-const CODEX_STOP_HOOK_PROMPT = /^<hook_prompt hook_run_id="stop:[^"\n]*">(?:(?!<\/?hook_prompt\b)[\s\S])*<\/hook_prompt>$/;
+const CODEX_STOP_HOOK_PROMPT =
+  /^<hook_prompt hook_run_id="stop:[^"\n]*">(?:(?!<\/?hook_prompt\b)[\s\S])*<\/hook_prompt>$/;
 
 // What the ending turn shows, from one reading of its evidence.
 interface TurnReading {
@@ -1079,26 +1100,30 @@ const NOTHING_READ: TurnReading = { conversational: false, helperLeftRunning: fa
 // Codex's collaboration calls, by name: the two that hand a helper work, and
 // the wait (`wait` before Codex named it `wait_agent`). A same-named tool from
 // another namespace (a person's own MCP server) is not one of them.
-const CODEX_HELPER_HANDOFF = new Set(["spawn_agent", "followup_task"]);
-const CODEX_HELPER_WAIT = new Set(["wait_agent", "wait"]);
-const CODEX_COLLABORATION_NAMESPACE = "collaboration";
+const CODEX_HELPER_HANDOFF = new Set(['spawn_agent', 'followup_task']);
+const CODEX_HELPER_WAIT = new Set(['wait_agent', 'wait']);
+const CODEX_COLLABORATION_NAMESPACE = 'collaboration';
 
 // Read the transcript and classify the ending turn. Supports both delivered
 // formats; `conversational` is true ONLY with positive evidence. `format`
 // distinguishes Claude's message-shaped JSONL from Codex's {type,payload}
 // rollout. Fail-closed on every miss.
-function transcriptIsConversational(transcriptPath: string, format: "claude" | "codex", projectDir: string): TurnReading {
+function transcriptIsConversational(
+  transcriptPath: string,
+  format: 'claude' | 'codex',
+  projectDir: string,
+): TurnReading {
   let raw: string;
   try {
-    raw = readFileSync(transcriptPath, "utf-8");
+    raw = readFileSync(transcriptPath, 'utf-8');
   } catch {
     return NOTHING_READ; // unreadable transcript: fall through to the cap
   }
-  const lines = raw.split("\n");
+  const lines = raw.split('\n');
   // Keep tool calls separate, including calls in the same assistant message.
   // A terminal result for one call must never erase another call's engagement.
   type Turn = {
-    role: "user" | "assistant";
+    role: 'user' | 'assistant';
     engineCall: boolean;
     humanPrompt: boolean;
     // A stage-work `log answer|review|link` call (isStageWorkLogCall): engaged
@@ -1108,19 +1133,19 @@ function transcriptIsConversational(transcriptPath: string, format: "claude" | "
     call?: { id: string | null; name: string; input: unknown };
     result?: { id: string | null; output: unknown; failed: boolean };
     // Codex: work handed to a helper, a wait for one, or a helper's message.
-    helper?: "handoff" | "wait" | "answer";
+    helper?: 'handoff' | 'wait' | 'answer';
   };
   const turns: Turn[] = [];
   const engineCallIds = new Set<string>();
   const callId = (value: unknown): string | null =>
-    typeof value === "string" && value.trim().length > 0 ? value : null;
+    typeof value === 'string' && value.trim().length > 0 ? value : null;
   const recordCall = (id: unknown, name: string, input: unknown): void => {
     const engineCall = isEngineToolCall(name, input);
     const stageWorkLog = isStageWorkLogCall(name, input);
     const normalizedId = callId(id);
     if ((engineCall || stageWorkLog) && normalizedId !== null) engineCallIds.add(normalizedId);
     turns.push({
-      role: "assistant",
+      role: 'assistant',
       engineCall,
       humanPrompt: false,
       ...(stageWorkLog ? { stageWorkLog } : {}),
@@ -1132,7 +1157,7 @@ function transcriptIsConversational(transcriptPath: string, format: "claude" | "
   const recordResult = (id: unknown, output: unknown, failed: unknown): void => {
     const normalizedId = callId(id);
     turns.push({
-      role: "assistant",
+      role: 'assistant',
       engineCall: false,
       humanPrompt: false,
       result: {
@@ -1151,22 +1176,22 @@ function transcriptIsConversational(transcriptPath: string, format: "claude" | "
     } catch {
       continue;
     }
-    if (o === null || typeof o !== "object") continue;
+    if (o === null || typeof o !== 'object') continue;
     const entry = o as Record<string, unknown>;
-    if (format === "claude") {
+    if (format === 'claude') {
       // Claude JSONL: {type:"user"|"assistant", message:{role, content}}.
       const type = entry.type;
       // What the person typed while the agent worked has no user row of its
       // own: Claude Code keeps it as a queued attachment.
-      if (claudeQueuedMessageOrigin(entry) === "person") {
-        turns.push({ role: "user", engineCall: false, humanPrompt: true });
+      if (claudeQueuedMessageOrigin(entry) === 'person') {
+        turns.push({ role: 'user', engineCall: false, humanPrompt: true });
         continue;
       }
       const message = entry.message as Record<string, unknown> | undefined;
       if (!message) continue;
       const role = message.role;
       const content = message.content;
-      if (type === "user" && role === "user") {
+      if (type === 'user' && role === 'user') {
         // SKIP synthetic / non-human user turns. Claude Code records several
         // things as `type:"user"` that are NOT the human talking:
         //   - `isMeta: true` entries: the Stop hook's OWN injected block-feedback
@@ -1179,80 +1204,85 @@ function transcriptIsConversational(transcriptPath: string, format: "claude" | "
         if (entry.isMeta === true) continue;
         const isToolResult =
           Array.isArray(content) &&
-          content.some((x) => (x as Record<string, unknown>)?.type === "tool_result");
+          content.some((x) => (x as Record<string, unknown>)?.type === 'tool_result');
         if (isToolResult) {
           for (const block of content) {
             const result = block as Record<string, unknown>;
-            if (result?.type === "tool_result") {
+            if (result?.type === 'tool_result') {
               recordResult(result.tool_use_id, result.content, result.is_error);
             }
           }
           continue; // a tool_result is not a human prompt
         }
         const isHuman =
-          typeof content === "string" ||
+          typeof content === 'string' ||
           (Array.isArray(content) &&
-            content.some((x) => (x as Record<string, unknown>)?.type === "text"));
-        if (isHuman) turns.push({ role: "user", engineCall: false, humanPrompt: true });
-      } else if (type === "assistant" && role === "assistant" && Array.isArray(content)) {
+            content.some((x) => (x as Record<string, unknown>)?.type === 'text'));
+        if (isHuman) turns.push({ role: 'user', engineCall: false, humanPrompt: true });
+      } else if (type === 'assistant' && role === 'assistant' && Array.isArray(content)) {
         let hasToolCall = false;
         for (const block of content) {
           const b = block as Record<string, unknown>;
-          if (b?.type === "tool_use") {
-            recordCall(b.id, String(b.name ?? ""), b.input);
+          if (b?.type === 'tool_use') {
+            recordCall(b.id, String(b.name ?? ''), b.input);
             hasToolCall = true;
           }
         }
         if (!hasToolCall) {
-          turns.push({ role: "assistant", engineCall: false, humanPrompt: false });
+          turns.push({ role: 'assistant', engineCall: false, humanPrompt: false });
         }
       }
     } else {
       // Codex rollout JSONL: {type:"response_item", payload:{type, role, content,
       // name, ...}}. function_call entries carry the tool name/arguments.
       const payload = entry.payload as Record<string, unknown> | undefined;
-      if (entry.type !== "response_item" || !payload) continue;
+      if (entry.type !== 'response_item' || !payload) continue;
       const ptype = payload.type;
-      if (ptype === "message" && payload.role === "user") {
+      if (ptype === 'message' && payload.role === 'user') {
         // input_text blocks are the human prompt; tool output rides function_call_output.
         const content = payload.content;
         // A Stop hook's reason that Codex put back on a re-prompt carries
         // Codex's own wrapper (CODEX_STOP_HOOK_PROMPT); it is not the person.
         const asText =
-          typeof content === "string"
+          typeof content === 'string'
             ? content
             : Array.isArray(content)
               ? content
                   .map((x) => {
                     const b = x as Record<string, unknown>;
-                    return b?.type === "input_text" || b?.type === "text" ? String(b.text ?? "") : "";
+                    return b?.type === 'input_text' || b?.type === 'text'
+                      ? String(b.text ?? '')
+                      : '';
                   })
-                  .join("")
-              : "";
+                  .join('')
+              : '';
         if (CODEX_STOP_HOOK_PROMPT.test(asText.trim())) continue;
         const isHuman =
-          typeof content === "string" ||
+          typeof content === 'string' ||
           (Array.isArray(content) &&
             content.some((x) => {
               const t = (x as Record<string, unknown>)?.type;
-              return t === "input_text" || t === "text";
+              return t === 'input_text' || t === 'text';
             }));
-        if (isHuman) turns.push({ role: "user", engineCall: false, humanPrompt: true });
-      } else if (ptype === "message" && payload.role === "assistant") {
-        turns.push({ role: "assistant", engineCall: false, humanPrompt: false });
-      } else if (ptype === "function_call" || ptype === "local_shell_call") {
-        const name = String(payload.name ?? (ptype === "local_shell_call" ? "Shell" : ""));
+        if (isHuman) turns.push({ role: 'user', engineCall: false, humanPrompt: true });
+      } else if (ptype === 'message' && payload.role === 'assistant') {
+        turns.push({ role: 'assistant', engineCall: false, humanPrompt: false });
+      } else if (ptype === 'function_call' || ptype === 'local_shell_call') {
+        const name = String(payload.name ?? (ptype === 'local_shell_call' ? 'Shell' : ''));
         const args = payload.arguments ?? payload.action ?? {};
         // function_call arguments are a JSON string on Codex; parse leniently.
         let parsedArgs: Record<string, unknown> = {};
-        if (typeof args === "string") {
+        if (typeof args === 'string') {
           try {
             const j = JSON.parse(args);
-            parsedArgs = j !== null && typeof j === "object" ? (j as Record<string, unknown>) : { command: args };
+            parsedArgs =
+              j !== null && typeof j === 'object'
+                ? (j as Record<string, unknown>)
+                : { command: args };
           } catch {
             parsedArgs = { command: args };
           }
-        } else if (args !== null && typeof args === "object") {
+        } else if (args !== null && typeof args === 'object') {
           parsedArgs = args as Record<string, unknown>;
         }
         // Normalise the command field so isEngineToolCall sees the full command
@@ -1261,21 +1291,26 @@ function transcriptIsConversational(transcriptPath: string, format: "claude" | "
         // isEngineToolCall keeps the read-only exemption (--status etc.)
         // consistent across both transcript formats, rather than a loose regex
         // that would re-flag a read-only query.
-        if (typeof parsedArgs.command !== "string") {
+        if (typeof parsedArgs.command !== 'string') {
           parsedArgs = {
             ...parsedArgs,
-            command: shellCommandText(parsedArgs) ?? (typeof args === "string" ? args : JSON.stringify(args)),
+            command:
+              shellCommandText(parsedArgs) ??
+              (typeof args === 'string' ? args : JSON.stringify(args)),
           };
         }
-        recordCall(payload.call_id, isShellToolName(name) ? "Bash" : name, parsedArgs);
-        if (payload.namespace === undefined || payload.namespace === CODEX_COLLABORATION_NAMESPACE) {
-          if (CODEX_HELPER_HANDOFF.has(name)) turns[turns.length - 1].helper = "handoff";
-          else if (CODEX_HELPER_WAIT.has(name)) turns[turns.length - 1].helper = "wait";
+        recordCall(payload.call_id, isShellToolName(name) ? 'Bash' : name, parsedArgs);
+        if (
+          payload.namespace === undefined ||
+          payload.namespace === CODEX_COLLABORATION_NAMESPACE
+        ) {
+          if (CODEX_HELPER_HANDOFF.has(name)) turns[turns.length - 1].helper = 'handoff';
+          else if (CODEX_HELPER_WAIT.has(name)) turns[turns.length - 1].helper = 'wait';
         }
-      } else if (ptype === "function_call_output") {
+      } else if (ptype === 'function_call_output') {
         recordResult(payload.call_id, payload.output, payload.is_error);
-      } else if (ptype === "agent_message") {
-        turns.push({ role: "assistant", engineCall: false, humanPrompt: false, helper: "answer" });
+      } else if (ptype === 'agent_message') {
+        turns.push({ role: 'assistant', engineCall: false, humanPrompt: false, helper: 'answer' });
       }
     }
   }
@@ -1292,7 +1327,7 @@ function transcriptIsConversational(transcriptPath: string, format: "claude" | "
   let helperLeftRunning = false;
   for (let i = lastHumanIdx + 1; i < turns.length; i++) {
     const helper = turns[i].helper;
-    if (helper === "handoff") helperLeftRunning = true;
+    if (helper === 'handoff') helperLeftRunning = true;
     else if (helper !== undefined) helperLeftRunning = false;
   }
 
@@ -1328,7 +1363,8 @@ function transcriptIsConversational(transcriptPath: string, format: "claude" | "
       const results = resultsById.get(call.id);
       if (results?.length === 1 && results[0] > i) {
         const result = turns[results[0]].result;
-        if (result && !result.failed && stageWorkLogged(result.output, projectDir)) return { conversational: false, helperLeftRunning };
+        if (result && !result.failed && stageWorkLogged(result.output, projectDir))
+          return { conversational: false, helperLeftRunning };
       }
     }
     if (!turn.engineCall) continue;
@@ -1337,7 +1373,8 @@ function transcriptIsConversational(transcriptPath: string, format: "claude" | "
       if (results?.length === 1 && results[0] > i) {
         const result = turns[results[0]].result;
         if (
-          result && !result.failed &&
+          result &&
+          !result.failed &&
           !isEngineToolCall(call.name, call.input, result.output, projectDir)
         ) {
           continue;
@@ -1391,22 +1428,31 @@ function isConversationalStop(
   projectDir: string,
   stateContent: string,
   transcriptPath: string | null,
-  format: "claude" | "codex",
-  copilotSession = "",
+  format: 'claude' | 'codex',
+  copilotSession = '',
 ): TurnReading {
   try {
     // An unattended driver (AIDLC_UNATTENDED=1) has nobody present, and a prompt
     // it submits reads as a person's: under autonomous Construction the loop
     // stays alive there.
-    if (!humanTurnMintAllowed() && getField(stateContent, "Construction Autonomy Mode")?.trim() === "autonomous") {
+    if (
+      !humanTurnMintAllowed() &&
+      getField(stateContent, 'Construction Autonomy Mode')?.trim() === 'autonomous'
+    ) {
       return NOTHING_READ;
     }
     if (copilotSession) {
-      return { conversational: consumeCopilotConversation(projectDir, stateContent, copilotSession), helperLeftRunning: false };
+      return {
+        conversational: consumeCopilotConversation(projectDir, stateContent, copilotSession),
+        helperLeftRunning: false,
+      };
     }
     if (transcriptPath === null || transcriptPath.length === 0) {
       // No transcript delivered — fall back to the marker mtimes.
-      return { conversational: turnMarkersShowConversational(projectDir), helperLeftRunning: false };
+      return {
+        conversational: turnMarkersShowConversational(projectDir),
+        helperLeftRunning: false,
+      };
     }
     return transcriptIsConversational(transcriptPath, format, projectDir);
   } catch {
@@ -1450,11 +1496,8 @@ interface EngineDirective {
 // because we will not trap a turn on the engine's behalf when we cannot read a
 // directive. We pass --project-dir explicitly so the engine resolves the same
 // workspace regardless of the spawned process's cwd.
-function runEngineNextDirective(
-  projectDir: string,
-  sessionId: string,
-): EngineDirective | null {
-  const enginePath = join(projectDir, harnessDir(), "tools", "aidlc-orchestrate.ts");
+function runEngineNextDirective(projectDir: string, sessionId: string): EngineDirective | null {
+  const enginePath = join(projectDir, harnessDir(), 'tools', 'aidlc-orchestrate.ts');
   if (!existsSync(enginePath)) return null;
   // The spawn MUST be time-bounded. Without a timeout a hung `next` (an engine
   // that never returns) would hang this hook for the whole turn — a session
@@ -1477,16 +1520,12 @@ function runEngineNextDirective(
   // through the dispatcher helper, which names the compiled executable when
   // there is one and Bun's own absolute path otherwise.
   const proc = Bun.spawnSync({
-    cmd: aidlcEngineCommand(
-      "orchestrate",
-      ["next", "--project-dir", projectDir],
-      enginePath,
-    ),
-    stdout: "pipe",
-    stderr: "pipe",
+    cmd: aidlcEngineCommand('orchestrate', ['next', '--project-dir', projectDir], enginePath),
+    stdout: 'pipe',
+    stderr: 'pipe',
     timeout: ENGINE_TIMEOUT_MS,
     env: hookChildEnv(projectDir, sessionId, {
-      [STOP_HOOK_PROBE_ENV]: "1",
+      [STOP_HOOK_PROBE_ENV]: '1',
     }),
   });
   if (proc.exitCode !== 0) return null;
@@ -1496,82 +1535,86 @@ function runEngineNextDirective(
     const parsed: unknown = JSON.parse(stdout);
     if (
       parsed !== null &&
-      typeof parsed === "object" &&
-      "kind" in parsed &&
-      typeof (parsed as { kind: unknown }).kind === "string"
+      typeof parsed === 'object' &&
+      'kind' in parsed &&
+      typeof (parsed as { kind: unknown }).kind === 'string'
     ) {
       const kind = (parsed as { kind: string }).kind;
       const stage =
-        "stage" in parsed && typeof (parsed as { stage?: unknown }).stage === "string"
+        'stage' in parsed && typeof (parsed as { stage?: unknown }).stage === 'string'
           ? (parsed as { stage: string }).stage.trim()
-          : "";
+          : '';
       const message =
-        "message" in parsed && typeof parsed.message === "string"
+        'message' in parsed && typeof parsed.message === 'string'
           ? boundDirectiveMessage(parsed.message)
           : undefined;
       const unit =
-        "unit" in parsed && typeof (parsed as { unit?: unknown }).unit === "string"
+        'unit' in parsed && typeof (parsed as { unit?: unknown }).unit === 'string'
           ? (parsed as { unit: string }).unit.trim()
-          : "";
+          : '';
       // The 8-character receipt of the current rules part (the field is
       // `receipt` on the wire).
       const continueToken =
-        "receipt" in parsed &&
-          typeof (parsed as { receipt?: unknown }).receipt === "string"
+        'receipt' in parsed && typeof (parsed as { receipt?: unknown }).receipt === 'string'
           ? (parsed as { receipt: string }).receipt.trim()
-          : "";
+          : '';
       const part =
-        "part" in parsed &&
-        typeof (parsed as { part?: unknown }).part === "number" &&
+        'part' in parsed &&
+        typeof (parsed as { part?: unknown }).part === 'number' &&
         Number.isInteger((parsed as { part: number }).part)
           ? (parsed as { part: number }).part
           : undefined;
       const parts =
-        "parts" in parsed &&
-        typeof (parsed as { parts?: unknown }).parts === "number" &&
+        'parts' in parsed &&
+        typeof (parsed as { parts?: unknown }).parts === 'number' &&
         Number.isInteger((parsed as { parts: number }).parts)
           ? (parsed as { parts: number }).parts
           : undefined;
-      const rawUnits = "units" in parsed ? (parsed as { units?: unknown }).units : undefined;
+      const rawUnits = 'units' in parsed ? (parsed as { units?: unknown }).units : undefined;
       const units =
-        Array.isArray(rawUnits) && rawUnits.every((entry) => typeof entry === "string")
+        Array.isArray(rawUnits) && rawUnits.every((entry) => typeof entry === 'string')
           ? rawUnits.map((entry) => entry.trim()).filter((entry) => entry.length > 0)
           : undefined;
       const worker =
-        "worker" in parsed && typeof (parsed as { worker?: unknown }).worker === "string"
+        'worker' in parsed && typeof (parsed as { worker?: unknown }).worker === 'string'
           ? (parsed as { worker: string }).worker.trim()
-          : "";
+          : '';
       const repo =
-        "repo" in parsed && typeof (parsed as { repo?: unknown }).repo === "string"
+        'repo' in parsed && typeof (parsed as { repo?: unknown }).repo === 'string'
           ? (parsed as { repo: string }).repo.trim()
-          : "";
-      const wave = "wave" in parsed ? (parsed as { wave?: unknown }).wave : undefined;
+          : '';
+      const wave = 'wave' in parsed ? (parsed as { wave?: unknown }).wave : undefined;
       const rawRulesContent =
-        "rules_content" in parsed
+        'rules_content' in parsed
           ? (parsed as { rules_content?: unknown }).rules_content
           : undefined;
       const rulesContent =
         Array.isArray(rawRulesContent) &&
-          rawRulesContent.every(
-            (entry) =>
-              entry !== null &&
-              typeof entry === "object" &&
-              "path" in entry &&
-              typeof (entry as { path?: unknown }).path === "string" &&
-              "text" in entry &&
-              typeof (entry as { text?: unknown }).text === "string",
-          )
-          ? rawRulesContent as Array<{ path: string; text: string }>
+        rawRulesContent.every(
+          (entry) =>
+            entry !== null &&
+            typeof entry === 'object' &&
+            'path' in entry &&
+            typeof (entry as { path?: unknown }).path === 'string' &&
+            'text' in entry &&
+            typeof (entry as { text?: unknown }).text === 'string',
+        )
+          ? (rawRulesContent as Array<{ path: string; text: string }>)
           : undefined;
-      const policy = "construction_policy" in parsed
-        ? (parsed as { construction_policy?: unknown }).construction_policy
-        : undefined;
+      const policy =
+        'construction_policy' in parsed
+          ? (parsed as { construction_policy?: unknown }).construction_policy
+          : undefined;
       // The run-stage carries the offer in its policy; a rules part leading to
       // it carries the same fact as a flat flag.
-      const offerAutonomy = (policy !== null && typeof policy === "object" &&
-        (policy as { offer_autonomy?: unknown }).offer_autonomy === true) ||
-        ("offer_autonomy" in parsed && (parsed as { offer_autonomy?: unknown }).offer_autonomy === true);
-      const agentWork = "agent_work" in parsed && (parsed as { agent_work?: unknown }).agent_work === true;
+      const offerAutonomy =
+        (policy !== null &&
+          typeof policy === 'object' &&
+          (policy as { offer_autonomy?: unknown }).offer_autonomy === true) ||
+        ('offer_autonomy' in parsed &&
+          (parsed as { offer_autonomy?: unknown }).offer_autonomy === true);
+      const agentWork =
+        'agent_work' in parsed && (parsed as { agent_work?: unknown }).agent_work === true;
       return {
         kind,
         ...(stage.length > 0 ? { stage } : {}),
@@ -1606,7 +1649,7 @@ function retainedUnitWorkRecorded(
   stateContent: string,
   retained: { kind: string; stage?: string; unit?: string } | undefined,
 ): string | undefined {
-  if (retained?.kind !== "run-stage" || !retained.stage || !retained.unit) return undefined;
+  if (retained?.kind !== 'run-stage' || !retained.stage || !retained.unit) return undefined;
   if (validateUnitName(retained.unit) !== null) return undefined;
   try {
     const unreadable: string[] = [];
@@ -1634,13 +1677,18 @@ function retainedUnitWorkRecorded(
 // restarts the rules at part one, which is always complete, so the line needs
 // no receipt. Deliberately a continuation of sanctioned work, never an
 // instruction to do something new or out-of-band (the security property).
-function continuationReason(kind: string, stage: string, committedTo?: string, unit?: string): string {
+function continuationReason(
+  kind: string,
+  stage: string,
+  committedTo?: string,
+  unit?: string,
+): string {
   // A recorded result that moved the work on names the step it moved to
   // (none under unit-major Construction, where Current Stage does not name it).
-  if (kind === "rehydrate" && committedTo !== undefined) return carryingOnLine(committedTo);
+  if (kind === 'rehydrate' && committedTo !== undefined) return carryingOnLine(committedTo);
   // A finished Unit's step, or evidence that is missing or stale: a fresh
   // `next` decides where the work goes, so the line names no stage.
-  if (kind === "rehydrate") return carryingOnLine("");
+  if (kind === 'rehydrate') return carryingOnLine('');
   return carryingOnLine(stage, unit);
 }
 
@@ -1649,7 +1697,7 @@ function continuationReason(kind: string, stage: string, committedTo?: string, u
 function carryingOnLine(stage: string, unit?: string): string {
   const name = stageName(stage);
   if (name === null) return `${CARRYING_ON}.`;
-  const forUnit = unit && validateUnitName(unit) === null ? ` for ${unit}` : "";
+  const forUnit = unit && validateUnitName(unit) === null ? ` for ${unit}` : '';
   return `${CARRYING_ON} with ${name}${forUnit}.`;
 }
 
@@ -1661,7 +1709,8 @@ function stageName(slug: string): string | null {
   if (!STAGE_SLUG.test(slug)) return null;
   try {
     const node = findStageBySlug(slug);
-    if (node !== undefined && node.plugin === undefined && /^[^\r\n]{1,80}$/.test(node.name)) return node.name;
+    if (node !== undefined && node.plugin === undefined && /^[^\r\n]{1,80}$/.test(node.name))
+      return node.name;
   } catch {
     // An unreadable stage graph still names the stage by its slug.
   }
@@ -1696,13 +1745,17 @@ export async function run(input: string): Promise<number> {
 // stop's whole output. A chat with no waiting-lines record loads nothing more.
 async function showKeptLines(projectDir: string, session: unknown): Promise<void> {
   try {
-    const chat = typeof session === "string" ? validSessionId(session) : null;
-    const record = chat ? pendingPersonLinesPath(projectDir, chat) : "";
+    const chat = typeof session === 'string' ? validSessionId(session) : null;
+    const record = chat ? pendingPersonLinesPath(projectDir, chat) : '';
     if (!record || !existsSync(record)) return;
-    const { markedLinesMessage } = await import("../tools/aidlc-plan-approval-ask.ts");
+    const { markedLinesMessage } = await import('../tools/aidlc-plan-approval-ask.ts');
     const line = markedLinesMessage(projectDir, session, { reply: true });
     if (line === null) return;
-    recordHookTrace(projectDir, HOOK_NAME, "showed the chat's kept lines for the reply on a stop that ends the turn");
+    recordHookTrace(
+      projectDir,
+      HOOK_NAME,
+      "showed the chat's kept lines for the reply on a stop that ends the turn",
+    );
     process.stdout.write(line);
   } catch {
     // The lines wait for the next box or stop.
@@ -1710,586 +1763,619 @@ async function showKeptLines(projectDir: string, session: unknown): Promise<void
 }
 
 async function stop(input: string, projectDir: string): Promise<number> {
-let earlySessionId = "";
-let earlyRawSessionId: unknown;
-try {
-  const early = JSON.parse(input) as { session_id?: unknown };
-  earlyRawSessionId = early.session_id;
-  if (typeof early.session_id === "string") {
-    earlySessionId = validSessionId(early.session_id) ?? "";
-  }
-} catch {
-  /* malformed input remains fail-open */
-}
-
-// Write a health heartbeat (mirrors the other hooks' .aidlc-engine/hooks-health beat).
-try {
-  const healthDir = hooksHealthDir(projectDir);
-  writeHookStatusFile(healthDir, "continue-workflow.last", isoTimestamp());
-} catch {
-  // Heartbeat failure is non-fatal — never let it affect the stop decision.
-}
-
-// Mirror the SubagentStop hook's stdin idiom: a TTY means no Claude Code JSON
-// is coming (test/debug contexts) — allow the stop rather than block on a
-// terminal read.
-if (process.stdin.isTTY) return allowStop();
-
-// No-op outside AIDLC: if there is no workflow state file under the project dir,
-// there is nothing to enforce - allow the stop.
-const selection = resolveWorkflowSelection(projectDir, {
-  sessionId: earlySessionId || undefined,
-});
-const statePath = stateFilePathForSelection(projectDir, selection);
-if (!existsSync(statePath)) return allowStop();
-
-let stateContent: string;
-try {
-  stateContent = readFileSync(statePath, "utf-8");
-} catch (e) {
-  // Unreadable state — fail open (never trap) and record the drop.
-  recordHookDrop(projectDir, HOOK_NAME, errorMessage(e));
-  return allowStop();
-}
-
-// Parse the Stop-hook input. Garbage / empty stdin must NOT crash and must NOT
-// trap the turn (the counter still bounds any block). We read `stop_hook_active`
-// (the recursion bound) and `transcript_path` (the conversational carve-out,
-// tier 3). Claude and Codex both deliver `transcript_path`; Kiro and opencode
-// deliver neither, so transcriptPath stays null there and the carve-out reads
-// the turn-shape markers instead (see isConversationalStop).
-let stopHookActive = false;
-let transcriptPath: string | null = null;
-// The conversation id Claude Code stamps on Stop input - used to key the
-// session-scoped `<sessionId>.transcript` pointer written below. "" when absent
-// (a TTY/empty invocation or a host that omits it); writeCurrentTranscriptPath
-// still writes the unscoped `current.transcript` fallback in that case.
-let sessionId = earlySessionId;
-let rawSessionId = earlyRawSessionId;
-// Transcript format: Codex's rollout JSONL lives under a `.../sessions/<date>/
-// rollout-*.jsonl` path and uses a {type,payload} shape; Claude's is message-
-// shaped JSONL. Default to Claude; switch to Codex when the path looks like a
-// Codex rollout. (Both readers fail-closed, so a misclassification can only ever
-// return false and fall through to the cap, never a false allow.)
-let transcriptFormat: "claude" | "codex" = "claude";
-try {
-  const raw: unknown = JSON.parse(input);
-  if (raw !== null && typeof raw === "object") {
-    const obj = raw as Record<string, unknown>;
-    if ("stop_hook_active" in obj) stopHookActive = obj.stop_hook_active === true;
-    if ("session_id" in obj) rawSessionId = obj.session_id;
-    if (typeof obj.session_id === "string") {
-      sessionId = validSessionId(obj.session_id) ?? "";
-    }
-    if (typeof obj.transcript_path === "string" && obj.transcript_path.length > 0) {
-      transcriptPath = obj.transcript_path;
-      if (/[/\\]rollout-[^/\\]*\.jsonl$/.test(transcriptPath)) transcriptFormat = "codex";
-    }
-  }
-} catch {
-  // Malformed JSON (or empty): proceed with stopHookActive=false and no
-  // transcript. The engine read below still governs whether work is pending; the
-  // counter still bounds any block. We never crash on bad input.
-}
-
-// Usage bookkeeping - persist the live transcript path and fold its new turns
-// into the durable usage ledger under the current stage. This is THE turn-end
-// producer of usage-ledger.json alongside the per-tool Pre/PostToolUse fold:
-// without it the statusline cost segment lags the final turn, so it runs before
-// any early allow below (an intent handoff ends the turn there too). Both calls are
-// cheap (the fold advances per-file cursors, so only new turns are read) and
-// BOTH are fully guarded - a usage failure must NEVER break or delay the Stop
-// hook, so any throw is swallowed here rather than propagated. Only Claude
-// transcripts are folded (the reader is Claude-format-specific); a Codex rollout
-// path is left alone. currentStage is the active directive's stage, else the
-// Current Stage slug the rest of this hook reads; null when absent so byStage
-// isn't polluted.
-if (transcriptPath && transcriptFormat === "claude") {
+  let earlySessionId = '';
+  let earlyRawSessionId: unknown;
   try {
-    writeCurrentTranscriptPath(projectDir, sessionId, transcriptPath);
-    // The active directive's stage first: under unit-major Current Stage stays
-    // on the block's first stage while a later stage runs for a Unit.
-    const currentStage = readActiveDirectiveMarker(projectDir, stateContent)?.stage ??
-      (currentStageSlug(stateContent) || null);
-    // The turn is ending, so every file's last message-id group is complete and
-    // must be counted now (PostToolUse holds it back; Stop closes it).
-    foldTranscriptIntoLedger(
-      projectDir,
-      transcriptPath,
-      currentStage,
-      "flush-all",
-      { sessionId },
-    );
+    const early = JSON.parse(input) as { session_id?: unknown };
+    earlyRawSessionId = early.session_id;
+    if (typeof early.session_id === 'string') {
+      earlySessionId = validSessionId(early.session_id) ?? '';
+    }
   } catch {
-    // best-effort - usage never breaks the hook
+    /* malformed input remains fail-open */
   }
-}
 
-// A switch to another intent or space moves this session to another intent
-// before the turn ends. The step that moved it (the utility for a switch, the
-// PostToolUse hook after a create) writes an exact per-session receipt for that
-// transition. Allow only a switch's receipt, when it is fresh and the session
-// now owns the destination intent. New work created beside other work carries
-// on into its first stage in this chat, so its receipt is spent here and the
-// turn goes on like any other. The shared cursor is intentionally not evidence
-// here: another session may move it before this Stop event.
-if (sessionId) {
-  const handoff = readSessionIntentHandoff(projectDir, sessionId);
-  if (handoff) {
-    const now = Date.now();
-    const fresh =
-      handoff.issuedAtMs <= now &&
-      now - handoff.issuedAtMs <= SESSION_INTENT_HANDOFF_TTL_MS;
-    // A record with no registry row is named by space and record instead of
-    // a UUID: the session selects exactly that record and carries no stamp, or
-    // the stamp of the row the record has gained since (a repair elsewhere).
-    const record = parseRecordIntentKey(handoff.toIntentUuid);
-    const recordEntry = record
-      ? listIntents(projectDir, record.space).find((entry) => entry.dirName === record.dirName)
-      : undefined;
-    const target = record
-      ? recordEntry ? { space: record.space, dirName: record.dirName } : null
-      : findIntentByUuid(projectDir, handoff.toIntentUuid);
-    const stamp = readSessionIntentUuid(projectDir, sessionId);
-    const stampMatches = record
-      ? stamp === null || (!!recordEntry?.uuid && stamp === recordEntry.uuid)
-      : stamp === handoff.toIntentUuid;
-    const exactBoundary =
-      handoff.via === "switch" &&
-      fresh &&
-      stampMatches &&
-      target !== null &&
-      selection.space === target.space &&
-      selection.intent === target.dirName;
-    if (exactBoundary) {
-      clearSessionIntentHandoff(projectDir, sessionId);
-      resetGuard(projectDir);
-      recordHookTrace(
-        projectDir,
-        HOOK_NAME,
-        "allowing stop at the exact intent switch boundary",
-      );
-      return allowStop();
-    }
-    if (!fresh || handoff.via !== "switch") clearSessionIntentHandoff(projectDir, sessionId);
-  }
-}
-
-// Consult the engine for the next move. A null directive (engine unavailable /
-// unparseable) fails open — allow the stop.
-const copilotSession = process.env.AIDLC_COPILOT_SESSION_ID === sessionId ? sessionId : "";
-const copilotEvidence = copilotSession ? copilotStopEvidence(projectDir, stateContent, copilotSession) : null;
-if (copilotEvidence?.status === "contended") {
-  recordHookDrop(projectDir, HOOK_NAME, "active-directive lock contended while reading Copilot Stop evidence; allowing stop");
-  return allowStop();
-}
-if (copilotEvidence?.status === "foreign" || copilotEvidence?.status === "resume") return allowStop();
-// The engine's last word ended the turn on purpose: a question for the person
-// or a print the agent stops after. Its own `next`, like Copilot's retained
-// step, would hand back the work in progress.
-if (turnEndIsOpen(projectDir)) {
-  recordHookTrace(
-    projectDir,
-    HOOK_NAME,
-    "the engine's last step ended the turn; allowing the stop before the next probe",
-  );
-  return allowStop();
-}
-if (!copilotSession) {
-  let resumeWaiting = false;
-  let recoveryWaiting = false;
+  // Write a health heartbeat (mirrors the other hooks' .aidlc-engine/hooks-health beat).
   try {
-    resumeWaiting = hasCurrentSharedResumeWait(projectDir);
-    recoveryWaiting = hasCurrentSharedGuardRecoveryWait(projectDir);
-  } catch (error) {
+    const healthDir = hooksHealthDir(projectDir);
+    writeHookStatusFile(healthDir, 'continue-workflow.last', isoTimestamp());
+  } catch {
+    // Heartbeat failure is non-fatal — never let it affect the stop decision.
+  }
+
+  // Mirror the SubagentStop hook's stdin idiom: a TTY means no Claude Code JSON
+  // is coming (test/debug contexts) — allow the stop rather than block on a
+  // terminal read.
+  if (process.stdin.isTTY) return allowStop();
+
+  // No-op outside AIDLC: if there is no workflow state file under the project dir,
+  // there is nothing to enforce - allow the stop.
+  const selection = resolveWorkflowSelection(projectDir, {
+    sessionId: earlySessionId || undefined,
+  });
+  const statePath = stateFilePathForSelection(projectDir, selection);
+  if (!existsSync(statePath)) return allowStop();
+
+  let stateContent: string;
+  try {
+    stateContent = readFileSync(statePath, 'utf-8');
+  } catch (e) {
+    // Unreadable state — fail open (never trap) and record the drop.
+    recordHookDrop(projectDir, HOOK_NAME, errorMessage(e));
+    return allowStop();
+  }
+
+  // Parse the Stop-hook input. Garbage / empty stdin must NOT crash and must NOT
+  // trap the turn (the counter still bounds any block). We read `stop_hook_active`
+  // (the recursion bound) and `transcript_path` (the conversational carve-out,
+  // tier 3). Claude and Codex both deliver `transcript_path`; Kiro and opencode
+  // deliver neither, so transcriptPath stays null there and the carve-out reads
+  // the turn-shape markers instead (see isConversationalStop).
+  let stopHookActive = false;
+  let transcriptPath: string | null = null;
+  // The conversation id Claude Code stamps on Stop input - used to key the
+  // session-scoped `<sessionId>.transcript` pointer written below. "" when absent
+  // (a TTY/empty invocation or a host that omits it); writeCurrentTranscriptPath
+  // still writes the unscoped `current.transcript` fallback in that case.
+  let sessionId = earlySessionId;
+  let rawSessionId = earlyRawSessionId;
+  // Transcript format: Codex's rollout JSONL lives under a `.../sessions/<date>/
+  // rollout-*.jsonl` path and uses a {type,payload} shape; Claude's is message-
+  // shaped JSONL. Default to Claude; switch to Codex when the path looks like a
+  // Codex rollout. (Both readers fail-closed, so a misclassification can only ever
+  // return false and fall through to the cap, never a false allow.)
+  let transcriptFormat: 'claude' | 'codex' = 'claude';
+  try {
+    const raw: unknown = JSON.parse(input);
+    if (raw !== null && typeof raw === 'object') {
+      const obj = raw as Record<string, unknown>;
+      if ('stop_hook_active' in obj) stopHookActive = obj.stop_hook_active === true;
+      if ('session_id' in obj) rawSessionId = obj.session_id;
+      if (typeof obj.session_id === 'string') {
+        sessionId = validSessionId(obj.session_id) ?? '';
+      }
+      if (typeof obj.transcript_path === 'string' && obj.transcript_path.length > 0) {
+        transcriptPath = obj.transcript_path;
+        if (/[/\\]rollout-[^/\\]*\.jsonl$/.test(transcriptPath)) transcriptFormat = 'codex';
+      }
+    }
+  } catch {
+    // Malformed JSON (or empty): proceed with stopHookActive=false and no
+    // transcript. The engine read below still governs whether work is pending; the
+    // counter still bounds any block. We never crash on bad input.
+  }
+
+  // Usage bookkeeping - persist the live transcript path and fold its new turns
+  // into the durable usage ledger under the current stage. This is THE turn-end
+  // producer of usage-ledger.json alongside the per-tool Pre/PostToolUse fold:
+  // without it the statusline cost segment lags the final turn, so it runs before
+  // any early allow below (an intent handoff ends the turn there too). Both calls are
+  // cheap (the fold advances per-file cursors, so only new turns are read) and
+  // BOTH are fully guarded - a usage failure must NEVER break or delay the Stop
+  // hook, so any throw is swallowed here rather than propagated. Only Claude
+  // transcripts are folded (the reader is Claude-format-specific); a Codex rollout
+  // path is left alone. currentStage is the active directive's stage, else the
+  // Current Stage slug the rest of this hook reads; null when absent so byStage
+  // isn't polluted.
+  if (transcriptPath && transcriptFormat === 'claude') {
+    try {
+      writeCurrentTranscriptPath(projectDir, sessionId, transcriptPath);
+      // The active directive's stage first: under unit-major Current Stage stays
+      // on the block's first stage while a later stage runs for a Unit.
+      const currentStage =
+        readActiveDirectiveMarker(projectDir, stateContent)?.stage ??
+        (currentStageSlug(stateContent) || null);
+      // The turn is ending, so every file's last message-id group is complete and
+      // must be counted now (PostToolUse holds it back; Stop closes it).
+      foldTranscriptIntoLedger(projectDir, transcriptPath, currentStage, 'flush-all', {
+        sessionId,
+      });
+    } catch {
+      // best-effort - usage never breaks the hook
+    }
+  }
+
+  // A switch to another intent or space moves this session to another intent
+  // before the turn ends. The step that moved it (the utility for a switch, the
+  // PostToolUse hook after a create) writes an exact per-session receipt for that
+  // transition. Allow only a switch's receipt, when it is fresh and the session
+  // now owns the destination intent. New work created beside other work carries
+  // on into its first stage in this chat, so its receipt is spent here and the
+  // turn goes on like any other. The shared cursor is intentionally not evidence
+  // here: another session may move it before this Stop event.
+  if (sessionId) {
+    const handoff = readSessionIntentHandoff(projectDir, sessionId);
+    if (handoff) {
+      const now = Date.now();
+      const fresh =
+        handoff.issuedAtMs <= now && now - handoff.issuedAtMs <= SESSION_INTENT_HANDOFF_TTL_MS;
+      // A record with no registry row is named by space and record instead of
+      // a UUID: the session selects exactly that record and carries no stamp, or
+      // the stamp of the row the record has gained since (a repair elsewhere).
+      const record = parseRecordIntentKey(handoff.toIntentUuid);
+      const recordEntry = record
+        ? listIntents(projectDir, record.space).find((entry) => entry.dirName === record.dirName)
+        : undefined;
+      const target = record
+        ? recordEntry
+          ? { space: record.space, dirName: record.dirName }
+          : null
+        : findIntentByUuid(projectDir, handoff.toIntentUuid);
+      const stamp = readSessionIntentUuid(projectDir, sessionId);
+      const stampMatches = record
+        ? stamp === null || (!!recordEntry?.uuid && stamp === recordEntry.uuid)
+        : stamp === handoff.toIntentUuid;
+      const exactBoundary =
+        handoff.via === 'switch' &&
+        fresh &&
+        stampMatches &&
+        target !== null &&
+        selection.space === target.space &&
+        selection.intent === target.dirName;
+      if (exactBoundary) {
+        clearSessionIntentHandoff(projectDir, sessionId);
+        resetGuard(projectDir);
+        recordHookTrace(projectDir, HOOK_NAME, 'allowing stop at the exact intent switch boundary');
+        return allowStop();
+      }
+      if (!fresh || handoff.via !== 'switch') clearSessionIntentHandoff(projectDir, sessionId);
+    }
+  }
+
+  // Consult the engine for the next move. A null directive (engine unavailable /
+  // unparseable) fails open — allow the stop.
+  const copilotSession = process.env.AIDLC_COPILOT_SESSION_ID === sessionId ? sessionId : '';
+  const copilotEvidence = copilotSession
+    ? copilotStopEvidence(projectDir, stateContent, copilotSession)
+    : null;
+  if (copilotEvidence?.status === 'contended') {
     recordHookDrop(
       projectDir,
       HOOK_NAME,
-      `active-directive evidence unavailable while reading shared human wait: ${errorMessage(error)}; allowing stop`,
+      'active-directive lock contended while reading Copilot Stop evidence; allowing stop',
     );
     return allowStop();
   }
-  if (resumeWaiting) {
+  if (copilotEvidence?.status === 'foreign' || copilotEvidence?.status === 'resume')
+    return allowStop();
+  // The engine's last word ended the turn on purpose: a question for the person
+  // or a print the agent stops after. Its own `next`, like Copilot's retained
+  // step, would hand back the work in progress.
+  if (turnEndIsOpen(projectDir)) {
     recordHookTrace(
       projectDir,
       HOOK_NAME,
-      "active resume choice is waiting on the human; allowing the stop before the shared next probe",
+      "the engine's last step ended the turn; allowing the stop before the next probe",
     );
     return allowStop();
   }
-  if (recoveryWaiting) {
-    recordHookTrace(
+  if (!copilotSession) {
+    let resumeWaiting = false;
+    let recoveryWaiting = false;
+    try {
+      resumeWaiting = hasCurrentSharedResumeWait(projectDir);
+      recoveryWaiting = hasCurrentSharedGuardRecoveryWait(projectDir);
+    } catch (error) {
+      recordHookDrop(
+        projectDir,
+        HOOK_NAME,
+        `active-directive evidence unavailable while reading shared human wait: ${errorMessage(error)}; allowing stop`,
+      );
+      return allowStop();
+    }
+    if (resumeWaiting) {
+      recordHookTrace(
+        projectDir,
+        HOOK_NAME,
+        'active resume choice is waiting on the human; allowing the stop before the shared next probe',
+      );
+      return allowStop();
+    }
+    if (recoveryWaiting) {
+      recordHookTrace(
+        projectDir,
+        HOOK_NAME,
+        'active guard-recovery question is waiting on the human; allowing the stop before the shared next probe',
+      );
+      return allowStop();
+    }
+  }
+  const retainedDirective =
+    copilotEvidence?.status === 'directive' ? copilotEvidence.directive : undefined;
+  const finishedUnit = retainedUnitWorkRecorded(projectDir, stateContent, retainedDirective);
+  const directive: EngineDirective | null = copilotEvidence
+    ? retainedDirective && finishedUnit === undefined
+      ? { ...retainedDirective, retained: true }
+      : finishedUnit !== undefined
+        ? { kind: 'rehydrate', retained: true, stage: retainedDirective?.stage, finishedUnit }
+        : {
+            kind: 'rehydrate',
+            retained: true,
+            ...(copilotEvidence.status === 'recovery' && copilotEvidence.committed
+              ? { committed: true }
+              : {}),
+          }
+    : runEngineNextDirective(projectDir, sessionId);
+  if (directive === null) {
+    recordHookDrop(
       projectDir,
       HOOK_NAME,
-      "active guard-recovery question is waiting on the human; allowing the stop before the shared next probe",
+      'engine next returned no parseable directive; allowing stop',
     );
     return allowStop();
   }
-}
-const retainedDirective = copilotEvidence?.status === "directive" ? copilotEvidence.directive : undefined;
-const finishedUnit = retainedUnitWorkRecorded(projectDir, stateContent, retainedDirective);
-const directive: EngineDirective | null = copilotEvidence
-  ? retainedDirective && finishedUnit === undefined
-    ? { ...retainedDirective, retained: true }
-    : finishedUnit !== undefined
-      ? { kind: "rehydrate", retained: true, stage: retainedDirective?.stage, finishedUnit }
-      : { kind: "rehydrate", retained: true,
-          ...(copilotEvidence.status === "recovery" && copilotEvidence.committed ? { committed: true } : {}) }
-  : runEngineNextDirective(projectDir, sessionId);
-if (directive === null) {
-  recordHookDrop(projectDir, HOOK_NAME, "engine next returned no parseable directive; allowing stop");
-  return allowStop();
-}
-const kind = directive.kind;
-const activeMarker = readActiveDirectiveMarker(projectDir, stateContent);
-const activeStage = directive.stage ?? activeMarker?.stage;
-const activeUnit =
-  directive.unit ??
-  (
-    activeMarker && activeMarker.stage === activeStage
-      ? activeMarker.unit
-      : undefined
-  );
+  const kind = directive.kind;
+  const activeMarker = readActiveDirectiveMarker(projectDir, stateContent);
+  const activeStage = directive.stage ?? activeMarker?.stage;
+  const activeUnit =
+    directive.unit ??
+    (activeMarker && activeMarker.stage === activeStage ? activeMarker.unit : undefined);
 
-// `done` → the workflow is complete; allow the turn to end and clear the guard
-// so a future stuck sequence starts fresh.
-if (kind === "done") {
-  resetGuard(projectDir);
-  return allowStop();
-}
+  // `done` → the workflow is complete; allow the turn to end and clear the guard
+  // so a future stuck sequence starts fresh.
+  if (kind === 'done') {
+    resetGuard(projectDir);
+    return allowStop();
+  }
 
-if (kind === "notice") {
-  resetGuard(projectDir);
-  return allowStop();
-}
+  if (kind === 'notice') {
+    resetGuard(projectDir);
+    return allowStop();
+  }
 
-// `parked` -> the workflow was intentionally parked mid-flow (issue #367); a
-// human resumes it later with /aidlc --resume. This is the SUPPORTED
-// multi-session exit: allow the turn to end and clear the guard exactly like
-// `done`, so the conductor parks at a clean inter-stage boundary instead of
-// rubber-stamping the remaining stages to force a `done`. Terminal allow only
-// (never a new block), so it can never trap a session.
-//
-// AUTONOMY GUARD: an unattended autonomous Construction run (`Construction
-// Autonomy Mode: autonomous`) MUST keep moving and never self-park. There is no
-// human to resume it later, so a park would strand the swarm/Bolt run waiting
-// on someone who was told they weren't needed. When autonomous, decline the
-// parked allow and fall through to the cap-bounded block below (the loop stays
-// alive; a genuine hang still releases via the no-progress cap). This mirrors
-// isPendingQuestionStop's autonomy guard for consistency across every carve-out
-// in this hook. A park a person asked for ("Approve, but let's stop for today")
-// is not a self-park: `Parked By: person` is written only by that attended
-// park, since the state tool refuses every other park under autonomy, so it
-// ends the turn like any park (#1411).
-if (kind === "parked") {
+  // `parked` -> the workflow was intentionally parked mid-flow (issue #367); a
+  // human resumes it later with /aidlc --resume. This is the SUPPORTED
+  // multi-session exit: allow the turn to end and clear the guard exactly like
+  // `done`, so the conductor parks at a clean inter-stage boundary instead of
+  // rubber-stamping the remaining stages to force a `done`. Terminal allow only
+  // (never a new block), so it can never trap a session.
+  //
+  // AUTONOMY GUARD: an unattended autonomous Construction run (`Construction
+  // Autonomy Mode: autonomous`) MUST keep moving and never self-park. There is no
+  // human to resume it later, so a park would strand the swarm/Bolt run waiting
+  // on someone who was told they weren't needed. When autonomous, decline the
+  // parked allow and fall through to the cap-bounded block below (the loop stays
+  // alive; a genuine hang still releases via the no-progress cap). This mirrors
+  // isPendingQuestionStop's autonomy guard for consistency across every carve-out
+  // in this hook. A park a person asked for ("Approve, but let's stop for today")
+  // is not a self-park: `Parked By: person` is written only by that attended
+  // park, since the state tool refuses every other park under autonomy, so it
+  // ends the turn like any park (#1411).
+  if (kind === 'parked') {
+    if (
+      getField(stateContent, 'Construction Autonomy Mode')?.trim() === 'autonomous' &&
+      getField(stateContent, 'Parked By')?.trim() !== 'person'
+    ) {
+      recordHookTrace(
+        projectDir,
+        HOOK_NAME,
+        'parked directive seen under autonomous Construction; declining the parked allow (an unattended run must not self-park), falling through to the cap-bounded block',
+      );
+    } else {
+      resetGuard(projectDir);
+      return allowStop();
+    }
+  }
+
+  // `ask` → the engine is explicitly waiting for human input (for example,
+  // freeform scope routing or a paused Unit). Allow the turn to end so the user
+  // can respond, rather than re-feeding the loop. A recovery ask whose ways on
+  // are the agent's own work (`agent_work`) is no question for the person: it is
+  // pending work like a run-stage, and the cap-bounded block below hands it back.
+  if (kind === 'ask' && directive.agent_work !== true) {
+    return allowStop();
+  }
+
+  // `error` is a diagnostic, not pending workflow work. Deliver its exact bounded
+  // message once for this intent/session/state/stage tuple, record it best-effort,
+  // then release every identical repeat. Persistence is the safety boundary: if
+  // the hook cannot read or store the delivered-fingerprint set it fails open
+  // rather than risking an unbounded diagnostic loop.
+  if (kind === 'error') {
+    const message = directive.message;
+    if (message === undefined || message.length === 0) {
+      recordHookDrop(projectDir, HOOK_NAME, 'error directive carried no message; allowing stop');
+      return allowStop();
+    }
+    const stage = activeStage ?? currentStageSlug(stateContent);
+    let intentUuid: string | null;
+    try {
+      intentUuid = intentUuidForSelection(projectDir, selection);
+    } catch (error) {
+      recordHookDrop(
+        projectDir,
+        HOOK_NAME,
+        `error directive intent resolution failed: ${errorMessage(error)}; allowing stop`,
+      );
+      return allowStop();
+    }
+    const fingerprint = errorDirectiveFingerprint(
+      intentUuid,
+      sessionId,
+      stateContent,
+      stage,
+      message,
+    );
+    const delivery = claimErrorDirectiveDelivery(
+      projectDir,
+      selection.intent,
+      selection.space,
+      fingerprint,
+    );
+    if (delivery === 'failed') {
+      recordHookDrop(
+        projectDir,
+        HOOK_NAME,
+        'error-directive fingerprint persistence failed; allowing stop',
+      );
+      return allowStop();
+    }
+    if (delivery === 'duplicate') {
+      recordHookTrace(
+        projectDir,
+        HOOK_NAME,
+        `error directive ${fingerprint} was already delivered; allowing stop`,
+      );
+      return allowStop();
+    }
+    await emitErrorDirectiveAudit(
+      projectDir,
+      selection.intent,
+      selection.space,
+      message,
+      fingerprint,
+      // Copilot's evidence is the conductor's own retained result, not a probe.
+      directive.retained ? 'retained Copilot directive' : 'next (stop-hook probe)',
+    );
+    return blockStop(errorDirectiveReason(message));
+  }
+
+  // Future or malformed directive kinds have no safe continuation semantics.
+  // Treat the 11 public DirectiveKind values plus this hook's internal recovery
+  // sentinel as the complete allow/block vocabulary; everything else fails open.
+  if (!KNOWN_DIRECTIVE_KINDS.has(kind)) {
+    recordHookDrop(projectDir, HOOK_NAME, `unknown engine directive kind "${kind}"; allowing stop`);
+    return allowStop();
+  }
+
+  // Human-wait carve-out: the engine returns a pending directive, but the current
+  // stage (or, in team-owned Unit work, the active Unit's gate) is positively at
+  // [?] awaiting-approval or [R] revising - the conductor is parked on the human
+  // (an approval gate or the Request-Changes loop). Allow the stop instead of
+  // spamming the forwarding-loop nudge. Positive-confirmation only and fail-closed
+  // (see isHumanWaitStop): any other state, no gate or checkbox row, or a parse
+  // error falls through to the cap-bounded block below.
+  // An own-work recovery ask (finish the revision the [R] stage is in) is the
+  // agent's work, not a wait on the person: it goes to the block below. So is an
+  // open gate the person has replied to: their choice is owed.
   if (
-    getField(stateContent, "Construction Autonomy Mode")?.trim() === "autonomous" &&
-    getField(stateContent, "Parked By")?.trim() !== "person"
+    directive.agent_work !== true &&
+    isHumanWaitStop(projectDir, stateContent, activeStage, activeUnit)
   ) {
     recordHookTrace(
       projectDir,
       HOOK_NAME,
-      "parked directive seen under autonomous Construction; declining the parked allow (an unattended run must not self-park), falling through to the cap-bounded block",
+      `current stage ${currentStageSlug(stateContent)} is awaiting approval or being revised; allowing the stop (human-wait carve-out)`,
     );
-  } else {
-    resetGuard(projectDir);
     return allowStop();
   }
-}
 
-// `ask` → the engine is explicitly waiting for human input (for example,
-// freeform scope routing or a paused Unit). Allow the turn to end so the user
-// can respond, rather than re-feeding the loop. A recovery ask whose ways on
-// are the agent's own work (`agent_work`) is no question for the person: it is
-// pending work like a run-stage, and the cap-bounded block below hands it back.
-if (kind === "ask" && directive.agent_work !== true) {
-  return allowStop();
-}
-
-// `error` is a diagnostic, not pending workflow work. Deliver its exact bounded
-// message once for this intent/session/state/stage tuple, record it best-effort,
-// then release every identical repeat. Persistence is the safety boundary: if
-// the hook cannot read or store the delivered-fingerprint set it fails open
-// rather than risking an unbounded diagnostic loop.
-if (kind === "error") {
-  const message = directive.message;
-  if (message === undefined || message.length === 0) {
-    recordHookDrop(
-      projectDir,
-      HOOK_NAME,
-      "error directive carried no message; allowing stop",
-    );
-    return allowStop();
-  }
-  const stage = activeStage ?? currentStageSlug(stateContent);
-  let intentUuid: string | null;
-  try {
-    intentUuid = intentUuidForSelection(projectDir, selection);
-  } catch (error) {
-    recordHookDrop(
-      projectDir,
-      HOOK_NAME,
-      `error directive intent resolution failed: ${errorMessage(error)}; allowing stop`,
-    );
-    return allowStop();
-  }
-  const fingerprint = errorDirectiveFingerprint(
-    intentUuid,
-    sessionId,
-    stateContent,
-    stage,
-    message,
-  );
-  const delivery = claimErrorDirectiveDelivery(
-    projectDir,
-    selection.intent,
-    selection.space,
-    fingerprint,
-  );
-  if (delivery === "failed") {
-    recordHookDrop(
-      projectDir,
-      HOOK_NAME,
-      "error-directive fingerprint persistence failed; allowing stop",
-    );
-    return allowStop();
-  }
-  if (delivery === "duplicate") {
+  // Pending-question carve-out (tier 2): the current [-] cursor (or, in team-owned
+  // unit-major work, the active directive's Unit) has an unanswered question for
+  // the active directive stage, so the conductor is parked on the human's answer.
+  // The active stage can be later than Current Stage during the unit-major walk.
+  // Strictly gated and fail-closed (see isPendingQuestionStop).
+  if (isPendingQuestionStop(projectDir, stateContent, activeStage, activeUnit)) {
+    const pendingStage = activeStage ?? currentStageSlug(stateContent);
     recordHookTrace(
       projectDir,
       HOOK_NAME,
-      `error directive ${fingerprint} was already delivered; allowing stop`,
+      `active stage ${pendingStage} has an unanswered question; allowing the stop (pending-question carve-out)`,
     );
     return allowStop();
   }
-  await emitErrorDirectiveAudit(
-    projectDir,
-    selection.intent,
-    selection.space,
-    message,
-    fingerprint,
-    // Copilot's evidence is the conductor's own retained result, not a probe.
-    directive.retained ? "retained Copilot directive" : "next (stop-hook probe)",
-  );
-  return blockStop(errorDirectiveReason(message));
-}
 
-// Future or malformed directive kinds have no safe continuation semantics.
-// Treat the 11 public DirectiveKind values plus this hook's internal recovery
-// sentinel as the complete allow/block vocabulary; everything else fails open.
-if (!KNOWN_DIRECTIVE_KINDS.has(kind)) {
-  recordHookDrop(
-    projectDir,
-    HOOK_NAME,
-    `unknown engine directive kind "${kind}"; allowing stop`,
-  );
-  return allowStop();
-}
+  // Logged-question carve-out: a DECISION_RECORDED for the current [-] stage has
+  // no later row that answers it (nextOpenDecision). Copilot's numbered-prose questions end
+  // the turn without a native picker, so this signal keeps the Stop hook from
+  // injecting a continuation that the model could mistake for the answer.
+  if (isPendingDecisionStop(projectDir, stateContent, activeStage, activeUnit)) {
+    const teamPending =
+      isTeamUnitOwnership(stateContent) &&
+      activeStage !== undefined &&
+      activeUnit !== undefined &&
+      getField(stateContent, 'Construction Iteration')?.trim() === 'unit-major';
+    const pendingStage = teamPending
+      ? (activeStage ?? currentStageSlug(stateContent))
+      : currentStageSlug(stateContent);
+    recordHookTrace(
+      projectDir,
+      HOOK_NAME,
+      teamPending
+        ? `active stage ${pendingStage} has an unanswered logged decision; allowing the stop (pending-decision carve-out)`
+        : `current stage ${pendingStage} has an unanswered logged decision; allowing the stop (pending-decision carve-out)`,
+    );
+    return allowStop();
+  }
 
-// Human-wait carve-out: the engine returns a pending directive, but the current
-// stage (or, in team-owned Unit work, the active Unit's gate) is positively at
-// [?] awaiting-approval or [R] revising - the conductor is parked on the human
-// (an approval gate or the Request-Changes loop). Allow the stop instead of
-// spamming the forwarding-loop nudge. Positive-confirmation only and fail-closed
-// (see isHumanWaitStop): any other state, no gate or checkbox row, or a parse
-// error falls through to the cap-bounded block below.
-// An own-work recovery ask (finish the revision the [R] stage is in) is the
-// agent's work, not a wait on the person: it goes to the block below. So is an
-// open gate the person has replied to: their choice is owed.
-if (directive.agent_work !== true && isHumanWaitStop(projectDir, stateContent, activeStage, activeUnit)) {
-  recordHookTrace(
-    projectDir,
-    HOOK_NAME,
-    `current stage ${currentStageSlug(stateContent)} is awaiting approval or being revised; allowing the stop (human-wait carve-out)`,
-  );
-  return allowStop();
-}
+  // Autonomy-question carve-out: the step still offers the choice between
+  // continuing automatically and reviewing each checkpoint, so no choice is on
+  // record (a recorded one stops the offer). The protocol asks it without logging
+  // a question (only set-autonomy records the answer), so on a host that asks in
+  // numbered prose nothing else shows the turn is waiting on the person.
+  // Positive-confirmation only: the probed step itself carries the offer, on the
+  // run-stage or on any rules part leading to it (the probe restarts at part 1).
+  // A rules part says the offer is open, not that the agent got to the step that
+  // asks: its own active-directive marker does (the probe never overwrites it). A
+  // marker at the run-stage means it did; a marker at a rules part, or none, is a
+  // delivery still under way, so a quit after part k is pending work.
+  const reachedTheStep =
+    kind === 'run-stage' ||
+    (kind === 'load-steering' &&
+      activeMarker?.kind === 'run-stage' &&
+      activeMarker.stage === directive.stage);
+  if (reachedTheStep && directive.offerAutonomy === true) {
+    recordHookTrace(
+      projectDir,
+      HOOK_NAME,
+      'the step offers the Construction autonomy choice and none is on record; allowing the stop (autonomy-question carve-out)',
+    );
+    return allowStop();
+  }
 
-// Pending-question carve-out (tier 2): the current [-] cursor (or, in team-owned
-// unit-major work, the active directive's Unit) has an unanswered question for
-// the active directive stage, so the conductor is parked on the human's answer.
-// The active stage can be later than Current Stage during the unit-major walk.
-// Strictly gated and fail-closed (see isPendingQuestionStop).
-if (isPendingQuestionStop(projectDir, stateContent, activeStage, activeUnit)) {
-  const pendingStage = activeStage ?? currentStageSlug(stateContent);
-  recordHookTrace(
-    projectDir,
-    HOOK_NAME,
-    `active stage ${pendingStage} has an unanswered question; allowing the stop (pending-question carve-out)`,
-  );
-  return allowStop();
-}
+  // Pending-compose carve-out (tier 2b): an in-flight compose proposal is
+  // awaiting the human's approve/edit/reject (the engine's open compose question)
+  // and no unattended driver runs autonomous Construction - the conductor is
+  // parked on the human exactly like a stage gate, so allow the turn to end
+  // instead of nudging it back into stage execution mid-compose.
+  // Positive-confirmation only, autonomy-guarded, fail-closed (see
+  // isPendingComposeStop).
+  if (isPendingComposeStop(projectDir, stateContent)) {
+    recordHookTrace(
+      projectDir,
+      HOOK_NAME,
+      "an in-flight compose proposal is waiting for the human's answer; allowing the stop (pending-compose carve-out)",
+    );
+    return allowStop();
+  }
 
-// Logged-question carve-out: a DECISION_RECORDED for the current [-] stage has
-// no later row that answers it (nextOpenDecision). Copilot's numbered-prose questions end
-// the turn without a native picker, so this signal keeps the Stop hook from
-// injecting a continuation that the model could mistake for the answer.
-if (isPendingDecisionStop(projectDir, stateContent, activeStage, activeUnit)) {
-  const teamPending =
-    isTeamUnitOwnership(stateContent) &&
-    activeStage !== undefined &&
-    activeUnit !== undefined &&
-    getField(stateContent, "Construction Iteration")?.trim() === "unit-major";
-  const pendingStage = teamPending
-    ? (activeStage ?? currentStageSlug(stateContent))
-    : currentStageSlug(stateContent);
-  recordHookTrace(
-    projectDir,
-    HOOK_NAME,
-    teamPending
-      ? `active stage ${pendingStage} has an unanswered logged decision; allowing the stop (pending-decision carve-out)`
-      : `current stage ${pendingStage} has an unanswered logged decision; allowing the stop (pending-decision carve-out)`,
-  );
-  return allowStop();
-}
+  // Pending-background-subagent carve-out (tier 2c): a background Agent/Task is
+  // still running, so the conductor is correctly parked until its result arrives.
+  // Positive-confirmation only (a matching ledger entry), session-isolated,
+  // guarded for an unattended driver, freshness-bounded, and fail-closed (see
+  // isPendingSubagentStop).
+  if (isPendingSubagentStop(projectDir, stateContent, rawSessionId)) {
+    recordHookTrace(
+      projectDir,
+      HOOK_NAME,
+      'a background subagent is still in flight for this session; allowing the stop (pending-subagent carve-out)',
+    );
+    // The helper's result carries the work on, so a line kept for the reply waits.
+    return allowStop(false);
+  }
 
-// Autonomy-question carve-out: the step still offers the choice between
-// continuing automatically and reviewing each checkpoint, so no choice is on
-// record (a recorded one stops the offer). The protocol asks it without logging
-// a question (only set-autonomy records the answer), so on a host that asks in
-// numbered prose nothing else shows the turn is waiting on the person.
-// Positive-confirmation only: the probed step itself carries the offer, on the
-// run-stage or on any rules part leading to it (the probe restarts at part 1).
-// A rules part says the offer is open, not that the agent got to the step that
-// asks: its own active-directive marker does (the probe never overwrites it). A
-// marker at the run-stage means it did; a marker at a rules part, or none, is a
-// delivery still under way, so a quit after part k is pending work.
-const reachedTheStep = kind === "run-stage" ||
-  (kind === "load-steering" && activeMarker?.kind === "run-stage" && activeMarker.stage === directive.stage);
-if (reachedTheStep && directive.offerAutonomy === true) {
-  recordHookTrace(
+  // Conversational carve-out (tier 3, issue #365 broader reading): the ending turn
+  // answered the human's most recent prompt with NO workflow-engine engagement, so
+  // the human was just chatting mid-workflow, allow the stop instead of nudging
+  // them back into the loop. Three evidence sources for one predicate: the harness
+  // transcript where it is delivered (Claude / Codex), the
+  // `.aidlc-engine/human-turn` vs `.aidlc-engine/engine-touch` mtime comparison
+  // where it is not (Kiro IDE, Kiro CLI, opencode), and Copilot's session record
+  // (consumeCopilotConversation). Strictly gated and fail-closed (see
+  // isConversationalStop): no evidence, no human prompt, an engine call in the
+  // responding turn that no validated terminal result settles, or any read error
+  // falls through to the cap-bounded block below, so a conductor that engaged the
+  // workflow and then quit mid-loop is still nudged, under autonomous Construction
+  // too (every turn of an unattended run touches the engine; a person who writes
+  // mid-run is present and is let go). A Codex turn that left a helper running
+  // (TurnReading) is let go by neither this nor the attended-run carve-out: the
+  // cap-bounded block below carries it on.
+  const endingTurn = isConversationalStop(
     projectDir,
-    HOOK_NAME,
-    "the step offers the Construction autonomy choice and none is on record; allowing the stop (autonomy-question carve-out)",
+    stateContent,
+    transcriptPath,
+    transcriptFormat,
+    copilotSession,
   );
-  return allowStop();
-}
+  if (endingTurn.conversational && !endingTurn.helperLeftRunning) {
+    recordHookTrace(
+      projectDir,
+      HOOK_NAME,
+      "the ending turn was conversational (human's last prompt answered with no workflow-engine call); allowing the stop (conversational carve-out)",
+    );
+    return allowStop();
+  }
 
-// Pending-compose carve-out (tier 2b): an in-flight compose proposal is
-// awaiting the human's approve/edit/reject (the engine's open compose question)
-// and no unattended driver runs autonomous Construction - the conductor is
-// parked on the human exactly like a stage gate, so allow the turn to end
-// instead of nudging it back into stage execution mid-compose.
-// Positive-confirmation only, autonomy-guarded, fail-closed (see
-// isPendingComposeStop).
-if (isPendingComposeStop(projectDir, stateContent)) {
-  recordHookTrace(
-    projectDir,
-    HOOK_NAME,
-    "an in-flight compose proposal is waiting for the human's answer; allowing the stop (pending-compose carve-out)",
-  );
-  return allowStop();
-}
+  // Attended, gated run (carve-out 12): nothing above says the agent waits, and
+  // the person's next message carries the work on, so the turn ends here.
+  if (
+    !endingTurn.helperLeftRunning &&
+    humanTurnMintAllowed() &&
+    getField(stateContent, 'Construction Autonomy Mode')?.trim() !== 'autonomous'
+  ) {
+    recordHookTrace(
+      projectDir,
+      HOOK_NAME,
+      'an attended run with nothing on record waiting on the person; allowing the stop (attended-run carve-out)',
+    );
+    return allowStop();
+  }
 
-// Pending-background-subagent carve-out (tier 2c): a background Agent/Task is
-// still running, so the conductor is correctly parked until its result arrives.
-// Positive-confirmation only (a matching ledger entry), session-isolated,
-// guarded for an unattended driver, freshness-bounded, and fail-closed (see
-// isPendingSubagentStop).
-if (isPendingSubagentStop(projectDir, stateContent, rawSessionId)) {
-  recordHookTrace(
-    projectDir,
-    HOOK_NAME,
-    "a background subagent is still in flight for this session; allowing the stop (pending-subagent carve-out)",
-  );
-  // The helper's result carries the work on, so a line kept for the reply waits.
-  return allowStop(false);
-}
-
-// Conversational carve-out (tier 3, issue #365 broader reading): the ending turn
-// answered the human's most recent prompt with NO workflow-engine engagement, so
-// the human was just chatting mid-workflow, allow the stop instead of nudging
-// them back into the loop. Three evidence sources for one predicate: the harness
-// transcript where it is delivered (Claude / Codex), the
-// `.aidlc-engine/human-turn` vs `.aidlc-engine/engine-touch` mtime comparison
-// where it is not (Kiro IDE, Kiro CLI, opencode), and Copilot's session record
-// (consumeCopilotConversation). Strictly gated and fail-closed (see
-// isConversationalStop): no evidence, no human prompt, an engine call in the
-// responding turn that no validated terminal result settles, or any read error
-// falls through to the cap-bounded block below, so a conductor that engaged the
-// workflow and then quit mid-loop is still nudged, under autonomous Construction
-// too (every turn of an unattended run touches the engine; a person who writes
-// mid-run is present and is let go). A Codex turn that left a helper running
-// (TurnReading) is let go by neither this nor the attended-run carve-out: the
-// cap-bounded block below carries it on.
-const endingTurn = isConversationalStop(projectDir, stateContent, transcriptPath, transcriptFormat, copilotSession);
-if (endingTurn.conversational && !endingTurn.helperLeftRunning) {
-  recordHookTrace(
-    projectDir,
-    HOOK_NAME,
-    "the ending turn was conversational (human's last prompt answered with no workflow-engine call); allowing the stop (conversational carve-out)",
-  );
-  return allowStop();
-}
-
-// Attended, gated run (carve-out 12): nothing above says the agent waits, and
-// the person's next message carries the work on, so the turn ends here.
-if (
-  !endingTurn.helperLeftRunning &&
-  humanTurnMintAllowed() &&
-  getField(stateContent, "Construction Autonomy Mode")?.trim() !== "autonomous"
-) {
-  recordHookTrace(
-    projectDir,
-    HOOK_NAME,
-    "an attended run with nothing on record waiting on the person; allowing the stop (attended-run carve-out)",
-  );
-  return allowStop();
-}
-
-// A known directive is PENDING (run-stage / dispatch-subagent / invoke-swarm /
-// present-gate / print / rehydrate) where the work carries on by itself.
-// Decide whether to block, honouring the recursion bounds. When the bounds say
-// release, LET GO: a stuck loop must never trap the session.
-let markerCount: { shouldBlock: boolean; count: number } | null = null;
-if (copilotSession && copilotEvidence &&
-    (copilotEvidence.status === "directive" || copilotEvidence.status === "recovery")) {
-  try {
-    markerCount = updateCopilotStopCount(
+  // A known directive is PENDING (run-stage / dispatch-subagent / invoke-swarm /
+  // present-gate / print / rehydrate) where the work carries on by itself.
+  // Decide whether to block, honouring the recursion bounds. When the bounds say
+  // release, LET GO: a stuck loop must never trap the session.
+  let markerCount: { shouldBlock: boolean; count: number } | null = null;
+  if (
+    copilotSession &&
+    copilotEvidence &&
+    (copilotEvidence.status === 'directive' || copilotEvidence.status === 'recovery')
+  ) {
+    try {
+      markerCount = updateCopilotStopCount(
         projectDir,
         stateContent,
         copilotSession,
-        [kind, activeStage ?? "", activeUnit ?? "", directive.part ?? "", directive.parts ?? "", copilotEvidence.tokenSha256, copilotEvidence.stateSha256, copilotEvidence.resumeStatus, copilotEvidence.resumeAction, copilotEvidence.ownerSession, copilotEvidence.ownerEpoch].join("|"),
+        [
+          kind,
+          activeStage ?? '',
+          activeUnit ?? '',
+          directive.part ?? '',
+          directive.parts ?? '',
+          copilotEvidence.tokenSha256,
+          copilotEvidence.stateSha256,
+          copilotEvidence.resumeStatus,
+          copilotEvidence.resumeAction,
+          copilotEvidence.ownerSession,
+          copilotEvidence.ownerEpoch,
+        ].join('|'),
         stopHookActive,
         blockCap(stateContent),
       );
-  } catch (error) {
-    if (!(error instanceof ActiveDirectiveLockContendedError)) throw error;
-    recordHookDrop(projectDir, HOOK_NAME, "active-directive lock contended while updating Copilot Stop count; allowing stop");
+    } catch (error) {
+      if (!(error instanceof ActiveDirectiveLockContendedError)) throw error;
+      recordHookDrop(
+        projectDir,
+        HOOK_NAME,
+        'active-directive lock contended while updating Copilot Stop count; allowing stop',
+      );
+      return allowStop();
+    }
+  }
+  const shouldBlock = copilotSession
+    ? (markerCount?.shouldBlock ?? false)
+    : decideBlock(projectDir, stateContent, directive, stopHookActive);
+  if (!shouldBlock) {
+    // The guard working as designed, not a failure. An autonomous run has no
+    // person to stop it, so there the release is a stall doctor reports.
+    const release = `recursion guard released the stop (no-progress block cap ${blockCap(stateContent)} reached; stop_hook_active=${stopHookActive})`;
+    if (getField(stateContent, 'Construction Autonomy Mode')?.trim() === 'autonomous') {
+      recordHookDrop(projectDir, HOOK_NAME, release);
+    } else {
+      recordHookTrace(projectDir, HOOK_NAME, release);
+    }
     return allowStop();
   }
-}
-const shouldBlock = copilotSession
-  ? markerCount?.shouldBlock ?? false
-  : decideBlock(projectDir, stateContent, directive, stopHookActive);
-if (!shouldBlock) {
-  // The guard working as designed, not a failure. An autonomous run has no
-  // person to stop it, so there the release is a stall doctor reports.
-  const release = `recursion guard released the stop (no-progress block cap ${blockCap(stateContent)} reached; stop_hook_active=${stopHookActive})`;
-  if (getField(stateContent, "Construction Autonomy Mode")?.trim() === "autonomous") {
-    recordHookDrop(projectDir, HOOK_NAME, release);
-  } else {
-    recordHookTrace(projectDir, HOOK_NAME, release);
-  }
-  return allowStop();
-}
 
-// Within budget — block the stop and re-feed the pending work (as feedback on
-// Claude Code 2.1.163 or later, which draws no error for it).
-return blockStop(continuationReason(
-  kind,
-  activeStage ?? currentStageSlug(stateContent),
-  // Under unit-major Construction, Current Stage stays on the block's first
-  // stage while the walk moves through (stage, Unit) beats, so it does not
-  // name the next step there: leave the stage out.
-  directive.committed
-    ? getField(stateContent, "Construction Iteration")?.trim() === "unit-major" &&
-        getField(stateContent, "Lifecycle Phase")?.trim().toUpperCase() === "CONSTRUCTION"
-      ? ""
-      : currentStageSlug(stateContent)
-    : undefined,
-  activeUnit,
-), carryOnShape(projectDir, transcriptPath));
+  // Within budget — block the stop and re-feed the pending work (as feedback on
+  // Claude Code 2.1.163 or later, which draws no error for it).
+  return blockStop(
+    continuationReason(
+      kind,
+      activeStage ?? currentStageSlug(stateContent),
+      // Under unit-major Construction, Current Stage stays on the block's first
+      // stage while the walk moves through (stage, Unit) beats, so it does not
+      // name the next step there: leave the stage out.
+      directive.committed
+        ? getField(stateContent, 'Construction Iteration')?.trim() === 'unit-major' &&
+          getField(stateContent, 'Lifecycle Phase')?.trim().toUpperCase() === 'CONSTRUCTION'
+          ? ''
+          : currentStageSlug(stateContent)
+        : undefined,
+      activeUnit,
+    ),
+    carryOnShape(projectDir, transcriptPath),
+  );
 }
 
 if (import.meta.main) {

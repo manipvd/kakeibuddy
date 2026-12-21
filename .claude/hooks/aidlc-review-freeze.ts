@@ -51,7 +51,7 @@
 // redirections and operands of common mutation commands; read-only shell calls
 // do not produce targets and remain untouched.
 
-import { readFileSync } from "node:fs";
+import { readFileSync } from 'node:fs';
 import {
   hookOutsideGate,
   enterHookWorkflow,
@@ -91,8 +91,8 @@ import {
   writeGuardStoodAside,
   recordGuardBlockedRow,
   validSessionId,
-} from "../tools/aidlc-lib.ts";
-import { writeTargets } from "./review-freeze-command.ts";
+} from '../tools/aidlc-lib.ts';
+import { writeTargets } from './review-freeze-command.ts';
 export {
   heredocReading,
   leadingDirectoryChange,
@@ -107,9 +107,9 @@ export {
   type ShellInvocationDetails,
   type ShellInvocation,
   writeTargets,
-} from "./review-freeze-command.ts";
+} from './review-freeze-command.ts';
 
-const HOOK_NAME = "review-freeze";
+const HOOK_NAME = 'review-freeze';
 
 export interface FreezeVerdict {
   block: boolean;
@@ -129,7 +129,13 @@ export interface FreezeVerdict {
 export function judgeFreeze(
   stage: Pick<
     StageEntry,
-    "slug" | "for_each" | "reviewer" | "produces" | "optional_produces" | "review_artifact" | "summary_confirmation"
+    | 'slug'
+    | 'for_each'
+    | 'reviewer'
+    | 'produces'
+    | 'optional_produces'
+    | 'review_artifact'
+    | 'summary_confirmation'
   >,
   file: string,
   recordedRepos: ReadonlySet<string>,
@@ -142,7 +148,7 @@ export function judgeFreeze(
 ): FreezeVerdict {
   const targetUnit = reviewedArtifactUnit(stage, file, recordedRepos);
   if (targetUnit === undefined) return { block: false }; // not this stage's artifact
-  if (stage.for_each === "unit-of-work") {
+  if (stage.for_each === 'unit-of-work') {
     if (targetUnit !== null) {
       if (receipts.unitPending?.get(targetUnit)?.recovery === true) {
         return { block: true, target: file, stage: stage.slug, unit: targetUnit };
@@ -164,7 +170,7 @@ export function judgeFreeze(
     // Ambiguous per-unit path: the engine fails closed by clearing EVERY unit
     // receipt, so freeze if any unit currently holds a terminal receipt.
     for (const [unit, verdict] of receipts.unitVerdicts) {
-      if (verdict === "READY" || verdict === "NOT-READY") {
+      if (verdict === 'READY' || verdict === 'NOT-READY') {
         return { block: true, target: file, stage: stage.slug, unit };
       }
     }
@@ -181,8 +187,8 @@ export function judgeFreeze(
 
 export const REVIEW_FREEZE_FALLBACK_GUIDANCE =
   "Record the person's Request Changes decision, with what they said should " +
-  "change (ask only if they have not said), before editing the document; that " +
-  "unlocks it for revision and a fresh review.";
+  'change (ask only if they have not said), before editing the document; that ' +
+  'unlocks it for revision and a fresh review.';
 
 // The way out names the Unit whose document was refused, never the Unit the
 // walk happens to be on: redoing another Unit's step throws its work away and
@@ -205,15 +211,12 @@ export function reviewFreezeRecoveryGuidance(
 // channel. Self-explaining and redirecting: it names the invariant, restores
 // the quote-at-gate route for suggestions, and names the state-correct route
 // that legitimately reopens a real defect.
-export function blockReason(
-  v: FreezeVerdict,
-  guidance = REVIEW_FREEZE_FALLBACK_GUIDANCE,
-): string {
+export function blockReason(v: FreezeVerdict, guidance = REVIEW_FREEZE_FALLBACK_GUIDANCE): string {
   const scope = v.unit ? `stage "${v.stage}" unit "${v.unit}"` : `stage "${v.stage}"`;
   return (
     `review-freeze: "${v.target}" is this stage's output document for ${scope}, ` +
-    "and its latest review is final. Writing it now would make that review no " +
-    "longer cover the document. If this is a reviewer suggestion, quote it at " +
+    'and its latest review is final. Writing it now would make that review no ' +
+    'longer cover the document. If this is a reviewer suggestion, quote it at ' +
     `the gate instead of applying it. ${guidance}`
   );
 }
@@ -232,7 +235,7 @@ export async function run(input: string): Promise<number> {
   const workflow = enterHookWorkflow(projectDir, payloadSession);
   try {
     const standAside = hookOutsideGate(workflow);
-    if (standAside && workflow.participation !== "participant") return 0;
+    if (standAside && workflow.participation !== 'participant') return 0;
     // The heartbeat says the host ran this hook, so it comes before the off
     // switch: the freeze switched off never looks like a host running no hooks.
     // A chat on the work that has taken no AI-DLC step there yet beats too.
@@ -242,7 +245,7 @@ export async function run(input: string): Promise<number> {
       // Heartbeat failure is non-fatal - never let it affect the decision.
     }
     if (standAside) return 0;
-    if (resolveProjectFlag("AIDLC_DISABLE_REVIEW_FREEZE_HOOK") === "1") return 0;
+    if (resolveProjectFlag('AIDLC_DISABLE_REVIEW_FREEZE_HOOK') === '1') return 0;
     return await checkFreeze(input, projectDir);
   } finally {
     workflow.restore();
@@ -259,10 +262,15 @@ async function checkFreeze(input: string, projectDir: string): Promise<number> {
     return 0; // malformed stdin - fail open
   }
 
-  const toolName = parsed.tool_name ?? "";
-  const cwd = typeof parsed.cwd === "string" ? parsed.cwd : projectDir;
+  const toolName = parsed.tool_name ?? '';
+  const cwd = typeof parsed.cwd === 'string' ? parsed.cwd : projectDir;
   // Set by the adapter that ran the tool, outside the agent's input.
-  const targets = writeTargets(toolName, parsed.tool_input, cwd, parsed.aidlc_shell === "powershell" ? "powershell" : "posix");
+  const targets = writeTargets(
+    toolName,
+    parsed.tool_input,
+    cwd,
+    parsed.aidlc_shell === 'powershell' ? 'powershell' : 'posix',
+  );
   if (targets.length === 0) return 0;
 
   // No audit ledger means no receipts to protect - the common non-AIDLC case,
@@ -275,7 +283,7 @@ async function checkFreeze(input: string, projectDir: string): Promise<number> {
   }
 
   let verdict: FreezeVerdict = { block: false };
-  let stateContent = "";
+  let stateContent = '';
   let blockedReceipts: FreshReviewReceipts | null = null;
   let blockedStage: StageEntry | null = null;
   try {
@@ -287,9 +295,9 @@ async function checkFreeze(input: string, projectDir: string): Promise<number> {
     const statePath = stateFilePath(projectDir);
     let content: string;
     try {
-      content = readFileSync(statePath, "utf-8");
+      content = readFileSync(statePath, 'utf-8');
     } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === "ENOENT") return 0;
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return 0;
       throw e;
     }
     stateContent = content;
@@ -299,7 +307,7 @@ async function checkFreeze(input: string, projectDir: string): Promise<number> {
     // reject - both of which reset the shared scan's floor anyway.
     const openSlugs = new Set(
       parseCheckboxes(content)
-        .filter((c) => c.state !== "completed" && c.state !== "skipped")
+        .filter((c) => c.state !== 'completed' && c.state !== 'skipped')
         .map((c) => c.slug),
     );
     const recordedRepos = new Set(intentRepos(projectDir));
@@ -313,8 +321,8 @@ async function checkFreeze(input: string, projectDir: string): Promise<number> {
         const probe = reviewedArtifactUnit(stage, file, recordedRepos);
         if (probe === undefined) continue;
         const reviewClass = resolveReviewClass(
-          stage.review_class ?? "adversarial",
-          getField(content, "Scope") ?? "",
+          stage.review_class ?? 'adversarial',
+          getField(content, 'Scope') ?? '',
           content,
         );
         receipts ??= freshReviewReceipts(projectDir, content, stage, {
@@ -344,20 +352,20 @@ async function checkFreeze(input: string, projectDir: string): Promise<number> {
   {
     let gate: ReturnType<typeof decideFence> | null = null;
     try {
-      gate = decideFence(projectDir, "review-freeze", {
+      gate = decideFence(projectDir, 'review-freeze', {
         hookInput: parsed,
         stateContent,
       });
     } catch (e) {
       recordHookDrop(projectDir, HOOK_NAME, errorMessage(e));
     }
-    if (gate?.decision === "stand-aside") {
-      const detail = verdict.target ?? "";
+    if (gate?.decision === 'stand-aside') {
+      const detail = verdict.target ?? '';
       if (guardStandAsideSpeaks(gate)) {
-        writeGuardStoodAside(guardStoodAsideLine("review-freeze", gate.source, detail));
+        writeGuardStoodAside(guardStoodAsideLine('review-freeze', gate.source, detail));
       }
       recordGuardStoodAside(projectDir, {
-        fence: "review-freeze",
+        fence: 'review-freeze',
         authority: gate.authority,
         ...(blockedStage ? { stage: blockedStage.slug } : {}),
         tool: toolName,
@@ -367,16 +375,15 @@ async function checkFreeze(input: string, projectDir: string): Promise<number> {
     }
   }
 
-
   recordGuardBlockedRow(projectDir, {
-    eventType: "REVIEW_FREEZE_BLOCKED",
+    eventType: 'REVIEW_FREEZE_BLOCKED',
     hook: HOOK_NAME,
-    reason: "review-receipt",
+    reason: 'review-receipt',
     tool: toolName,
-    target: verdict.target ?? "",
-    stage: verdict.stage ?? "",
+    target: verdict.target ?? '',
+    stage: verdict.stage ?? '',
     ...(verdict.unit ? { unit: verdict.unit } : {}),
-    session: validSessionId(typeof parsed.session_id === "string" ? parsed.session_id : undefined),
+    session: validSessionId(typeof parsed.session_id === 'string' ? parsed.session_id : undefined),
   });
   const stage = blockedStage;
   const receipts = blockedReceipts;
@@ -384,50 +391,45 @@ async function checkFreeze(input: string, projectDir: string): Promise<number> {
     process.stderr.write(`${blockReason(verdict)}\n`);
     return 2;
   }
-  const summaryEvidence = checkSummaryConfirmationEvidence(
-    projectDir,
-    stage,
-    {
-      stateContent,
-      ...(verdict.unit ? { unit: verdict.unit } : {}),
-    },
-  );
+  const summaryEvidence = checkSummaryConfirmationEvidence(projectDir, stage, {
+    stateContent,
+    ...(verdict.unit ? { unit: verdict.unit } : {}),
+  });
   // The attempt as the evaluator sees it, built by the one shared constructor
   // from the receipts the freeze verdict already read. Summary coverage comes
   // from the evidence object's own field, never from its message text.
   const snapshot = guardAttemptState(projectDir, stateContent, stage, {
     ...(verdict.unit ? { unit: verdict.unit } : {}),
     receipts,
-    summaryCoverage: summaryEvidence.ok ? "current" : summaryEvidence.summaryCoverage,
+    summaryCoverage: summaryEvidence.ok ? 'current' : summaryEvidence.summaryCoverage,
   });
-  const teamGate = teamUnitGateStatus(
-    projectDir,
-    stateContent,
-    stage.slug,
-    verdict.unit,
-  );
+  const teamGate = teamUnitGateStatus(projectDir, stateContent, stage.slug, verdict.unit);
   const evaluated = evaluateGuardRefusal({
-    code: "REVIEW_FREEZE_ACTIVE",
-    blockedAction: `artifact-write:${verdict.target ?? ""}`,
+    code: 'REVIEW_FREEZE_ACTIVE',
+    blockedAction: `artifact-write:${verdict.target ?? ''}`,
     stage: stage.slug,
     ...(verdict.unit ? { unit: verdict.unit } : {}),
     projectDir,
     stateContent,
-    invariant: "A terminal review continues to cover the bytes it certified.",
-    userMessage: "",
+    invariant: 'A terminal review continues to cover the bytes it certified.',
+    userMessage: '',
     attempt: snapshot.attempt,
     humanAuthority: humanAuthorityState(projectDir),
     ...(teamGate ? { teamGate } : {}),
     // This refusal IS the fence holding, so the ask carries the switch that
     // lowers it for this piece of work beside the workflow's own remedies.
-    fence: "review-freeze",
-    fenceSwitch: delegatedAgentOf(parsed) !== "" ||
-      memoryStrictHoldsGuardPolicy(projectDir, stateContent) ? "withhold" : "offer",
+    fence: 'review-freeze',
+    fenceSwitch:
+      delegatedAgentOf(parsed) !== '' || memoryStrictHoldsGuardPolicy(projectDir, stateContent)
+        ? 'withhold'
+        : 'offer',
   });
   // The sentence above already says to quote a suggestion at the gate, so the
   // agent's own step to do that is never the guidance.
   const guidance =
-    evaluated.remedies.find((remedy) => remedy.executableNow && remedy.op !== "present-findings-at-gate")?.action ??
+    evaluated.remedies.find(
+      (remedy) => remedy.executableNow && remedy.op !== 'present-findings-at-gate',
+    )?.action ??
     reviewFreezeRecoveryGuidance(projectDir, stateContent, stage.slug, recoveryGuidance, {
       ...(verdict.unit ? { unit: verdict.unit } : {}),
       ...(teamGate ? { teamGate } : {}),
@@ -443,6 +445,6 @@ async function checkFreeze(input: string, projectDir: string): Promise<number> {
 }
 
 if (import.meta.main) {
-  const input = process.stdin.isTTY ? "" : await Bun.stdin.text();
+  const input = process.stdin.isTTY ? '' : await Bun.stdin.text();
   process.exit(await run(input));
 }

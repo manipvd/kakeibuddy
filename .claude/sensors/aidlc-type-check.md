@@ -5,7 +5,7 @@ command: aidlc engine sensor-type-check
 default_severity: advisory
 description: Wraps the project's configured type-checker (tsc by default for v0.5.0); fires on TS/TSX code outputs
 category: code-quality
-matches: "**/*.{ts,tsx}"
+matches: '**/*.{ts,tsx}'
 input_schema:
   file_path: string
 output_schema:

@@ -10,11 +10,11 @@
 // fingerprint, receipt or recorded listing changes. A build in the project
 // itself keeps its own compare, `reviewedSourceMoved`, which finalize and the
 // landing also read for a review: there an ignored file can be source.
-import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync, lstatSync, readFileSync, rmdirSync } from "node:fs";
-import { join, relative, sep } from "node:path";
-import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from "./aidlc-runtime-budget.ts";
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, lstatSync, readFileSync, rmdirSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { DEFAULT_SUBPROCESS_TIMEOUT_MS } from './aidlc-runtime-budget.ts';
 import {
   type AuditShardEvent,
   type WorkspaceSourceListing,
@@ -47,35 +47,36 @@ import {
   unitPlainName,
   withRepoBaselineAdditions,
   writeBaselineSourceSnapshot,
-} from "./aidlc-lib.ts";
+} from './aidlc-lib.ts';
 
 // Deeper than this, a submodule's paths are asked of nobody and stay source.
 const SUBMODULE_DEPTH = 16;
 
 function checkIgnore(checkout: string, paths: readonly string[]): Set<string> | null {
   if (paths.length === 0) return new Set();
-  const checked = spawnSync("git", ["-C", checkout, "check-ignore", "-z", "--stdin"], {
-    input: `${paths.join("\0")}\0`,
-    encoding: "utf-8",
+  const checked = spawnSync('git', ['-C', checkout, 'check-ignore', '-z', '--stdin'], {
+    input: `${paths.join('\0')}\0`,
+    encoding: 'utf-8',
     maxBuffer: 512 * 1024 * 1024,
     timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS,
   });
   return checked.status === 0 || checked.status === 1
-    ? new Set(checked.stdout.split("\0").filter(Boolean))
+    ? new Set(checked.stdout.split('\0').filter(Boolean))
     : null;
 }
 
 function initializedSubmodules(checkout: string): string[] {
-  const listed = spawnSync("git", ["-C", checkout, "ls-files", "-z", "--stage"], {
-    encoding: "utf-8",
+  const listed = spawnSync('git', ['-C', checkout, 'ls-files', '-z', '--stage'], {
+    encoding: 'utf-8',
     maxBuffer: 512 * 1024 * 1024,
     timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS,
   });
   if (listed.status !== 0) return [];
-  return listed.stdout.split("\0")
-    .filter((record) => record.startsWith("160000 "))
-    .map((record) => record.slice(record.indexOf("\t") + 1))
-    .filter((path) => existsSync(join(checkout, path, ".git")));
+  return listed.stdout
+    .split('\0')
+    .filter((record) => record.startsWith('160000 '))
+    .map((record) => record.slice(record.indexOf('\t') + 1))
+    .filter((path) => existsSync(join(checkout, path, '.git')));
 }
 
 // The paths (relative to `checkout`) Git ignores and does not track there, as
@@ -94,11 +95,13 @@ function gitIgnoredPaths(checkout: string, paths: readonly string[], depth = 0):
   for (const path of paths) {
     const submodule = submodules.find((sub) => path.startsWith(`${sub}/`));
     if (submodule === undefined) own.push(path);
-    else inside.set(submodule, [...(inside.get(submodule) ?? []), path.slice(submodule.length + 1)]);
+    else
+      inside.set(submodule, [...(inside.get(submodule) ?? []), path.slice(submodule.length + 1)]);
   }
   for (const path of checkIgnore(checkout, own) ?? []) ignored.add(path);
   for (const [submodule, nested] of inside) {
-    for (const path of gitIgnoredPaths(join(checkout, submodule), nested, depth + 1)) ignored.add(`${submodule}/${path}`);
+    for (const path of gitIgnoredPaths(join(checkout, submodule), nested, depth + 1))
+      ignored.add(`${submodule}/${path}`);
   }
   return ignored;
 }
@@ -109,12 +112,24 @@ function gitIgnoredPaths(checkout: string, paths: readonly string[], depth = 0):
 function trackedInHistory(checkout: string, paths: readonly string[]): Set<string> | null {
   const touched = new Set<string>();
   for (let at = 0; at < paths.length; at += 256) {
-    const logged = spawnSync("git", [
-      "-C", checkout, "log", "--no-renames", "--format=", "--name-only", "-z", "HEAD", "--",
-      ...paths.slice(at, at + 256).map((path) => `:(literal)${path}`),
-    ], { encoding: "utf-8", maxBuffer: 512 * 1024 * 1024, timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS });
+    const logged = spawnSync(
+      'git',
+      [
+        '-C',
+        checkout,
+        'log',
+        '--no-renames',
+        '--format=',
+        '--name-only',
+        '-z',
+        'HEAD',
+        '--',
+        ...paths.slice(at, at + 256).map((path) => `:(literal)${path}`),
+      ],
+      { encoding: 'utf-8', maxBuffer: 512 * 1024 * 1024, timeout: DEFAULT_SUBPROCESS_TIMEOUT_MS },
+    );
     if (logged.status !== 0) return null;
-    for (const path of logged.stdout.split("\0")) if (path) touched.add(path.replace(/^\n+/, ""));
+    for (const path of logged.stdout.split('\0')) if (path) touched.add(path.replace(/^\n+/, ''));
   }
   return touched;
 }
@@ -127,10 +142,11 @@ function trackedInHistory(checkout: string, paths: readonly string[]): Set<strin
  * Commit listings are never passed here: they hold only what was tracked.
  */
 export function withoutGitIgnored(
-  repoDir: string, carriesWorkspaceShell: boolean,
+  repoDir: string,
+  carriesWorkspaceShell: boolean,
 ): (listing: ReadonlyMap<string, string>) => Map<string, string> {
   const ignored = new Map<string, boolean>();
-  const pathOf = (key: string): string => key.slice(key.indexOf("\0") + 1);
+  const pathOf = (key: string): string => key.slice(key.indexOf('\0') + 1);
   return (listing) => {
     // What a link leads to is no path of the checkout's: it is never asked of
     // Git, and goes only with its own ignored link.
@@ -138,13 +154,23 @@ export function withoutGitIgnored(
     const unknown = [...new Set(own.map(pathOf))].filter((path) => !ignored.has(path));
     const hits = gitIgnoredPaths(repoDir, unknown);
     for (const path of unknown) {
-      ignored.set(path, hits.has(path) && !sourcePathIsRegistered(repoDir, carriesWorkspaceShell, path));
+      ignored.set(
+        path,
+        hits.has(path) && !sourcePathIsRegistered(repoDir, carriesWorkspaceShell, path),
+      );
     }
-    const ignoredLinks = new Map([...listing].filter(([key, entry]) =>
-      entry.startsWith("120000 ") && ignored.get(pathOf(key)) === true));
-    return new Map([...listing].filter(([key]) => isLinkTargetListingKey(listing, key)
-      ? !isLinkTargetListingKey(ignoredLinks, key)
-      : ignored.get(pathOf(key)) !== true));
+    const ignoredLinks = new Map(
+      [...listing].filter(
+        ([key, entry]) => entry.startsWith('120000 ') && ignored.get(pathOf(key)) === true,
+      ),
+    );
+    return new Map(
+      [...listing].filter(([key]) =>
+        isLinkTargetListingKey(listing, key)
+          ? !isLinkTargetListingKey(ignoredLinks, key)
+          : ignored.get(pathOf(key)) !== true,
+      ),
+    );
   };
 }
 
@@ -163,30 +189,33 @@ export function swarmSourceChanged(
   // link whose own entry did not change still takes its changed targets.
   const asked = new Set(sourceListingChangedKeys(before, after));
   if (asked.size === 0) return [];
-  for (const [key, entry] of [...before, ...after]) if (entry.startsWith("120000 ")) asked.add(key);
+  for (const [key, entry] of [...before, ...after]) if (entry.startsWith('120000 ')) asked.add(key);
   const byRepo = new Map<string, Map<string, string>>();
   for (const key of asked) {
     const parsed = splitSourcePathKey(key);
     if (parsed === null) continue;
     const listing = byRepo.get(parsed.repo) ?? new Map<string, string>();
-    listing.set(`\0${parsed.path}`, after.get(key) ?? before.get(key) ?? "");
+    listing.set(`\0${parsed.path}`, after.get(key) ?? before.get(key) ?? '');
     byRepo.set(parsed.repo, listing);
   }
   const dropped = new Set<string>();
   for (const [repo, listing] of byRepo) {
-    const checkout = repo === "" ? projectDir : repoDir(projectDir, repo);
-    const kept = withoutGitIgnored(checkout, repo === "")(listing);
+    const checkout = repo === '' ? projectDir : repoDir(projectDir, repo);
+    const kept = withoutGitIgnored(checkout, repo === '')(listing);
     const left = [...listing.keys()].filter((key) => !kept.has(key));
     // A file gone now is asked of Git's history: one the person tracked stays
     // their source, its deletion a change.
-    const gone = new Set(left.filter((key) => !after.has(`${repo}${key}`)).map((key) => key.slice(1)));
+    const gone = new Set(
+      left.filter((key) => !after.has(`${repo}${key}`)).map((key) => key.slice(1)),
+    );
     const tracked = gone.size === 0 ? new Set<string>() : trackedInHistory(checkout, [...gone]);
     for (const key of left) {
       if (gone.has(key.slice(1)) && (tracked === null || tracked.has(key.slice(1)))) continue;
       dropped.add(`${repo}${key}`);
     }
   }
-  const theirs = (listing: ReadonlyMap<string, string>) => new Map([...listing].filter(([key]) => !dropped.has(key)));
+  const theirs = (listing: ReadonlyMap<string, string>) =>
+    new Map([...listing].filter(([key]) => !dropped.has(key)));
   return sourceChangedOutsideAidlc(projectDir, theirs(before), theirs(after));
 }
 
@@ -203,23 +232,33 @@ export function swarmSourceChangedSince(
   intent?: string,
   space?: string,
 ): string[] | null {
-  const recorded = landed.listing === undefined
-    ? null
-    : readBaselineSourceSnapshot(projectDir, stageSlug, landed.listing, intent, space);
+  const recorded =
+    landed.listing === undefined
+      ? null
+      : readBaselineSourceSnapshot(projectDir, stageSlug, landed.listing, intent, space);
   if (recorded === null) return null;
   const joined = withRepoBaselineAdditions(
-    projectDir, stageSlug, { state: "ready", listing: recorded }, readAuditShardEvents(projectDir, intent, space),
-    landed.row, intent, space,
+    projectDir,
+    stageSlug,
+    { state: 'ready', listing: recorded },
+    readAuditShardEvents(projectDir, intent, space),
+    landed.row,
+    intent,
+    space,
   );
   const before: WorkspaceSourceListing = recordedSourceListingForCompare(
-    projectDir, joined.state === "ready" ? joined.listing : recorded, current, intent, space,
+    projectDir,
+    joined.state === 'ready' ? joined.listing : recorded,
+    current,
+    intent,
+    space,
   );
   return swarmSourceChanged(projectDir, before, current.listing);
 }
 
 // The Recorded value of the CHANGE_ACCEPTED row written when the work carries on
 // without the record of what the stage started from.
-export const STAGE_START_UNAVAILABLE = "(stage start unavailable)";
+export const STAGE_START_UNAVAILABLE = '(stage start unavailable)';
 
 // The record of what a stage started from, when it cannot be read on this
 // machine: a copy that is not here (a fresh clone, a teammate's machine) is
@@ -232,11 +271,11 @@ export const STAGE_START_UNAVAILABLE = "(stage start unavailable)";
 // holds it. The last landing's list, when it is not here, takes the same line
 // (landingListUncheckedLine).
 export function stageStartUncheckedLine(
-  state: "legacy" | "unbindable" | "invalid" | "missing",
+  state: 'legacy' | 'unbindable' | 'invalid' | 'missing',
   stageName: string,
   acceptsChanges: boolean,
 ): string | null {
-  return acceptsChanges || state === "missing"
+  return acceptsChanges || state === 'missing'
     ? `I couldn't check whether anything else in your project changed during ${stageName}, so I carried on without that check.`
     : null;
 }
@@ -252,7 +291,10 @@ export function stageStartUncheckedLine(
 // listing), so a restart with nothing changed takes its snapshot again there.
 export function baselineSnapshotDamaged(path: string, hash: string): boolean {
   try {
-    return !createHash("sha256").update(committedTextBytes(readFileSync(path))).digest("hex").startsWith(hash.slice(0, 12));
+    return !createHash('sha256')
+      .update(committedTextBytes(readFileSync(path)))
+      .digest('hex')
+      .startsWith(hash.slice(0, 12));
   } catch {
     if (!lstatSync(path).isDirectory()) return true;
     try {
@@ -277,8 +319,9 @@ export function landingListUncheckedLine(
   intent?: string,
   space?: string,
 ): string | null {
-  return landed.listing !== undefined && baselineSourceSnapshotMissing(projectDir, stageSlug, landed.listing, intent, space)
-    ? stageStartUncheckedLine("missing", findStageBySlug(stageSlug)?.name ?? stageSlug, false)
+  return landed.listing !== undefined &&
+    baselineSourceSnapshotMissing(projectDir, stageSlug, landed.listing, intent, space)
+    ? stageStartUncheckedLine('missing', findStageBySlug(stageSlug)?.name ?? stageSlug, false)
     : null;
 }
 
@@ -301,8 +344,8 @@ export function teamGuardPolicyLock(
     const resolved = resolveGuardPolicy(projectDir, stateContent, { selection });
     if (resolved.memoryStrict === null) return null;
     return {
-      file: relative(projectDir, resolved.memoryStrict.path).split(sep).join("/"),
-      ownStrict: resolved.stateValue === "strict",
+      file: relative(projectDir, resolved.memoryStrict.path).split(sep).join('/'),
+      ownStrict: resolved.stateValue === 'strict',
     };
   } catch {
     return null;
@@ -318,26 +361,29 @@ export function teamGuardPolicyLock(
 // with no step for the agent); under the team's lock that offer gives way to
 // where they set it.
 export function stageStartHeldLine(
-  state: "legacy" | "unbindable" | "invalid" | "missing",
+  state: 'legacy' | 'unbindable' | 'invalid' | 'missing',
   stage: { name: string; slug: string },
   options: { mergeUnit?: string; lock: TeamGuardPolicyLock | null },
 ): string {
   const unit = options.mergeUnit;
   const merge = unit !== undefined;
-  const taken = state !== "unbindable";
-  const why = `${merge ? `I can't merge the ${unitPlainName(unit)} Unit yet: your` : "Your"} project is set ` +
+  const taken = state !== 'unbindable';
+  const why =
+    `${merge ? `I can't merge the ${unitPlainName(unit)} Unit yet: your` : 'Your'} project is set ` +
     "to check first whether anything else in it changed, and I can't do that check, because " +
     (taken
       ? `I have no usable snapshot of your project from before ${stage.name} started.`
       : `I couldn't take a snapshot of your project before ${stage.name} started.`);
-  const restart =
-    `You can restart ${stage.name} (${entrySkillInvocation()} --stage ${stage.slug}) so I ${taken ? "take a new one" : "can take one"}`;
+  const restart = `You can restart ${stage.name} (${entrySkillInvocation()} --stage ${stage.slug}) so I ${taken ? 'take a new one' : 'can take one'}`;
   const goAhead = merge && options.lock === null;
-  const ways = goAhead ? `${restart}, or tell me to go ahead without the check for this piece of work.` : `${restart}.`;
-  const lock = options.lock === null
-    ? ""
-    : `Your team set this in ${options.lock.file}; once they change it there, tell me and I'll go ahead without the check.`;
-  return [why, ways, lock].filter(Boolean).join(" ");
+  const ways = goAhead
+    ? `${restart}, or tell me to go ahead without the check for this piece of work.`
+    : `${restart}.`;
+  const lock =
+    options.lock === null
+      ? ''
+      : `Your team set this in ${options.lock.file}; once they change it there, tell me and I'll go ahead without the check.`;
+  return [why, ways, lock].filter(Boolean).join(' ');
 }
 
 // Whether the person's source is as the build last verified it (the last
@@ -354,37 +400,46 @@ export function swarmSourceUnchangedInStage(
 ): SwarmSourceInStage {
   try {
     const chain = currentSwarmSourceMergeChain(projectDir, slug);
-    if (chain.state === "ready") {
+    if (chain.state === 'ready') {
       const files = swarmSourceChangedSince(projectDir, slug, chain, current);
-      if (files !== null) return files.length === 0 ? { state: "unchanged", since: chain.row } : { state: "changed", files };
-      return chain.listing !== undefined && baselineSourceSnapshotMissing(projectDir, slug, chain.listing)
+      if (files !== null)
+        return files.length === 0
+          ? { state: 'unchanged', since: chain.row }
+          : { state: 'changed', files };
+      return chain.listing !== undefined &&
+        baselineSourceSnapshotMissing(projectDir, slug, chain.listing)
         ? sourceSinceLandedCommits(projectDir, slug, chain.row, current)
-        : { state: "changed" };
+        : { state: 'changed' };
     }
-    if (chain.state !== "none") return { state: "changed" };
+    if (chain.state !== 'none') return { state: 'changed' };
     const opening = currentSwarmSourceOpeningFingerprint(projectDir, slug);
-    if (opening.state === "invalid" ? opening.baseline === "missing" : opening.listing === undefined &&
-      opening.keptListing !== undefined && baselineSourceSnapshotMissing(projectDir, slug, opening.keptListing)) {
-      return { state: "cannot-tell" };
+    if (
+      opening.state === 'invalid'
+        ? opening.baseline === 'missing'
+        : opening.listing === undefined &&
+          opening.keptListing !== undefined &&
+          baselineSourceSnapshotMissing(projectDir, slug, opening.keptListing)
+    ) {
+      return { state: 'cannot-tell' };
     }
-    if (opening.state !== "ready" || opening.listing === undefined) return { state: "changed" };
+    if (opening.state !== 'ready' || opening.listing === undefined) return { state: 'changed' };
     const files = swarmSourceChanged(
       projectDir,
       recordedSourceListingUnderCurrentBoundary(opening.listing, current.listing),
       current.listing,
     );
-    return files.length === 0 ? { state: "unchanged", since: null } : { state: "changed", files };
+    return files.length === 0 ? { state: 'unchanged', since: null } : { state: 'changed', files };
   } catch {
-    return { state: "changed" };
+    return { state: 'changed' };
   }
 }
 
 // `unchanged` since the landing `since` (null: the stage start); `changed`, the
 // compare's `files`, none when nothing could show them unchanged; `cannot-tell`.
 export type SwarmSourceInStage =
-  | { state: "unchanged"; since: AuditShardEvent | null }
-  | { state: "changed"; files?: string[] }
-  | { state: "cannot-tell" };
+  | { state: 'unchanged'; since: AuditShardEvent | null }
+  | { state: 'changed'; files?: string[] }
+  | { state: 'cannot-tell' };
 
 // What the landings left, from their commits: each repository's last landing in
 // the attempt of `landing`, up to it, compared as the listing is on the files a
@@ -393,44 +448,71 @@ export type SwarmSourceInStage =
 // cannot read (on Windows, a file named like a device), the workspace root of
 // several repositories, what a tracked link leads to, a recorded checkout.
 function sourceSinceLandedCommits(
-  projectDir: string, slug: string, landing: AuditShardEvent, current: WorkspaceSourceState,
+  projectDir: string,
+  slug: string,
+  landing: AuditShardEvent,
+  current: WorkspaceSourceState,
 ): SwarmSourceInStage {
-  const floor = auditBlockField(landing.block, "Run floor");
-  const landings = readAuditShardEvents(projectDir).filter((row) =>
-    row.event === "SWARM_SOURCE_MERGED" && auditBlockField(row.block, "Stage") === slug &&
-    auditBlockField(row.block, "Run floor") === floor &&
-    ((row.shard === landing.shard && row.pos === landing.pos) || attemptEventDefinitelyBefore(row, landing)));
+  const floor = auditBlockField(landing.block, 'Run floor');
+  const landings = readAuditShardEvents(projectDir).filter(
+    (row) =>
+      row.event === 'SWARM_SOURCE_MERGED' &&
+      auditBlockField(row.block, 'Stage') === slug &&
+      auditBlockField(row.block, 'Run floor') === floor &&
+      ((row.shard === landing.shard && row.pos === landing.pos) ||
+        attemptEventDefinitelyBefore(row, landing)),
+  );
   const repos = intentRepos(projectDir);
   const before: WorkspaceSourceListing = new Map();
   const answered = new Set<string>();
-  for (const repo of repos.length === 0 ? [""] : repos) {
-    const row = sortAttemptEvents(landings.filter((merge) => auditBlockField(merge.block, "Repo") === (repo || "-"))).at(-1);
-    const commit = row === undefined ? null : auditBlockField(row.block, "Merge commit");
-    const left = commit === null ? null : landedCommitListing(repo === "" ? projectDir : repoDir(projectDir, repo), commit, repo === "");
+  for (const repo of repos.length === 0 ? [''] : repos) {
+    const row = sortAttemptEvents(
+      landings.filter((merge) => auditBlockField(merge.block, 'Repo') === (repo || '-')),
+    ).at(-1);
+    const commit = row === undefined ? null : auditBlockField(row.block, 'Merge commit');
+    const left =
+      commit === null
+        ? null
+        : landedCommitListing(
+            repo === '' ? projectDir : repoDir(projectDir, repo),
+            commit,
+            repo === '',
+          );
     if (left === null) continue;
     for (const [key, entry] of left) before.set(`${repo}${key}`, entry);
     answered.add(repo);
   }
   const answers = (key: string): boolean => {
     const parsed = splitSourcePathKey(key);
-    return parsed !== null && answered.has(parsed.repo) && !isLinkTargetListingKey(current.listing, key) &&
-      !(parsed.repo === "" && namesSourceCheckout(parsed.path));
+    return (
+      parsed !== null &&
+      answered.has(parsed.repo) &&
+      !isLinkTargetListingKey(current.listing, key) &&
+      !(parsed.repo === '' && namesSourceCheckout(parsed.path))
+    );
   };
-  const theirs = (listing: ReadonlyMap<string, string>) => new Map([...listing].filter(([key]) => answers(key)));
+  const theirs = (listing: ReadonlyMap<string, string>) =>
+    new Map([...listing].filter(([key]) => answers(key)));
   const files = swarmSourceChanged(
-    projectDir, recordedSourceListingForCompare(projectDir, theirs(before), current), theirs(current.listing),
+    projectDir,
+    recordedSourceListingForCompare(projectDir, theirs(before), current),
+    theirs(current.listing),
   );
-  if (files.length > 0) return { state: "changed", files };
-  return repos.length === 0 && answered.has("") && [...current.listing.keys()].every(answers)
-    ? { state: "unchanged", since: landing }
-    : { state: "cannot-tell" };
+  if (files.length > 0) return { state: 'changed', files };
+  return repos.length === 0 && answered.has('') && [...current.listing.keys()].every(answers)
+    ? { state: 'unchanged', since: landing }
+    : { state: 'cannot-tell' };
 }
 
 // One read per commit in a process: a batch's Units and each one's two checks
 // ask for the same landing, and a commit's files do not change.
 const landedCommitListings = new Map<string, WorkspaceSourceListing | null>();
 
-function landedCommitListing(checkout: string, commit: string, root: boolean): WorkspaceSourceListing | null {
+function landedCommitListing(
+  checkout: string,
+  commit: string,
+  root: boolean,
+): WorkspaceSourceListing | null {
   const key = `${checkout}\0${commit}`;
   if (!landedCommitListings.has(key)) {
     try {
@@ -466,6 +548,9 @@ export function reviewedSourceMoved(
   }
   const counted = sourceKeysChangedOutsideAidlcSince(dir, stage, listing, current, [], null);
   const owned = aidlcOwnedSourceKey(dir);
-  const moved = counted === null || counted.size > 0 || [...sourceListingChangedKeys(reviewed, current.listing)].some(owned);
+  const moved =
+    counted === null ||
+    counted.size > 0 ||
+    [...sourceListingChangedKeys(reviewed, current.listing)].some(owned);
   return { moved, listing };
 }

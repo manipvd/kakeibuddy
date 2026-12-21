@@ -20,5 +20,5 @@ export function learnedDate(date: string, fieldLine: boolean): string {
 
 /** A field value without the visible date persist once wrote at its end. */
 export function withoutLearnedDate(value: string): string {
-  return value.replace(TRAILING_LEARNED_DATE, "");
+  return value.replace(TRAILING_LEARNED_DATE, '');
 }

@@ -13,12 +13,12 @@ eight-character lowercase hex suffix (`idSuffix(uuid)`), the same identity used
 by Unit claims at `refs/heads/claim/<id8>/<unit>`. Unit names, `--slug`, audit
 `Bolt slug`, state `Bolt Refs`, and `Unit Progress` remain unchanged.
 
-| Surface | New shape |
-|---------|-----------|
-| Worktree directory | `<projectDir>/.aidlc/worktrees/bolt-<id8>_<slug>` |
-| Branch (also directory basename) | `bolt-<id8>_<slug>` |
-| Retained reviewed source | `refs/aidlc/reviewed-source/<id8>/<slug>/<commit>` |
-| Parked recovery refs | `refs/aidlc/parked/<id8>/<slug>/<stamp>/…` |
+| Surface                          | New shape                                          |
+| -------------------------------- | -------------------------------------------------- |
+| Worktree directory               | `<projectDir>/.aidlc/worktrees/bolt-<id8>_<slug>`  |
+| Branch (also directory basename) | `bolt-<id8>_<slug>`                                |
+| Retained reviewed source         | `refs/aidlc/reviewed-source/<id8>/<slug>/<commit>` |
+| Parked recovery refs             | `refs/aidlc/parked/<id8>/<slug>/<stamp>/…`         |
 
 The `_` separator cannot occur in a Bolt slug (`[a-z][a-z0-9-]*`), so new names
 cannot be mistaken for legacy names: `bolt-abcdef01-api` is a legacy slug,
@@ -145,10 +145,10 @@ The slug is the kebab-case Bolt identifier threaded through every worktree comma
 
 ## Exit codes
 
-| Exit | Meaning | stdout | stderr |
-|------|---------|--------|--------|
-| 0 | Hit — JSON emitted | JSON object (see below) | (empty) |
-| 1 | No `WORKTREE_CREATED` for slug (or audit absent), or malformed block, or the block's `Branch name`/`Worktree path` do not describe the canonical Bolt for the selected intent, or its `Timestamp` is not an ISO 8601 UTC instant | (empty) | one-line error message |
+| Exit | Meaning                                                                                                                                                                                                                          | stdout                  | stderr                 |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------- |
+| 0    | Hit — JSON emitted                                                                                                                                                                                                               | JSON object (see below) | (empty)                |
+| 1    | No `WORKTREE_CREATED` for slug (or audit absent), or malformed block, or the block's `Branch name`/`Worktree path` do not describe the canonical Bolt for the selected intent, or its `Timestamp` is not an ISO 8601 UTC instant | (empty)                 | one-line error message |
 
 Identity validation uses these stable refusals in check order (timestamp, branch name, registry identity, worktree path). `<owner>` renders as `intent <record>` or `the selected workspace`. Each refusal emits one line on stderr and leaves stdout empty; the rejected audit bytes never appear on either stream; `<ts>` in the later refusals is only ever a validated timestamp.
 
@@ -297,10 +297,10 @@ hint does not mean that only evidence was saved. An evidence-only abort keeps
 all four descriptor fields but omits `restore_operation`, `restore_hint`,
 `restore_hint_error`, and `parked_excludes`. The exclusions follow the mode:
 
-| `parked_mode` | `parked_excludes` |
-|---|---|
-| `snapshot` | `["ignored files", "eol/text=auto normalization"]` |
-| `branch-tip` | `["uncommitted files (no working tree existed)"]` |
+| `parked_mode`   | `parked_excludes`                                               |
+| --------------- | --------------------------------------------------------------- |
+| `snapshot`      | `["ignored files", "eol/text=auto normalization"]`              |
+| `branch-tip`    | `["uncommitted files (no working tree existed)"]`               |
 | `evidence-only` | Absent; only review evidence was kept, with no restorable files |
 
 If a saved namespace is known but its discard descriptor is missing, the
@@ -332,7 +332,19 @@ A result with a snapshot descriptor for
   "parked_repo": null,
   "restore_operation": {
     "route": "worktree",
-    "args": ["restore", "--slug", "onboarding-wizard", "--parked", "20260918T123456Z", "--repo", ".", "--intent", "260918-onboarding", "--space", "default"]
+    "args": [
+      "restore",
+      "--slug",
+      "onboarding-wizard",
+      "--parked",
+      "20260918T123456Z",
+      "--repo",
+      ".",
+      "--intent",
+      "260918-onboarding",
+      "--space",
+      "default"
+    ]
   },
   "restore_hint": "aidlc engine worktree restore --slug onboarding-wizard --parked 20260918T123456Z --repo . --intent 260918-onboarding --space default",
   "parked_excludes": ["ignored files", "eol/text=auto normalization"]
@@ -449,13 +461,13 @@ any remaining restore checkout and its reported `branch`.
 
 `restore_mode` records why that behavior was selected:
 
-| Value | Selection | `raw_bytes` |
-|---|---|---|
-| `raw-requested` | Explicit `--raw`, overriding markers and legacy identity | `true` |
-| `snapshot` | `/snapshot` marker present | `true` |
-| `branch-tip` | `/branch-tip` marker present, without `/snapshot` | `false` |
-| `legacy-snapshot` | Neither marker; tool-authored snapshot identity matches | `true` |
-| `legacy-branch-tip` | Neither marker; snapshot identity does not match | `false` |
+| Value               | Selection                                                | `raw_bytes` |
+| ------------------- | -------------------------------------------------------- | ----------- |
+| `raw-requested`     | Explicit `--raw`, overriding markers and legacy identity | `true`      |
+| `snapshot`          | `/snapshot` marker present                               | `true`      |
+| `branch-tip`        | `/branch-tip` marker present, without `/snapshot`        | `false`     |
+| `legacy-snapshot`   | Neither marker; tool-authored snapshot identity matches  | `true`      |
+| `legacy-branch-tip` | Neither marker; snapshot identity does not match         | `false`     |
 
 ### Purge parked refs
 
@@ -532,20 +544,20 @@ so it remains bound to that intent after a workflow switch.
 
 The public doctor's JSON exposes `data.parked_attempts`, an array of objects:
 
-| Field | Meaning |
-|---|---|
-| `slug`, `stamp` | Exact Bolt identifier and saved namespace stamp |
-| `age_days` | Whole elapsed UTC days from the stamp, ignoring `-N`; future stamps show `0`, and invalid calendar timestamps show `null` (`unknown` in text) |
-| `mode` | `snapshot`, `branch-tip`, or `legacy` for recorded saved heads; `evidence-only` for recorded reviewed source refs without `/head`; `unrecorded` without unambiguous discard provenance |
-| `repo` | Sibling repository name, or `null` for the project root |
-| `restored_path`, `restored_exists` | Canonical restore path and whether the owning repository registers a checkout resolving to that path on the exact `restore/bolt-<id8>_<slug>-<stamp>` branch (legacy: `restore/bolt-<slug>-<stamp>`) |
-| `restore_operation` | `EngineInvocation` with route `worktree` and args `["restore", "--slug", slug, "--parked", stamp, "--repo", repo ?? ".", "--intent", recordDirName, "--space", space]`; absent for `evidence-only` and `unrecorded` |
-| `purge_operation` | `EngineInvocation` with route `worktree` and args `["purge", "--slug", slug, "--parked", stamp, "--repo", repo ?? ".", "--intent", recordDirName, "--space", space]`; absent for `unrecorded` |
-| `restore_command` | Optional safe rendering of `restore_operation` for human display, not execution input; absent without the operation or on rendering failure |
-| `restore_command_error` | Rendering failure reason when `restore_command` is omitted but `restore_operation` exists |
-| `purge_command` | Optional safe rendering of `purge_operation` for human display, not execution input; absent without the operation or on rendering failure |
-| `purge_command_error` | Rendering failure reason when `purge_command` is omitted but `purge_operation` exists |
-| `note` | Manual-inspection guidance for `unrecorded` attempts, including their exact parked ref prefix; absent for recorded attempts |
+| Field                              | Meaning                                                                                                                                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slug`, `stamp`                    | Exact Bolt identifier and saved namespace stamp                                                                                                                                                                     |
+| `age_days`                         | Whole elapsed UTC days from the stamp, ignoring `-N`; future stamps show `0`, and invalid calendar timestamps show `null` (`unknown` in text)                                                                       |
+| `mode`                             | `snapshot`, `branch-tip`, or `legacy` for recorded saved heads; `evidence-only` for recorded reviewed source refs without `/head`; `unrecorded` without unambiguous discard provenance                              |
+| `repo`                             | Sibling repository name, or `null` for the project root                                                                                                                                                             |
+| `restored_path`, `restored_exists` | Canonical restore path and whether the owning repository registers a checkout resolving to that path on the exact `restore/bolt-<id8>_<slug>-<stamp>` branch (legacy: `restore/bolt-<slug>-<stamp>`)                |
+| `restore_operation`                | `EngineInvocation` with route `worktree` and args `["restore", "--slug", slug, "--parked", stamp, "--repo", repo ?? ".", "--intent", recordDirName, "--space", space]`; absent for `evidence-only` and `unrecorded` |
+| `purge_operation`                  | `EngineInvocation` with route `worktree` and args `["purge", "--slug", slug, "--parked", stamp, "--repo", repo ?? ".", "--intent", recordDirName, "--space", space]`; absent for `unrecorded`                       |
+| `restore_command`                  | Optional safe rendering of `restore_operation` for human display, not execution input; absent without the operation or on rendering failure                                                                         |
+| `restore_command_error`            | Rendering failure reason when `restore_command` is omitted but `restore_operation` exists                                                                                                                           |
+| `purge_command`                    | Optional safe rendering of `purge_operation` for human display, not execution input; absent without the operation or on rendering failure                                                                           |
+| `purge_command_error`              | Rendering failure reason when `purge_command` is omitted but `purge_operation` exists                                                                                                                               |
+| `note`                             | Manual-inspection guidance for `unrecorded` attempts, including their exact parked ref prefix; absent for recorded attempts                                                                                         |
 
 Conductors invoke a selected operation's engine route with each listed arg as
 its own argv argument, never by joining strings for a shell. Rendering uses the

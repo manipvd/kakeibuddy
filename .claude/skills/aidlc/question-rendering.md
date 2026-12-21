@@ -2,8 +2,8 @@
 
 This file defines how THIS harness renders the structured questions that
 `.claude/aidlc-common/protocols/stage-protocol.md` section "Structured questions" requires.
-The protocol and stage files are harness-neutral: they say *present a
-structured question* and carry a fenced ` ```question ` spec block. This annex
+The protocol and stage files are harness-neutral: they say _present a
+structured question_ and carry a fenced ` ```question ` spec block. This annex
 is the one place that binds that contract to a concrete mechanism.
 
 ## Never echo the spec (non-negotiable)
@@ -51,12 +51,12 @@ On Claude Code, every structured question renders via the **`AskUserQuestion`
 tool**: the fenced ` ```question ` spec is the input, the tool call is the
 output, never the other way around. Map the spec fields 1:1:
 
-| Spec field | AskUserQuestion field |
-|------------|----------------------|
-| `prompt` | `questions[0].question` |
-| `header` | `questions[0].header` |
-| `multiSelect` | `questions[0].multiSelect` |
-| `options[].label` | `questions[0].options[].label` |
+| Spec field              | AskUserQuestion field                |
+| ----------------------- | ------------------------------------ |
+| `prompt`                | `questions[0].question`              |
+| `header`                | `questions[0].header`                |
+| `multiSelect`           | `questions[0].multiSelect`           |
+| `options[].label`       | `questions[0].options[].label`       |
 | `options[].description` | `questions[0].options[].description` |
 
 Example — this spec:
@@ -164,7 +164,7 @@ reviewer, learnings, or approval steps.
   available — do NOT add an explicit Other option to the spec's options list
   for interactive batches. Claude Code labels that row "Type something", so
   that is its name whenever you mention it to the person: "Pick "Type
-  something" on any question to answer in your own words or talk it through." (Questions *files* still end every question with
+  something" on any question to answer in your own words or talk it through." (Questions _files_ still end every question with
   `X. Other (please specify)` per protocol §3 — the file format is
   harness-neutral.)
 - **Answer capture**: the user's selection returns as the exact option label;

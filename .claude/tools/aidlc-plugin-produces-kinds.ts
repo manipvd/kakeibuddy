@@ -6,8 +6,8 @@
 // Cursor installer) write the entry; stripRecordedAdds (aidlc-plugin.ts) and the
 // same Cursor rebuild take it out with the output.
 
-import { isPlainObject, parseStageFrontmatter, UNIT_KINDS } from "./aidlc-lib.ts";
-import { applicableUnitKinds } from "./aidlc-stage-schema.ts";
+import { isPlainObject, parseStageFrontmatter, UNIT_KINDS } from './aidlc-lib.ts';
+import { applicableUnitKinds } from './aidlc-stage-schema.ts';
 
 // Give each output in `added` an entry listing the kinds the stage applies to,
 // unless the stage applies to every kind. An output the stage also lists in
@@ -18,7 +18,7 @@ import { applicableUnitKinds } from "./aidlc-stage-schema.ts";
 export function addPluginProducesKinds(content: string, added: readonly string[]): string {
   if (added.length === 0) return content;
   const stage = parsedStage(content);
-  if (stage === null || stage.for_each !== "unit-of-work" || !isPlainObject(stage.produces_kinds)) {
+  if (stage === null || stage.for_each !== 'unit-of-work' || !isPlainObject(stage.produces_kinds)) {
     return content;
   }
   const kindsByOutput = stage.produces_kinds;
@@ -31,13 +31,13 @@ export function addPluginProducesKinds(content: string, added: readonly string[]
   // An entry that lists every kind is the same as no entry.
   if (UNIT_KINDS.every((kind) => applicable.has(kind))) return content;
   const kinds = UNIT_KINDS.filter((kind) => applicable.has(kind));
-  const entries = added.filter((name) =>
-    produces.includes(name) && !optional.has(name) && !Object.hasOwn(kindsByOutput, name)
+  const entries = added.filter(
+    (name) => produces.includes(name) && !optional.has(name) && !Object.hasOwn(kindsByOutput, name),
   );
   if (kinds.length === 0 || entries.length === 0) return content;
   return editProducesKinds(content, (lines) => [
     ...lines,
-    ...entries.map((name) => `  ${name}: [${kinds.join(", ")}]`),
+    ...entries.map((name) => `  ${name}: [${kinds.join(', ')}]`),
   ]);
 }
 
@@ -48,11 +48,14 @@ export function removeOrphanProducesKinds(content: string, names: readonly strin
   if (names.length === 0) return content;
   const stage = parsedStage(content);
   if (stage === null) return content;
-  const declared = new Set([...stringItems(stage.produces), ...stringItems(stage.optional_produces)]);
+  const declared = new Set([
+    ...stringItems(stage.produces),
+    ...stringItems(stage.optional_produces),
+  ]);
   const orphans = new Set(names.filter((name) => !declared.has(name)));
   if (orphans.size === 0) return content;
   return editProducesKinds(content, (lines) =>
-    lines.filter((line) => !orphans.has(line.match(/^[ \t]+([a-z][a-z0-9-]*)/)?.[1] ?? ""))
+    lines.filter((line) => !orphans.has(line.match(/^[ \t]+([a-z][a-z0-9-]*)/)?.[1] ?? '')),
   );
 }
 
@@ -65,7 +68,9 @@ function parsedStage(content: string): Record<string, unknown> | null {
 }
 
 function stringItems(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
 }
 
 // Rewrite the entry lines of the frontmatter's produces_kinds block, read the
@@ -75,11 +80,19 @@ function stringItems(value: unknown): string[] {
 function editProducesKinds(content: string, edit: (lines: string[]) => string[]): string {
   const frontmatter = content.match(/^---\r?\n([\s\S]*?\r?\n)---/);
   if (!frontmatter) return content;
-  const start = frontmatter[0].indexOf("\n") + 1;
-  const block = frontmatter[1].match(/^(produces_kinds:\s*\n)((?:[ \t]+[a-z][a-z0-9-]*\s*:\s*[^\n]*\n)+)/m);
+  const start = frontmatter[0].indexOf('\n') + 1;
+  const block = frontmatter[1].match(
+    /^(produces_kinds:\s*\n)((?:[ \t]+[a-z][a-z0-9-]*\s*:\s*[^\n]*\n)+)/m,
+  );
   if (!block || block.index === undefined) return content;
-  const lines = block[2].slice(0, -1).split("\n");
+  const lines = block[2].slice(0, -1).split('\n');
   const at = start + block.index;
-  return content.slice(0, at) + block[1] + edit(lines).map((line) => `${line}\n`).join("") +
-    content.slice(at + block[0].length);
+  return (
+    content.slice(0, at) +
+    block[1] +
+    edit(lines)
+      .map((line) => `${line}\n`)
+      .join('') +
+    content.slice(at + block[0].length)
+  );
 }

@@ -18,14 +18,14 @@
 // `git pull`, a file exactly as the remote branch of its own repository holds
 // it is nobody's change in this work (remoteBranchCopies), and the readers of
 // the build's changes leave it out.
-import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { lstatSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join, relative, sep } from "node:path";
-import { holdsRecordedWrite, markedPart, onlyMarkedPartChanged } from "./aidlc-distribution.ts";
-import { gitKeepsExecutableBit } from "./aidlc-git.ts";
-import { isReadOnlyEngineProbe, readRegularFileNoFollowOrThrow } from "./aidlc-locks.ts";
-import { discoverProjectHarnesses } from "./aidlc-runtime-paths.ts";
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, join, relative, sep } from 'node:path';
+import { holdsRecordedWrite, markedPart, onlyMarkedPartChanged } from './aidlc-distribution.ts';
+import { gitKeepsExecutableBit } from './aidlc-git.ts';
+import { isReadOnlyEngineProbe, readRegularFileNoFollowOrThrow } from './aidlc-locks.ts';
+import { discoverProjectHarnesses } from './aidlc-runtime-paths.ts';
 import {
   type AuditShardEvent,
   auditBlockField,
@@ -56,12 +56,18 @@ import {
   type WorkspaceSourceListing,
   workspaceSourceState,
   writeEngineFileNoFollow,
-} from "./aidlc-lib.ts";
-import { HARNESS_IDENTITY_KEYS, jsoncDocumentValue, jsonEntryHash, refreshedTablesRel, unbaselinedGenerated } from "./aidlc-distribution.ts";
-import { reposMoveToCommit } from "./aidlc-workspace-manifest.ts";
-import { earlyStartBrought } from "./aidlc-unit-teams.ts";
+} from './aidlc-lib.ts';
+import {
+  HARNESS_IDENTITY_KEYS,
+  jsoncDocumentValue,
+  jsonEntryHash,
+  refreshedTablesRel,
+  unbaselinedGenerated,
+} from './aidlc-distribution.ts';
+import { reposMoveToCommit } from './aidlc-workspace-manifest.ts';
+import { earlyStartBrought } from './aidlc-unit-teams.ts';
 
-const STAGE = "code-generation";
+const STAGE = 'code-generation';
 // As many as the line, and the note for the build, name before "and N more".
 const NAMED_MAX = 10;
 // How far back a named file's history is searched for the content the build
@@ -89,10 +95,12 @@ interface ChangedFile extends BroughtFile {
 
 function git(dir: string, args: string[], input?: string): Buffer | null {
   try {
-    const run = spawnSync("git", ["--literal-pathspecs", "-C", dir, ...args], {
-      input, timeout: GIT_TIMEOUT_MS, maxBuffer: GIT_READ_MAX_BYTES,
+    const run = spawnSync('git', ['--literal-pathspecs', '-C', dir, ...args], {
+      input,
+      timeout: GIT_TIMEOUT_MS,
+      maxBuffer: GIT_READ_MAX_BYTES,
       // A partial clone fetches no missing object for these reads, on a git that knows this.
-      env: { ...process.env, GIT_NO_LAZY_FETCH: "1" },
+      env: { ...process.env, GIT_NO_LAZY_FETCH: '1' },
     });
     return run.status === 0 ? run.stdout : null;
   } catch {
@@ -111,18 +119,18 @@ function holdsContent(blob: Buffer, sha: string): boolean {
 // not be read.
 function blobsAt(dir: string, names: readonly string[]): Array<Buffer | null> | null {
   if (names.length === 0) return [];
-  const out = git(dir, ["cat-file", "--batch"], names.map((name) => `${name}\n`).join(""));
+  const out = git(dir, ['cat-file', '--batch'], names.map((name) => `${name}\n`).join(''));
   if (out === null) return null;
   const blobs: Array<Buffer | null> = names.map(() => null);
   let at = 0;
   for (let index = 0; index < names.length; index++) {
     const end = out.indexOf(10, at);
     if (end < 0) break;
-    const header = /^[0-9a-f]+ (\w+) (\d+)$/.exec(out.subarray(at, end).toString("utf-8"));
+    const header = /^[0-9a-f]+ (\w+) (\d+)$/.exec(out.subarray(at, end).toString('utf-8'));
     at = end + 1;
     if (header === null) continue;
     const size = Number(header[2]);
-    if (header[1] === "blob") blobs[index] = out.subarray(at, at + size);
+    if (header[1] === 'blob') blobs[index] = out.subarray(at, at + size);
     at += size + 1;
   }
   return blobs;
@@ -131,19 +139,32 @@ function blobsAt(dir: string, names: readonly string[]): Array<Buffer | null> | 
 // Which of `files` HEAD holds as they were.
 function heldAtHead(dir: string, files: readonly BroughtFile[]): Set<BroughtFile> {
   const asked = files.filter((file) => !/[\r\n]/.test(file.path));
-  const blobs = blobsAt(dir, asked.map((file) => `HEAD:./${file.path}`)) ?? [];
-  return new Set(asked.filter((file, index) => {
-    const blob = blobs[index];
-    return blob != null && holdsContent(blob, file.sha);
-  }));
+  const blobs =
+    blobsAt(
+      dir,
+      asked.map((file) => `HEAD:./${file.path}`),
+    ) ?? [];
+  return new Set(
+    asked.filter((file, index) => {
+      const blob = blobs[index];
+      return blob != null && holdsContent(blob, file.sha);
+    }),
+  );
 }
 
 // The newest commit that touched `path` and holds the content the build
 // replaced, with that content.
 function committedCopy(dir: string, file: BroughtFile): { rev: string; blob: Buffer } | null {
-  const revs = git(dir, ["rev-list", "-n", String(COMMITS_SEARCHED), "HEAD", "--", `./${file.path}`]);
-  for (const rev of revs?.toString("utf-8").split("\n").filter(Boolean) ?? []) {
-    const blob = git(dir, ["cat-file", "blob", `${rev}:./${file.path}`]);
+  const revs = git(dir, [
+    'rev-list',
+    '-n',
+    String(COMMITS_SEARCHED),
+    'HEAD',
+    '--',
+    `./${file.path}`,
+  ]);
+  for (const rev of revs?.toString('utf-8').split('\n').filter(Boolean) ?? []) {
+    const blob = git(dir, ['cat-file', 'blob', `${rev}:./${file.path}`]);
     if (blob !== null && holdsContent(blob, file.sha)) return { rev, blob };
   }
   return null;
@@ -152,7 +173,7 @@ function committedCopy(dir: string, file: BroughtFile): { rev: string; blob: Buf
 function olderCommit(dir: string, file: BroughtFile): string | null {
   const copy = committedCopy(dir, file);
   if (copy === null) return null;
-  return git(dir, ["rev-parse", "--short", copy.rev])?.toString("utf-8").trim() || copy.rev;
+  return git(dir, ['rev-parse', '--short', copy.rev])?.toString('utf-8').trim() || copy.rev;
 }
 
 /** A changed file as the remote branch of its own repository has it (remoteBranchCopies). */
@@ -197,49 +218,67 @@ export function remoteBranchCopies(
     for (const key of keys) {
       const parsed = splitSourcePathKey(key);
       if (parsed === null) continue;
-      const checkout = parsed.repo === "" ? recordedCheckoutOfListingPath(parsed.path, checkouts) : null;
+      const checkout =
+        parsed.repo === '' ? recordedCheckoutOfListingPath(parsed.path, checkouts) : null;
       const path = checkout?.rest ?? parsed.path;
-      if (path === "" || /[\r\n]/.test(path)) continue;
-      const dir = checkout?.checkout.real ?? (parsed.repo === "" ? projectDir : repoDir(projectDir, parsed.repo));
+      if (path === '' || /[\r\n]/.test(path)) continue;
+      const dir =
+        checkout?.checkout.real ??
+        (parsed.repo === '' ? projectDir : repoDir(projectDir, parsed.repo));
       folders.set(dir, (folders.get(dir) ?? new Map<string, string>()).set(path, key));
     }
     // A submodule's folder is read after the folder above it, with `at`, the commit its entry on that branch records,
     // and `gone`, its paths a commit on the branch above held as the work found them.
-    const reads: Array<{ dir: string; paths: Map<string, string>; at?: string; gone?: Set<string> }> =
-      [...folders].map(([dir, paths]) => ({ dir, paths }));
+    const reads: Array<{
+      dir: string;
+      paths: Map<string, string>;
+      at?: string;
+      gone?: Set<string>;
+    }> = [...folders].map(([dir, paths]) => ({ dir, paths }));
     for (const { dir, paths, at, gone } of reads) {
-      const branch = at === undefined ? git(dir, ["rev-parse", "--symbolic-full-name", "@{upstream}"])?.toString("utf-8").trim() : undefined;
-      const base = at ?? (branch?.startsWith("refs/remotes/") ? git(dir, ["merge-base", "HEAD", branch])?.toString("utf-8").trim() : undefined);
+      const branch =
+        at === undefined
+          ? git(dir, ['rev-parse', '--symbolic-full-name', '@{upstream}'])?.toString('utf-8').trim()
+          : undefined;
+      const base =
+        at ??
+        (branch?.startsWith('refs/remotes/')
+          ? git(dir, ['merge-base', 'HEAD', branch])?.toString('utf-8').trim()
+          : undefined);
       if (!base) continue;
       // The branch's entries in this folder, by path: mode and object. A read that fails leaves the folder out.
-      const listing = git(dir, ["ls-tree", "-r", "-z", base]);
+      const listing = git(dir, ['ls-tree', '-r', '-z', base]);
       if (listing === null) continue;
       const tree = new Map<string, { mode: string; object: string }>();
       const submodules = new Map<string, string>();
-      for (const line of listing.toString("utf-8").split("\0")) {
-        const tab = line.indexOf("\t");
+      for (const line of listing.toString('utf-8').split('\0')) {
+        const tab = line.indexOf('\t');
         const entry = tab > 0 ? /^(\d{6}) \w+ ([0-9a-f]+)$/.exec(line.slice(0, tab)) : null;
-        if (entry !== null && paths.has(line.slice(tab + 1))) tree.set(line.slice(tab + 1), { mode: entry[1], object: entry[2] });
-        if (entry?.[1] === "160000") submodules.set(line.slice(tab + 1), entry[2]);
+        if (entry !== null && paths.has(line.slice(tab + 1)))
+          tree.set(line.slice(tab + 1), { mode: entry[1], object: entry[2] });
+        if (entry?.[1] === '160000') submodules.set(line.slice(tab + 1), entry[2]);
       }
       const listed = [...paths.keys()].filter((path) => tree.has(path));
-      const blobs = blobsAt(dir, listed.map((path) => tree.get(path)?.object ?? ""));
+      const blobs = blobsAt(
+        dir,
+        listed.map((path) => tree.get(path)?.object ?? ''),
+      );
       if (blobs === null) continue;
       const theirs = new Map(listed.map((path, index) => [path, blobs[index]]));
       // Where git keeps no executable bit (core.fileMode off, as Git for Windows sets it), the file now counts with
       // either mode; what the work found compares exactly, so a teammate's change of the bit alone is still a move.
       const anyFileMode = !gitKeepsExecutableBit(dir);
-      const file = (mode: string | undefined): boolean => mode === "100644" || mode === "100755";
+      const file = (mode: string | undefined): boolean => mode === '100644' || mode === '100755';
       // Whether a listing entry is exactly the branch's copy: the same mode (`either`: the two file modes as one),
       // and the same content as the walk reads it, or for a submodule the same commit. An entry of the older listing
       // form, its object alone, never is.
       const asTheBranch = (path: string, entry: string | undefined, either = false): boolean => {
         const branch = tree.get(path);
-        const [mode, sha] = entry?.split(" ") ?? [];
+        const [mode, sha] = entry?.split(' ') ?? [];
         if (branch === undefined || sha === undefined) return false;
         if (mode !== branch.mode && !(either && file(mode) && file(branch.mode))) return false;
         const blob = theirs.get(path);
-        return mode === "160000" ? sha === branch.object : blob != null && holdsContent(blob, sha);
+        return mode === '160000' ? sha === branch.object : blob != null && holdsContent(blob, sha);
       };
       const added: string[] = [];
       const others = new Map<string, string>();
@@ -259,9 +298,15 @@ export function remoteBranchCopies(
       for (const [submodule, recorded] of submodules) {
         const within = [...paths].filter(([path]) => path.startsWith(`${submodule}/`));
         const sub = join(dir, submodule);
-        if (within.length === 0 || !lstatSync(join(sub, ".git"), { throwIfNoEntry: false })) continue;
-        if (git(sub, ["rev-parse", "HEAD"])?.toString("utf-8").trim() !== recorded) continue;
-        const read = { dir: sub, at: recorded, paths: new Map<string, string>(), gone: new Set<string>() };
+        if (within.length === 0 || !lstatSync(join(sub, '.git'), { throwIfNoEntry: false }))
+          continue;
+        if (git(sub, ['rev-parse', 'HEAD'])?.toString('utf-8').trim() !== recorded) continue;
+        const read = {
+          dir: sub,
+          at: recorded,
+          paths: new Map<string, string>(),
+          gone: new Set<string>(),
+        };
         for (const [path, key] of within) {
           read.paths.set(path.slice(submodule.length + 1), key);
           if (earlier.has(path)) read.gone.add(path.slice(submodule.length + 1));
@@ -271,10 +316,10 @@ export function remoteBranchCopies(
         reads.push(read);
       }
       for (const path of [...added, ...[...others.keys()].filter((one) => earlier.has(one))]) {
-        const key = paths.get(path) ?? "";
+        const key = paths.get(path) ?? '';
         const blob = theirs.get(path);
         copies.set(key, {
-          sha: blob == null ? "" : committedTextSha256(blob),
+          sha: blob == null ? '' : committedTextSha256(blob),
           held: tree.has(path) ? asTheBranch(path, now.get(key), anyFileMode) : !now.has(key),
         });
       }
@@ -292,13 +337,27 @@ export function remoteBranchCopies(
 function heldOnHistory(dir: string, rev: string, found: ReadonlyMap<string, string>): Set<string> {
   const held = new Set<string>();
   if (found.size === 0) return held;
-  const log = git(dir, ["log", "--stdin", "--no-show-signature", "--format=%x01", "--raw", "--no-abbrev", "--no-renames",
-    "--ignore-submodules=none", "--relative", "-z"], `${rev}\n--\n${[...found.keys()].map((path) => `./${path}\n`).join("")}`);
+  const log = git(
+    dir,
+    [
+      'log',
+      '--stdin',
+      '--no-show-signature',
+      '--format=%x01',
+      '--raw',
+      '--no-abbrev',
+      '--no-renames',
+      '--ignore-submodules=none',
+      '--relative',
+      '-z',
+    ],
+    `${rev}\n--\n${[...found.keys()].map((path) => `./${path}\n`).join('')}`,
+  );
   if (log === null) return held;
   const changes = new Map<string, number>();
   const asked: Array<{ path: string; object: string }> = [];
   // Each change is `:<mode before> <mode after> <object before> <object after> <status>`, then its path.
-  const fields = log.toString("utf-8").split("\0");
+  const fields = log.toString('utf-8').split('\0');
   for (let at = 0; at + 1 < fields.length; at++) {
     const raw = /^\n?:(\d{6}) (\d{6}) ([0-9a-f]+) ([0-9a-f]+) /.exec(fields[at]);
     if (raw === null) continue;
@@ -306,16 +365,23 @@ function heldOnHistory(dir: string, rev: string, found: ReadonlyMap<string, stri
     const was = found.get(path);
     if (was === undefined || (changes.get(path) ?? 0) >= COMMITS_SEARCHED) continue;
     changes.set(path, (changes.get(path) ?? 0) + 1);
-    for (const [mode, object] of [[raw[2], raw[4]], [raw[1], raw[3]]]) {
-      if (mode === "160000" && was === `${mode} ${object}`) held.add(path);
-      else if (mode !== "160000" && /[1-9a-f]/.test(object)) asked.push({ path, object });
+    for (const [mode, object] of [
+      [raw[2], raw[4]],
+      [raw[1], raw[3]],
+    ]) {
+      if (mode === '160000' && was === `${mode} ${object}`) held.add(path);
+      else if (mode !== '160000' && /[1-9a-f]/.test(object)) asked.push({ path, object });
     }
   }
-  const blobs = blobsAt(dir, asked.map((one) => one.object));
+  const blobs = blobsAt(
+    dir,
+    asked.map((one) => one.object),
+  );
   if (blobs === null) return held;
   asked.forEach(({ path }, index) => {
     const blob = blobs[index];
-    if (blob !== null && holdsContent(blob, found.get(path)?.split(" ").at(-1) ?? "")) held.add(path);
+    if (blob !== null && holdsContent(blob, found.get(path)?.split(' ').at(-1) ?? ''))
+      held.add(path);
   });
   return held;
 }
@@ -335,34 +401,49 @@ interface InstallRecord {
 }
 
 function installRecord(projectDir: string): InstallRecord {
-  const record: InstallRecord = { whole: new Map(), parts: new Map(), merged: new Set(), unhashed: new Set(), harnessDirs: [] };
+  const record: InstallRecord = {
+    whole: new Map(),
+    parts: new Map(),
+    merged: new Set(),
+    unhashed: new Set(),
+    harnessDirs: [],
+  };
   const add = <T>(map: Map<string, T[]>, path: string, value: T): void => {
     map.set(path, [...(map.get(path) ?? []), value]);
   };
   const object = (value: unknown): Record<string, unknown> =>
-    typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {};
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
   try {
     for (const harness of discoverProjectHarnesses(projectDir)) {
       let manifest: Record<string, unknown>;
       try {
-        manifest = object(JSON.parse(readFileSync(join(harness.root, "tools", "data", "aidlc-manifest.json"), "utf-8")));
+        manifest = object(
+          JSON.parse(
+            readFileSync(join(harness.root, 'tools', 'data', 'aidlc-manifest.json'), 'utf-8'),
+          ),
+        );
       } catch {
         continue;
       }
       record.harnessDirs.push(harness.harnessDir);
       for (const [path, hash] of Object.entries(object(manifest.files))) {
-        if (typeof hash === "string") add(record.whole, path, hash);
+        if (typeof hash === 'string') add(record.whole, path, hash);
       }
       for (const path of Object.keys(object(manifest.entries))) record.merged.add(path);
       for (const [path, value] of Object.entries(object(manifest.rootContributions))) {
         const part = object(value);
-        if (typeof part.hash !== "string") {
+        if (typeof part.hash !== 'string') {
           record.unhashed.add(path);
           continue;
         }
-        if (part.policy === "whole-file") add(record.whole, path, part.hash);
-        if (part.policy === "managed-block") {
-          add(record.parts, path, { marker: typeof part.marker === "string" && part.marker ? part.marker : basename(path), hash: part.hash });
+        if (part.policy === 'whole-file') add(record.whole, path, part.hash);
+        if (part.policy === 'managed-block') {
+          add(record.parts, path, {
+            marker: typeof part.marker === 'string' && part.marker ? part.marker : basename(path),
+            hash: part.hash,
+          });
         }
       }
     }
@@ -394,21 +475,29 @@ function wholeAsInstalled(record: InstallRecord, path: string, bytes: Buffer): b
 function writtenByInstall(projectDir: string, record: InstallRecord, file: BroughtFile): boolean {
   if (!record.whole.has(file.path) && !record.parts.has(file.path)) return false;
   const bytes = bytesNow(projectDir, file.path);
-  return bytes !== null &&
-    holdsInstallWrite(record, file.path, bytes, () => committedCopy(projectDir, file)?.blob.toString("utf-8") ?? null);
+  return (
+    bytes !== null &&
+    holdsInstallWrite(
+      record,
+      file.path,
+      bytes,
+      () => committedCopy(projectDir, file)?.blob.toString('utf-8') ?? null,
+    )
+  );
 }
 
 // A key of the source listing as the project's own file; null for a link's
 // target or a recorded checkout, which are listed beside the project's files.
 function listedFile(key: string): { repo: string; path: string } | null {
   const parsed = splitSourcePathKey(key);
-  if (parsed === null || parsed.path.endsWith("@target") || /^[^/]*@checkout\//.test(parsed.path)) return null;
+  if (parsed === null || parsed.path.endsWith('@target') || /^[^/]*@checkout\//.test(parsed.path))
+    return null;
   return parsed;
 }
 
 // The listings this machine took, in AI-DLC's ignored engine folder of the
 // record the run's audit is in (the space's own with no work).
-const TAKEN_DIR = "brought-files";
+const TAKEN_DIR = 'brought-files';
 
 interface Brought {
   listing: WorkspaceSourceListing;
@@ -419,7 +508,12 @@ interface Brought {
 
 function inAuditOrder(rows: readonly AuditShardEvent[]): AuditShardEvent[] {
   return [...rows].sort((a, b) =>
-    a.timestamp !== b.timestamp ? (a.timestamp < b.timestamp ? -1 : 1) : a.shardIndex - b.shardIndex || a.pos - b.pos);
+    a.timestamp !== b.timestamp
+      ? a.timestamp < b.timestamp
+        ? -1
+        : 1
+      : a.shardIndex - b.shardIndex || a.pos - b.pos,
+  );
 }
 
 // The name this machine's listing takes. For a stage run on its own: its run's
@@ -429,39 +523,58 @@ function inAuditOrder(rows: readonly AuditShardEvent[]): AuditShardEvent[] {
 function takenName(rows: readonly AuditShardEvent[], single: boolean): string | null {
   const ordered = inAuditOrder(rows);
   if (!single) {
-    const started = ordered.filter((row) =>
-      row.event === "WORKFLOW_STARTED" && !auditBlockField(row.block, "Workflow")?.startsWith("single-stage:")).at(-1);
-    const baseline = started === undefined ? null : auditBlockField(started.block, "Source Baseline");
-    const hash = /^sha256:([0-9a-f]{64})$/.exec(baseline ?? "")?.[1];
+    const started = ordered
+      .filter(
+        (row) =>
+          row.event === 'WORKFLOW_STARTED' &&
+          !auditBlockField(row.block, 'Workflow')?.startsWith('single-stage:'),
+      )
+      .at(-1);
+    const baseline =
+      started === undefined ? null : auditBlockField(started.block, 'Source Baseline');
+    const hash = /^sha256:([0-9a-f]{64})$/.exec(baseline ?? '')?.[1];
     return hash === undefined ? null : `work-${hash.slice(0, 12)}.tsv`;
   }
   let start: AuditShardEvent | null = null;
   for (const row of ordered) {
-    if (auditBlockField(row.block, "Workflow") !== `single-stage:${STAGE}` || auditBlockField(row.block, "Stage") !== STAGE) continue;
-    if (row.event === "STAGE_COMPLETED") start = null;
-    else if (row.event === "STAGE_STARTED") start ??= row;
+    if (
+      auditBlockField(row.block, 'Workflow') !== `single-stage:${STAGE}` ||
+      auditBlockField(row.block, 'Stage') !== STAGE
+    )
+      continue;
+    if (row.event === 'STAGE_COMPLETED') start = null;
+    else if (row.event === 'STAGE_STARTED') start ??= row;
   }
   if (start === null) return null;
-  const id = createHash("sha256").update(`${start.timestamp}\n${basename(start.shard)}\n${start.pos}\n${start.block}`).digest("hex");
+  const id = createHash('sha256')
+    .update(`${start.timestamp}\n${basename(start.shard)}\n${start.pos}\n${start.block}`)
+    .digest('hex');
   return `single-${id.slice(0, 12)}.tsv`;
 }
 
 // What the work's Units built before this machine picked the work up (each
 // Unit's source-manifest.json, kept with the record) is the work's own.
-function withoutUnitClaims(projectDir: string, listing: WorkspaceSourceListing): WorkspaceSourceListing {
+function withoutUnitClaims(
+  projectDir: string,
+  listing: WorkspaceSourceListing,
+): WorkspaceSourceListing {
   const claims = unitSourceManifests(projectDir).map(({ manifest }) => manifest);
   if (claims.length === 0) return listing;
-  return new Map([...listing].filter(([key]) => !claims.some((claim) => sourceClaimCovers(key, claim))));
+  return new Map(
+    [...listing].filter(([key]) => !claims.some((claim) => sourceClaimCovers(key, claim))),
+  );
 }
 
 type UnitSourceManifest = Extract<ReturnType<typeof readUnitSourceManifest>, { ok: true }>;
 
 /** Each Unit's Code Generation `source-manifest.json` kept with the record, the ones that read. */
-export function unitSourceManifests(projectDir: string): { unit: string; manifest: UnitSourceManifest }[] {
+export function unitSourceManifests(
+  projectDir: string,
+): { unit: string; manifest: UnitSourceManifest }[] {
   const record = recordDir(projectDir);
   let units: string[] = [];
   try {
-    units = record === null ? [] : readdirSync(join(record, "construction"));
+    units = record === null ? [] : readdirSync(join(record, 'construction'));
   } catch {
     // Nothing built yet.
   }
@@ -477,11 +590,16 @@ export function unitSourceManifests(projectDir: string): { unit: string; manifes
 // when that run's Code Generation first ran here, as the files there then are
 // the person's. `take` lets that step take it, once; a read-only probe and the
 // gate only read it.
-function broughtListing(projectDir: string, rows: readonly AuditShardEvent[], single: boolean, take: boolean): Brought | null {
+function broughtListing(
+  projectDir: string,
+  rows: readonly AuditShardEvent[],
+  single: boolean,
+  take: boolean,
+): Brought | null {
   if (!single) {
     const brought = workStartSourceBaseline(projectDir, STAGE, undefined, undefined, rows);
-    if (brought.state === "ready") return { listing: brought.listing, taken: false };
-    if (brought.state !== "missing") return null;
+    if (brought.state === 'ready') return { listing: brought.listing, taken: false };
+    if (brought.state !== 'missing') return null;
   }
   const name = takenName(rows, single);
   if (name === null) return null;
@@ -507,18 +625,32 @@ function takenListing(
   } catch {
     here = false;
   }
-  if (here) return parseSourceListing(readRegularFileNoFollowOrThrow(path, "the files listed when this run started").toString("utf-8"));
+  if (here)
+    return parseSourceListing(
+      readRegularFileNoFollowOrThrow(path, 'the files listed when this run started').toString(
+        'utf-8',
+      ),
+    );
   if (!take || isReadOnlyEngineProbe()) return null;
   const listing = now();
-  if (listing !== null) writeEngineFileNoFollow(projectDir, `${TAKEN_DIR}/${name}`, serializeSourceListing(listing));
+  if (listing !== null)
+    writeEngineFileNoFollow(projectDir, `${TAKEN_DIR}/${name}`, serializeSourceListing(listing));
   return listing;
 }
 
 // Where this build attempt started: the stage's own listing, or, on a machine
 // that took its own (broughtListing) and does not hold the stage's, that one.
-function attemptStart(projectDir: string, rows: readonly AuditShardEvent[], brought: Brought | null): WorkspaceSourceListing | null {
+function attemptStart(
+  projectDir: string,
+  rows: readonly AuditShardEvent[],
+  brought: Brought | null,
+): WorkspaceSourceListing | null {
   const stage = currentStageSourceBaseline(projectDir, STAGE, false, undefined, undefined, rows);
-  return stage.state === "ready" ? stage.listing : stage.state === "missing" && brought?.taken ? brought.listing : null;
+  return stage.state === 'ready'
+    ? stage.listing
+    : stage.state === 'missing' && brought?.taken
+      ? brought.listing
+      : null;
 }
 
 // The files as a Unit's Code Generation found them in this attempt, taken here
@@ -526,11 +658,15 @@ function attemptStart(projectDir: string, rows: readonly AuditShardEvent[], brou
 // keeps them, a new attempt takes them again.
 function unitListingName(start: WorkspaceSourceListing, unit: string): string {
   const attempt = sourceListingSha256(serializeSourceListing(start));
-  return `unit-${createHash("sha256").update(`${attempt}\n${unit}`).digest("hex").slice(0, 12)}.tsv`;
+  return `unit-${createHash('sha256').update(`${attempt}\n${unit}`).digest('hex').slice(0, 12)}.tsv`;
 }
 
 // That listing, when this machine took it.
-function unitStartListing(projectDir: string, start: WorkspaceSourceListing, unit: string): WorkspaceSourceListing | null {
+function unitStartListing(
+  projectDir: string,
+  start: WorkspaceSourceListing,
+  unit: string,
+): WorkspaceSourceListing | null {
   return takenListing(projectDir, unitListingName(start, unit), false, () => null);
 }
 
@@ -543,14 +679,14 @@ function unitStartListing(projectDir: string, start: WorkspaceSourceListing, uni
 export function buildStartListing(
   projectDir: string,
   unit: string | null,
-): { listing: WorkspaceSourceListing; since: "unit" | "stage" } | null {
+): { listing: WorkspaceSourceListing; since: 'unit' | 'stage' } | null {
   const rows = readAuditShardEvents(projectDir);
   const brought = broughtListing(projectDir, rows, false, false);
   const start = attemptStart(projectDir, rows, brought);
   if (start === null) return null;
   // With no listing of the work's start, no Unit's own was taken either (broughtFileNames).
   const own = unit === null || brought === null ? null : unitStartListing(projectDir, start, unit);
-  return own === null ? { listing: start, since: "stage" } : { listing: own, since: "unit" };
+  return own === null ? { listing: start, since: 'stage' } : { listing: own, since: 'unit' };
 }
 
 /**
@@ -575,7 +711,8 @@ export function broughtFilesChanged(
   const before = (unit === null ? null : unitStartListing(projectDir, start, unit)) ?? start;
   const current = workspaceSourceState(projectDir);
   if (current === null) return null;
-  const greenfield = declaredProjectType(getField(stateContent, "Project Type") ?? undefined) === "Greenfield";
+  const greenfield =
+    declaredProjectType(getField(stateContent, 'Project Type') ?? undefined) === 'Greenfield';
   const recorded = recordedSourceListingForCompare(projectDir, before, current);
   // A file an early start's branch brought is not one this build changed.
   const branch = earlyStartBrought(projectDir, sourceListingChangedKeys(recorded, current.listing));
@@ -587,10 +724,16 @@ export function broughtFilesChanged(
     const parsed = listedFile(key);
     if (parsed === null) continue;
     const deleted = !current.listing.has(key);
-    if ((brought.taken || (!deleted && !greenfield)) && isSourceFileName(basename(parsed.path))) continue;
-    const file = { repo: parsed.repo, path: parsed.path, deleted, sha: entry.split(" ").at(-1) ?? "" };
+    if ((brought.taken || (!deleted && !greenfield)) && isSourceFileName(basename(parsed.path)))
+      continue;
+    const file = {
+      repo: parsed.repo,
+      path: parsed.path,
+      deleted,
+      sha: entry.split(' ').at(-1) ?? '',
+    };
     // AI-DLC installs at the project's root, never in a sibling repo.
-    if (!deleted && file.repo === "") {
+    if (!deleted && file.repo === '') {
       install ??= installRecord(projectDir);
       if (writtenByInstall(projectDir, install, file)) continue;
     }
@@ -599,7 +742,12 @@ export function broughtFilesChanged(
   // A file the remote branch of its own repository holds as it is now is no change of the build's; one that branch
   // moved on and the build changed on top is put back as that branch has it, or as the work found it when the
   // branch has no such file.
-  const remote = remoteBranchCopies(projectDir, recorded, current.listing, files.map((file) => sourcePathKey(file.repo, file.path)));
+  const remote = remoteBranchCopies(
+    projectDir,
+    recorded,
+    current.listing,
+    files.map((file) => sourcePathKey(file.repo, file.path)),
+  );
   const named = files.flatMap((file) => {
     const copy = remote.get(sourcePathKey(file.repo, file.path));
     return copy === undefined ? [file] : copy.held ? [] : [{ ...file, sha: copy.sha || file.sha }];
@@ -633,24 +781,32 @@ export function broughtFileNames(
       try {
         const start = attemptStart(projectDir, rows, brought);
         if (start !== null) {
-          takenListing(projectDir, unitListingName(start, unit), true, () => workspaceSourceState(projectDir)?.listing ?? null);
+          takenListing(
+            projectDir,
+            unitListingName(start, unit),
+            true,
+            () => workspaceSourceState(projectDir)?.listing ?? null,
+          );
         }
       } catch {
         // Not taken: that Unit's approval compares from the attempt's start.
       }
     }
-    const code = brought.taken || declaredProjectType(getField(stateContent ?? "", "Project Type") ?? undefined) !== "Greenfield";
+    const code =
+      brought.taken ||
+      declaredProjectType(getField(stateContent ?? '', 'Project Type') ?? undefined) !==
+        'Greenfield';
     let install: InstallRecord | undefined;
     const files: BroughtFile[] = [];
     for (const key of brought.listing.keys()) {
       const parsed = listedFile(key);
       if (parsed === null || (code && isSourceFileName(basename(parsed.path)))) continue;
-      if (parsed.repo === "") {
+      if (parsed.repo === '') {
         install ??= installRecord(projectDir);
         const bytes = install.whole.has(parsed.path) ? bytesNow(projectDir, parsed.path) : null;
         if (bytes !== null && wholeAsInstalled(install, parsed.path, bytes)) continue;
       }
-      files.push({ ...parsed, deleted: false, sha: "" });
+      files.push({ ...parsed, deleted: false, sha: '' });
     }
     return files.length === 0 ? null : inLineOrder(files).map(shown);
   } catch {
@@ -665,20 +821,27 @@ export function broughtFileNames(
  * Plan Approval off the plan is the agent's.
  */
 export function broughtFilesNote(names: readonly string[]): string {
-  const named = names.slice(0, NAMED_MAX).map((name) => `\`${name}\``).join(", ");
-  const more = names.length > NAMED_MAX
-    ? `, and ${names.length - NAMED_MAX} more that were here before this work started.`
-    : ".";
-  return `These files were in this project before this work started and are the person's: ${named}${more} ` +
-    "Leave them as they are: change one only when the person asks for it or the work cannot be built without it.";
+  const named = names
+    .slice(0, NAMED_MAX)
+    .map((name) => `\`${name}\``)
+    .join(', ');
+  const more =
+    names.length > NAMED_MAX
+      ? `, and ${names.length - NAMED_MAX} more that were here before this work started.`
+      : '.';
+  return (
+    `These files were in this project before this work started and are the person's: ${named}${more} ` +
+    'Leave them as they are: change one only when the person asks for it or the work cannot be built without it.'
+  );
 }
 
 // The order the line names files in: deleted, then top-level, then by path.
 function inLineOrder<T extends BroughtFile>(files: readonly T[]): T[] {
-  return [...files].sort((a, b) =>
-    Number(b.deleted) - Number(a.deleted) ||
-    Number(shown(a).includes("/")) - Number(shown(b).includes("/")) ||
-    (shown(a) < shown(b) ? -1 : shown(a) > shown(b) ? 1 : 0)
+  return [...files].sort(
+    (a, b) =>
+      Number(b.deleted) - Number(a.deleted) ||
+      Number(shown(a).includes('/')) - Number(shown(b).includes('/')) ||
+      (shown(a) < shown(b) ? -1 : shown(a) > shown(b) ? 1 : 0),
   );
 }
 
@@ -688,21 +851,31 @@ export function withWayBack(projectDir: string, files: readonly BroughtFile[]): 
   const ordered = inLineOrder(files);
   const atHead = new Set<BroughtFile>();
   for (const repo of new Set(ordered.map((file) => file.repo))) {
-    const dir = repo === "" ? projectDir : repoDir(projectDir, repo);
-    for (const file of heldAtHead(dir, ordered.filter((one) => one.repo === repo))) atHead.add(file);
+    const dir = repo === '' ? projectDir : repoDir(projectDir, repo);
+    for (const file of heldAtHead(
+      dir,
+      ordered.filter((one) => one.repo === repo),
+    ))
+      atHead.add(file);
   }
   const gitDirOf = (repo: string): string =>
-    repo === "" ? "" : relative(projectDir, repoDir(projectDir, repo)).split(sep).join("/") || ".";
+    repo === '' ? '' : relative(projectDir, repoDir(projectDir, repo)).split(sep).join('/') || '.';
   return ordered.map((file, index) => {
     const gitDir = gitDirOf(file.repo);
-    if (atHead.has(file)) return { ...file, ref: "HEAD", gitDir };
+    if (atHead.has(file)) return { ...file, ref: 'HEAD', gitDir };
     if (index >= NAMED_MAX) return { ...file, ref: null, gitDir };
-    return { ...file, ref: olderCommit(file.repo === "" ? projectDir : repoDir(projectDir, file.repo), file), gitDir };
+    return {
+      ...file,
+      ref: olderCommit(file.repo === '' ? projectDir : repoDir(projectDir, file.repo), file),
+      gitDir,
+    };
   });
 }
 
 function andList(items: readonly string[]): string {
-  return items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+  return items.length <= 1
+    ? items.join('')
+    : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 }
 
 function isControl(char: string): boolean {
@@ -713,7 +886,7 @@ function isControl(char: string): boolean {
 // A file's name as the person reads it: control characters become spaces.
 function shown(file: BroughtFile): string {
   const name = file.repo ? `${file.repo}/${file.path}` : file.path;
-  return Array.from(name, (char) => isControl(char) ? " " : char).join("");
+  return Array.from(name, (char) => (isControl(char) ? ' ' : char)).join('');
 }
 
 // A path as bash, zsh, PowerShell and cmd all pass it to git, and git reads it
@@ -731,47 +904,59 @@ export function broughtFilesLine(ordered: readonly ChangedFile[]): string {
   const one = ordered.length === 1;
   const changed = named.filter((file) => !file.deleted).map(shown);
   const deleted = named.filter((file) => file.deleted).map(shown);
-  const what = more > 0
-    ? `The build changed or deleted ${ordered.length} files you had before this work started: ` +
-      `${named.map(shown).join(", ")} and ${more} more.`
-    : `The build ${[
-      changed.length > 0 ? `changed ${andList(changed)}` : "",
-      deleted.length > 0 ? `deleted ${andList(deleted)}` : "",
-    ].filter(Boolean).join(" and ")}, ${one ? "a file" : "files"} you had before this work started.`;
+  const what =
+    more > 0
+      ? `The build changed or deleted ${ordered.length} files you had before this work started: ` +
+        `${named.map(shown).join(', ')} and ${more} more.`
+      : `The build ${[
+          changed.length > 0 ? `changed ${andList(changed)}` : '',
+          deleted.length > 0 ? `deleted ${andList(deleted)}` : '',
+        ]
+          .filter(Boolean)
+          .join(' and ')}, ${one ? 'a file' : 'files'} you had before this work started.`;
   const groups = new Map<string, string[]>();
   const fromGit: ChangedFile[] = [];
   for (const file of ordered) {
     const path = file.ref === null ? null : quoted(file.path);
-    const dir = file.gitDir === "" ? "" : quoted(file.gitDir);
+    const dir = file.gitDir === '' ? '' : quoted(file.gitDir);
     if (file.ref === null || path === null || dir === null) continue;
     fromGit.push(file);
-    const command = `git${dir ? ` -C ${dir}` : ""} checkout ${file.ref} --`;
+    const command = `git${dir ? ` -C ${dir}` : ''} checkout ${file.ref} --`;
     groups.set(command, [...(groups.get(command) ?? []), path]);
   }
-  const commands = andList([...groups].map(([command, paths]) => `\`${command} ${paths.join(" ")}\``));
+  const commands = andList(
+    [...groups].map(([command, paths]) => `\`${command} ${paths.join(' ')}\``),
+  );
   const noCopy = named.filter((file) => file.ref === null);
-  const noCommand = named.filter((file) => file.ref !== null && (quoted(file.path) === null || (file.gitDir !== "" && quoted(file.gitDir) === null)));
+  const noCommand = named.filter(
+    (file) =>
+      file.ref !== null &&
+      (quoted(file.path) === null || (file.gitDir !== '' && quoted(file.gitDir) === null)),
+  );
   // Past the named ones, only HEAD is read, so nothing is said of the rest
   // that git may hold further back.
   if (fromGit.length === 0 && noCommand.length === 0) {
     if (more > 0) return `${what} Of the files named here, none has a committed copy to put back.`;
-    return `${what} ${one ? "There is no committed copy to put back." : "There are no committed copies to put back."}`;
+    return `${what} ${one ? 'There is no committed copy to put back.' : 'There are no committed copies to put back.'}`;
   }
-  const whole = noCopy.length === 0 && noCommand.length === 0 && ordered.every((file) => file.ref !== null);
-  const back = whole ? `To put ${one ? "it" : "them"} back` : more > 0
-    ? "To put back the ones found in git"
-    : `To put ${andList(fromGit.map(shown))} back`;
+  const whole =
+    noCopy.length === 0 && noCommand.length === 0 && ordered.every((file) => file.ref !== null);
+  const back = whole
+    ? `To put ${one ? 'it' : 'them'} back`
+    : more > 0
+      ? 'To put back the ones found in git'
+      : `To put ${andList(fromGit.map(shown))} back`;
   // Every clause opens with fixed words, so no file name is ever capitalized.
   const clauses = [
-    fromGit.length > 0 ? `${back}, run ${commands}` : "",
+    fromGit.length > 0 ? `${back}, run ${commands}` : '',
     noCommand.length > 0
-      ? `${fromGit.length > 0 ? "git also holds" : "Git holds"} ${andList(noCommand.map(shown))}`
-      : "",
+      ? `${fromGit.length > 0 ? 'git also holds' : 'Git holds'} ${andList(noCommand.map(shown))}`
+      : '',
     noCopy.length > 0
-      ? `${andList(noCopy.map(shown))} ${noCopy.length === 1 ? "has" : "have"} no committed copy to put back`
-      : "",
+      ? `${andList(noCopy.map(shown))} ${noCopy.length === 1 ? 'has' : 'have'} no committed copy to put back`
+      : '',
   ].filter(Boolean);
-  return `${what} ${clauses.join("; ")}.`;
+  return `${what} ${clauses.join('; ')}.`;
 }
 
 /**
@@ -792,11 +977,14 @@ export function unheardBroughtFilesLine(
   unit: string | null = null,
 ): { line: string; key: string } | null {
   try {
-    if (stateContent === null || constructionCheckpointsApply(stateContent) !== atCheckpoint) return null;
+    if (stateContent === null || constructionCheckpointsApply(stateContent) !== atCheckpoint)
+      return null;
     const changed = broughtFilesChanged(projectDir, stateContent, unit);
     if (changed === null) return null;
-    const names = changed.files.map((file) => `${file.deleted ? "-" : "~"}${file.repo}/${file.path}`).sort();
-    const key = `${changed.attempt}\u0000${names.join("\u0000")}`;
+    const names = changed.files
+      .map((file) => `${file.deleted ? '-' : '~'}${file.repo}/${file.path}`)
+      .sort();
+    const key = `${changed.attempt}\u0000${names.join('\u0000')}`;
     if (session && personLineHeard(projectDir, session, key)) return null;
     return { line: broughtFilesLine(withWayBack(projectDir, changed.files)), key };
   } catch {
@@ -809,9 +997,14 @@ export function unheardBroughtFilesLine(
 // or in a shared file its marked part, with the person's part as `before` has
 // it (git's copy of the file; null when there is none, and then which part
 // changed cannot be told). writtenByInstall and ownFilesToCommit both ask it.
-function holdsInstallWrite(record: InstallRecord, path: string, bytes: Buffer, before: () => string | null): boolean {
+function holdsInstallWrite(
+  record: InstallRecord,
+  path: string,
+  bytes: Buffer,
+  before: () => string | null,
+): boolean {
   if (wholeAsInstalled(record, path, bytes)) return true;
-  const text = bytes.toString("utf-8");
+  const text = bytes.toString('utf-8');
   for (const { marker, hash } of record.parts.get(path) ?? []) {
     const now = markedPart(path, text, marker);
     if (now?.block == null || !holdsRecordedWrite(now.block, hash)) continue;
@@ -837,9 +1030,19 @@ function newRootFilesOf(projectDir: string, record: InstallRecord): string[] {
   // every file of it is new, so none is offered.
   const atHead = record.harnessDirs.map((dir) => {
     try {
-      const head = git(projectDir, ["cat-file", "blob", `HEAD:./${dir}/tools/data/aidlc-manifest.json`]);
-      const parts = head === null ? null : (JSON.parse(head.toString("utf-8")) as { rootContributions?: unknown }).rootContributions;
-      return head === null ? null : Object.keys(typeof parts === "object" && parts !== null ? parts : {});
+      const head = git(projectDir, [
+        'cat-file',
+        'blob',
+        `HEAD:./${dir}/tools/data/aidlc-manifest.json`,
+      ]);
+      const parts =
+        head === null
+          ? null
+          : (JSON.parse(head.toString('utf-8')) as { rootContributions?: unknown })
+              .rootContributions;
+      return head === null
+        ? null
+        : Object.keys(typeof parts === 'object' && parts !== null ? parts : {});
     } catch {
       return null;
     }
@@ -849,14 +1052,19 @@ function newRootFilesOf(projectDir: string, record: InstallRecord): string[] {
   const found: string[] = [];
   for (const path of record.parts.keys()) {
     // Untracked and not ignored: git lists it among the others.
-    if (path.includes("/") || known.has(path) || !git(projectDir, ["ls-files", "--others", "--exclude-standard", "--", path])?.length) continue;
+    if (
+      path.includes('/') ||
+      known.has(path) ||
+      !git(projectDir, ['ls-files', '--others', '--exclude-standard', '--', path])?.length
+    )
+      continue;
     try {
       if (!lstatSync(join(projectDir, path)).isFile()) continue;
     } catch {
       continue;
     }
     const bytes = bytesNow(projectDir, path);
-    if (bytes !== null && holdsInstallWrite(record, path, bytes, () => "")) found.push(path);
+    if (bytes !== null && holdsInstallWrite(record, path, bytes, () => '')) found.push(path);
   }
   return found.sort();
 }
@@ -865,12 +1073,14 @@ function newRootFilesOf(projectDir: string, record: InstallRecord): string[] {
 // null when either is not an object.
 function changedTopKeys(text: string, before: string): string[] | null {
   const object = (value: unknown): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null && !Array.isArray(value);
+    typeof value === 'object' && value !== null && !Array.isArray(value);
   const now = jsoncDocumentValue(text);
-  const was = before === "" ? {} : jsoncDocumentValue(before);
+  const was = before === '' ? {} : jsoncDocumentValue(before);
   if (!object(now) || !object(was)) return null;
-  const hash = (value: unknown): string => value === undefined ? "" : jsonEntryHash(value);
-  return [...new Set([...Object.keys(now), ...Object.keys(was)])].filter((key) => hash(now[key]) !== hash(was[key]));
+  const hash = (value: unknown): string => (value === undefined ? '' : jsonEntryHash(value));
+  return [...new Set([...Object.keys(now), ...Object.keys(was)])].filter(
+    (key) => hash(now[key]) !== hash(was[key]),
+  );
 }
 
 /**
@@ -897,31 +1107,43 @@ export function ownFilesToCommit(
   const commit: string[] = [];
   const left: string[] = [];
   const held: string[] = [];
-  if (git(projectDir, ["rev-parse", "--verify", "--quiet", "HEAD"]) === null) return { commit, left, held };
+  if (git(projectDir, ['rev-parse', '--verify', '--quiet', 'HEAD']) === null)
+    return { commit, left, held };
   const record = installRecord(projectDir);
-  const text = (out: Buffer | null): string[] => out?.toString("utf-8").split("\0").filter(Boolean) ?? [];
+  const text = (out: Buffer | null): string[] =>
+    out?.toString('utf-8').split('\0').filter(Boolean) ?? [];
   const status = new Map<string, string>();
-  const diff = text(git(projectDir, ["diff", "--name-status", "-z", "--no-renames", "--relative", "HEAD"]));
+  const diff = text(
+    git(projectDir, ['diff', '--name-status', '-z', '--no-renames', '--relative', 'HEAD']),
+  );
   for (let at = 0; at + 1 < diff.length; at += 2) status.set(diff[at + 1], diff[at]);
   const tracked = new Map<string, boolean>();
   const folderTracked = (folder: string): boolean => {
-    if (!tracked.has(folder)) tracked.set(folder, (git(projectDir, ["ls-files", "--", folder])?.length ?? 0) > 0);
+    if (!tracked.has(folder))
+      tracked.set(folder, (git(projectDir, ['ls-files', '--', folder])?.length ?? 0) > 0);
     return tracked.get(folder) ?? false;
   };
-  for (const path of text(git(projectDir, ["ls-files", "--others", "--exclude-standard", "-z"]))) {
-    const slash = path.indexOf("/");
-    if (slash > 0 && folderTracked(path.slice(0, slash))) status.set(path, "?");
+  for (const path of text(git(projectDir, ['ls-files', '--others', '--exclude-standard', '-z']))) {
+    const slash = path.indexOf('/');
+    if (slash > 0 && folderTracked(path.slice(0, slash))) status.set(path, '?');
   }
-  for (const path of newRootFilesOf(projectDir, record)) status.set(path, "?");
-  const atHead = (path: string): string | null => git(projectDir, ["cat-file", "blob", `HEAD:./${path}`])?.toString("utf-8") ?? null;
-  const headRecords = new Map(record.harnessDirs.map((dir) => {
-    try {
-      const files = (JSON.parse(atHead(`${dir}/tools/data/aidlc-manifest.json`) ?? "{}") as { files?: Record<string, unknown> }).files;
-      return [dir, typeof files === "object" && files !== null ? files : {}] as const;
-    } catch {
-      return [dir, {}] as const;
-    }
-  }));
+  for (const path of newRootFilesOf(projectDir, record)) status.set(path, '?');
+  const atHead = (path: string): string | null =>
+    git(projectDir, ['cat-file', 'blob', `HEAD:./${path}`])?.toString('utf-8') ?? null;
+  const headRecords = new Map(
+    record.harnessDirs.map((dir) => {
+      try {
+        const files = (
+          JSON.parse(atHead(`${dir}/tools/data/aidlc-manifest.json`) ?? '{}') as {
+            files?: Record<string, unknown>;
+          }
+        ).files;
+        return [dir, typeof files === 'object' && files !== null ? files : {}] as const;
+      } catch {
+        return [dir, {}] as const;
+      }
+    }),
+  );
   const generated = new Map<string, string>();
   for (const dir of record.harnessDirs) {
     for (const path of unbaselinedGenerated(dir)) generated.set(path, dir);
@@ -932,36 +1154,48 @@ export function ownFilesToCommit(
   // and scope files too; they wait while one of those is not in this commit.
   const derived: string[] = [];
   for (const [path, code] of [...status].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
-    if (path.startsWith("aidlc/")) continue;
+    if (path.startsWith('aidlc/')) continue;
     const dir = generated.get(path);
-    const bytes = code === "D" ? null : bytesNow(projectDir, path);
+    const bytes = code === 'D' ? null : bytesNow(projectDir, path);
     const keysAsHead = (allowed: (key: string) => boolean): boolean => {
-      const changed = bytes === null ? null : changedTopKeys(bytes.toString("utf-8"), atHead(path) ?? "");
+      const changed =
+        bytes === null ? null : changedTopKeys(bytes.toString('utf-8'), atHead(path) ?? '');
       return changed?.every(allowed) === true;
     };
     let ours: boolean;
-    if (record.harnessDirs.some((harness) => path === `${harness}/tools/data/aidlc-manifest.json`)) {
+    if (
+      record.harnessDirs.some((harness) => path === `${harness}/tools/data/aidlc-manifest.json`)
+    ) {
       ours = bytes !== null;
-    } else if (dir !== undefined && path.endsWith("/tools/data/harness.json")) {
+    } else if (dir !== undefined && path.endsWith('/tools/data/harness.json')) {
       // The keys a refresh takes from the release; the team's own (plugins, providers, trust) stay as HEAD has them.
       // ponytail: no hash is kept of this file, so an identity key hand-edited after the refresh goes in with it.
       ours = keysAsHead((key) => HARNESS_IDENTITY_KEYS.has(key));
-    } else if (dir !== undefined && (path.endsWith("/stage-graph.json") || path.endsWith("/scope-grid.json") || path.endsWith("/tables.md"))) {
+    } else if (
+      dir !== undefined &&
+      (path.endsWith('/stage-graph.json') ||
+        path.endsWith('/scope-grid.json') ||
+        path.endsWith('/tables.md'))
+    ) {
       derived.push(path);
       continue;
     } else if (record.whole.has(path) || record.parts.has(path)) {
       const merged = record.merged.has(path);
       if (merged && changedBefore?.(path) === true) held.push(path);
-      ours = bytes !== null && holdsInstallWrite(record, path, bytes, () => atHead(path) ?? "") &&
+      ours =
+        bytes !== null &&
+        holdsInstallWrite(record, path, bytes, () => atHead(path) ?? '') &&
         (!merged || changedBefore?.(path) === false);
     } else if (record.unhashed.has(path) || dir !== undefined) {
       ours = false;
-    } else if (code === "D") {
+    } else if (code === 'D') {
       // A file a refresh removed: the last commit's record lists it, and HEAD holds what it wrote.
-      const harness = record.harnessDirs.find((name) => typeof headRecords.get(name)?.[path] === "string");
+      const harness = record.harnessDirs.find(
+        (name) => typeof headRecords.get(name)?.[path] === 'string',
+      );
       const hash = harness === undefined ? undefined : headRecords.get(harness)?.[path];
-      const blob = git(projectDir, ["cat-file", "blob", `HEAD:./${path}`]);
-      if (typeof hash !== "string" || blob === null) continue;
+      const blob = git(projectDir, ['cat-file', 'blob', `HEAD:./${path}`]);
+      if (typeof hash !== 'string' || blob === null) continue;
       ours = holdsRecordedWrite(blob, hash);
     } else {
       continue;
@@ -969,13 +1203,19 @@ export function ownFilesToCommit(
     (ours ? commit : left).push(path);
   }
   const sources = (harness: string): boolean =>
-    [...status.keys()].some((path) =>
-      (path.startsWith(`${harness}/aidlc-common/stages/`) || path.startsWith(`${harness}/scopes/`)) && !commit.includes(path)
+    [...status.keys()].some(
+      (path) =>
+        (path.startsWith(`${harness}/aidlc-common/stages/`) ||
+          path.startsWith(`${harness}/scopes/`)) &&
+        !commit.includes(path),
     ) || left.includes(`${harness}/tools/data/harness.json`);
-  const composed = (git(projectDir, ["status", "--porcelain", "-uall", "--", "aidlc/scopes"])?.length ?? 0) > 0;
+  const composed =
+    (git(projectDir, ['status', '--porcelain', '-uall', '--', 'aidlc/scopes'])?.length ?? 0) > 0;
   for (const path of derived) {
-    const harness = generated.get(path) ?? "";
-    (composed || sources(harness) || bytesNow(projectDir, path) === null ? left : commit).push(path);
+    const harness = generated.get(path) ?? '';
+    (composed || sources(harness) || bytesNow(projectDir, path) === null ? left : commit).push(
+      path,
+    );
   }
   commit.push(...reposMoveToCommit(projectDir));
   return { commit, left, held };
