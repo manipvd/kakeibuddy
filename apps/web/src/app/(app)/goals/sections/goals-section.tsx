@@ -1,28 +1,48 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type CreateGoalInput, type Goal, type UpdateGoalInput } from '@kbuddy/types';
-import { Alert, Button, buttonClasses, Card, Dialog, useToast } from '@kbuddy/ui-web';
+import {
+  GOAL_STATUSES,
+  type Account,
+  type CreateGoalInput,
+  type Goal,
+  type GoalStatus,
+  type UpdateGoalInput,
+} from '@kbuddy/types';
+import { Alert, Button, buttonClasses, Card, Dialog, SelectField, useToast } from '@kbuddy/ui-web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Target, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { EmptyState } from '@/components/common/empty-state';
+import { ColorField } from '@/components/common/forms/color-field';
 import { Form } from '@/components/common/forms/form';
 import { FormTextField } from '@/components/common/forms/form-text-field';
+import { IconField } from '@/components/common/forms/icon-field';
 import { PageHeading } from '@/components/common/page-heading';
 import { usePortal } from '@/components/portal-shell';
 import { api, errorMessage, queryKeys } from '@/lib/api';
 import { formatMinor, minorToInput, parseMinor } from '@/lib/money';
+
+const STATUS_LABELS: Record<GoalStatus, string> = {
+  active: 'Active',
+  reached: 'Reached',
+  archived: 'Archived',
+};
 
 const goalFormSchema = z
   .object({
     name: z.string().trim().min(1, 'Name is required').max(120),
     target: z.string().trim().min(1, 'Target is required'),
     saved: z.string().trim(),
+    currency: z.string().regex(/^[A-Za-z]{3}$/, 'Use a 3-letter code like USD'),
     targetDate: z.string(),
+    linkedAccountId: z.string(),
+    status: z.enum(GOAL_STATUSES),
+    color: z.string(),
+    icon: z.string(),
   })
   .superRefine((values, ctx) => {
     if (!parseMinor(values.target)) {
@@ -49,29 +69,36 @@ const goalFormSchema = z
   });
 type GoalFormValues = z.infer<typeof goalFormSchema>;
 
-const toFormValues = (goal: Goal | null): GoalFormValues => ({
+const toFormValues = (goal: Goal | null, fallbackCurrency: string): GoalFormValues => ({
   name: goal?.name ?? '',
   target: goal ? minorToInput(goal.targetMinor) : '',
   saved: goal ? minorToInput(goal.savedMinor) : '',
+  currency: goal?.currency ?? fallbackCurrency,
   targetDate: goal?.targetDate ?? '',
+  linkedAccountId: goal?.linkedAccountId ?? '',
+  status: goal?.status ?? 'active',
+  color: goal?.color ?? '#0f766e',
+  icon: goal?.icon ?? 'target',
 });
 
 function GoalForm({
   goal,
   orgId,
   workspaceId,
+  accounts,
   onDone,
 }: {
   goal: Goal | null;
   orgId: string;
   workspaceId: string;
+  accounts: Account[];
   onDone: () => void;
 }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const form = useForm<GoalFormValues>({
     resolver: zodResolver(goalFormSchema),
-    defaultValues: toFormValues(goal),
+    defaultValues: toFormValues(goal, accounts[0]?.currency ?? 'USD'),
   });
 
   const save = useMutation({
@@ -80,24 +107,24 @@ function GoalForm({
       const savedMinor = values.saved.trim()
         ? Math.round(Number(values.saved.trim()) * 100)
         : undefined;
+      const shared = {
+        name: values.name,
+        targetMinor,
+        currency: values.currency.toUpperCase(),
+        targetDate: values.targetDate || null,
+        linkedAccountId: values.linkedAccountId || null,
+        color: values.color,
+        icon: values.icon,
+        ...(savedMinor !== undefined && { savedMinor }),
+      };
       if (goal) {
         return api.budget.updateGoal(orgId, workspaceId, goal.id, {
-          name: values.name,
-          targetMinor,
-          targetDate: values.targetDate || null,
-          currency: goal.currency,
-          color: goal.color,
-          icon: goal.icon,
-          ...(savedMinor !== undefined && { savedMinor }),
+          ...shared,
+          status: values.status,
         } satisfies UpdateGoalInput);
       }
       return api.budget.createGoal(orgId, workspaceId, {
-        name: values.name,
-        targetMinor,
-        targetDate: values.targetDate || null,
-        currency: 'USD',
-        color: '#0f766e',
-        icon: 'target',
+        ...shared,
       } satisfies CreateGoalInput);
     },
     onSuccess: () => {
@@ -126,7 +153,76 @@ function GoalForm({
           placeholder="0.00"
         />
       </div>
-      <FormTextField<GoalFormValues> label="Target date" name="targetDate" type="date" />
+      <div className="grid grid-cols-2 gap-3">
+        <FormTextField<GoalFormValues>
+          label="Currency"
+          name="currency"
+          maxLength={3}
+          placeholder="USD"
+          required
+        />
+        <FormTextField<GoalFormValues> label="Target date" name="targetDate" type="date" />
+      </div>
+      <Controller
+        control={form.control}
+        name="linkedAccountId"
+        render={({ field, fieldState }) => (
+          <SelectField
+            label="Linked account"
+            placeholder="None"
+            value={field.value}
+            onValueChange={field.onChange}
+            error={fieldState.error?.message}
+            options={[
+              { value: '', label: 'None' },
+              ...accounts
+                .filter((a) => a.isActive)
+                .map((a) => ({ value: a.id, label: `${a.name} (${a.currency})` })),
+            ]}
+          />
+        )}
+      />
+      {goal && (
+        <Controller
+          control={form.control}
+          name="status"
+          render={({ field, fieldState }) => (
+            <SelectField
+              label="Status"
+              value={field.value}
+              onValueChange={field.onChange}
+              error={fieldState.error?.message}
+              options={GOAL_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
+            />
+          )}
+        />
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        <Controller
+          control={form.control}
+          name="color"
+          render={({ field, fieldState }) => (
+            <ColorField
+              label="Color"
+              value={field.value}
+              onValueChange={field.onChange}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
+        <Controller
+          control={form.control}
+          name="icon"
+          render={({ field, fieldState }) => (
+            <IconField
+              label="Icon"
+              value={field.value}
+              onValueChange={field.onChange}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
+      </div>
       <div className="flex justify-end gap-3">
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
@@ -151,6 +247,11 @@ export function GoalsSection() {
   const goals = useQuery({
     queryKey: queryKeys.budget.goals(organizationId, workspaceId),
     queryFn: () => api.budget.goals(organizationId, workspaceId),
+    enabled: !!organizationId && !!workspaceId,
+  });
+  const accounts = useQuery({
+    queryKey: queryKeys.finance.accounts(organizationId, workspaceId),
+    queryFn: () => api.finance.accounts(organizationId, workspaceId),
     enabled: !!organizationId && !!workspaceId,
   });
 
@@ -252,8 +353,11 @@ export function GoalsSection() {
               </div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
                 <div
-                  className={`h-full rounded-full ${reached ? 'bg-emerald-500' : 'bg-teal-500'}`}
-                  style={{ width: `${pct}%` }}
+                  className={`h-full rounded-full ${reached ? 'bg-emerald-500' : ''}`}
+                  style={{
+                    width: `${pct}%`,
+                    ...(reached ? {} : { backgroundColor: goal.color }),
+                  }}
                 />
               </div>
             </Card>
@@ -272,6 +376,7 @@ export function GoalsSection() {
             goal={dialog.goal}
             orgId={organizationId}
             workspaceId={workspaceId}
+            accounts={accounts.data ?? []}
             onDone={() => setDialog({ open: false, goal: null })}
           />
         )}

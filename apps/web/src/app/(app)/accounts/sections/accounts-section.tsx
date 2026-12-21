@@ -8,7 +8,16 @@ import {
   type CreateAccountInput,
   type UpdateAccountInput,
 } from '@kbuddy/types';
-import { Alert, Button, buttonClasses, Card, Dialog, SelectField, useToast } from '@kbuddy/ui-web';
+import {
+  Alert,
+  Button,
+  buttonClasses,
+  Card,
+  CheckboxField,
+  Dialog,
+  SelectField,
+  useToast,
+} from '@kbuddy/ui-web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Landmark, Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
@@ -16,8 +25,10 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { EmptyState } from '@/components/common/empty-state';
+import { ColorField } from '@/components/common/forms/color-field';
 import { Form } from '@/components/common/forms/form';
 import { FormTextField } from '@/components/common/forms/form-text-field';
+import { IconField, iconPreset } from '@/components/common/forms/icon-field';
 import { PageHeading } from '@/components/common/page-heading';
 import { usePortal } from '@/components/portal-shell';
 import { api, errorMessage, queryKeys } from '@/lib/api';
@@ -44,17 +55,39 @@ const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   other: 'Other',
 };
 
-const accountFormSchema = z.object({
-  name: z.string().trim().min(1, 'Name is required').max(120),
-  type: z.enum(ACCOUNT_TYPES),
-  institution: z.string().trim().max(120),
-  balance: z
-    .string()
-    .trim()
-    .regex(/^\d+(\.\d{1,2})?$/, 'Enter an amount like 120.50'),
-  currency: z.string().regex(/^[A-Za-z]{3}$/, 'Use a 3-letter code like USD'),
-  notes: z.string().max(2000),
-});
+const amountPattern = /^\d+(\.\d{1,2})?$/;
+
+const accountFormSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Name is required').max(120),
+    type: z.enum(ACCOUNT_TYPES),
+    institution: z.string().trim().max(120),
+    balance: z.string().trim().regex(amountPattern, 'Enter an amount like 120.50'),
+    currency: z.string().regex(/^[A-Za-z]{3}$/, 'Use a 3-letter code like USD'),
+    creditLimit: z.string().trim(),
+    interestRate: z.string().trim(),
+    color: z.string(),
+    icon: z.string(),
+    includeInNetWorth: z.boolean(),
+    excludeFromStats: z.boolean(),
+    notes: z.string().max(2000),
+  })
+  .superRefine((values, ctx) => {
+    if (values.creditLimit && !amountPattern.test(values.creditLimit)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['creditLimit'],
+        message: 'Enter an amount like 5000.00',
+      });
+    }
+    if (values.interestRate && !/^\d+(\.\d{1,2})?$/.test(values.interestRate)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['interestRate'],
+        message: 'Enter a percent like 8.5',
+      });
+    }
+  });
 type AccountFormValues = z.infer<typeof accountFormSchema>;
 
 const toFormValues = (account: Account | null): AccountFormValues => ({
@@ -63,6 +96,12 @@ const toFormValues = (account: Account | null): AccountFormValues => ({
   institution: account?.institution ?? '',
   balance: account ? minorToInput(account.balanceMinor) : '0',
   currency: account?.currency ?? 'USD',
+  creditLimit: account?.creditLimitMinor != null ? minorToInput(account.creditLimitMinor) : '',
+  interestRate: account?.interestRateBps != null ? String(account.interestRateBps / 100) : '',
+  color: account?.color ?? '#0f766e',
+  icon: account?.icon ?? 'wallet',
+  includeInNetWorth: account?.includeInNetWorth ?? true,
+  excludeFromStats: account?.excludeFromStats ?? false,
   notes: account?.notes ?? '',
 });
 
@@ -91,11 +130,13 @@ function AccountForm({
         institution: values.institution || null,
         balanceMinor: Math.round(Number(values.balance) * 100),
         currency: values.currency.toUpperCase(),
+        creditLimitMinor: values.creditLimit ? Math.round(Number(values.creditLimit) * 100) : null,
+        interestRateBps: values.interestRate ? Math.round(Number(values.interestRate) * 100) : null,
+        color: values.color,
+        icon: values.icon,
+        includeInNetWorth: values.includeInNetWorth,
+        excludeFromStats: values.excludeFromStats,
         notes: values.notes || null,
-        color: account?.color ?? '#64748b',
-        icon: account?.icon ?? 'wallet',
-        includeInNetWorth: account?.includeInNetWorth ?? true,
-        excludeFromStats: account?.excludeFromStats ?? false,
       };
       return account
         ? api.finance.updateAccount(orgId, workspaceId, account.id, {
@@ -156,6 +197,72 @@ function AccountForm({
           required
         />
       </div>
+      <div className="grid grid-cols-2 gap-3">
+        <FormTextField<AccountFormValues>
+          label="Credit limit"
+          name="creditLimit"
+          inputMode="decimal"
+          placeholder="Optional"
+        />
+        <FormTextField<AccountFormValues>
+          label="Interest rate %"
+          name="interestRate"
+          inputMode="decimal"
+          placeholder="Optional"
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Controller
+          control={form.control}
+          name="color"
+          render={({ field, fieldState }) => (
+            <ColorField
+              label="Color"
+              value={field.value}
+              onValueChange={field.onChange}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
+        <Controller
+          control={form.control}
+          name="icon"
+          render={({ field, fieldState }) => (
+            <IconField
+              label="Icon"
+              value={field.value}
+              onValueChange={field.onChange}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Controller
+          control={form.control}
+          name="includeInNetWorth"
+          render={({ field }) => (
+            <CheckboxField
+              label="Include in net worth"
+              hint="Count this balance toward your total net worth."
+              checked={field.value}
+              onChange={field.onChange}
+            />
+          )}
+        />
+        <Controller
+          control={form.control}
+          name="excludeFromStats"
+          render={({ field }) => (
+            <CheckboxField
+              label="Exclude from statistics"
+              hint="Leave this account out of spending and income reports."
+              checked={field.value}
+              onChange={field.onChange}
+            />
+          )}
+        />
+      </div>
       <FormTextField<AccountFormValues> label="Notes" name="notes" />
       <div className="flex justify-end gap-3">
         <Button type="button" variant="ghost" onClick={onDone}>
@@ -166,6 +273,15 @@ function AccountForm({
         </Button>
       </div>
     </Form>
+  );
+}
+
+function AccountIconBadge({ icon, color }: { icon: string; color: string }) {
+  const Icon = iconPreset(icon);
+  return (
+    <span className="mini-icon mt-0.5 shrink-0" style={{ color, borderColor: color }} aria-hidden>
+      <Icon size={15} />
+    </span>
   );
 }
 
@@ -274,13 +390,17 @@ export function AccountsSection() {
         {accounts.data?.map((account) => (
           <Card key={account.id} className={account.isActive ? '' : 'opacity-60'}>
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="truncate text-sm font-semibold">{account.name}</h3>
-                <p className="text-xs text-slate-500">
-                  {ACCOUNT_TYPE_LABELS[account.type]}
-                  {account.institution ? ` · ${account.institution}` : ''}
-                  {!account.isActive && ' · archived'}
-                </p>
+              <div className="flex min-w-0 items-start gap-2.5">
+                <AccountIconBadge icon={account.icon} color={account.color} />
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-semibold">{account.name}</h3>
+                  <p className="text-xs text-slate-500">
+                    {ACCOUNT_TYPE_LABELS[account.type]}
+                    {account.institution ? ` · ${account.institution}` : ''}
+                    {!account.isActive && ' · archived'}
+                    {account.excludeFromStats ? ' · excluded from stats' : ''}
+                  </p>
+                </div>
               </div>
               <div className="flex shrink-0 gap-1">
                 <button

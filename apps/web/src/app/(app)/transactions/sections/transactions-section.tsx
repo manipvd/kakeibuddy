@@ -48,6 +48,7 @@ const transactionFormSchema = z
       z.object({
         categoryId: z.string(),
         amount: z.string().trim(),
+        notes: z.string().max(1000),
       }),
     ),
   })
@@ -131,6 +132,7 @@ const toFormValues = (tx: Transaction | null): TransactionFormValues => ({
   splits: (tx?.splits ?? []).map((split) => ({
     categoryId: split.categoryId,
     amount: minorToInput(split.amountMinor),
+    notes: split.notes ?? '',
   })),
 });
 
@@ -178,7 +180,7 @@ function TransactionForm({
           ? values.splits.map((split) => ({
               categoryId: split.categoryId,
               amountMinor: parseMinor(split.amount)!,
-              notes: null,
+              notes: split.notes || null,
             }))
           : undefined;
       const shared = {
@@ -283,45 +285,52 @@ function TransactionForm({
               variant="ghost"
               size="sm"
               disabled={splitFields.fields.length >= 50}
-              onClick={() => splitFields.append({ categoryId: '', amount: '' })}
+              onClick={() => splitFields.append({ categoryId: '', amount: '', notes: '' })}
             >
               <Plus size={14} /> Add split
             </Button>
           </div>
           {splitFields.fields.map((field, index) => (
-            <div key={field.id} className="flex items-end gap-2">
-              <div className="min-w-0 flex-1">
-                <Controller
-                  control={form.control}
-                  name={`splits.${index}.categoryId`}
-                  render={({ field: f, fieldState }) => (
-                    <SelectField
-                      label="Category"
-                      placeholder="Pick a category"
-                      value={f.value}
-                      onValueChange={f.onChange}
-                      error={fieldState.error?.message}
-                      options={categoryOptions}
-                    />
-                  )}
-                />
+            <div key={field.id} className="flex flex-col gap-1">
+              <div className="flex items-end gap-2">
+                <div className="min-w-0 flex-1">
+                  <Controller
+                    control={form.control}
+                    name={`splits.${index}.categoryId`}
+                    render={({ field: f, fieldState }) => (
+                      <SelectField
+                        label="Category"
+                        placeholder="Pick a category"
+                        value={f.value}
+                        onValueChange={f.onChange}
+                        error={fieldState.error?.message}
+                        options={categoryOptions}
+                      />
+                    )}
+                  />
+                </div>
+                <div className="w-28 shrink-0">
+                  <FormTextField<TransactionFormValues>
+                    label="Amount"
+                    name={`splits.${index}.amount`}
+                    inputMode="decimal"
+                    placeholder="0.00"
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="icon-button mb-0.5 shrink-0"
+                  aria-label="Remove split"
+                  onClick={() => splitFields.remove(index)}
+                >
+                  <X size={15} />
+                </button>
               </div>
-              <div className="w-28 shrink-0">
-                <FormTextField<TransactionFormValues>
-                  label="Amount"
-                  name={`splits.${index}.amount`}
-                  inputMode="decimal"
-                  placeholder="0.00"
-                />
-              </div>
-              <button
-                type="button"
-                className="icon-button mb-0.5 shrink-0"
-                aria-label="Remove split"
-                onClick={() => splitFields.remove(index)}
-              >
-                <X size={15} />
-              </button>
+              <FormTextField<TransactionFormValues>
+                label="Split note (optional)"
+                name={`splits.${index}.notes`}
+                placeholder="e.g. groceries part"
+              />
             </div>
           ))}
           {splitMode && splitRemaining !== null && (

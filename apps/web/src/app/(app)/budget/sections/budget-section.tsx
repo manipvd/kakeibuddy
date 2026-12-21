@@ -67,6 +67,7 @@ const budgetFormSchema = z
     kakeiboPillar: z.enum(KAKEIBO_PILLARS).or(z.literal('')),
     categoryId: z.string(),
     amount: z.string().trim().min(1, 'Amount is required'),
+    currency: z.string().trim(),
   })
   .superRefine((values, ctx) => {
     if (!parseMinor(values.amount)) {
@@ -90,6 +91,13 @@ const budgetFormSchema = z
         message: 'Pick a category',
       });
     }
+    if (values.currency && !/^[A-Za-z]{3}$/.test(values.currency)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['currency'],
+        message: 'Use a 3-letter code like USD',
+      });
+    }
   });
 type BudgetFormValues = z.infer<typeof budgetFormSchema>;
 
@@ -107,6 +115,7 @@ function BudgetForm({
   orgId,
   workspaceId,
   categories,
+  fallbackCurrency,
   onDone,
 }: {
   budget: BudgetProgress | null;
@@ -114,6 +123,7 @@ function BudgetForm({
   orgId: string;
   workspaceId: string;
   categories: Category[];
+  fallbackCurrency: string;
   onDone: () => void;
 }) {
   const toast = useToast();
@@ -125,10 +135,11 @@ function BudgetForm({
       kakeiboPillar: budget?.budget.kakeiboPillar ?? '',
       categoryId: budget?.budget.categoryId ?? '',
       amount: budget ? String(budget.budget.limitMinor / 100) : '',
+      currency: budget?.budget.currency ?? fallbackCurrency,
     },
   });
   const scope = useWatch({ control: form.control, name: 'scope' });
-  const currency = budget?.budget.currency ?? 'USD';
+  const currency = budget?.budget.currency ?? fallbackCurrency;
   const expenseCategories = categories.filter((c) => c.isActive && c.type === 'expense');
 
   const save = useMutation({
@@ -139,6 +150,7 @@ function BudgetForm({
         categoryId: values.scope === 'category' ? values.categoryId : null,
         kakeiboPillar: values.scope === 'pillar' ? (values.kakeiboPillar as KakeiboPillar) : null,
         limitMinor: parseMinor(values.amount)!,
+        ...(values.currency.trim() && { currency: values.currency.trim().toUpperCase() }),
       };
       return api.budget.upsert(orgId, workspaceId, input);
     },
@@ -214,13 +226,21 @@ function BudgetForm({
           )}
         />
       )}
-      <FormTextField<BudgetFormValues>
-        label={`Limit (${currency})`}
-        name="amount"
-        inputMode="decimal"
-        placeholder="0.00"
-        required
-      />
+      <div className="grid grid-cols-2 gap-3">
+        <FormTextField<BudgetFormValues>
+          label={`Limit (${currency})`}
+          name="amount"
+          inputMode="decimal"
+          placeholder="0.00"
+          required
+        />
+        <FormTextField<BudgetFormValues>
+          label="Currency"
+          name="currency"
+          maxLength={3}
+          placeholder="USD"
+        />
+      </div>
       <div className="flex justify-end gap-3">
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
@@ -456,6 +476,7 @@ export function BudgetSection() {
             orgId={organizationId}
             workspaceId={workspaceId}
             categories={cats}
+            fallbackCurrency={summary?.currency ?? 'USD'}
             onDone={() => setDialog({ open: false, budget: null })}
           />
         )}
