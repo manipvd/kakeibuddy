@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   currency TEXT NOT NULL DEFAULT 'USD',
   credit_limit_minor INTEGER,
   interest_rate_bps INTEGER,
-  color TEXT NOT NULL DEFAULT '#64748b',
+  color TEXT NOT NULL DEFAULT '#78716c',
   icon TEXT NOT NULL DEFAULT 'wallet',
   notes TEXT,
   include_in_net_worth INTEGER NOT NULL DEFAULT 1,
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS categories (
   type TEXT NOT NULL,
   parent_id TEXT,
   icon TEXT NOT NULL DEFAULT 'tag',
-  color TEXT NOT NULL DEFAULT '#64748b',
+  color TEXT NOT NULL DEFAULT '#78716c',
   kakeibo_pillar TEXT,
   is_system INTEGER NOT NULL DEFAULT 0,
   is_active INTEGER NOT NULL DEFAULT 1,
@@ -137,7 +137,7 @@ async function seedSystemCategories(db: SQLite.SQLiteDatabase) {
     await db.runAsync(
       `INSERT INTO categories
         (id, name, type, icon, color, kakeibo_pillar, is_system, sort_order, created_at, updated_at)
-       VALUES (?, ?, ?, 'tag', '#64748b', ?, 1, ?, ?, ?)`,
+       VALUES (?, ?, ?, 'tag', '#78716c', ?, 1, ?, ?, ?)`,
       Crypto.randomUUID(),
       c.name,
       c.type,
