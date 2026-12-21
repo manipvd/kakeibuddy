@@ -36,6 +36,11 @@ the memory files win for workflow practice.
 - Tenancy: a household is an organization; a ledger is a workspace. Household-scoped
   authorization goes through organization-service; non-members get 404, not 403.
 - Categories may carry a `kakeiboPillar` (`needs`/`wants`/`cultural`/`unexpected`).
+- Loan accounts (type `loan`/`credit_line`/`mortgage`) carry a **negative** balance =
+  amount still owed; create them with a negative opening balance equal to the principal.
+  Marking a loan installment paid posts a finance `transfer` from a funding account into
+  the loan account (balance rises toward zero); unmarking deletes that transaction. The
+  schedule entry stores `paidFromAccountId`/`transactionId` for traceability.
 
 ## Service-to-service calls
 
