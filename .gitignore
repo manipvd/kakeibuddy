@@ -48,4 +48,6 @@ aidlc/diagnostics/
 .aidlc/worktree-meta.json
 .aidlc/base-source-listing.tsv
 .claude/settings.local.json
+aidlc/.aidlc-cursor-subagents/
+aidlc/.aidlc-cursor-subagent-*.json
 # END AI-DLC:gitignore

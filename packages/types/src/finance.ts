@@ -33,8 +33,64 @@ export type CategoryType = (typeof CATEGORY_TYPES)[number];
 export const KAKEIBO_PILLARS = ['needs', 'wants', 'cultural', 'unexpected'] as const;
 export type KakeiboPillar = (typeof KAKEIBO_PILLARS)[number];
 
-export const TRANSACTION_TYPES = ['expense', 'income', 'transfer'] as const;
+export const TRANSACTION_TYPES = [
+  'expense',
+  'income',
+  'transfer',
+  'refund',
+  'savings',
+  'investment',
+] as const;
 export type TransactionType = (typeof TRANSACTION_TYPES)[number];
+
+/** How a transaction ended up on a trip: date-matched, picked by the user, or deliberately excluded. */
+export const TRIP_ASSIGNMENTS = ['auto', 'manual', 'exempted'] as const;
+export type TripAssignment = (typeof TRIP_ASSIGNMENTS)[number];
+
+/** A person travelling with the user — used for bill-split context on the trip. */
+export interface TripPerson {
+  id: string;
+  name: string;
+  avatarColor?: string;
+  contactPhone?: string;
+}
+
+export interface Trip {
+  id: string;
+  workspaceId: string;
+  name: string;
+  /** Emoji or short label shown on the trip badge. */
+  icon: string | null;
+  /** ISO dates (YYYY-MM-DD), server-local calendar days. */
+  startDate: string;
+  endDate: string;
+  budgetMinor: number | null;
+  currency: string | null;
+  color: string;
+  notes: string | null;
+  people: TripPerson[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Derived lifecycle state — computed from dates, never stored. */
+export type TripStatus = 'upcoming' | 'active' | 'completed';
+
+export function tripStatus(trip: Pick<Trip, 'startDate' | 'endDate'>, today: string): TripStatus {
+  if (today < trip.startDate) return 'upcoming';
+  if (today > trip.endDate) return 'completed';
+  return 'active';
+}
+
+/** Spend rollup for one trip — powers the trip detail screen. */
+export interface TripSummary {
+  tripId: string;
+  /** Net spend (expenses − refunds) per currency; exempted/excluded transactions are skipped. */
+  spentByCurrency: { currency: string; spentMinor: number }[];
+  transactionCount: number;
+  /** Expense totals per category, split-aware, sorted desc. */
+  categories: { categoryId: string | null; name: string | null; spentMinor: number }[];
+}
 
 export interface Account {
   id: string;
@@ -108,8 +164,22 @@ export interface Transaction {
   labels: string[];
   /** Budget-service goal this transaction contributes to, when set. */
   goalId: string | null;
+  /** Trip this transaction is counted toward, when set. */
+  tripId: string | null;
+  /** How the trip link was made — 'exempted' rows keep tripId but don't count toward the trip. */
+  tripAssignment: TripAssignment | null;
   /** Category-level breakdown for split transactions; empty otherwise. */
   splits: TransactionSplit[];
+  /** Itemized receipt lines for expense/refund transactions. */
+  expenseItems: ExpenseItem[];
+  /** Receipt image metadata (no image data — see the receipts endpoint). */
+  receipts: ReceiptRef[];
+  /** Manually marked as reviewed (e.g. after reconciling against a statement). */
+  isReviewed: boolean;
+  /** Excluded from spending stats, budgets and insights; balance still applies. */
+  excludeFromStats: boolean;
+  /** True when a bill split exists for this transaction. */
+  hasBillSplit: boolean;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
@@ -121,6 +191,27 @@ export interface TransactionSplit {
   categoryId: string;
   amountMinor: number;
   notes: string | null;
+}
+
+/** Receipt line item (e.g. "Coffee ×2") — informational, does not drive balances. */
+export interface ExpenseItem {
+  name: string;
+  priceMinor: number;
+  quantity: number;
+}
+
+/** A receipt image uploaded with a transaction. `dataUrl` is write-only input. */
+export interface ReceiptImage {
+  fileName: string;
+  mimeType: string;
+  dataUrl: string;
+}
+
+/** Receipt metadata returned on transactions — fetch bytes via the receipts endpoint. */
+export interface ReceiptRef {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
 }
 
 export interface Attachment {
@@ -228,6 +319,30 @@ const transactionFields = z.object({
   origin: z.enum(['manual', 'recurring', 'import', 'capture']).optional(),
   labels: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
   goalId: z.string().uuid().nullish(),
+  expenseItems: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(200),
+        priceMinor: z.number().int().nonnegative(),
+        quantity: z.number().int().min(1).max(10000).default(1),
+      }),
+    )
+    .max(100)
+    .optional(),
+  receiptImages: z
+    .array(
+      z.object({
+        fileName: z.string().trim().min(1).max(200),
+        mimeType: z.string().regex(/^image\//),
+        dataUrl: z.string().min(12).max(4_500_000),
+      }),
+    )
+    .max(5)
+    .optional(),
+  isReviewed: z.boolean().optional(),
+  excludeFromStats: z.boolean().optional(),
+  tripId: z.string().uuid().nullish(),
+  tripAssignment: z.enum(TRIP_ASSIGNMENTS).nullish(),
   splits: z
     .array(
       z.object({
@@ -240,13 +355,158 @@ const transactionFields = z.object({
     .optional(),
 });
 
-export const createTransactionSchema = transactionFields.refine(
-  (t) => (t.type === 'transfer' ? !!t.transferAccountId : !t.transferAccountId),
-  { message: 'transferAccountId is required for transfers and forbidden otherwise' },
-);
+export const createTransactionSchema = transactionFields
+  .refine((t) => (t.type === 'transfer' ? !!t.transferAccountId : !t.transferAccountId), {
+    message: 'transferAccountId is required for transfers and forbidden otherwise',
+  })
+  .refine((t) => t.type !== 'savings' || !!t.goalId, {
+    message: 'Savings transactions must link to a goal',
+  });
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
 
 export const updateTransactionSchema = transactionFields
   .omit({ accountId: true, transferAccountId: true, type: true })
   .partial();
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
+
+const tripPersonSchema = z.object({
+  id: z.string().trim().min(1).max(60),
+  name: z.string().trim().min(1).max(120),
+  avatarColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
+  contactPhone: z.string().trim().max(30).nullish(),
+});
+
+const tripFields = z.object({
+  name: z.string().trim().min(1).max(120),
+  icon: z.string().trim().max(16).nullish(),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  budgetMinor: z.number().int().nonnegative().nullish(),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .nullish(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .default('#0f766e'),
+  notes: z.string().max(4000).nullish(),
+  people: z.array(tripPersonSchema).max(30).optional(),
+});
+
+export const createTripSchema = tripFields.refine((t) => t.endDate >= t.startDate, {
+  message: 'End date must be on or after the start date',
+});
+export type CreateTripInput = z.infer<typeof createTripSchema>;
+
+export const updateTripSchema = tripFields
+  .omit({ name: true, startDate: true, endDate: true })
+  .partial()
+  .extend({
+    name: z.string().trim().min(1).max(120).optional(),
+    startDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    endDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+  });
+// Date-order validation happens in the service against the merged row.
+export type UpdateTripInput = z.infer<typeof updateTripSchema>;
+
+// --------------------------------------------------------------- bill split
+
+/** Pseudo item id for the un-itemized remainder (amount − Σ expenseItems). */
+export const MISC_SPLIT_ITEM_ID = '__misc__';
+/** Reserved person id for "me" — that share is always marked settled. */
+export const SELF_SPLIT_PERSON_ID = '__self__';
+
+export const SPLIT_MODES = ['equal', 'share'] as const;
+export type SplitMode = (typeof SPLIT_MODES)[number];
+
+export interface SplitPerson {
+  id: string;
+  name: string;
+  avatarColor?: string;
+  contactPhone?: string;
+}
+
+/** Per-item assignment inside a bill split. `receiptItemId` is the expense-item
+ * index as a string, or '__misc__' for the un-itemized remainder. */
+export interface SplitItemAssignment {
+  receiptItemId: string;
+  personIds: string[];
+  splitMode: SplitMode;
+  /** personId → amountMinor, used when splitMode is 'share'. */
+  customAmounts?: Record<string, number>;
+}
+
+export interface SplitShare {
+  personId: string;
+  amountMinor: number;
+  settled: boolean;
+  settledAt: string | null;
+  settlementTransactionId: string | null;
+}
+
+export interface BillSplit {
+  id: string;
+  transactionId: string;
+  people: SplitPerson[];
+  assignments: SplitItemAssignment[];
+  shares: SplitShare[];
+  /** Item ids excluded from the split ('__misc__' excludes the remainder). */
+  excludedItemIds: string[];
+  totalAmountMinor: number;
+  currency: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const splitPersonSchema = z.object({
+  /** Client-supplied id keeps assignments stable across edits; omitted → generated. */
+  id: z.string().trim().min(1).max(60).optional(),
+  name: z.string().trim().min(1).max(120),
+  avatarColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
+  contactPhone: z.string().trim().max(30).nullish(),
+  /** Marks this person as "me" — their share is always settled. */
+  isSelf: z.boolean().optional(),
+});
+export type SplitPersonInput = z.infer<typeof splitPersonSchema>;
+
+export const createBillSplitSchema = z.object({
+  people: z.array(splitPersonSchema).min(1).max(30),
+});
+export type CreateBillSplitInput = z.infer<typeof createBillSplitSchema>;
+
+export const updateBillSplitSchema = z.object({
+  people: z.array(splitPersonSchema).min(1).max(30).optional(),
+  assignments: z
+    .array(
+      z.object({
+        receiptItemId: z.string().trim().min(1).max(60),
+        personIds: z.array(z.string().trim().min(1).max(60)).max(30),
+        splitMode: z.enum(SPLIT_MODES).default('equal'),
+        customAmounts: z.record(z.string(), z.number().int().nonnegative()).optional(),
+      }),
+    )
+    .max(200)
+    .optional(),
+  excludedItemIds: z.array(z.string().trim().min(1).max(60)).max(200).optional(),
+});
+export type UpdateBillSplitInput = z.infer<typeof updateBillSplitSchema>;
+
+export const setBillSplitShareSchema = z.object({
+  settled: z.boolean(),
+  /** Optional transaction recording the repayment (e.g. an income transfer). */
+  settlementTransactionId: z.string().uuid().nullish(),
+});
+export type SetBillSplitShareInput = z.infer<typeof setBillSplitShareSchema>;

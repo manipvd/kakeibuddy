@@ -81,7 +81,7 @@ export default function AccountsScreen() {
         </Card>
       )}
       ListEmptyComponent={
-        accounts.isLoading ? null : (
+        accounts.isLoading ? undefined : (
           <Muted style={styles.empty}>No accounts yet — add one on the web app.</Muted>
         )
       }

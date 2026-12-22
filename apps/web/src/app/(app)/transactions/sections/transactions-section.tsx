@@ -7,15 +7,39 @@ import {
   type Category,
   type CreateTransactionInput,
   type Goal,
+  type ReceiptImage,
   type Transaction,
   type TransactionType,
+  type Trip,
   type UpdateTransactionInput,
 } from '@kbuddy/types';
-import { Alert, Button, buttonClasses, Card, Dialog, SelectField, useToast } from '@kbuddy/ui-web';
+import {
+  Alert,
+  Button,
+  buttonClasses,
+  Card,
+  Dialog,
+  SelectField,
+  SwitchField,
+  useToast,
+} from '@kbuddy/ui-web';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Pencil, Plus, Trash2, X } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  LineChart,
+  Paperclip,
+  Pencil,
+  PiggyBank,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { EmptyState } from '@/components/common/empty-state';
@@ -33,7 +57,14 @@ const TYPE_LABELS: Record<TransactionType, string> = {
   expense: 'Expense',
   income: 'Income',
   transfer: 'Transfer',
+  refund: 'Refund',
+  savings: 'Savings',
+  investment: 'Investment',
 };
+
+/** Category type a transaction type draws from — refund/savings/investment use expense categories. */
+const categoryTypeFor = (type: TransactionType) =>
+  type === 'transfer' ? 'transfer' : type === 'income' ? 'income' : 'expense';
 
 const transactionFormSchema = z
   .object({
@@ -54,6 +85,18 @@ const transactionFormSchema = z
         notes: z.string().max(1000),
       }),
     ),
+    expenseItems: z.array(
+      z.object({
+        name: z.string().trim().max(200),
+        price: z.string().trim(),
+        quantity: z.string().trim(),
+      }),
+    ),
+    isReviewed: z.boolean(),
+    excludeFromStats: z.boolean(),
+    /** 'auto' = date-match, 'none' = unlink, otherwise a trip id. */
+    trip: z.string(),
+    tripExempt: z.boolean(),
   })
   .superRefine((values, ctx) => {
     if (!parseMinor(values.amount)) {
@@ -103,6 +146,13 @@ const transactionFormSchema = z
         });
       }
     }
+    if (values.type === 'savings' && !values.goalId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['goalId'],
+        message: 'Pick the goal this savings goes toward',
+      });
+    }
     if (values.type === 'transfer') {
       if (!values.transferAccountId) {
         ctx.addIssue({
@@ -139,6 +189,15 @@ const toFormValues = (tx: Transaction | null): TransactionFormValues => ({
     amount: minorToInput(split.amountMinor),
     notes: split.notes ?? '',
   })),
+  expenseItems: (tx?.expenseItems ?? []).map((item) => ({
+    name: item.name,
+    price: minorToInput(item.priceMinor),
+    quantity: String(item.quantity),
+  })),
+  isReviewed: tx?.isReviewed ?? false,
+  excludeFromStats: tx?.excludeFromStats ?? false,
+  trip: tx?.tripId ?? (tx ? 'none' : 'auto'),
+  tripExempt: tx?.tripAssignment === 'exempted',
 });
 
 function TransactionForm({
@@ -148,6 +207,8 @@ function TransactionForm({
   accounts,
   categories,
   goals,
+  trips,
+  payeeSuggestions,
   onDone,
 }: {
   transaction: Transaction | null;
@@ -156,10 +217,13 @@ function TransactionForm({
   accounts: Account[];
   categories: Category[];
   goals: Goal[];
+  trips: Trip[];
+  payeeSuggestions: string[];
   onDone: () => void;
 }) {
   const toast = useToast();
   const queryClient = useQueryClient();
+  const payeeListId = useId();
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
     defaultValues: toFormValues(transaction),
@@ -169,11 +233,27 @@ function TransactionForm({
   const amountValue = useWatch({ control: form.control, name: 'amount' });
   const splits = useWatch({ control: form.control, name: 'splits' });
   const splitFields = useFieldArray({ control: form.control, name: 'splits' });
+  const itemFields = useFieldArray({ control: form.control, name: 'expenseItems' });
+  const [receiptImages, setReceiptImages] = useState<ReceiptImage[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
+  // Existing receipts carry data URLs only via the dedicated endpoint.
+  const storedReceipts = useQuery({
+    queryKey: ['finance', orgId, workspaceId, 'receipts', transaction?.id],
+    queryFn: () => api.finance.transactionReceipts(orgId, workspaceId, transaction!.id),
+    enabled: !!transaction && transaction.receipts.length > 0,
+  });
+  useEffect(() => {
+    if (storedReceipts.data) setReceiptImages(storedReceipts.data);
+  }, [storedReceipts.data]);
+  const tripChoice = useWatch({ control: form.control, name: 'trip' });
+  void tripChoice;
+  const receiptsReady = !transaction || transaction.receipts.length === 0 || !!storedReceipts.data;
   const currency =
     accounts.find((a) => a.id === accountId)?.currency ?? accounts[0]?.currency ?? 'USD';
   const splitMode = type !== 'transfer' && splits.length > 0;
+  const showItems = type === 'expense' || type === 'refund';
   const categoryOptions = categories
-    .filter((c) => c.isActive && c.type === (type === 'transfer' ? 'transfer' : type))
+    .filter((c) => c.isActive && c.type === categoryTypeFor(type))
     .map((c) => ({ value: c.id, label: c.name }));
   const splitSum = (splits ?? []).reduce((sum, s) => sum + (parseMinor(s.amount) ?? 0), 0);
   const totalMinor = parseMinor(amountValue);
@@ -195,6 +275,31 @@ function TransactionForm({
         .map((l) => l.trim())
         .filter(Boolean)
         .slice(0, 20);
+      const expenseItems =
+        showItems && values.expenseItems.length > 0
+          ? values.expenseItems
+              .filter((i) => i.name.trim() && parseMinor(i.price) !== null)
+              .map((i) => ({
+                name: i.name.trim(),
+                priceMinor: parseMinor(i.price)!,
+                quantity: Math.max(1, Math.floor(Number(i.quantity) || 1)),
+              }))
+          : [];
+      // Trip link: 'auto' lets the server date-match, 'none' unlinks,
+      // a trip id links manually ('exempted' keeps the link but skips trip totals).
+      const tripFields =
+        values.type === 'transfer'
+          ? {}
+          : values.trip === 'auto'
+            ? transaction
+              ? { tripId: null, tripAssignment: 'auto' as const }
+              : {}
+            : values.trip === 'none'
+              ? { tripId: null, tripAssignment: null }
+              : {
+                  tripId: values.trip,
+                  tripAssignment: values.tripExempt ? ('exempted' as const) : ('manual' as const),
+                };
       const shared = {
         amountMinor,
         occurredOn: values.occurredOn,
@@ -203,6 +308,11 @@ function TransactionForm({
         labels,
         goalId: values.type === 'transfer' ? null : values.goalId || null,
         categoryId: splitInputs ? null : values.categoryId || null,
+        isReviewed: values.isReviewed,
+        excludeFromStats: values.excludeFromStats,
+        expenseItems,
+        ...tripFields,
+        ...(receiptsReady && { receiptImages }),
         ...(values.type !== 'transfer' && { currency, splits: splitInputs ?? [] }),
       };
       return transaction
@@ -230,13 +340,16 @@ function TransactionForm({
       void queryClient.invalidateQueries({
         queryKey: queryKeys.finance.balances(orgId, workspaceId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.finance.trips(orgId, workspaceId),
+      });
       onDone();
     },
     onError: (error) => toast(errorMessage(error), { tone: 'danger' }),
   });
 
   const select = (
-    name: 'type' | 'accountId' | 'transferAccountId' | 'categoryId' | 'goalId',
+    name: 'type' | 'accountId' | 'transferAccountId' | 'categoryId' | 'goalId' | 'trip',
     label: string,
     options: { value: string; label: string }[],
     placeholder?: string,
@@ -370,7 +483,18 @@ function TransactionForm({
         />
         <FormTextField<TransactionFormValues> label="Date" name="occurredOn" type="date" required />
       </div>
-      <FormTextField<TransactionFormValues> label="Payee" name="payee" placeholder="Who was it?" />
+      <FormTextField<TransactionFormValues>
+        label="Payee"
+        name="payee"
+        placeholder="Who was it?"
+        list={payeeListId}
+        autoComplete="off"
+      />
+      <datalist id={payeeListId}>
+        {payeeSuggestions.map((p) => (
+          <option key={p} value={p} />
+        ))}
+      </datalist>
       {type !== 'transfer' && (
         <div className="grid grid-cols-2 gap-3">
           <FormTextField<TransactionFormValues>
@@ -380,19 +504,193 @@ function TransactionForm({
           />
           {select(
             'goalId',
-            'Goal',
+            type === 'savings' ? 'Goal (required)' : 'Goal',
             [
-              { value: '', label: 'None' },
+              { value: '', label: type === 'savings' ? 'Pick a goal' : 'None' },
               ...goals
                 .filter((g) => g.status === 'active')
                 .map((g) => ({ value: g.id, label: g.name })),
             ],
-            'None',
-            false,
+            type === 'savings' ? 'Pick a goal' : 'None',
+            type === 'savings',
           )}
         </div>
       )}
+      {type !== 'transfer' && trips.length > 0 && (
+        <div className="flex flex-col gap-3">
+          {select(
+            'trip',
+            'Trip',
+            [
+              { value: 'auto', label: 'Auto (by date)' },
+              { value: 'none', label: 'Not on a trip' },
+              ...trips.map((t) => ({
+                value: t.id,
+                label: `${t.icon ? `${t.icon} ` : ''}${t.name} (${t.startDate} → ${t.endDate})`,
+              })),
+            ],
+            'Auto (by date)',
+            false,
+          )}
+          {tripChoice !== 'auto' && tripChoice !== 'none' && (
+            <Controller
+              control={form.control}
+              name="tripExempt"
+              render={({ field }) => (
+                <SwitchField
+                  label="Exclude from trip totals"
+                  hint="Keeps the trip link but doesn't count toward its spend"
+                  checked={field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
+          )}
+        </div>
+      )}
+      {showItems && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-slate-800">Items</p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={itemFields.fields.length >= 100}
+              onClick={() => itemFields.append({ name: '', price: '', quantity: '1' })}
+            >
+              <Plus size={14} /> Add item
+            </Button>
+          </div>
+          {itemFields.fields.map((field, index) => (
+            <div key={field.id} className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <FormTextField<TransactionFormValues>
+                  label="Item"
+                  name={`expenseItems.${index}.name`}
+                  placeholder="e.g. Coffee"
+                />
+              </div>
+              <div className="w-28 shrink-0">
+                <FormTextField<TransactionFormValues>
+                  label="Price"
+                  name={`expenseItems.${index}.price`}
+                  inputMode="decimal"
+                  placeholder="0.00"
+                />
+              </div>
+              <div className="w-20 shrink-0">
+                <FormTextField<TransactionFormValues>
+                  label="Qty"
+                  name={`expenseItems.${index}.quantity`}
+                  inputMode="numeric"
+                  placeholder="1"
+                />
+              </div>
+              <button
+                type="button"
+                className="icon-button mb-0.5 shrink-0"
+                aria-label="Remove item"
+                onClick={() => itemFields.remove(index)}
+              >
+                <X size={15} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
       <FormTextField<TransactionFormValues> label="Notes" name="notes" />
+      <div className="flex flex-col gap-3 rounded-lg border border-line p-3">
+        <div className="flex items-center justify-between">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-slate-800">
+            <Paperclip size={14} /> Receipts
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={receiptImages.length >= 5}
+            onClick={() => fileInput.current?.click()}
+          >
+            <Plus size={14} /> Attach
+          </Button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []).slice(0, 5 - receiptImages.length);
+              for (const file of files) {
+                if (file.size > 3_500_000) {
+                  toast(`${file.name} is over ~2.5 MB — compress it first`, { tone: 'warning' });
+                  continue;
+                }
+                const reader = new FileReader();
+                reader.onload = () =>
+                  setReceiptImages((prev) =>
+                    prev.length < 5 && typeof reader.result === 'string'
+                      ? [
+                          ...prev,
+                          { fileName: file.name, mimeType: file.type, dataUrl: reader.result },
+                        ]
+                      : prev,
+                  );
+                reader.readAsDataURL(file);
+              }
+              e.target.value = '';
+            }}
+          />
+        </div>
+        {receiptImages.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {receiptImages.map((r, i) => (
+              <div key={`${r.fileName}-${i}`} className="relative">
+                <img
+                  src={r.dataUrl}
+                  alt={r.fileName}
+                  className="h-16 w-16 rounded-md border border-line object-cover"
+                />
+                <button
+                  type="button"
+                  className="absolute -right-1.5 -top-1.5 rounded-full bg-slate-800 p-0.5 text-white"
+                  aria-label={`Remove ${r.fileName}`}
+                  onClick={() => setReceiptImages((prev) => prev.filter((_, j) => j !== i))}
+                >
+                  <X size={11} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Controller
+            control={form.control}
+            name="isReviewed"
+            render={({ field }) => (
+              <SwitchField
+                label="Reviewed"
+                hint="Marked as checked against a statement"
+                checked={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+          <Controller
+            control={form.control}
+            name="excludeFromStats"
+            render={({ field }) => (
+              <SwitchField
+                label="Exclude from stats"
+                hint="Hidden from budgets and reports; balance still changes"
+                checked={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+        </div>
+      </div>
       <div className="flex justify-end gap-3">
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
@@ -409,6 +707,9 @@ const TYPE_ICONS = {
   expense: ArrowUpRight,
   income: ArrowDownLeft,
   transfer: ArrowLeftRight,
+  refund: RotateCcw,
+  savings: PiggyBank,
+  investment: LineChart,
 } as const;
 
 export function TransactionsSection() {
@@ -434,6 +735,11 @@ export function TransactionsSection() {
   const goals = useQuery({
     queryKey: queryKeys.budget.goals(organizationId, workspaceId),
     queryFn: () => api.budget.goals(organizationId, workspaceId),
+    enabled: !!organizationId && !!workspaceId,
+  });
+  const trips = useQuery({
+    queryKey: queryKeys.finance.trips(organizationId, workspaceId),
+    queryFn: () => api.finance.trips(organizationId, workspaceId),
     enabled: !!organizationId && !!workspaceId,
   });
   const transactions = useInfiniteQuery({
@@ -473,6 +779,24 @@ export function TransactionsSection() {
     onError: (error) => toast(errorMessage(error), { tone: 'danger' }),
   });
 
+  const items = useMemo(
+    () => transactions.data?.pages.flatMap((p) => p.items) ?? [],
+    [transactions.data],
+  );
+  const payeeSuggestions = useMemo(() => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const tx of items) {
+      const p = tx.payee?.trim();
+      if (p && !seen.has(p.toLowerCase())) {
+        seen.add(p.toLowerCase());
+        out.push(p);
+        if (out.length >= 20) break;
+      }
+    }
+    return out;
+  }, [items]);
+
   const confirmDelete = (tx: Transaction) => {
     if (window.confirm('Delete this transaction? The account balance will be restored.')) {
       remove.mutate(tx.id);
@@ -502,10 +826,11 @@ export function TransactionsSection() {
     );
   }
 
-  const items = transactions.data?.pages.flatMap((p) => p.items) ?? [];
   const accountName = (id: string) => accounts.data?.find((a) => a.id === id)?.name ?? 'Account';
   const categoryName = (id: string | null) =>
     id ? (categories.data?.find((c) => c.id === id)?.name ?? 'Category') : null;
+  const tripName = (id: string | null) =>
+    id ? (trips.data?.find((t) => t.id === id)?.name ?? 'Trip') : null;
 
   return (
     <>
@@ -588,7 +913,7 @@ export function TransactionsSection() {
         <ul className="divide-y divide-slate-100">
           {items.map((tx) => {
             const Icon = TYPE_ICONS[tx.type];
-            const positive = tx.type === 'income';
+            const positive = tx.type === 'income' || tx.type === 'refund';
             const category = categoryName(tx.categoryId);
             return (
               <li key={tx.id} className="flex items-center gap-3 px-4 py-3">
@@ -613,7 +938,16 @@ export function TransactionsSection() {
                     {tx.goalId
                       ? ` · → ${goals.data?.find((g) => g.id === tx.goalId)?.name ?? 'goal'}`
                       : ''}
+                    {tx.tripId
+                      ? ` · ${tripName(tx.tripId)}${tx.tripAssignment === 'exempted' ? ' (excluded)' : ''}`
+                      : ''}
                     {tx.origin !== 'manual' ? ` · via ${tx.origin}` : ''}
+                    {tx.receipts.length > 0
+                      ? ` · ${tx.receipts.length} receipt${tx.receipts.length > 1 ? 's' : ''}`
+                      : ''}
+                    {tx.excludeFromStats ? ' · excluded from stats' : ''}
+                    {tx.isReviewed ? ' · reviewed' : ''}
+                    {tx.hasBillSplit ? ' · split' : ''}
                   </p>
                 </div>
                 <span
@@ -623,6 +957,16 @@ export function TransactionsSection() {
                   {formatMinor(tx.amountMinor, tx.currency)}
                 </span>
                 <div className="flex shrink-0 gap-1">
+                  {tx.type === 'expense' && (
+                    <Link
+                      href={`/transactions/${tx.id}/split`}
+                      className="icon-button"
+                      aria-label="Split bill"
+                      title="Split bill"
+                    >
+                      <Users size={15} />
+                    </Link>
+                  )}
                   <button
                     className="icon-button"
                     aria-label="Edit transaction"
@@ -666,6 +1010,8 @@ export function TransactionsSection() {
             accounts={accounts.data ?? []}
             categories={categories.data ?? []}
             goals={goals.data ?? []}
+            trips={trips.data ?? []}
+            payeeSuggestions={payeeSuggestions}
             onDone={() => setDialog({ open: false, transaction: null })}
           />
         )}

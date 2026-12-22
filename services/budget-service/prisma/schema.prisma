@@ -89,6 +89,27 @@ model Budget {
   @@map("budgets")
 }
 
+model KakeiboMonth {
+  id                   String   @id @default(uuid())
+  workspaceId          String   @map("workspace_id")
+  /// YYYY-MM the setup applies to.
+  month                String
+  /// Minor units (cents).
+  incomeMinor          BigInt   @map("income_minor")
+  fixedExpensesMinor   BigInt   @map("fixed_expenses_minor")
+  savingsGoalMinor     BigInt   @map("savings_goal_minor")
+  /// End-of-month reflection ("how can you improve?"). PII-encrypted at rest.
+  reflectionNotes      String?  @map("reflection_notes")
+  isSetupComplete      Boolean  @default(true) @map("is_setup_complete")
+  isReflectionComplete Boolean  @default(false) @map("is_reflection_complete")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@unique([workspaceId, month])
+  @@index([workspaceId])
+  @@map("kakeibo_months")
+}
+
 model Goal {
   id               String     @id @default(uuid())
   workspaceId      String     @map("workspace_id")

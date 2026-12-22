@@ -2,7 +2,16 @@
 
 import { Alert } from '@kbuddy/ui-web';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Landmark, Plus } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Landmark,
+  LineChart,
+  PiggyBank,
+  Plus,
+  RotateCcw,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePortal } from '@/components/portal-shell';
 import { api, errorMessage, queryKeys } from '@/lib/api';
@@ -12,6 +21,9 @@ const TYPE_ICONS = {
   expense: ArrowUpRight,
   income: ArrowDownLeft,
   transfer: ArrowLeftRight,
+  refund: RotateCcw,
+  savings: PiggyBank,
+  investment: LineChart,
 } as const;
 
 /** Net worth, per-account balances and the latest transactions for the selected workspace. */

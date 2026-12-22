@@ -123,6 +123,75 @@ describe('budget service', () => {
     );
   });
 
+  it('sets up a kakeibo month, copies pillar budgets forward and saves a reflection', async () => {
+    // income 300_000 − fixed 120_000 − savings 60_000 = 120_000 available →
+    // 30_000 per pillar, unexpected takes the remainder.
+    const saved = await api('put', '/kakeibo/months')
+      .send({
+        month: '2027-03',
+        incomeMinor: 300_000,
+        fixedExpensesMinor: 120_000,
+        savingsGoalMinor: 60_000,
+        currency: 'USD',
+        copyForwardMonths: 2,
+      })
+      .expect(200);
+    expect(saved.body).toMatchObject({
+      month: '2027-03',
+      incomeMinor: 300_000,
+      fixedExpensesMinor: 120_000,
+      savingsGoalMinor: 60_000,
+      isSetupComplete: true,
+      isReflectionComplete: false,
+    });
+
+    // Pillar budgets written for the source month.
+    const budgets = await api('get', '/budgets?month=2027-03').expect(200);
+    const byPillar = new Map(
+      budgets.body.map((b: { kakeiboPillar: string; limitMinor: number }) => [
+        b.kakeiboPillar,
+        b.limitMinor,
+      ]),
+    );
+    expect(byPillar.get('needs')).toBe(30_000);
+    expect(byPillar.get('unexpected')).toBe(30_000);
+
+    // Copied forward to the next two months.
+    const months = await api('get', '/kakeibo/months').expect(200);
+    const copied = months.body.filter((m: { month: string }) =>
+      ['2027-03', '2027-04', '2027-05'].includes(m.month),
+    );
+    expect(copied).toHaveLength(3);
+    const future = await api('get', '/budgets?month=2027-05').expect(200);
+    expect(future.body.filter((b: { scope: string }) => b.scope === 'pillar')).toHaveLength(4);
+
+    // Reflection requires an existing setup row.
+    await api('patch', '/kakeibo/months/2027-06').send({ reflectionNotes: 'x' }).expect(404);
+    const reflected = await api('patch', '/kakeibo/months/2027-03')
+      .send({ reflectionNotes: 'Cooked at home more', isReflectionComplete: true })
+      .expect(200);
+    expect(reflected.body).toMatchObject({
+      reflectionNotes: 'Cooked at home more',
+      isReflectionComplete: true,
+    });
+
+    // Re-running setup preserves the source month's reflection but resets copies.
+    await api('put', '/kakeibo/months')
+      .send({
+        month: '2027-03',
+        incomeMinor: 300_000,
+        fixedExpensesMinor: 120_000,
+        savingsGoalMinor: 60_000,
+        copyForwardMonths: 0,
+      })
+      .expect(200);
+    const after = await api('get', '/kakeibo/months').expect(200);
+    expect(after.body.find((m: { month: string }) => m.month === '2027-03')).toMatchObject({
+      reflectionNotes: 'Cooked at home more',
+      isReflectionComplete: true,
+    });
+  });
+
   it('manages goals and emits goal_reached', async () => {
     const created = await api('post', '/goals')
       .send({ name: 'Emergency fund', targetMinor: 100_000, currency: 'USD' })

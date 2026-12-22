@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
 } from '@nestjs/common';
@@ -18,16 +19,24 @@ import { FinanceService } from './finance.service.js';
 import {
   AccountDto,
   BalancesDto,
+  BillSplitDto,
   CategoryDto,
   CreateAccountDto,
+  CreateBillSplitDto,
   CreateCategoryDto,
   CreateTransactionDto,
+  CreateTripDto,
   ListTransactionsQueryDto,
+  SetBillSplitShareDto,
   SpendingQueryDto,
   TransactionDto,
+  TripDto,
+  TripSummaryDto,
   UpdateAccountDto,
+  UpdateBillSplitDto,
   UpdateCategoryDto,
   UpdateTransactionDto,
+  UpdateTripDto,
 } from './dto.js';
 
 import type { MonthSpending } from '@kbuddy/types';
@@ -170,6 +179,100 @@ export class FinanceController {
     );
   }
 
+  @Get('transactions/:transactionId')
+  @ApiOkResponse({ type: TransactionDto })
+  getTransaction(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.finance.getTransaction(orgId, workspaceId, transactionId, bearer(request));
+  }
+
+  @Get('transactions/:transactionId/split')
+  @ApiOkResponse({ type: BillSplitDto })
+  getBillSplit(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.finance.getBillSplit(orgId, workspaceId, transactionId, bearer(request));
+  }
+
+  @Put('transactions/:transactionId/split')
+  @ApiOkResponse({ type: BillSplitDto })
+  createBillSplit(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Body() body: CreateBillSplitDto,
+  ) {
+    return this.finance.createBillSplit(orgId, workspaceId, transactionId, bearer(request), body);
+  }
+
+  @Patch('transactions/:transactionId/split')
+  @ApiOkResponse({ type: BillSplitDto })
+  updateBillSplit(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Body() body: UpdateBillSplitDto,
+  ) {
+    return this.finance.updateBillSplit(orgId, workspaceId, transactionId, bearer(request), body);
+  }
+
+  @Delete('transactions/:transactionId/split')
+  deleteBillSplit(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.finance.deleteBillSplit(orgId, workspaceId, transactionId, bearer(request));
+  }
+
+  @Patch('transactions/:transactionId/split/shares/:personId')
+  @ApiOkResponse({ type: BillSplitDto })
+  setBillSplitShare(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Param('personId') personId: string,
+    @Body() body: SetBillSplitShareDto,
+  ) {
+    return this.finance.setBillSplitShare(
+      orgId,
+      workspaceId,
+      transactionId,
+      personId,
+      bearer(request),
+      body,
+    );
+  }
+
+  @Get('transactions/:transactionId/split/share-summary')
+  @ApiOperation({ summary: 'Plain-text share summary for one person' })
+  billSplitShareSummary(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Query('personId') personId: string,
+  ) {
+    return this.finance.billSplitShareSummary(
+      orgId,
+      workspaceId,
+      transactionId,
+      personId,
+      bearer(request),
+    );
+  }
+
   @Patch('transactions/:transactionId')
   @ApiOkResponse({ type: TransactionDto })
   updateTransaction(
@@ -190,6 +293,73 @@ export class FinanceController {
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
   ) {
     return this.finance.deleteTransaction(orgId, workspaceId, transactionId, bearer(request));
+  }
+
+  @Get('transactions/:transactionId/receipts')
+  @ApiOperation({ summary: 'Receipt images (with data URLs) for a transaction' })
+  transactionReceipts(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.finance.transactionReceipts(orgId, workspaceId, transactionId, bearer(request));
+  }
+
+  // -------------------------------------------------------------------- trips
+
+  @Get('trips')
+  @ApiOkResponse({ type: [TripDto] })
+  listTrips(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+  ) {
+    return this.finance.listTrips(orgId, workspaceId, bearer(request));
+  }
+
+  @Post('trips')
+  @ApiCreatedResponse({ type: TripDto })
+  createTrip(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Body() body: CreateTripDto,
+  ) {
+    return this.finance.createTrip(orgId, workspaceId, bearer(request), body);
+  }
+
+  @Patch('trips/:tripId')
+  @ApiOkResponse({ type: TripDto })
+  updateTrip(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @Body() body: UpdateTripDto,
+  ) {
+    return this.finance.updateTrip(orgId, workspaceId, tripId, bearer(request), body);
+  }
+
+  @Delete('trips/:tripId')
+  deleteTrip(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+  ) {
+    return this.finance.deleteTrip(orgId, workspaceId, tripId, bearer(request));
+  }
+
+  @Get('trips/:tripId/summary')
+  @ApiOkResponse({ type: TripSummaryDto })
+  tripSummary(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+  ) {
+    return this.finance.tripSummary(orgId, workspaceId, tripId, bearer(request));
   }
 
   // ------------------------------------------------------------------ spending

@@ -17,6 +17,9 @@ import {
   CreateOrganizationInput,
   CreateRecurringRuleInput,
   CreateTransactionInput,
+  BillSplit,
+  CreateBillSplitInput,
+  CreateTripInput,
   CreateWorkspaceInput,
   CreatedInvitation,
   DeleteBudgetInput,
@@ -25,6 +28,7 @@ import {
   ErrorResponse,
   Goal,
   Invitation,
+  KakeiboMonth,
   KakeiboSummary,
   Loan,
   Membership,
@@ -33,24 +37,32 @@ import {
   PageQuery,
   Paginated,
   PlatformSmtpSettings,
+  ReceiptImage,
   RecurringRule,
   RequestEmailChangeInput,
   RequestPasswordChangeInput,
   RequestPhoneChangeInput,
   RunRecurringResult,
+  SetBillSplitShareInput,
   Transaction,
+  Trip,
+  TripSummary,
   UpdateAccountInput,
+  UpdateBillSplitInput,
   UpdateCategoryInput,
   UpdateGoalInput,
   UpdateLoanInput,
   UpdateMemberRoleInput,
   UpdateOrganizationInput,
   UpdateProfileInput,
+  UpdateKakeiboMonthInput,
   UpdateRecurringRuleInput,
   UpdateSmtpSettingsInput,
   UpdateTransactionInput,
+  UpdateTripInput,
   UpdateWorkspaceInput,
   UpsertBudgetInput,
+  UpsertKakeiboMonthInput,
   UserProfile,
   UserSession,
   VerificationChallengeInfo,
@@ -277,6 +289,7 @@ export function createApiClient(options: ApiClientOptions) {
         query?: PageQuery & {
           accountId?: string;
           categoryId?: string;
+          tripId?: string;
           type?: string;
           from?: string;
           to?: string;
@@ -305,6 +318,88 @@ export function createApiClient(options: ApiClientOptions) {
           'DELETE',
           `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}`,
         ),
+      /** Receipt images with data URLs — the transaction DTO only carries metadata. */
+      transactionReceipts: (orgId: string, workspaceId: string, transactionId: string) =>
+        request<ReceiptImage[]>(
+          'GET',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/receipts`,
+        ),
+      transaction: (orgId: string, workspaceId: string, transactionId: string) =>
+        request<Transaction>(
+          'GET',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}`,
+        ),
+      billSplit: (orgId: string, workspaceId: string, transactionId: string) =>
+        request<BillSplit>(
+          'GET',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/split`,
+        ),
+      createBillSplit: (
+        orgId: string,
+        workspaceId: string,
+        transactionId: string,
+        input: CreateBillSplitInput,
+      ) =>
+        request<BillSplit>(
+          'PUT',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/split`,
+          { body: input },
+        ),
+      updateBillSplit: (
+        orgId: string,
+        workspaceId: string,
+        transactionId: string,
+        input: UpdateBillSplitInput,
+      ) =>
+        request<BillSplit>(
+          'PATCH',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/split`,
+          { body: input },
+        ),
+      deleteBillSplit: (orgId: string, workspaceId: string, transactionId: string) =>
+        request<void>(
+          'DELETE',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/split`,
+        ),
+      setBillSplitShare: (
+        orgId: string,
+        workspaceId: string,
+        transactionId: string,
+        personId: string,
+        input: SetBillSplitShareInput,
+      ) =>
+        request<BillSplit>(
+          'PATCH',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/split/shares/${encodeURIComponent(personId)}`,
+          { body: input },
+        ),
+      billSplitShareSummary: (
+        orgId: string,
+        workspaceId: string,
+        transactionId: string,
+        personId: string,
+      ) =>
+        request<{ text: string }>(
+          'GET',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/split/share-summary`,
+          { query: { personId } },
+        ),
+
+      trips: (orgId: string, workspaceId: string) =>
+        request<Trip[]>('GET', `${financeBase(orgId, workspaceId)}/trips`),
+      createTrip: (orgId: string, workspaceId: string, input: CreateTripInput) =>
+        request<Trip>('POST', `${financeBase(orgId, workspaceId)}/trips`, { body: input }),
+      updateTrip: (orgId: string, workspaceId: string, tripId: string, input: UpdateTripInput) =>
+        request<Trip>('PATCH', `${financeBase(orgId, workspaceId)}/trips/${id(tripId)}`, {
+          body: input,
+        }),
+      deleteTrip: (orgId: string, workspaceId: string, tripId: string) =>
+        request<void>('DELETE', `${financeBase(orgId, workspaceId)}/trips/${id(tripId)}`),
+      tripSummary: (orgId: string, workspaceId: string, tripId: string) =>
+        request<TripSummary>(
+          'GET',
+          `${financeBase(orgId, workspaceId)}/trips/${id(tripId)}/summary`,
+        ),
 
       balances: (orgId: string, workspaceId: string) =>
         request<WorkspaceBalances>('GET', `${financeBase(orgId, workspaceId)}/balances`),
@@ -326,6 +421,23 @@ export function createApiClient(options: ApiClientOptions) {
         request<KakeiboSummary>('GET', `${budgetBase(orgId, workspaceId)}/kakeibo`, {
           query: { month },
         }),
+      kakeiboMonths: (orgId: string, workspaceId: string) =>
+        request<KakeiboMonth[]>('GET', `${budgetBase(orgId, workspaceId)}/kakeibo/months`),
+      upsertKakeiboMonth: (orgId: string, workspaceId: string, input: UpsertKakeiboMonthInput) =>
+        request<KakeiboMonth>('PUT', `${budgetBase(orgId, workspaceId)}/kakeibo/months`, {
+          body: input,
+        }),
+      updateKakeiboMonth: (
+        orgId: string,
+        workspaceId: string,
+        month: string,
+        input: UpdateKakeiboMonthInput,
+      ) =>
+        request<KakeiboMonth>(
+          'PATCH',
+          `${budgetBase(orgId, workspaceId)}/kakeibo/months/${month}`,
+          { body: input },
+        ),
       insights: (orgId: string, workspaceId: string, month?: string) =>
         request<WorkspaceInsights>('GET', `${budgetBase(orgId, workspaceId)}/insights`, {
           query: { month },

@@ -48,6 +48,46 @@ export interface KakeiboSummary {
   savingsMinor: number;
 }
 
+/**
+ * A month's kakeibo setup: planned income, fixed costs and savings goal, plus the
+ * end-of-month reflection. Pillar budgets themselves live in `budgets` (scope
+ * 'pillar') — setup writes them so they show up everywhere budgets do.
+ */
+export interface KakeiboMonth {
+  id: string;
+  workspaceId: string;
+  /** YYYY-MM. */
+  month: string;
+  incomeMinor: number;
+  fixedExpensesMinor: number;
+  savingsGoalMinor: number;
+  reflectionNotes: string | null;
+  isSetupComplete: boolean;
+  isReflectionComplete: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const upsertKakeiboMonthSchema = z.object({
+  month,
+  incomeMinor: z.number().int().nonnegative(),
+  fixedExpensesMinor: z.number().int().nonnegative(),
+  savingsGoalMinor: z.number().int().nonnegative(),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .optional(),
+  /** Copy this setup into the following N months (pillar budgets included). */
+  copyForwardMonths: z.number().int().min(0).max(24).default(12),
+});
+export type UpsertKakeiboMonthInput = z.infer<typeof upsertKakeiboMonthSchema>;
+
+export const updateKakeiboMonthSchema = z.object({
+  reflectionNotes: z.string().max(4000).nullish(),
+  isReflectionComplete: z.boolean().optional(),
+});
+export type UpdateKakeiboMonthInput = z.infer<typeof updateKakeiboMonthSchema>;
+
 export const GOAL_STATUSES = ['active', 'reached', 'archived'] as const;
 export type GoalStatus = (typeof GOAL_STATUSES)[number];
 

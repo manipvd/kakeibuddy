@@ -3,28 +3,36 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo/dom-webview": "~58.0.2",
+    "@expo/metro-runtime": "~58.0.19",
     "@kbuddy/api-client": "workspace:*",
     "@kbuddy/design-tokens": "workspace:*",
     "@kbuddy/types": "workspace:*",
     "@kbuddy/ui-mobile": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
-    "expo": "~57.0.34",
-    "expo-auth-session": "~57.0.17",
-    "expo-constants": "~57.0.25",
-    "expo-crypto": "~57.0.4",
-    "expo-linking": "~57.0.14",
-    "expo-router": "~57.0.32",
-    "expo-secure-store": "~57.0.4",
-    "expo-status-bar": "~57.0.1",
-    "expo-web-browser": "~57.0.3",
-    "react": "19.2.3",
-    "react-native": "0.86.3",
-    "react-native-safe-area-context": "~5.7.0",
-    "react-native-screens": "~4.26.2"
+    "expo": "~58.1.3",
+    "expo-auth-session": "~58.0.20",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-linking": "~58.0.17",
+    "expo-router": "~58.1.0",
+    "expo-secure-store": "~58.0.4",
+    "expo-status-bar": "~58.0.6",
+    "expo-web-browser": "~58.1.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0"
   },
   "devDependencies": {
-    "@types/react": "~19.2.2",
+    "@types/react": "~19.3.3",
     "typescript": "~6.0.3"
+  },
+  "expo": {
+    "install": {
+      "exclude": ["expo", "expo-router"]
+    }
   },
   "scripts": {
     "start": "expo start",

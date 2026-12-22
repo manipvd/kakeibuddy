@@ -56,6 +56,12 @@ enum TransactionType {
   expense
   income
   transfer
+  /// Money returned against an earlier expense — adds to the balance, reduces spend stats.
+  refund
+  /// Money set aside toward a goal — deducts from the balance, excluded from spending stats.
+  savings
+  /// Money moved into investments — deducts from the balance, excluded from spending stats.
+  investment
 
   @@map("transaction_type")
 }
@@ -156,6 +162,18 @@ model Transaction {
   labels            String[]          @default([])
   /// Budget-service goal this transaction contributes to (no FK — cross-service).
   goalId            String?           @map("goal_id")
+  /// Itemized receipt lines: [{name, priceMinor, quantity}].
+  expenseItems      Json?             @map("expense_items")
+  /// Receipt images: [{fileName, mimeType, dataUrl, sizeBytes}].
+  receiptImages     Json?             @map("receipt_images")
+  /// Manually marked as reviewed.
+  isReviewed        Boolean           @default(false) @map("is_reviewed")
+  /// Excluded from spending stats, budgets and insights; balance still applies.
+  excludeFromStats  Boolean           @default(false) @map("exclude_from_stats")
+  /// Trip this transaction counts toward (auto by date, or manual). Null = not on a trip.
+  tripId            String?           @map("trip_id")
+  /// 'auto' (date-matched), 'manual' (user-picked), 'exempted' (linked but excluded from trip totals).
+  tripAssignment    String?           @map("trip_assignment")
   createdBy         String            @map("created_by")
   createdAt         DateTime          @default(now()) @map("created_at")
   updatedAt         DateTime          @updatedAt @map("updated_at")
@@ -163,12 +181,59 @@ model Transaction {
   account         Account             @relation("AccountTransactions", fields: [accountId], references: [id])
   transferAccount Account?            @relation("TransferTransactions", fields: [transferAccountId], references: [id])
   category        Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  trip            Trip?               @relation(fields: [tripId], references: [id], onDelete: SetNull)
   splits          TransactionSplit[]
+  billSplit       BillSplit?
 
   @@index([workspaceId, occurredOn])
   @@index([workspaceId, accountId])
   @@index([workspaceId, categoryId])
   @@map("transactions")
+}
+
+model Trip {
+  id          String   @id @default(uuid())
+  workspaceId String   @map("workspace_id")
+  name        String
+  /// Emoji or short label shown on the trip badge.
+  icon        String?
+  startDate   DateTime @map("start_date") @db.Date
+  endDate     DateTime @map("end_date") @db.Date
+  budgetMinor BigInt?  @map("budget_minor")
+  /// ISO 4217 currency code; null inherits the workspace's dominant currency.
+  currency    String?
+  color       String   @default("#0f766e")
+  /// PII-encrypted free-text notes (enc:v1 envelope).
+  notes       String?
+  /// Companion list [{id, name, avatarColor?, contactPhone?}] — names are PII, stored encrypted as a JSON blob.
+  people      String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  transactions Transaction[]
+
+  @@index([workspaceId, startDate, endDate])
+  @@map("trips")
+}
+
+/// Bill split across people for one expense transaction. Person names are PII —
+/// `people` is stored as an encrypted JSON blob; assignments/shares reference
+/// opaque person ids and are stored as plain JSON.
+model BillSplit {
+  id              String   @id @default(uuid())
+  workspaceId     String   @map("workspace_id")
+  transactionId   String   @unique @map("transaction_id")
+  people          String
+  assignments     String   @default("[]")
+  shares          String   @default("[]")
+  excludedItemIds String[] @default([]) @map("excluded_item_ids")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@map("bill_splits")
 }
 
 model TransactionSplit {

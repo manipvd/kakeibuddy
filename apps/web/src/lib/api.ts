@@ -65,6 +65,14 @@ export const queryKeys = {
       ['finance', orgId, workspaceId, 'transactions', filters] as const,
     balances: (orgId: string, workspaceId: string) =>
       ['finance', orgId, workspaceId, 'balances'] as const,
+    trips: (orgId: string, workspaceId: string) =>
+      ['finance', orgId, workspaceId, 'trips'] as const,
+    tripSummary: (orgId: string, workspaceId: string, tripId: string) =>
+      ['finance', orgId, workspaceId, 'trips', tripId, 'summary'] as const,
+    transaction: (orgId: string, workspaceId: string, transactionId: string) =>
+      ['finance', orgId, workspaceId, 'transactions', transactionId] as const,
+    billSplit: (orgId: string, workspaceId: string, transactionId: string) =>
+      ['finance', orgId, workspaceId, 'transactions', transactionId, 'split'] as const,
   },
   budget: {
     budgets: (orgId: string, workspaceId: string, month: string) =>
@@ -73,6 +81,8 @@ export const queryKeys = {
       ['budget', orgId, workspaceId, 'progress', month] as const,
     kakeibo: (orgId: string, workspaceId: string, month: string) =>
       ['budget', orgId, workspaceId, 'kakeibo', month] as const,
+    kakeiboMonths: (orgId: string, workspaceId: string) =>
+      ['budget', orgId, workspaceId, 'kakeibo', 'months'] as const,
     insights: (orgId: string, workspaceId: string, month?: string) =>
       ['budget', orgId, workspaceId, 'insights', month ?? 'current'] as const,
     goals: (orgId: string, workspaceId: string) => ['budget', orgId, workspaceId, 'goals'] as const,

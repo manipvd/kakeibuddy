@@ -12,8 +12,20 @@ const FILTERS: { key: TransactionType | 'all'; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'expense', label: 'Spent' },
   { key: 'income', label: 'Earned' },
+  { key: 'refund', label: 'Refunds' },
+  { key: 'savings', label: 'Savings' },
+  { key: 'investment', label: 'Invested' },
   { key: 'transfer', label: 'Transfers' },
 ];
+
+const TYPE_LABELS: Record<TransactionType, string> = {
+  expense: 'Expense',
+  income: 'Income',
+  transfer: 'Transfer',
+  refund: 'Refund',
+  savings: 'Savings',
+  investment: 'Investment',
+};
 
 function labelFor(
   txn: Transaction,
@@ -25,7 +37,7 @@ function labelFor(
     const dest = txn.transferAccountId ? accounts.get(txn.transferAccountId) : undefined;
     return `Transfer${dest ? ` → ${dest.name}` : ''}`;
   }
-  return txn.payee ?? txn.notes ?? category?.name ?? txn.type;
+  return txn.payee ?? txn.notes ?? category?.name ?? TYPE_LABELS[txn.type];
 }
 
 export default function TransactionsScreen() {
@@ -105,17 +117,25 @@ export default function TransactionsScreen() {
           />
         }
         ListEmptyComponent={
-          transactions.isLoading ? null : (
+          transactions.isLoading ? undefined : (
             <Muted style={styles.empty}>No transactions match this filter.</Muted>
           )
         }
         ListFooterComponent={
-          transactions.isFetchingNextPage ? <Muted style={styles.footer}>Loading…</Muted> : null
+          transactions.isFetchingNextPage ? <Muted style={styles.footer}>Loading…</Muted> : undefined
         }
         renderItem={({ item }: { item: Transaction }) => {
           const account = accountById.get(item.accountId);
-          const isIncome = item.type === 'income';
           const isTransfer = item.type === 'transfer';
+          const positive = item.type === 'income' || item.type === 'refund';
+          const isExpense = item.type === 'expense';
+          const badges = [
+            item.hasBillSplit ? 'split' : null,
+            item.tripId ? 'trip' : null,
+            item.isReviewed ? 'reviewed' : null,
+            item.excludeFromStats ? 'excluded' : null,
+            ...(item.labels ?? []),
+          ].filter(Boolean);
           return (
             <Card style={styles.row}>
               <View style={styles.rowMain}>
@@ -126,16 +146,18 @@ export default function TransactionsScreen() {
                   {item.occurredOn}
                   {account ? ` · ${account.name}` : ''}
                   {item.origin !== 'manual' ? ` · ${item.origin}` : ''}
+                  {badges.length > 0 ? ` · ${badges.join(', ')}` : ''}
                 </Muted>
               </View>
               <Text
                 style={[
                   styles.amount,
-                  !isIncome && !isTransfer && styles.negative,
+                  positive && styles.positive,
+                  isExpense && styles.negative,
                   isTransfer && styles.mutedAmount,
                 ]}
               >
-                {isTransfer ? '⇄ ' : isIncome ? '+' : '−'}
+                {isTransfer ? '⇄ ' : positive ? '+' : '−'}
                 {formatMinor(item.amountMinor, item.currency)}
               </Text>
             </Card>
@@ -150,7 +172,12 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.neutral[50] },
   header: { padding: spacing.lg, paddingBottom: spacing.sm, gap: spacing.xs },
   title: { fontSize: fontSizes.xl, fontWeight: fontWeights.bold, color: colors.neutral[900] },
-  filters: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg },
+  filters: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+  },
   chip: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
@@ -171,6 +198,7 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: fontSizes.md, fontWeight: fontWeights.medium, color: colors.neutral[900] },
   amount: { fontSize: fontSizes.md, fontWeight: fontWeights.semibold, color: colors.neutral[900] },
   negative: { color: colors.danger },
+  positive: { color: colors.success },
   mutedAmount: { color: colors.neutral[500], fontWeight: fontWeights.regular },
   empty: { textAlign: 'center', marginTop: spacing.xl },
   footer: { textAlign: 'center', paddingVertical: spacing.md },

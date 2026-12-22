@@ -13,6 +13,9 @@ const TYPE_LABELS: Record<TransactionType, string> = {
   expense: 'Expense',
   income: 'Income',
   transfer: 'Transfer',
+  refund: 'Refund',
+  savings: 'Savings',
+  investment: 'Investment',
 };
 
 interface SplitDraft {
@@ -166,18 +169,21 @@ export default function TransactionFormScreen() {
         ) : (
           <Field label="Type">
             <ChipRow>
-              {(Object.keys(TYPE_LABELS) as TransactionType[]).map((t) => (
-                <Chip
-                  key={t}
-                  label={TYPE_LABELS[t]}
-                  active={type === t}
-                  onPress={() => {
-                    setType(t);
-                    setCategoryId('');
-                    setSplitting(false);
-                  }}
-                />
-              ))}
+              {/* Savings needs a linked goal, which the local app doesn't have yet. */}
+              {(Object.keys(TYPE_LABELS) as TransactionType[])
+                .filter((t) => t !== 'savings')
+                .map((t) => (
+                  <Chip
+                    key={t}
+                    label={TYPE_LABELS[t]}
+                    active={type === t}
+                    onPress={() => {
+                      setType(t);
+                      setCategoryId('');
+                      setSplitting(false);
+                    }}
+                  />
+                ))}
             </ChipRow>
           </Field>
         )}
