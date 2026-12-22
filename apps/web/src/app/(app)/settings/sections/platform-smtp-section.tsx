@@ -25,7 +25,7 @@ export function PlatformSmtpSection() {
   });
 
   return (
-    <Card className="mt-4 flex flex-col gap-2">
+    <Card className="flex flex-col gap-2">
       <h2 className="text-lg font-semibold">Platform email (SMTP)</h2>
       <p className="text-sm text-slate-500">
         The default outgoing mail server for every organization. Organizations can override these
