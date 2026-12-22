@@ -7,6 +7,7 @@ import type {
   CategorySpending,
   MonthSpending,
   Paginated,
+  ReceiptImage,
   Transaction,
   WorkspaceBalances,
 } from '@kbuddy/types';
@@ -80,6 +81,14 @@ const toCategory = (row: CategoryRow): Category => ({
 
 type TransactionWithSplits = TransactionRow & { splits?: TransactionSplitRow[] };
 
+/** Receipt image as stored — `dataUrl` never leaves the service except via the receipts endpoint. */
+interface StoredReceipt {
+  fileName: string;
+  mimeType: string;
+  dataUrl: string;
+  sizeBytes: number;
+}
+
 const toTransaction = (row: TransactionWithSplits, pii: PiiService | null): Transaction => ({
   id: row.id,
   workspaceId: row.workspaceId,
@@ -95,6 +104,14 @@ const toTransaction = (row: TransactionWithSplits, pii: PiiService | null): Tran
   origin: row.origin as Transaction['origin'],
   labels: row.labels ?? [],
   goalId: row.goalId,
+  expenseItems: (row.expenseItems as unknown as Transaction['expenseItems'] | null) ?? [],
+  receipts: ((row.receiptImages as unknown as StoredReceipt[] | null) ?? []).map((r) => ({
+    fileName: r.fileName,
+    mimeType: r.mimeType,
+    sizeBytes: r.sizeBytes,
+  })),
+  isReviewed: row.isReviewed,
+  excludeFromStats: row.excludeFromStats,
   splits: (row.splits ?? []).map((split) => ({
     id: split.id,
     transactionId: split.transactionId,
@@ -110,7 +127,8 @@ const toTransaction = (row: TransactionWithSplits, pii: PiiService | null): Tran
 /** Signed balance delta a transaction applies to its primary account. */
 function balanceDelta(row: Pick<TransactionRow, 'type' | 'amountMinor'>): bigint {
   const amount = BigInt(row.amountMinor);
-  return row.type === 'income' ? amount : -amount;
+  // Money-in types credit the account; everything else debits it.
+  return row.type === 'income' || row.type === 'refund' ? amount : -amount;
 }
 
 /** Split lines must be expense/income only and add up to the transaction amount. */
@@ -470,7 +488,9 @@ export class FinanceService implements OnApplicationBootstrap {
       where: { id: categoryId, OR: [{ isSystem: true }, { workspaceId }] },
     });
     if (!category) throw AppError.notFound('Category');
-    if (category.type !== type && category.type !== 'transfer') {
+    // refund/savings/investment spend against expense-style categories.
+    const expected = type === 'income' ? 'income' : type === 'transfer' ? 'transfer' : 'expense';
+    if (category.type !== expected && category.type !== 'transfer') {
       throw AppError.badRequest(
         ERROR_CODES.VALIDATION_FAILED,
         `Category "${category.name}" is a ${category.type} category`,
@@ -551,6 +571,12 @@ export class FinanceService implements OnApplicationBootstrap {
       );
     }
     await this.requireCategory(workspaceId, input.categoryId, input.type);
+    if (input.type === 'savings' && !input.goalId) {
+      throw AppError.badRequest(
+        ERROR_CODES.VALIDATION_FAILED,
+        'Savings transactions must link to a goal',
+      );
+    }
 
     const amount = BigInt(input.amountMinor);
     assertSplits(input.type, amount, input.splits);
@@ -574,6 +600,18 @@ export class FinanceService implements OnApplicationBootstrap {
           origin: input.origin ?? 'manual',
           labels: input.labels ?? [],
           goalId: input.goalId ?? null,
+          expenseItems: input.expenseItems?.length
+            ? input.expenseItems.map((i) => ({
+                name: i.name,
+                priceMinor: i.priceMinor,
+                quantity: i.quantity ?? 1,
+              }))
+            : undefined,
+          receiptImages: input.receiptImages?.length
+            ? input.receiptImages.map((r) => ({ ...r, sizeBytes: r.dataUrl.length }))
+            : undefined,
+          isReviewed: input.isReviewed ?? false,
+          excludeFromStats: input.excludeFromStats ?? false,
           splits: input.splits?.length
             ? {
                 create: input.splits.map((split) => ({
@@ -678,6 +716,22 @@ export class FinanceService implements OnApplicationBootstrap {
           }),
           ...(input.labels !== undefined && { labels: input.labels }),
           ...(input.goalId !== undefined && { goalId: input.goalId }),
+          ...(input.expenseItems !== undefined && {
+            expenseItems: input.expenseItems.map((i) => ({
+              name: i.name,
+              priceMinor: i.priceMinor,
+              quantity: i.quantity ?? 1,
+            })),
+          }),
+          ...(input.receiptImages !== undefined && {
+            receiptImages: input.receiptImages.length
+              ? input.receiptImages.map((r) => ({ ...r, sizeBytes: r.dataUrl.length }))
+              : [],
+          }),
+          ...(input.isReviewed !== undefined && { isReviewed: input.isReviewed }),
+          ...(input.excludeFromStats !== undefined && {
+            excludeFromStats: input.excludeFromStats,
+          }),
           ...(input.splits?.length
             ? {
                 splits: {
@@ -692,9 +746,9 @@ export class FinanceService implements OnApplicationBootstrap {
         },
       });
       if (amountDelta !== 0n) {
-        // Amount edits keep the same direction: expense reduces the account further
-        // when it grows, income increases it.
-        const sign = existing.type === 'income' ? 1n : -1n;
+        // Amount edits keep the same direction: money-in types (income, refund)
+        // increase the account when they grow; everything else decreases it.
+        const sign = existing.type === 'income' || existing.type === 'refund' ? 1n : -1n;
         await tx.account.update({
           where: { id: existing.accountId },
           data: { balanceMinor: { increment: sign * amountDelta } },
@@ -734,6 +788,24 @@ export class FinanceService implements OnApplicationBootstrap {
     });
   }
 
+  /** Full receipt images (with data URLs) for one transaction — the list DTO only carries metadata. */
+  async transactionReceipts(
+    orgId: string,
+    workspaceId: string,
+    transactionId: string,
+    accessToken: string,
+  ): Promise<ReceiptImage[]> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const row = await this.prisma.transaction.findFirst({
+      where: { id: transactionId, workspaceId },
+      select: { receiptImages: true },
+    });
+    if (!row) throw AppError.notFound('Transaction');
+    return ((row.receiptImages as unknown as StoredReceipt[] | null) ?? []).map(
+      ({ fileName, mimeType, dataUrl }) => ({ fileName, mimeType, dataUrl }),
+    );
+  }
+
   /** Aggregated income + per-category expense for a calendar month (split-aware). */
   async monthSpending(
     orgId: string,
@@ -748,7 +820,9 @@ export class FinanceService implements OnApplicationBootstrap {
     const rows = await this.prisma.transaction.findMany({
       where: {
         workspaceId,
-        type: { in: ['expense', 'income'] },
+        // savings/investment move money but are not spending; refunds reduce it.
+        type: { in: ['expense', 'income', 'refund'] },
+        excludeFromStats: false,
         occurredOn: { gte: from, lte: to },
       },
       include: {
@@ -790,12 +864,14 @@ export class FinanceService implements OnApplicationBootstrap {
         incomeMinor += tx.amountMinor;
         continue;
       }
+      // Refunds give money back — they reduce what was spent per category.
+      const sign = tx.type === 'refund' ? -1n : 1n;
       if (tx.splits.length > 0) {
         for (const split of tx.splits) {
-          addSpend(split.categoryId, split.category, split.amountMinor);
+          addSpend(split.categoryId, split.category, sign * split.amountMinor);
         }
       } else {
-        addSpend(tx.categoryId, tx.category, tx.amountMinor);
+        addSpend(tx.categoryId, tx.category, sign * tx.amountMinor);
       }
     }
 

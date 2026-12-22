@@ -33,6 +33,7 @@ import {
   PageQuery,
   Paginated,
   PlatformSmtpSettings,
+  ReceiptImage,
   RecurringRule,
   RequestEmailChangeInput,
   RequestPasswordChangeInput,
@@ -304,6 +305,12 @@ export function createApiClient(options: ApiClientOptions) {
         request<void>(
           'DELETE',
           `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}`,
+        ),
+      /** Receipt images with data URLs — the transaction DTO only carries metadata. */
+      transactionReceipts: (orgId: string, workspaceId: string, transactionId: string) =>
+        request<ReceiptImage[]>(
+          'GET',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/receipts`,
         ),
 
       balances: (orgId: string, workspaceId: string) =>

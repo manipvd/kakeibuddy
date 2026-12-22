@@ -100,6 +100,39 @@ export class TransactionSplitInputDto {
   notes?: string | null;
 }
 
+export class ExpenseItemInputDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  name!: string;
+
+  @IsInt()
+  @Min(0)
+  priceMinor!: number;
+
+  @IsInt()
+  @Min(1)
+  @Max(10000)
+  quantity!: number;
+}
+
+export class ReceiptImageInputDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  fileName!: string;
+
+  @IsString()
+  @Matches(/^image\//)
+  mimeType!: string;
+
+  /// Base64 data URL — capped well under Postgres TEXT limits per image.
+  @IsString()
+  @MinLength(12)
+  @MaxLength(4_500_000)
+  dataUrl!: string;
+}
+
 export class TransactionSplitDto {
   id!: string;
   transactionId!: string;
@@ -123,6 +156,10 @@ export class TransactionDto implements Transaction {
   origin!: Transaction['origin'];
   labels!: string[];
   goalId!: string | null;
+  expenseItems!: { name: string; priceMinor: number; quantity: number }[];
+  receipts!: { fileName: string; mimeType: string; sizeBytes: number }[];
+  isReviewed!: boolean;
+  excludeFromStats!: boolean;
   splits!: TransactionSplitDto[];
   createdBy!: string;
   createdAt!: string;
@@ -545,6 +582,32 @@ export class CreateTransactionDto implements CreateTransactionInput {
   @ValidateNested({ each: true })
   @Type(() => TransactionSplitInputDto)
   splits?: TransactionSplitInputDto[];
+
+  @ApiPropertyOptional({ type: [ExpenseItemInputDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => ExpenseItemInputDto)
+  expenseItems?: ExpenseItemInputDto[];
+
+  @ApiPropertyOptional({ type: [ReceiptImageInputDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @ValidateNested({ each: true })
+  @Type(() => ReceiptImageInputDto)
+  receiptImages?: ReceiptImageInputDto[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isReviewed?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  excludeFromStats?: boolean;
 }
 
 export class UpdateTransactionDto implements UpdateTransactionInput {
@@ -604,6 +667,32 @@ export class UpdateTransactionDto implements UpdateTransactionInput {
   @ValidateNested({ each: true })
   @Type(() => TransactionSplitInputDto)
   splits?: TransactionSplitInputDto[];
+
+  @ApiPropertyOptional({ type: [ExpenseItemInputDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => ExpenseItemInputDto)
+  expenseItems?: ExpenseItemInputDto[];
+
+  @ApiPropertyOptional({ type: [ReceiptImageInputDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @ValidateNested({ each: true })
+  @Type(() => ReceiptImageInputDto)
+  receiptImages?: ReceiptImageInputDto[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isReviewed?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  excludeFromStats?: boolean;
 }
 
 export class SpendingQueryDto {

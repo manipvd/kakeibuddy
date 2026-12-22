@@ -192,6 +192,17 @@ export class FinanceController {
     return this.finance.deleteTransaction(orgId, workspaceId, transactionId, bearer(request));
   }
 
+  @Get('transactions/:transactionId/receipts')
+  @ApiOperation({ summary: 'Receipt images (with data URLs) for a transaction' })
+  transactionReceipts(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.finance.transactionReceipts(orgId, workspaceId, transactionId, bearer(request));
+  }
+
   // ------------------------------------------------------------------ spending
 
   @Get('spending')

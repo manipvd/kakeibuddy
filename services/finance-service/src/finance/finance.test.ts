@@ -263,6 +263,106 @@ describe('finance service', () => {
     expect(updated.splits).toHaveLength(0);
   });
 
+  it('records a refund that credits the balance and reduces category spend', async () => {
+    const categories = await api('get', '/categories').expect(200);
+    const groceries = categories.body.find((c: { name: string }) => c.name === 'Groceries');
+    const before = await api('get', '/balances').expect(200);
+    const cashBefore = before.body.accounts.find(
+      (a: { accountId: string }) => a.accountId === cashId,
+    ).balanceMinor;
+
+    const tx = await api('post', '/transactions')
+      .send({
+        accountId: cashId,
+        categoryId: groceries.id,
+        type: 'refund',
+        amountMinor: 1_000,
+        occurredOn: '2026-12-05',
+      })
+      .expect(201);
+    expect(tx.body.type).toBe('refund');
+
+    const after = await api('get', '/balances').expect(200);
+    const cashAfter = after.body.accounts.find(
+      (a: { accountId: string }) => a.accountId === cashId,
+    ).balanceMinor;
+    expect(cashAfter).toBe(cashBefore + 1_000);
+
+    const spending = await api('get', '/spending?month=2026-12').expect(200);
+    const groceriesSpend = spending.body.categories.find(
+      (c: { categoryId: string }) => c.categoryId === groceries.id,
+    );
+    // Groceries: 2_500 expense − 1_000 refund = 1_500 (the split tx ended
+    // uncategorized after its splits were cleared, so it lands elsewhere).
+    expect(groceriesSpend.spentMinor).toBe(1_500);
+  });
+
+  it('requires a goal for savings and keeps it out of spending stats', async () => {
+    await api('post', '/transactions')
+      .send({
+        accountId: cashId,
+        type: 'savings',
+        amountMinor: 500,
+        occurredOn: '2026-12-06',
+      })
+      .expect(400);
+
+    const goalId = '44444444-4444-4444-8444-444444444444';
+    const before = await api('get', '/balances').expect(200);
+    const cashBefore = before.body.accounts.find(
+      (a: { accountId: string }) => a.accountId === cashId,
+    ).balanceMinor;
+    const tx = await api('post', '/transactions')
+      .send({
+        accountId: cashId,
+        type: 'savings',
+        amountMinor: 500,
+        occurredOn: '2026-12-06',
+        goalId,
+      })
+      .expect(201);
+    expect(tx.body.goalId).toBe(goalId);
+
+    const balances = await api('get', '/balances').expect(200);
+    const cash = balances.body.accounts.find((a: { accountId: string }) => a.accountId === cashId);
+    expect(cash.balanceMinor).toBe(cashBefore - 500);
+
+    // Savings moves money but is not spending — groceries + hobbies remain.
+    const spending = await api('get', '/spending?month=2026-12').expect(200);
+    expect(spending.body.categories).toHaveLength(2);
+  });
+
+  it('stores expense items and receipt images; receipts endpoint returns data URLs', async () => {
+    const dataUrl = `data:image/png;base64,${'a'.repeat(100)}`;
+    const tx = await api('post', '/transactions')
+      .send({
+        accountId: cashId,
+        type: 'expense',
+        amountMinor: 1_200,
+        occurredOn: '2026-12-07',
+        expenseItems: [
+          { name: 'Coffee', priceMinor: 400, quantity: 2 },
+          { name: 'Muffin', priceMinor: 400, quantity: 1 },
+        ],
+        receiptImages: [{ fileName: 'receipt.png', mimeType: 'image/png', dataUrl }],
+        excludeFromStats: true,
+      })
+      .expect(201);
+    expect(tx.body.expenseItems).toHaveLength(2);
+    expect(tx.body.expenseItems[0]).toMatchObject({ name: 'Coffee', quantity: 2 });
+    expect(tx.body.receipts).toEqual([
+      { fileName: 'receipt.png', mimeType: 'image/png', sizeBytes: dataUrl.length },
+    ]);
+    expect(tx.body.excludeFromStats).toBe(true);
+
+    const receipts = await api('get', `/transactions/${tx.body.id}/receipts`).expect(200);
+    expect(receipts.body[0].dataUrl).toBe(dataUrl);
+
+    // Excluded from stats: spending categories are unchanged (groceries + hobbies).
+    const spending = await api('get', '/spending?month=2026-12').expect(200);
+    expect(spending.body.categories).toHaveLength(2);
+  });
+
   it('refuses to delete an account that has transactions', async () => {
     const res = await api('delete', `/accounts/${cashId}`).expect(409);
     expect(res.body.error.code).toBe('ACCOUNT_IN_USE');

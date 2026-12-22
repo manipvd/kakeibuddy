@@ -56,6 +56,12 @@ enum TransactionType {
   expense
   income
   transfer
+  /// Money returned against an earlier expense — adds to the balance, reduces spend stats.
+  refund
+  /// Money set aside toward a goal — deducts from the balance, excluded from spending stats.
+  savings
+  /// Money moved into investments — deducts from the balance, excluded from spending stats.
+  investment
 
   @@map("transaction_type")
 }
@@ -156,6 +162,14 @@ model Transaction {
   labels            String[]          @default([])
   /// Budget-service goal this transaction contributes to (no FK — cross-service).
   goalId            String?           @map("goal_id")
+  /// Itemized receipt lines: [{name, priceMinor, quantity}].
+  expenseItems      Json?             @map("expense_items")
+  /// Receipt images: [{fileName, mimeType, dataUrl, sizeBytes}].
+  receiptImages     Json?             @map("receipt_images")
+  /// Manually marked as reviewed.
+  isReviewed        Boolean           @default(false) @map("is_reviewed")
+  /// Excluded from spending stats, budgets and insights; balance still applies.
+  excludeFromStats  Boolean           @default(false) @map("exclude_from_stats")
   createdBy         String            @map("created_by")
   createdAt         DateTime          @default(now()) @map("created_at")
   updatedAt         DateTime          @updatedAt @map("updated_at")

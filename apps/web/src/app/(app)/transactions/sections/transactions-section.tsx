@@ -7,15 +7,37 @@ import {
   type Category,
   type CreateTransactionInput,
   type Goal,
+  type ReceiptImage,
   type Transaction,
   type TransactionType,
   type UpdateTransactionInput,
 } from '@kbuddy/types';
-import { Alert, Button, buttonClasses, Card, Dialog, SelectField, useToast } from '@kbuddy/ui-web';
+import {
+  Alert,
+  Button,
+  buttonClasses,
+  Card,
+  Dialog,
+  SelectField,
+  SwitchField,
+  useToast,
+} from '@kbuddy/ui-web';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Pencil, Plus, Trash2, X } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  LineChart,
+  Paperclip,
+  Pencil,
+  PiggyBank,
+  Plus,
+  RotateCcw,
+  Trash2,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { EmptyState } from '@/components/common/empty-state';
@@ -33,7 +55,14 @@ const TYPE_LABELS: Record<TransactionType, string> = {
   expense: 'Expense',
   income: 'Income',
   transfer: 'Transfer',
+  refund: 'Refund',
+  savings: 'Savings',
+  investment: 'Investment',
 };
+
+/** Category type a transaction type draws from — refund/savings/investment use expense categories. */
+const categoryTypeFor = (type: TransactionType) =>
+  type === 'transfer' ? 'transfer' : type === 'income' ? 'income' : 'expense';
 
 const transactionFormSchema = z
   .object({
@@ -54,6 +83,15 @@ const transactionFormSchema = z
         notes: z.string().max(1000),
       }),
     ),
+    expenseItems: z.array(
+      z.object({
+        name: z.string().trim().max(200),
+        price: z.string().trim(),
+        quantity: z.string().trim(),
+      }),
+    ),
+    isReviewed: z.boolean(),
+    excludeFromStats: z.boolean(),
   })
   .superRefine((values, ctx) => {
     if (!parseMinor(values.amount)) {
@@ -103,6 +141,13 @@ const transactionFormSchema = z
         });
       }
     }
+    if (values.type === 'savings' && !values.goalId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['goalId'],
+        message: 'Pick the goal this savings goes toward',
+      });
+    }
     if (values.type === 'transfer') {
       if (!values.transferAccountId) {
         ctx.addIssue({
@@ -139,6 +184,13 @@ const toFormValues = (tx: Transaction | null): TransactionFormValues => ({
     amount: minorToInput(split.amountMinor),
     notes: split.notes ?? '',
   })),
+  expenseItems: (tx?.expenseItems ?? []).map((item) => ({
+    name: item.name,
+    price: minorToInput(item.priceMinor),
+    quantity: String(item.quantity),
+  })),
+  isReviewed: tx?.isReviewed ?? false,
+  excludeFromStats: tx?.excludeFromStats ?? false,
 });
 
 function TransactionForm({
@@ -169,11 +221,25 @@ function TransactionForm({
   const amountValue = useWatch({ control: form.control, name: 'amount' });
   const splits = useWatch({ control: form.control, name: 'splits' });
   const splitFields = useFieldArray({ control: form.control, name: 'splits' });
+  const itemFields = useFieldArray({ control: form.control, name: 'expenseItems' });
+  const [receiptImages, setReceiptImages] = useState<ReceiptImage[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
+  // Existing receipts carry data URLs only via the dedicated endpoint.
+  const storedReceipts = useQuery({
+    queryKey: ['finance', orgId, workspaceId, 'receipts', transaction?.id],
+    queryFn: () => api.finance.transactionReceipts(orgId, workspaceId, transaction!.id),
+    enabled: !!transaction && transaction.receipts.length > 0,
+  });
+  useEffect(() => {
+    if (storedReceipts.data) setReceiptImages(storedReceipts.data);
+  }, [storedReceipts.data]);
+  const receiptsReady = !transaction || transaction.receipts.length === 0 || !!storedReceipts.data;
   const currency =
     accounts.find((a) => a.id === accountId)?.currency ?? accounts[0]?.currency ?? 'USD';
   const splitMode = type !== 'transfer' && splits.length > 0;
+  const showItems = type === 'expense' || type === 'refund';
   const categoryOptions = categories
-    .filter((c) => c.isActive && c.type === (type === 'transfer' ? 'transfer' : type))
+    .filter((c) => c.isActive && c.type === categoryTypeFor(type))
     .map((c) => ({ value: c.id, label: c.name }));
   const splitSum = (splits ?? []).reduce((sum, s) => sum + (parseMinor(s.amount) ?? 0), 0);
   const totalMinor = parseMinor(amountValue);
@@ -195,6 +261,16 @@ function TransactionForm({
         .map((l) => l.trim())
         .filter(Boolean)
         .slice(0, 20);
+      const expenseItems =
+        showItems && values.expenseItems.length > 0
+          ? values.expenseItems
+              .filter((i) => i.name.trim() && parseMinor(i.price) !== null)
+              .map((i) => ({
+                name: i.name.trim(),
+                priceMinor: parseMinor(i.price)!,
+                quantity: Math.max(1, Math.floor(Number(i.quantity) || 1)),
+              }))
+          : [];
       const shared = {
         amountMinor,
         occurredOn: values.occurredOn,
@@ -203,6 +279,10 @@ function TransactionForm({
         labels,
         goalId: values.type === 'transfer' ? null : values.goalId || null,
         categoryId: splitInputs ? null : values.categoryId || null,
+        isReviewed: values.isReviewed,
+        excludeFromStats: values.excludeFromStats,
+        expenseItems,
+        ...(receiptsReady && { receiptImages }),
         ...(values.type !== 'transfer' && { currency, splits: splitInputs ?? [] }),
       };
       return transaction
@@ -380,19 +460,161 @@ function TransactionForm({
           />
           {select(
             'goalId',
-            'Goal',
+            type === 'savings' ? 'Goal (required)' : 'Goal',
             [
-              { value: '', label: 'None' },
+              { value: '', label: type === 'savings' ? 'Pick a goal' : 'None' },
               ...goals
                 .filter((g) => g.status === 'active')
                 .map((g) => ({ value: g.id, label: g.name })),
             ],
-            'None',
-            false,
+            type === 'savings' ? 'Pick a goal' : 'None',
+            type === 'savings',
           )}
         </div>
       )}
+      {showItems && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-slate-800">Items</p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={itemFields.fields.length >= 100}
+              onClick={() => itemFields.append({ name: '', price: '', quantity: '1' })}
+            >
+              <Plus size={14} /> Add item
+            </Button>
+          </div>
+          {itemFields.fields.map((field, index) => (
+            <div key={field.id} className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <FormTextField<TransactionFormValues>
+                  label="Item"
+                  name={`expenseItems.${index}.name`}
+                  placeholder="e.g. Coffee"
+                />
+              </div>
+              <div className="w-28 shrink-0">
+                <FormTextField<TransactionFormValues>
+                  label="Price"
+                  name={`expenseItems.${index}.price`}
+                  inputMode="decimal"
+                  placeholder="0.00"
+                />
+              </div>
+              <div className="w-20 shrink-0">
+                <FormTextField<TransactionFormValues>
+                  label="Qty"
+                  name={`expenseItems.${index}.quantity`}
+                  inputMode="numeric"
+                  placeholder="1"
+                />
+              </div>
+              <button
+                type="button"
+                className="icon-button mb-0.5 shrink-0"
+                aria-label="Remove item"
+                onClick={() => itemFields.remove(index)}
+              >
+                <X size={15} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
       <FormTextField<TransactionFormValues> label="Notes" name="notes" />
+      <div className="flex flex-col gap-3 rounded-lg border border-line p-3">
+        <div className="flex items-center justify-between">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-slate-800">
+            <Paperclip size={14} /> Receipts
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={receiptImages.length >= 5}
+            onClick={() => fileInput.current?.click()}
+          >
+            <Plus size={14} /> Attach
+          </Button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []).slice(0, 5 - receiptImages.length);
+              for (const file of files) {
+                if (file.size > 3_500_000) {
+                  toast(`${file.name} is over ~2.5 MB — compress it first`, { tone: 'warning' });
+                  continue;
+                }
+                const reader = new FileReader();
+                reader.onload = () =>
+                  setReceiptImages((prev) =>
+                    prev.length < 5 && typeof reader.result === 'string'
+                      ? [
+                          ...prev,
+                          { fileName: file.name, mimeType: file.type, dataUrl: reader.result },
+                        ]
+                      : prev,
+                  );
+                reader.readAsDataURL(file);
+              }
+              e.target.value = '';
+            }}
+          />
+        </div>
+        {receiptImages.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {receiptImages.map((r, i) => (
+              <div key={`${r.fileName}-${i}`} className="relative">
+                <img
+                  src={r.dataUrl}
+                  alt={r.fileName}
+                  className="h-16 w-16 rounded-md border border-line object-cover"
+                />
+                <button
+                  type="button"
+                  className="absolute -right-1.5 -top-1.5 rounded-full bg-slate-800 p-0.5 text-white"
+                  aria-label={`Remove ${r.fileName}`}
+                  onClick={() => setReceiptImages((prev) => prev.filter((_, j) => j !== i))}
+                >
+                  <X size={11} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Controller
+            control={form.control}
+            name="isReviewed"
+            render={({ field }) => (
+              <SwitchField
+                label="Reviewed"
+                hint="Marked as checked against a statement"
+                checked={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+          <Controller
+            control={form.control}
+            name="excludeFromStats"
+            render={({ field }) => (
+              <SwitchField
+                label="Exclude from stats"
+                hint="Hidden from budgets and reports; balance still changes"
+                checked={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+        </div>
+      </div>
       <div className="flex justify-end gap-3">
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
@@ -409,6 +631,9 @@ const TYPE_ICONS = {
   expense: ArrowUpRight,
   income: ArrowDownLeft,
   transfer: ArrowLeftRight,
+  refund: RotateCcw,
+  savings: PiggyBank,
+  investment: LineChart,
 } as const;
 
 export function TransactionsSection() {
@@ -588,7 +813,7 @@ export function TransactionsSection() {
         <ul className="divide-y divide-slate-100">
           {items.map((tx) => {
             const Icon = TYPE_ICONS[tx.type];
-            const positive = tx.type === 'income';
+            const positive = tx.type === 'income' || tx.type === 'refund';
             const category = categoryName(tx.categoryId);
             return (
               <li key={tx.id} className="flex items-center gap-3 px-4 py-3">
@@ -614,6 +839,11 @@ export function TransactionsSection() {
                       ? ` · → ${goals.data?.find((g) => g.id === tx.goalId)?.name ?? 'goal'}`
                       : ''}
                     {tx.origin !== 'manual' ? ` · via ${tx.origin}` : ''}
+                    {tx.receipts.length > 0
+                      ? ` · ${tx.receipts.length} receipt${tx.receipts.length > 1 ? 's' : ''}`
+                      : ''}
+                    {tx.excludeFromStats ? ' · excluded from stats' : ''}
+                    {tx.isReviewed ? ' · reviewed' : ''}
                   </p>
                 </div>
                 <span

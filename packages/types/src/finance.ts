@@ -33,7 +33,14 @@ export type CategoryType = (typeof CATEGORY_TYPES)[number];
 export const KAKEIBO_PILLARS = ['needs', 'wants', 'cultural', 'unexpected'] as const;
 export type KakeiboPillar = (typeof KAKEIBO_PILLARS)[number];
 
-export const TRANSACTION_TYPES = ['expense', 'income', 'transfer'] as const;
+export const TRANSACTION_TYPES = [
+  'expense',
+  'income',
+  'transfer',
+  'refund',
+  'savings',
+  'investment',
+] as const;
 export type TransactionType = (typeof TRANSACTION_TYPES)[number];
 
 export interface Account {
@@ -110,6 +117,14 @@ export interface Transaction {
   goalId: string | null;
   /** Category-level breakdown for split transactions; empty otherwise. */
   splits: TransactionSplit[];
+  /** Itemized receipt lines for expense/refund transactions. */
+  expenseItems: ExpenseItem[];
+  /** Receipt image metadata (no image data — see the receipts endpoint). */
+  receipts: ReceiptRef[];
+  /** Manually marked as reviewed (e.g. after reconciling against a statement). */
+  isReviewed: boolean;
+  /** Excluded from spending stats, budgets and insights; balance still applies. */
+  excludeFromStats: boolean;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
@@ -121,6 +136,27 @@ export interface TransactionSplit {
   categoryId: string;
   amountMinor: number;
   notes: string | null;
+}
+
+/** Receipt line item (e.g. "Coffee ×2") — informational, does not drive balances. */
+export interface ExpenseItem {
+  name: string;
+  priceMinor: number;
+  quantity: number;
+}
+
+/** A receipt image uploaded with a transaction. `dataUrl` is write-only input. */
+export interface ReceiptImage {
+  fileName: string;
+  mimeType: string;
+  dataUrl: string;
+}
+
+/** Receipt metadata returned on transactions — fetch bytes via the receipts endpoint. */
+export interface ReceiptRef {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
 }
 
 export interface Attachment {
@@ -228,6 +264,28 @@ const transactionFields = z.object({
   origin: z.enum(['manual', 'recurring', 'import', 'capture']).optional(),
   labels: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
   goalId: z.string().uuid().nullish(),
+  expenseItems: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(200),
+        priceMinor: z.number().int().nonnegative(),
+        quantity: z.number().int().min(1).max(10000).default(1),
+      }),
+    )
+    .max(100)
+    .optional(),
+  receiptImages: z
+    .array(
+      z.object({
+        fileName: z.string().trim().min(1).max(200),
+        mimeType: z.string().regex(/^image\//),
+        dataUrl: z.string().min(12).max(4_500_000),
+      }),
+    )
+    .max(5)
+    .optional(),
+  isReviewed: z.boolean().optional(),
+  excludeFromStats: z.boolean().optional(),
   splits: z
     .array(
       z.object({
@@ -240,10 +298,13 @@ const transactionFields = z.object({
     .optional(),
 });
 
-export const createTransactionSchema = transactionFields.refine(
-  (t) => (t.type === 'transfer' ? !!t.transferAccountId : !t.transferAccountId),
-  { message: 'transferAccountId is required for transfers and forbidden otherwise' },
-);
+export const createTransactionSchema = transactionFields
+  .refine((t) => (t.type === 'transfer' ? !!t.transferAccountId : !t.transferAccountId), {
+    message: 'transferAccountId is required for transfers and forbidden otherwise',
+  })
+  .refine((t) => t.type !== 'savings' || !!t.goalId, {
+    message: 'Savings transactions must link to a goal',
+  });
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
 
 export const updateTransactionSchema = transactionFields
