@@ -14,6 +14,7 @@ import {
   Plus,
   Repeat,
   ScanText,
+  Settings,
   Settings2,
   Sparkles,
   Sun,
@@ -43,6 +44,7 @@ const navigation = [
   { href: '/import', label: 'Import', icon: ScanText },
   { href: '/organizations', label: 'Households', icon: Building2 },
   { href: '/members', label: 'Members', icon: UsersRound },
+  { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
 /** Bottom-tab items on small screens — everything else lives behind "More". */
