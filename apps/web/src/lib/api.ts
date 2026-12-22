@@ -77,6 +77,8 @@ export const queryKeys = {
       ['budget', orgId, workspaceId, 'progress', month] as const,
     kakeibo: (orgId: string, workspaceId: string, month: string) =>
       ['budget', orgId, workspaceId, 'kakeibo', month] as const,
+    kakeiboMonths: (orgId: string, workspaceId: string) =>
+      ['budget', orgId, workspaceId, 'kakeibo', 'months'] as const,
     insights: (orgId: string, workspaceId: string, month?: string) =>
       ['budget', orgId, workspaceId, 'insights', month ?? 'current'] as const,
     goals: (orgId: string, workspaceId: string) => ['budget', orgId, workspaceId, 'goals'] as const,

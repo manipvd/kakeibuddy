@@ -8,6 +8,7 @@ import type {
   CreateTransactionInput,
   Goal,
   InsightItem,
+  KakeiboMonth,
   KakeiboSummary,
   MonthSpending,
   RecurringRule,
@@ -20,6 +21,7 @@ import { PrismaService } from '../prisma.service.js';
 import type {
   Budget as BudgetRow,
   Goal as GoalRow,
+  KakeiboMonth as KakeiboMonthRow,
   RecurringRule as RecurringRow,
 } from '../generated/prisma/client.js';
 import type {
@@ -28,8 +30,10 @@ import type {
   DeleteBudgetQueryDto,
   MonthQueryDto,
   UpdateGoalDto,
+  UpdateKakeiboMonthDto,
   UpdateRecurringRuleDto,
   UpsertBudgetDto,
+  UpsertKakeiboMonthDto,
 } from './dto.js';
 
 const emptyToNull = (value: string | null | undefined) =>
@@ -68,6 +72,20 @@ const toGoal = (row: GoalRow): Goal => ({
   color: row.color,
   icon: row.icon,
   notes: row.notes,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
+});
+
+const toKakeiboMonth = (row: KakeiboMonthRow, pii: PiiService | null): KakeiboMonth => ({
+  id: row.id,
+  workspaceId: row.workspaceId,
+  month: row.month,
+  incomeMinor: num(row.incomeMinor),
+  fixedExpensesMinor: num(row.fixedExpensesMinor),
+  savingsGoalMinor: num(row.savingsGoalMinor),
+  reflectionNotes: pii ? pii.decryptOrNull(row.reflectionNotes) : row.reflectionNotes,
+  isSetupComplete: row.isSetupComplete,
+  isReflectionComplete: row.isReflectionComplete,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });
@@ -137,6 +155,12 @@ export const today = () => {
 };
 
 export const currentMonth = () => today().toISOString().slice(0, 7);
+
+/** Adds n months to a YYYY-MM string. */
+export function addMonths(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y!, m! - 1 + n, 1)).toISOString().slice(0, 7);
+}
 
 export function previousMonth(month: string): string {
   const [y, m] = month.split('-').map(Number);
@@ -348,6 +372,158 @@ export class BudgetService {
       pillars,
       savingsMinor: spending.incomeMinor - totalSpent,
     };
+  }
+
+  // ------------------------------------------------------------ kakeibo months
+
+  async listKakeiboMonths(
+    orgId: string,
+    workspaceId: string,
+    accessToken: string,
+  ): Promise<KakeiboMonth[]> {
+    await this.requireWorkspace(orgId, workspaceId, accessToken);
+    const rows = await this.prisma.kakeiboMonth.findMany({
+      where: { workspaceId },
+      orderBy: { month: 'desc' },
+    });
+    return rows.map((row) => toKakeiboMonth(row, this.pii));
+  }
+
+  /**
+   * The kakeibo pillar split from the legacy setup wizard: whatever is left after
+   * fixed costs and the savings goal is divided evenly across the four pillars,
+   * with rounding remainder going to 'unexpected'. Non-positive shares skip (and
+   * clear) that pillar's budget since limits must be positive.
+   */
+  private pillarShares(incomeMinor: number, fixedMinor: number, savingsMinor: number) {
+    const available = incomeMinor - fixedMinor - savingsMinor;
+    const share = Math.floor(available / KAKEIBO_PILLARS.length);
+    const shares = Object.fromEntries(
+      KAKEIBO_PILLARS.map((pillar) => [pillar, Math.max(0, share)]),
+    ) as Record<(typeof KAKEIBO_PILLARS)[number], number>;
+    shares.unexpected = Math.max(0, available - share * (KAKEIBO_PILLARS.length - 1));
+    return shares;
+  }
+
+  async upsertKakeiboMonth(
+    orgId: string,
+    workspaceId: string,
+    accessToken: string,
+    input: UpsertKakeiboMonthDto,
+  ): Promise<KakeiboMonth> {
+    await this.requireWorkspace(orgId, workspaceId, accessToken);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(input.month)) {
+      throw AppError.badRequest(ERROR_CODES.VALIDATION_FAILED, 'month must be YYYY-MM');
+    }
+    const copyForward = input.copyForwardMonths ?? 12;
+    const shares = this.pillarShares(
+      input.incomeMinor,
+      input.fixedExpensesMinor,
+      input.savingsGoalMinor,
+    );
+
+    // Currency: explicit input, else inherit from an existing budget that month,
+    // else USD.
+    let currency = input.currency;
+    if (!currency) {
+      const existing = await this.prisma.budget.findFirst({
+        where: { workspaceId, month: input.month },
+        select: { currency: true },
+      });
+      currency = existing?.currency ?? 'USD';
+    }
+
+    const months = [input.month];
+    for (let i = 1; i <= copyForward; i += 1) months.push(addMonths(input.month, i));
+
+    await this.prisma.$transaction(async (tx) => {
+      for (const target of months) {
+        const isFirst = target === input.month;
+        await tx.kakeiboMonth.upsert({
+          where: { workspaceId_month: { workspaceId, month: target } },
+          create: {
+            workspaceId,
+            month: target,
+            incomeMinor: BigInt(input.incomeMinor),
+            fixedExpensesMinor: BigInt(input.fixedExpensesMinor),
+            savingsGoalMinor: BigInt(input.savingsGoalMinor),
+          },
+          update: {
+            incomeMinor: BigInt(input.incomeMinor),
+            fixedExpensesMinor: BigInt(input.fixedExpensesMinor),
+            savingsGoalMinor: BigInt(input.savingsGoalMinor),
+            isSetupComplete: true,
+            // Copied months restart the reflection cycle; the source month keeps its own.
+            ...(isFirst
+              ? {}
+              : {
+                  reflectionNotes: null,
+                  isReflectionComplete: false,
+                }),
+          },
+        });
+        for (const pillar of KAKEIBO_PILLARS) {
+          const limit = shares[pillar];
+          const key = `pillar:${pillar}`;
+          if (limit > 0) {
+            await tx.budget.upsert({
+              where: { workspaceId_month_scopeKey: { workspaceId, month: target, scopeKey: key } },
+              create: {
+                workspaceId,
+                month: target,
+                scope: 'pillar',
+                scopeKey: key,
+                kakeiboPillar: pillar,
+                limitMinor: BigInt(limit),
+                currency,
+              },
+              update: { limitMinor: BigInt(limit), currency },
+            });
+          } else {
+            // A re-setup with less available money must not leave stale pillar budgets.
+            await tx.budget.deleteMany({
+              where: { workspaceId, month: target, scopeKey: key },
+            });
+          }
+        }
+      }
+    });
+    const row = await this.prisma.kakeiboMonth.findUniqueOrThrow({
+      where: { workspaceId_month: { workspaceId, month: input.month } },
+    });
+    return toKakeiboMonth(row, this.pii);
+  }
+
+  async updateKakeiboMonth(
+    orgId: string,
+    workspaceId: string,
+    month: string,
+    accessToken: string,
+    input: UpdateKakeiboMonthDto,
+  ): Promise<KakeiboMonth> {
+    await this.requireWorkspace(orgId, workspaceId, accessToken);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      throw AppError.badRequest(ERROR_CODES.VALIDATION_FAILED, 'month must be YYYY-MM');
+    }
+    const existing = await this.prisma.kakeiboMonth.findUnique({
+      where: { workspaceId_month: { workspaceId, month } },
+    });
+    if (!existing) throw AppError.notFound('Kakeibo month');
+
+    const row = await this.prisma.kakeiboMonth.update({
+      where: { id: existing.id },
+      data: {
+        ...(input.reflectionNotes !== undefined && {
+          reflectionNotes: this.pii
+            ? this.pii.encryptOrNull(emptyToNull(input.reflectionNotes) ?? undefined)
+            : emptyToNull(input.reflectionNotes),
+        }),
+        ...(input.isReflectionComplete !== undefined && {
+          isReflectionComplete: input.isReflectionComplete,
+        }),
+      },
+    });
+    return toKakeiboMonth(row, this.pii);
   }
 
   // ----------------------------------------------------------------- insights

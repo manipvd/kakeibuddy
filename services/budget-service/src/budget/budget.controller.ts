@@ -24,19 +24,23 @@ import {
   DeleteBudgetQueryDto,
   GoalDto,
   InsightsQueryDto,
+  KakeiboMonthDto,
   KakeiboSummaryDto,
   MonthQueryDto,
   RecurringRuleDto,
   RunRecurringResultDto,
   UpdateGoalDto,
+  UpdateKakeiboMonthDto,
   UpdateRecurringRuleDto,
   UpsertBudgetDto,
+  UpsertKakeiboMonthDto,
   WorkspaceInsightsDto,
 } from './dto.js';
 import type {
   Budget,
   BudgetProgress,
   Goal,
+  KakeiboMonth,
   KakeiboSummary,
   RecurringRule,
   WorkspaceInsights,
@@ -111,6 +115,41 @@ export class BudgetController {
     @Query() query: MonthQueryDto,
   ): Promise<KakeiboSummary> {
     return this.budget.kakeiboSummary(orgId, workspaceId, bearer(request), query);
+  }
+
+  // ------------------------------------------------------------ kakeibo months
+
+  @Get('kakeibo/months')
+  @ApiOkResponse({ type: [KakeiboMonthDto] })
+  listKakeiboMonths(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+  ): Promise<KakeiboMonth[]> {
+    return this.budget.listKakeiboMonths(orgId, workspaceId, bearer(request));
+  }
+
+  @Put('kakeibo/months')
+  @ApiOkResponse({ type: KakeiboMonthDto })
+  upsertKakeiboMonth(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Body() body: UpsertKakeiboMonthDto,
+  ): Promise<KakeiboMonth> {
+    return this.budget.upsertKakeiboMonth(orgId, workspaceId, bearer(request), body);
+  }
+
+  @Patch('kakeibo/months/:month')
+  @ApiOkResponse({ type: KakeiboMonthDto })
+  updateKakeiboMonth(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('month') month: string,
+    @Body() body: UpdateKakeiboMonthDto,
+  ): Promise<KakeiboMonth> {
+    return this.budget.updateKakeiboMonth(orgId, workspaceId, month, bearer(request), body);
   }
 
   @Get('insights')

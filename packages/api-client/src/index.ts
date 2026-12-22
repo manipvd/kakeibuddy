@@ -26,6 +26,7 @@ import {
   ErrorResponse,
   Goal,
   Invitation,
+  KakeiboMonth,
   KakeiboSummary,
   Loan,
   Membership,
@@ -50,12 +51,14 @@ import {
   UpdateMemberRoleInput,
   UpdateOrganizationInput,
   UpdateProfileInput,
+  UpdateKakeiboMonthInput,
   UpdateRecurringRuleInput,
   UpdateSmtpSettingsInput,
   UpdateTransactionInput,
   UpdateTripInput,
   UpdateWorkspaceInput,
   UpsertBudgetInput,
+  UpsertKakeiboMonthInput,
   UserProfile,
   UserSession,
   VerificationChallengeInfo,
@@ -354,6 +357,23 @@ export function createApiClient(options: ApiClientOptions) {
         request<KakeiboSummary>('GET', `${budgetBase(orgId, workspaceId)}/kakeibo`, {
           query: { month },
         }),
+      kakeiboMonths: (orgId: string, workspaceId: string) =>
+        request<KakeiboMonth[]>('GET', `${budgetBase(orgId, workspaceId)}/kakeibo/months`),
+      upsertKakeiboMonth: (orgId: string, workspaceId: string, input: UpsertKakeiboMonthInput) =>
+        request<KakeiboMonth>('PUT', `${budgetBase(orgId, workspaceId)}/kakeibo/months`, {
+          body: input,
+        }),
+      updateKakeiboMonth: (
+        orgId: string,
+        workspaceId: string,
+        month: string,
+        input: UpdateKakeiboMonthInput,
+      ) =>
+        request<KakeiboMonth>(
+          'PATCH',
+          `${budgetBase(orgId, workspaceId)}/kakeibo/months/${month}`,
+          { body: input },
+        ),
       insights: (orgId: string, workspaceId: string, month?: string) =>
         request<WorkspaceInsights>('GET', `${budgetBase(orgId, workspaceId)}/insights`, {
           query: { month },

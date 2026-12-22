@@ -13,7 +13,17 @@ import {
 } from '@kbuddy/types';
 import { Alert, Button, buttonClasses, Card, Dialog, SelectField, useToast } from '@kbuddy/ui-web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Pencil, PiggyBank, Plus, Scale, Trash2 } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  NotebookPen,
+  Pencil,
+  PiggyBank,
+  Plus,
+  Scale,
+  Trash2,
+  Wand2,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -26,6 +36,7 @@ import { FormTextField } from '@/components/common/forms/form-text-field';
 import { PageHeading } from '@/components/common/page-heading';
 import { usePortal } from '@/components/portal-shell';
 import { api, errorMessage, queryKeys } from '@/lib/api';
+import { KakeiboReflectionDialog, KakeiboSetupDialog } from './kakeibo-dialogs';
 import { formatMinor, parseMinor } from '@/lib/money';
 import { pillarLabel, useKakeiboJapanese } from '@/lib/preferences';
 
@@ -316,6 +327,8 @@ export function BudgetSection() {
     open: false,
     budget: null,
   });
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [reflectOpen, setReflectOpen] = useState(false);
 
   const enabled = !!organizationId && !!workspaceId;
   const kakeibo = useQuery({
@@ -388,9 +401,17 @@ export function BudgetSection() {
         title="Budget."
         description="Kakeibo pillars and monthly spending limits."
         action={
-          <Button onClick={() => setDialog({ open: true, budget: null })}>
-            <Plus size={16} /> Set budget
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setReflectOpen(true)}>
+              <NotebookPen size={16} /> Reflect
+            </Button>
+            <Button variant="secondary" onClick={() => setSetupOpen(true)}>
+              <Wand2 size={16} /> Kakeibo setup
+            </Button>
+            <Button onClick={() => setDialog({ open: true, budget: null })}>
+              <Plus size={16} /> Set budget
+            </Button>
+          </div>
         }
       />
 
@@ -522,6 +543,24 @@ export function BudgetSection() {
           );
         })}
       </div>
+
+      <KakeiboSetupDialog
+        open={setupOpen}
+        onClose={() => setSetupOpen(false)}
+        orgId={organizationId}
+        workspaceId={workspaceId}
+        month={month}
+        currency={summary?.currency ?? 'USD'}
+      />
+      <KakeiboReflectionDialog
+        key={month}
+        open={reflectOpen}
+        onClose={() => setReflectOpen(false)}
+        orgId={organizationId}
+        workspaceId={workspaceId}
+        month={month}
+        summary={summary ?? null}
+      />
 
       <Dialog
         open={dialog.open}

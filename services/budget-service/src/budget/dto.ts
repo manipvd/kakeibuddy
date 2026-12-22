@@ -12,11 +12,14 @@ import {
   type CreateRecurringRuleInput,
   type Goal,
   type InsightItem,
+  type KakeiboMonth,
   type KakeiboSummary,
   type RecurringRule,
   type UpdateGoalInput,
+  type UpdateKakeiboMonthInput,
   type UpdateRecurringRuleInput,
   type UpsertBudgetInput,
+  type UpsertKakeiboMonthInput,
   type WorkspaceInsights,
 } from '@kbuddy/types';
 import { Transform, Type } from 'class-transformer';
@@ -97,6 +100,72 @@ export class KakeiboSummaryDto implements KakeiboSummary {
   incomeMinor!: number;
   pillars!: Record<string, KakeiboPillarSummaryDto>;
   savingsMinor!: number;
+}
+
+export class KakeiboMonthDto implements KakeiboMonth {
+  id!: string;
+  workspaceId!: string;
+  month!: string;
+  incomeMinor!: number;
+  fixedExpensesMinor!: number;
+  savingsGoalMinor!: number;
+  reflectionNotes!: string | null;
+  isSetupComplete!: boolean;
+  isReflectionComplete!: boolean;
+  createdAt!: string;
+  updatedAt!: string;
+}
+
+export class UpsertKakeiboMonthDto implements UpsertKakeiboMonthInput {
+  @ApiProperty({ example: '2026-12' })
+  @Matches(MONTH)
+  month!: string;
+
+  @ApiProperty({ description: 'Planned income in minor units' })
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000_000_000)
+  incomeMinor!: number;
+
+  @ApiProperty({ description: 'Fixed monthly costs in minor units' })
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000_000_000)
+  fixedExpensesMinor!: number;
+
+  @ApiProperty({ description: 'Savings goal in minor units' })
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000_000_000)
+  savingsGoalMinor!: number;
+
+  @ApiPropertyOptional({ example: 'USD' })
+  @IsOptional()
+  @Matches(CURRENCY)
+  currency?: string;
+
+  @ApiPropertyOptional({ description: 'Copy this setup into the following N months', default: 12 })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(0)
+  @Max(24)
+  copyForwardMonths!: number;
+}
+
+export class UpdateKakeiboMonthDto implements UpdateKakeiboMonthInput {
+  @ApiPropertyOptional({ nullable: true, maxLength: 4000 })
+  @IsOptional()
+  @Transform(trim)
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(4000)
+  reflectionNotes?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isReflectionComplete?: boolean;
 }
 
 export class GoalDto implements Goal {
