@@ -26,6 +26,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { EmptyState } from '@/components/common/empty-state';
 import { ColorField } from '@/components/common/forms/color-field';
+import { CurrencyField } from '@/components/common/forms/currency-field';
 import { Form } from '@/components/common/forms/form';
 import { FormTextField } from '@/components/common/forms/form-text-field';
 import { IconField, iconPreset } from '@/components/common/forms/icon-field';
@@ -267,12 +268,18 @@ function AccountForm({
           placeholder="0.00"
           required
         />
-        <FormTextField<AccountFormValues>
-          label="Currency"
+        <Controller
+          control={form.control}
           name="currency"
-          maxLength={3}
-          placeholder="USD"
-          required
+          render={({ field, fieldState }) => (
+            <CurrencyField
+              label="Currency"
+              required
+              value={field.value}
+              onValueChange={field.onChange}
+              error={fieldState.error?.message}
+            />
+          )}
         />
       </div>
       <div className="grid grid-cols-2 gap-3">

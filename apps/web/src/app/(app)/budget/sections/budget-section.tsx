@@ -20,6 +20,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { EmptyState } from '@/components/common/empty-state';
 import { ColorField } from '@/components/common/forms/color-field';
+import { CurrencyField } from '@/components/common/forms/currency-field';
 import { Form } from '@/components/common/forms/form';
 import { FormTextField } from '@/components/common/forms/form-text-field';
 import { PageHeading } from '@/components/common/page-heading';
@@ -259,11 +260,18 @@ function BudgetForm({
           placeholder="0.00"
           required
         />
-        <FormTextField<BudgetFormValues>
-          label="Currency"
+        <Controller
+          control={form.control}
           name="currency"
-          maxLength={3}
-          placeholder="USD"
+          render={({ field, fieldState }) => (
+            <CurrencyField
+              label="Currency"
+              value={field.value}
+              onValueChange={field.onChange}
+              error={fieldState.error?.message}
+              emptyLabel="Workspace default"
+            />
+          )}
         />
       </div>
       <div className="grid grid-cols-2 gap-3">
