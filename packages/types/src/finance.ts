@@ -178,6 +178,8 @@ export interface Transaction {
   isReviewed: boolean;
   /** Excluded from spending stats, budgets and insights; balance still applies. */
   excludeFromStats: boolean;
+  /** True when a bill split exists for this transaction. */
+  hasBillSplit: boolean;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
@@ -416,3 +418,95 @@ export const updateTripSchema = tripFields
   });
 // Date-order validation happens in the service against the merged row.
 export type UpdateTripInput = z.infer<typeof updateTripSchema>;
+
+// --------------------------------------------------------------- bill split
+
+/** Pseudo item id for the un-itemized remainder (amount − Σ expenseItems). */
+export const MISC_SPLIT_ITEM_ID = '__misc__';
+/** Reserved person id for "me" — that share is always marked settled. */
+export const SELF_SPLIT_PERSON_ID = '__self__';
+
+export const SPLIT_MODES = ['equal', 'share'] as const;
+export type SplitMode = (typeof SPLIT_MODES)[number];
+
+export interface SplitPerson {
+  id: string;
+  name: string;
+  avatarColor?: string;
+  contactPhone?: string;
+}
+
+/** Per-item assignment inside a bill split. `receiptItemId` is the expense-item
+ * index as a string, or '__misc__' for the un-itemized remainder. */
+export interface SplitItemAssignment {
+  receiptItemId: string;
+  personIds: string[];
+  splitMode: SplitMode;
+  /** personId → amountMinor, used when splitMode is 'share'. */
+  customAmounts?: Record<string, number>;
+}
+
+export interface SplitShare {
+  personId: string;
+  amountMinor: number;
+  settled: boolean;
+  settledAt: string | null;
+  settlementTransactionId: string | null;
+}
+
+export interface BillSplit {
+  id: string;
+  transactionId: string;
+  people: SplitPerson[];
+  assignments: SplitItemAssignment[];
+  shares: SplitShare[];
+  /** Item ids excluded from the split ('__misc__' excludes the remainder). */
+  excludedItemIds: string[];
+  totalAmountMinor: number;
+  currency: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const splitPersonSchema = z.object({
+  /** Client-supplied id keeps assignments stable across edits; omitted → generated. */
+  id: z.string().trim().min(1).max(60).optional(),
+  name: z.string().trim().min(1).max(120),
+  avatarColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
+  contactPhone: z.string().trim().max(30).nullish(),
+  /** Marks this person as "me" — their share is always settled. */
+  isSelf: z.boolean().optional(),
+});
+export type SplitPersonInput = z.infer<typeof splitPersonSchema>;
+
+export const createBillSplitSchema = z.object({
+  people: z.array(splitPersonSchema).min(1).max(30),
+});
+export type CreateBillSplitInput = z.infer<typeof createBillSplitSchema>;
+
+export const updateBillSplitSchema = z.object({
+  people: z.array(splitPersonSchema).min(1).max(30).optional(),
+  assignments: z
+    .array(
+      z.object({
+        receiptItemId: z.string().trim().min(1).max(60),
+        personIds: z.array(z.string().trim().min(1).max(60)).max(30),
+        splitMode: z.enum(SPLIT_MODES).default('equal'),
+        customAmounts: z.record(z.string(), z.number().int().nonnegative()).optional(),
+      }),
+    )
+    .max(200)
+    .optional(),
+  excludedItemIds: z.array(z.string().trim().min(1).max(60)).max(200).optional(),
+});
+export type UpdateBillSplitInput = z.infer<typeof updateBillSplitSchema>;
+
+export const setBillSplitShareSchema = z.object({
+  settled: z.boolean(),
+  /** Optional transaction recording the repayment (e.g. an income transfer). */
+  settlementTransactionId: z.string().uuid().nullish(),
+});
+export type SetBillSplitShareInput = z.infer<typeof setBillSplitShareSchema>;

@@ -183,6 +183,7 @@ model Transaction {
   category        Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   trip            Trip?               @relation(fields: [tripId], references: [id], onDelete: SetNull)
   splits          TransactionSplit[]
+  billSplit       BillSplit?
 
   @@index([workspaceId, occurredOn])
   @@index([workspaceId, accountId])
@@ -213,6 +214,26 @@ model Trip {
 
   @@index([workspaceId, startDate, endDate])
   @@map("trips")
+}
+
+/// Bill split across people for one expense transaction. Person names are PII —
+/// `people` is stored as an encrypted JSON blob; assignments/shares reference
+/// opaque person ids and are stored as plain JSON.
+model BillSplit {
+  id              String   @id @default(uuid())
+  workspaceId     String   @map("workspace_id")
+  transactionId   String   @unique @map("transaction_id")
+  people          String
+  assignments     String   @default("[]")
+  shares          String   @default("[]")
+  excludedItemIds String[] @default([]) @map("excluded_item_ids")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@map("bill_splits")
 }
 
 model TransactionSplit {

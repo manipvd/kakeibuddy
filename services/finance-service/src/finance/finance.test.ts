@@ -17,7 +17,7 @@ describe('finance service', () => {
   let cashId: string;
   let bankId: string;
 
-  const api = (method: 'get' | 'post' | 'patch' | 'delete', path: string) =>
+  const api = (method: 'get' | 'post' | 'put' | 'patch' | 'delete', path: string) =>
     request(t.http)[method](`${base}${path}`).set('authorization', user);
 
   beforeAll(async () => {
@@ -455,6 +455,110 @@ describe('finance service', () => {
     expect(cleared.body.items.every((i: { tripId: string | null }) => i.tripId === null)).toBe(
       true,
     );
+  });
+
+  it('splits an expense across people with item assignments and settlement', async () => {
+    const tx = await api('post', '/transactions')
+      .send({
+        accountId: cashId,
+        type: 'expense',
+        amountMinor: 3_000,
+        occurredOn: '2026-12-18',
+        payee: 'Pizza place',
+        expenseItems: [
+          { name: 'Pizza', priceMinor: 2_000, quantity: 1 },
+          { name: 'Salad', priceMinor: 500, quantity: 1 },
+        ],
+      })
+      .expect(201);
+    const txId = tx.body.id;
+    expect(tx.body.hasBillSplit).toBe(false);
+
+    // Only expenses can be split.
+    const income = await api('post', '/transactions')
+      .send({ accountId: cashId, type: 'income', amountMinor: 100, occurredOn: '2026-12-18' })
+      .expect(201);
+    await api('put', `/transactions/${income.body.id}/split`)
+      .send({ people: [{ name: 'A' }] })
+      .expect(400);
+
+    // Create: me + two friends → everything splits evenly (misc 500 too).
+    const split = await api('put', `/transactions/${txId}/split`)
+      .send({
+        people: [{ name: 'Me', isSelf: true }, { name: 'Alex' }, { name: 'Sam' }],
+      })
+      .expect(200);
+    const self = split.body.people.find((p: { isSelf?: boolean }) => p.isSelf);
+    expect(self).toBeUndefined(); // isSelf is input-only; id is '__self__'
+    const ids = split.body.people.map((p: { id: string }) => p.id);
+    expect(ids).toContain('__self__');
+    // 3000 across 3 people; rounding remainder lands on the last person.
+    expect(
+      split.body.shares.reduce((sum: number, s: { amountMinor: number }) => sum + s.amountMinor, 0),
+    ).toBe(3_000);
+    expect(
+      split.body.shares.find((s: { personId: string }) => s.personId === '__self__').settled,
+    ).toBe(true);
+
+    const txAfter = await api('get', `/transactions/${txId}`).expect(200);
+    expect(txAfter.body.hasBillSplit).toBe(true);
+
+    // Assign the pizza to Alex+Sam only; salad + misc stay equal across all three.
+    const [selfId, ...rest] = ids;
+    const pizzaAssignment = {
+      receiptItemId: '0',
+      personIds: ids.filter((id: string) => id !== selfId),
+      splitMode: 'equal',
+    };
+    const updated = await api('patch', `/transactions/${txId}/split`)
+      .send({ assignments: [pizzaAssignment] })
+      .expect(200);
+    const shareOf = (personId: string) =>
+      updated.body.shares.find((s: { personId: string }) => s.personId === personId);
+    // Pizza 2000 → Alex 1000 + Sam 1000; salad 500 + misc 500 → 166/166/168 each.
+    expect(shareOf(rest[0]).amountMinor).toBe(1_332);
+    expect(shareOf(rest[1]).amountMinor).toBe(1_336);
+    expect(shareOf(selfId).amountMinor).toBe(332);
+    expect(
+      updated.body.shares.reduce(
+        (sum: number, s: { amountMinor: number }) => sum + s.amountMinor,
+        0,
+      ),
+    ).toBe(3_000);
+    // Recalc preserves settlement.
+    expect(shareOf(selfId).settled).toBe(true);
+
+    // Settle Sam's share.
+    const settled = await api('patch', `/transactions/${txId}/split/shares/${rest[1]}`)
+      .send({ settled: true })
+      .expect(200);
+    expect(
+      settled.body.shares.find((s: { personId: string }) => s.personId === rest[1]).settled,
+    ).toBe(true);
+
+    // Share summary text for Alex.
+    const summary = await api(
+      'get',
+      `/transactions/${txId}/split/share-summary?personId=${rest[0]}`,
+    ).expect(200);
+    expect(summary.body.text).toContain('Pizza');
+    expect(summary.body.text).toContain('Total:');
+
+    // Excluding the misc remainder drops it from everyone's share.
+    const noMisc = await api('patch', `/transactions/${txId}/split`)
+      .send({ excludedItemIds: ['__misc__'], assignments: [] })
+      .expect(200);
+    expect(
+      noMisc.body.shares.reduce(
+        (sum: number, s: { amountMinor: number }) => sum + s.amountMinor,
+        0,
+      ),
+    ).toBe(2_500);
+
+    await api('delete', `/transactions/${txId}/split`).expect(200);
+    await api('get', `/transactions/${txId}/split`).expect(404);
+    const txGone = await api('get', `/transactions/${txId}`).expect(200);
+    expect(txGone.body.hasBillSplit).toBe(false);
   });
 
   it('rejects trips with inverted dates and unknown trip links', async () => {

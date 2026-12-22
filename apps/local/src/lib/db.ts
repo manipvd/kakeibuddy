@@ -272,6 +272,7 @@ export function toTransaction(row: TransactionRow, splits: TransactionSplit[]): 
     receipts: [],
     isReviewed: false,
     excludeFromStats: false,
+    hasBillSplit: false,
     splits,
     createdBy: 'local',
     createdAt: row.created_at,

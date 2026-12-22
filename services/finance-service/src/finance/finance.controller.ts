@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
 } from '@nestjs/common';
@@ -18,17 +19,21 @@ import { FinanceService } from './finance.service.js';
 import {
   AccountDto,
   BalancesDto,
+  BillSplitDto,
   CategoryDto,
   CreateAccountDto,
+  CreateBillSplitDto,
   CreateCategoryDto,
   CreateTransactionDto,
   CreateTripDto,
   ListTransactionsQueryDto,
+  SetBillSplitShareDto,
   SpendingQueryDto,
   TransactionDto,
   TripDto,
   TripSummaryDto,
   UpdateAccountDto,
+  UpdateBillSplitDto,
   UpdateCategoryDto,
   UpdateTransactionDto,
   UpdateTripDto,
@@ -171,6 +176,100 @@ export class FinanceController {
       user,
       correlationId,
       body,
+    );
+  }
+
+  @Get('transactions/:transactionId')
+  @ApiOkResponse({ type: TransactionDto })
+  getTransaction(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.finance.getTransaction(orgId, workspaceId, transactionId, bearer(request));
+  }
+
+  @Get('transactions/:transactionId/split')
+  @ApiOkResponse({ type: BillSplitDto })
+  getBillSplit(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.finance.getBillSplit(orgId, workspaceId, transactionId, bearer(request));
+  }
+
+  @Put('transactions/:transactionId/split')
+  @ApiOkResponse({ type: BillSplitDto })
+  createBillSplit(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Body() body: CreateBillSplitDto,
+  ) {
+    return this.finance.createBillSplit(orgId, workspaceId, transactionId, bearer(request), body);
+  }
+
+  @Patch('transactions/:transactionId/split')
+  @ApiOkResponse({ type: BillSplitDto })
+  updateBillSplit(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Body() body: UpdateBillSplitDto,
+  ) {
+    return this.finance.updateBillSplit(orgId, workspaceId, transactionId, bearer(request), body);
+  }
+
+  @Delete('transactions/:transactionId/split')
+  deleteBillSplit(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.finance.deleteBillSplit(orgId, workspaceId, transactionId, bearer(request));
+  }
+
+  @Patch('transactions/:transactionId/split/shares/:personId')
+  @ApiOkResponse({ type: BillSplitDto })
+  setBillSplitShare(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Param('personId') personId: string,
+    @Body() body: SetBillSplitShareDto,
+  ) {
+    return this.finance.setBillSplitShare(
+      orgId,
+      workspaceId,
+      transactionId,
+      personId,
+      bearer(request),
+      body,
+    );
+  }
+
+  @Get('transactions/:transactionId/split/share-summary')
+  @ApiOperation({ summary: 'Plain-text share summary for one person' })
+  billSplitShareSummary(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Query('personId') personId: string,
+  ) {
+    return this.finance.billSplitShareSummary(
+      orgId,
+      workspaceId,
+      transactionId,
+      personId,
+      bearer(request),
     );
   }
 

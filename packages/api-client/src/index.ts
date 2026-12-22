@@ -17,6 +17,8 @@ import {
   CreateOrganizationInput,
   CreateRecurringRuleInput,
   CreateTransactionInput,
+  BillSplit,
+  CreateBillSplitInput,
   CreateTripInput,
   CreateWorkspaceInput,
   CreatedInvitation,
@@ -41,10 +43,12 @@ import {
   RequestPasswordChangeInput,
   RequestPhoneChangeInput,
   RunRecurringResult,
+  SetBillSplitShareInput,
   Transaction,
   Trip,
   TripSummary,
   UpdateAccountInput,
+  UpdateBillSplitInput,
   UpdateCategoryInput,
   UpdateGoalInput,
   UpdateLoanInput,
@@ -319,6 +323,66 @@ export function createApiClient(options: ApiClientOptions) {
         request<ReceiptImage[]>(
           'GET',
           `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/receipts`,
+        ),
+      transaction: (orgId: string, workspaceId: string, transactionId: string) =>
+        request<Transaction>(
+          'GET',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}`,
+        ),
+      billSplit: (orgId: string, workspaceId: string, transactionId: string) =>
+        request<BillSplit>(
+          'GET',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/split`,
+        ),
+      createBillSplit: (
+        orgId: string,
+        workspaceId: string,
+        transactionId: string,
+        input: CreateBillSplitInput,
+      ) =>
+        request<BillSplit>(
+          'PUT',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/split`,
+          { body: input },
+        ),
+      updateBillSplit: (
+        orgId: string,
+        workspaceId: string,
+        transactionId: string,
+        input: UpdateBillSplitInput,
+      ) =>
+        request<BillSplit>(
+          'PATCH',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/split`,
+          { body: input },
+        ),
+      deleteBillSplit: (orgId: string, workspaceId: string, transactionId: string) =>
+        request<void>(
+          'DELETE',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/split`,
+        ),
+      setBillSplitShare: (
+        orgId: string,
+        workspaceId: string,
+        transactionId: string,
+        personId: string,
+        input: SetBillSplitShareInput,
+      ) =>
+        request<BillSplit>(
+          'PATCH',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/split/shares/${encodeURIComponent(personId)}`,
+          { body: input },
+        ),
+      billSplitShareSummary: (
+        orgId: string,
+        workspaceId: string,
+        transactionId: string,
+        personId: string,
+      ) =>
+        request<{ text: string }>(
+          'GET',
+          `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/split/share-summary`,
+          { query: { personId } },
         ),
 
       trips: (orgId: string, workspaceId: string) =>

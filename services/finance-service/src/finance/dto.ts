@@ -5,16 +5,21 @@ import {
   KAKEIBO_PILLARS,
   TRANSACTION_TYPES,
   TRIP_ASSIGNMENTS,
+  SPLIT_MODES,
   type Account,
   type Category,
   type CreateAccountInput,
   type CreateCategoryInput,
+  type BillSplit,
+  type CreateBillSplitInput,
   type CreateTransactionInput,
   type CreateTripInput,
+  type SetBillSplitShareInput,
   type Transaction,
   type Trip,
   type TripSummary,
   type UpdateAccountInput,
+  type UpdateBillSplitInput,
   type UpdateCategoryInput,
   type UpdateTransactionInput,
   type UpdateTripInput,
@@ -167,6 +172,7 @@ export class TransactionDto implements Transaction {
   receipts!: { fileName: string; mimeType: string; sizeBytes: number }[];
   isReviewed!: boolean;
   excludeFromStats!: boolean;
+  hasBillSplit!: boolean;
   splits!: TransactionSplitDto[];
   createdBy!: string;
   createdAt!: string;
@@ -219,6 +225,114 @@ export class TripSummaryDto implements TripSummary {
   spentByCurrency!: { currency: string; spentMinor: number }[];
   transactionCount!: number;
   categories!: { categoryId: string | null; name: string | null; spentMinor: number }[];
+}
+
+// -------------------------------------------------------------- bill split
+
+export class SplitPersonInputDto {
+  @ApiPropertyOptional({ description: 'Stable id; generated when omitted' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  id?: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Matches(/^#[0-9a-fA-F]{6}$/)
+  avatarColor?: string;
+
+  @ApiPropertyOptional({ maxLength: 30 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(30)
+  contactPhone?: string | null;
+
+  @ApiPropertyOptional({ description: 'Marks this person as "me" — share always settled' })
+  @IsOptional()
+  @IsBoolean()
+  isSelf?: boolean;
+}
+
+export class SplitItemAssignmentDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  receiptItemId!: string;
+
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(30)
+  personIds!: string[];
+
+  @IsIn(SPLIT_MODES)
+  splitMode!: 'equal' | 'share';
+
+  @ApiPropertyOptional({ description: 'personId → amountMinor for share mode' })
+  @IsOptional()
+  customAmounts?: Record<string, number>;
+}
+
+export class BillSplitDto implements BillSplit {
+  id!: string;
+  transactionId!: string;
+  people!: BillSplit['people'];
+  assignments!: BillSplit['assignments'];
+  shares!: BillSplit['shares'];
+  excludedItemIds!: string[];
+  totalAmountMinor!: number;
+  currency!: string;
+  createdAt!: string;
+  updatedAt!: string;
+}
+
+export class CreateBillSplitDto implements CreateBillSplitInput {
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => SplitPersonInputDto)
+  people!: SplitPersonInputDto[];
+}
+
+export class UpdateBillSplitDto implements UpdateBillSplitInput {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => SplitPersonInputDto)
+  people?: SplitPersonInputDto[];
+
+  @ApiPropertyOptional({ type: [SplitItemAssignmentDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => SplitItemAssignmentDto)
+  assignments?: SplitItemAssignmentDto[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(200)
+  excludedItemIds?: string[];
+}
+
+export class SetBillSplitShareDto implements SetBillSplitShareInput {
+  @IsBoolean()
+  settled!: boolean;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  settlementTransactionId?: string | null;
 }
 
 export class CreateTripDto implements CreateTripInput {

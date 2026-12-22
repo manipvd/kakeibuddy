@@ -35,6 +35,7 @@ import {
   Plus,
   RotateCcw,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -915,6 +916,7 @@ export function TransactionsSection() {
                       : ''}
                     {tx.excludeFromStats ? ' · excluded from stats' : ''}
                     {tx.isReviewed ? ' · reviewed' : ''}
+                    {tx.hasBillSplit ? ' · split' : ''}
                   </p>
                 </div>
                 <span
@@ -924,6 +926,16 @@ export function TransactionsSection() {
                   {formatMinor(tx.amountMinor, tx.currency)}
                 </span>
                 <div className="flex shrink-0 gap-1">
+                  {tx.type === 'expense' && (
+                    <Link
+                      href={`/transactions/${tx.id}/split`}
+                      className="icon-button"
+                      aria-label="Split bill"
+                      title="Split bill"
+                    >
+                      <Users size={15} />
+                    </Link>
+                  )}
                   <button
                     className="icon-button"
                     aria-label="Edit transaction"
