@@ -9,6 +9,9 @@ import type {
   Paginated,
   ReceiptImage,
   Transaction,
+  Trip,
+  TripPerson,
+  TripSummary,
   WorkspaceBalances,
 } from '@kbuddy/types';
 import type { AuthUser } from '@kbuddy/auth';
@@ -19,15 +22,18 @@ import type {
   Category as CategoryRow,
   Transaction as TransactionRow,
   TransactionSplit as TransactionSplitRow,
+  Trip as TripRow,
 } from '../generated/prisma/client.js';
 import type {
   CreateAccountDto,
   CreateCategoryDto,
   CreateTransactionDto,
+  CreateTripDto,
   ListTransactionsQueryDto,
   UpdateAccountDto,
   UpdateCategoryDto,
   UpdateTransactionDto,
+  UpdateTripDto,
 } from './dto.js';
 
 const emptyToNull = (value: string | null | undefined) =>
@@ -104,6 +110,8 @@ const toTransaction = (row: TransactionWithSplits, pii: PiiService | null): Tran
   origin: row.origin as Transaction['origin'],
   labels: row.labels ?? [],
   goalId: row.goalId,
+  tripId: row.tripId,
+  tripAssignment: (row.tripAssignment as Transaction['tripAssignment']) ?? null,
   expenseItems: (row.expenseItems as unknown as Transaction['expenseItems'] | null) ?? [],
   receipts: ((row.receiptImages as unknown as StoredReceipt[] | null) ?? []).map((r) => ({
     fileName: r.fileName,
@@ -123,6 +131,37 @@ const toTransaction = (row: TransactionWithSplits, pii: PiiService | null): Tran
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });
+
+/** Trip `people`/`notes` are PII — stored encrypted (people as a JSON blob, notes as text). */
+const toTrip = (row: TripRow, pii: PiiService | null): Trip => {
+  let people: TripPerson[] = [];
+  const raw = pii ? pii.decryptOrNull(row.people) : row.people;
+  if (raw) {
+    try {
+      people = JSON.parse(raw) as TripPerson[];
+    } catch {
+      people = [];
+    }
+  }
+  return {
+    id: row.id,
+    workspaceId: row.workspaceId,
+    name: row.name,
+    icon: row.icon,
+    startDate: row.startDate.toISOString().slice(0, 10),
+    endDate: row.endDate.toISOString().slice(0, 10),
+    budgetMinor: row.budgetMinor == null ? null : Number(row.budgetMinor),
+    currency: row.currency,
+    color: row.color,
+    notes: pii ? pii.decryptOrNull(row.notes) : row.notes,
+    people,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+};
+
+const TRIP_SPEND_TYPES = ['expense', 'refund'] as const;
+const dayString = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Signed balance delta a transaction applies to its primary account. */
 function balanceDelta(row: Pick<TransactionRow, 'type' | 'amountMinor'>): bigint {
@@ -436,6 +475,7 @@ export class FinanceService implements OnApplicationBootstrap {
       workspaceId,
       ...(query.accountId && { accountId: query.accountId }),
       ...(query.categoryId && { categoryId: query.categoryId }),
+      ...(query.tripId && { tripId: query.tripId }),
       ...(query.type && { type: query.type as Transaction['type'] }),
       ...(query.from || query.to
         ? {
@@ -581,6 +621,7 @@ export class FinanceService implements OnApplicationBootstrap {
     const amount = BigInt(input.amountMinor);
     assertSplits(input.type, amount, input.splits);
     const occurredOn = new Date(`${input.occurredOn}T00:00:00.000Z`);
+    const trip = await this.resolveTripFields(workspaceId, input.type, occurredOn, input);
 
     const row = await this.prisma.$transaction(async (tx) => {
       const created = await tx.transaction.create({
@@ -612,6 +653,8 @@ export class FinanceService implements OnApplicationBootstrap {
             : undefined,
           isReviewed: input.isReviewed ?? false,
           excludeFromStats: input.excludeFromStats ?? false,
+          tripId: trip.tripId,
+          tripAssignment: trip.tripAssignment,
           splits: input.splits?.length
             ? {
                 create: input.splits.map((split) => ({
@@ -694,6 +737,54 @@ export class FinanceService implements OnApplicationBootstrap {
         ? BigInt(input.amountMinor) - existing.amountMinor
         : 0n;
 
+    // Trip link: explicit input wins; a date change re-resolves auto links only
+    // (manual/exempted assignments are user intent and always preserved).
+    let tripUpdate: {
+      tripId: string | null;
+      tripAssignment: Transaction['tripAssignment'];
+    } | null = null;
+    const effectiveOccurredOn = input.occurredOn
+      ? new Date(`${input.occurredOn}T00:00:00.000Z`)
+      : existing.occurredOn;
+    const wantsAuto =
+      input.tripAssignment === 'auto' && (input.tripId === undefined || input.tripId === null);
+    if (wantsAuto) {
+      // Explicit "auto" — date-match against the (possibly new) occurredOn.
+      tripUpdate = await this.resolveTripFields(workspaceId, existing.type, effectiveOccurredOn, {
+        tripAssignment: 'auto',
+      });
+      if (tripUpdate.tripId === existing.tripId) tripUpdate = null;
+    } else if (input.tripId !== undefined || input.tripAssignment !== undefined) {
+      const tripId = input.tripId !== undefined ? input.tripId : existing.tripId;
+      if (!tripId) {
+        tripUpdate = { tripId: null, tripAssignment: null };
+      } else {
+        await this.requireTrip(workspaceId, tripId);
+        tripUpdate = {
+          tripId,
+          tripAssignment:
+            input.tripAssignment !== undefined
+              ? input.tripAssignment
+              : input.tripId !== undefined && input.tripId !== existing.tripId
+                ? 'manual'
+                : ((existing.tripAssignment as Transaction['tripAssignment']) ?? 'manual'),
+        };
+      }
+    } else if (
+      input.occurredOn !== undefined &&
+      (existing.tripAssignment === 'auto' ||
+        (existing.tripAssignment == null && existing.tripId == null)) &&
+      (TRIP_SPEND_TYPES as readonly string[]).includes(existing.type)
+    ) {
+      const resolved = await this.resolveTripFields(
+        workspaceId,
+        existing.type,
+        new Date(`${input.occurredOn}T00:00:00.000Z`),
+        {},
+      );
+      if (resolved.tripId !== existing.tripId) tripUpdate = resolved;
+    }
+
     const row = await this.prisma.$transaction(async (tx) => {
       if (input.splits) {
         await tx.transactionSplit.deleteMany({ where: { transactionId } });
@@ -731,6 +822,10 @@ export class FinanceService implements OnApplicationBootstrap {
           ...(input.isReviewed !== undefined && { isReviewed: input.isReviewed }),
           ...(input.excludeFromStats !== undefined && {
             excludeFromStats: input.excludeFromStats,
+          }),
+          ...(tripUpdate && {
+            tripId: tripUpdate.tripId,
+            tripAssignment: tripUpdate.tripAssignment,
           }),
           ...(input.splits?.length
             ? {
@@ -804,6 +899,280 @@ export class FinanceService implements OnApplicationBootstrap {
     return ((row.receiptImages as unknown as StoredReceipt[] | null) ?? []).map(
       ({ fileName, mimeType, dataUrl }) => ({ fileName, mimeType, dataUrl }),
     );
+  }
+
+  // ------------------------------------------------------------------ trips
+
+  /** Trips whose date range covers the given day, newest first. */
+  private async tripsCovering(workspaceId: string, occurredOn: Date) {
+    return this.prisma.trip.findMany({
+      where: {
+        workspaceId,
+        startDate: { lte: occurredOn },
+        endDate: { gte: occurredOn },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  private async requireTrip(workspaceId: string, tripId: string) {
+    const trip = await this.prisma.trip.findFirst({ where: { id: tripId, workspaceId } });
+    if (!trip) throw AppError.notFound('Trip');
+    return trip;
+  }
+
+  /**
+   * Resolves the trip link for a new transaction. Explicit tripId/tripAssignment input
+   * wins ('manual' unless stated); otherwise expense/refund rows auto-attach to the
+   * newest trip covering occurredOn. Other types never auto-attach.
+   */
+  private async resolveTripFields(
+    workspaceId: string,
+    type: string,
+    occurredOn: Date,
+    input: {
+      tripId?: string | null;
+      tripAssignment?: Transaction['tripAssignment'];
+    },
+  ): Promise<{ tripId: string | null; tripAssignment: Transaction['tripAssignment'] }> {
+    // tripAssignment 'auto' with no tripId means "date-match it" — same as sending nothing.
+    const autoRequested = input.tripAssignment === 'auto' && input.tripId == null;
+    if (!autoRequested && (input.tripId !== undefined || input.tripAssignment !== undefined)) {
+      const tripId = input.tripId ?? null;
+      if (!tripId) return { tripId: null, tripAssignment: null };
+      await this.requireTrip(workspaceId, tripId);
+      return {
+        tripId,
+        tripAssignment:
+          input.tripAssignment === 'auto' ||
+          input.tripAssignment === 'manual' ||
+          input.tripAssignment === 'exempted'
+            ? input.tripAssignment
+            : 'manual',
+      };
+    }
+    if (!(TRIP_SPEND_TYPES as readonly string[]).includes(type)) {
+      return { tripId: null, tripAssignment: null };
+    }
+    const [trip] = await this.tripsCovering(workspaceId, occurredOn);
+    return trip
+      ? { tripId: trip.id, tripAssignment: 'auto' }
+      : { tripId: null, tripAssignment: null };
+  }
+
+  /**
+   * Recomputes auto trip assignments after a trip is created, edited or deleted:
+   * every expense/refund row without a manual/exempted link attaches to the newest
+   * trip covering its date (or detaches when none does).
+   */
+  private async recomputeTripAssignments(workspaceId: string) {
+    const [trips, candidates] = await Promise.all([
+      this.workspaceTrips(workspaceId),
+      this.prisma.transaction.findMany({
+        where: {
+          workspaceId,
+          type: { in: [...TRIP_SPEND_TYPES] },
+          OR: [{ tripAssignment: null }, { tripAssignment: 'auto' }],
+        },
+        select: { id: true, occurredOn: true, tripId: true },
+      }),
+    ]);
+    for (const tx of candidates) {
+      const best = trips.find((t) => tx.occurredOn >= t.startDate && tx.occurredOn <= t.endDate);
+      const tripId = best?.id ?? null;
+      if (tripId === tx.tripId) continue;
+      await this.prisma.transaction.update({
+        where: { id: tx.id },
+        data: { tripId, tripAssignment: best ? 'auto' : null },
+      });
+    }
+  }
+
+  private async workspaceTrips(workspaceId: string) {
+    return this.prisma.trip.findMany({
+      where: { workspaceId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  private tripData(input: {
+    name: string;
+    icon?: string | null;
+    startDate: string;
+    endDate: string;
+    budgetMinor?: number | null;
+    currency?: string | null;
+    color?: string;
+    notes?: string | null;
+    people?: { id: string; name: string; avatarColor?: string; contactPhone?: string | null }[];
+  }) {
+    return {
+      name: input.name,
+      icon: emptyToNull(input.icon),
+      startDate: new Date(`${input.startDate}T00:00:00.000Z`),
+      endDate: new Date(`${input.endDate}T00:00:00.000Z`),
+      budgetMinor: input.budgetMinor == null ? null : BigInt(input.budgetMinor),
+      currency: emptyToNull(input.currency)?.toUpperCase() ?? null,
+      color: input.color ?? '#0f766e',
+      notes: this.pii?.encryptOrNull(emptyToNull(input.notes)) ?? emptyToNull(input.notes),
+      people: input.people?.length
+        ? (this.pii?.encrypt(JSON.stringify(input.people)) ?? JSON.stringify(input.people))
+        : null,
+    };
+  }
+
+  async listTrips(orgId: string, workspaceId: string, accessToken: string): Promise<Trip[]> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const rows = await this.prisma.trip.findMany({
+      where: { workspaceId },
+      orderBy: [{ startDate: 'desc' }, { createdAt: 'desc' }],
+    });
+    return rows.map((row) => toTrip(row, this.pii));
+  }
+
+  async createTrip(
+    orgId: string,
+    workspaceId: string,
+    accessToken: string,
+    input: CreateTripDto,
+  ): Promise<Trip> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    if (input.endDate < input.startDate) {
+      throw AppError.badRequest(
+        ERROR_CODES.VALIDATION_FAILED,
+        'End date must be on or after the start date',
+      );
+    }
+    const row = await this.prisma.trip.create({
+      data: { workspaceId, ...this.tripData(input) },
+    });
+    await this.recomputeTripAssignments(workspaceId);
+    return toTrip(row, this.pii);
+  }
+
+  async updateTrip(
+    orgId: string,
+    workspaceId: string,
+    tripId: string,
+    accessToken: string,
+    input: UpdateTripDto,
+  ): Promise<Trip> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    const existing = await this.requireTrip(workspaceId, tripId);
+    const startDate = input.startDate ?? dayString(existing.startDate);
+    const endDate = input.endDate ?? dayString(existing.endDate);
+    if (endDate < startDate) {
+      throw AppError.badRequest(
+        ERROR_CODES.VALIDATION_FAILED,
+        'End date must be on or after the start date',
+      );
+    }
+    const row = await this.prisma.trip.update({
+      where: { id: tripId },
+      data: {
+        ...(input.name !== undefined && { name: input.name }),
+        ...(input.icon !== undefined && { icon: emptyToNull(input.icon) }),
+        ...(input.startDate !== undefined && {
+          startDate: new Date(`${input.startDate}T00:00:00.000Z`),
+        }),
+        ...(input.endDate !== undefined && {
+          endDate: new Date(`${input.endDate}T00:00:00.000Z`),
+        }),
+        ...(input.budgetMinor !== undefined && {
+          budgetMinor: input.budgetMinor == null ? null : BigInt(input.budgetMinor),
+        }),
+        ...(input.currency !== undefined && {
+          currency: emptyToNull(input.currency)?.toUpperCase() ?? null,
+        }),
+        ...(input.color !== undefined && { color: input.color }),
+        ...(input.notes !== undefined && {
+          notes: this.pii?.encryptOrNull(emptyToNull(input.notes)) ?? emptyToNull(input.notes),
+        }),
+        ...(input.people !== undefined && {
+          people: input.people.length
+            ? (this.pii?.encrypt(JSON.stringify(input.people)) ?? JSON.stringify(input.people))
+            : null,
+        }),
+      },
+    });
+    await this.recomputeTripAssignments(workspaceId);
+    return toTrip(row, this.pii);
+  }
+
+  async deleteTrip(orgId: string, workspaceId: string, tripId: string, accessToken: string) {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    await this.requireTrip(workspaceId, tripId);
+    // Manual links lose their trip but keep history clean: clear the assignment too.
+    await this.prisma.transaction.updateMany({
+      where: { workspaceId, tripId },
+      data: { tripAssignment: null },
+    });
+    await this.prisma.trip.delete({ where: { id: tripId } });
+    await this.recomputeTripAssignments(workspaceId);
+  }
+
+  /** Net spend per currency + per-category totals for transactions counted on a trip. */
+  async tripSummary(
+    orgId: string,
+    workspaceId: string,
+    tripId: string,
+    accessToken: string,
+  ): Promise<TripSummary> {
+    await this.access.requireWorkspace(orgId, workspaceId, accessToken);
+    await this.requireTrip(workspaceId, tripId);
+    const rows = await this.prisma.transaction.findMany({
+      where: {
+        workspaceId,
+        tripId,
+        tripAssignment: { not: 'exempted' },
+        excludeFromStats: false,
+        type: { in: [...TRIP_SPEND_TYPES] },
+      },
+      include: {
+        category: true,
+        splits: { include: { category: true } },
+      },
+    });
+
+    const byCurrency = new Map<string, bigint>();
+    const byCategory = new Map<
+      string,
+      { categoryId: string | null; name: string | null; spentMinor: bigint }
+    >();
+    const addSpend = (categoryId: string | null, name: string | null, amount: bigint) => {
+      const key = categoryId ?? '__uncategorized__';
+      const entry = byCategory.get(key) ?? { categoryId, name, spentMinor: 0n };
+      entry.spentMinor += amount;
+      byCategory.set(key, entry);
+    };
+
+    for (const tx of rows) {
+      const sign = tx.type === 'refund' ? -1n : 1n;
+      byCurrency.set(tx.currency, (byCurrency.get(tx.currency) ?? 0n) + sign * tx.amountMinor);
+      if (tx.splits.length > 0) {
+        for (const split of tx.splits) {
+          addSpend(split.categoryId, split.category?.name ?? null, sign * split.amountMinor);
+        }
+      } else {
+        addSpend(tx.categoryId, tx.category?.name ?? null, sign * tx.amountMinor);
+      }
+    }
+
+    return {
+      tripId,
+      spentByCurrency: [...byCurrency.entries()].map(([currency, spentMinor]) => ({
+        currency,
+        spentMinor: Number(spentMinor),
+      })),
+      transactionCount: rows.length,
+      categories: [...byCategory.values()]
+        .map((c) => ({
+          categoryId: c.categoryId,
+          name: c.name,
+          spentMinor: Number(c.spentMinor),
+        }))
+        .sort((a, b) => b.spentMinor - a.spentMinor),
+    };
   }
 
   /** Aggregated income + per-category expense for a calendar month (split-aware). */

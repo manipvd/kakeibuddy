@@ -4,15 +4,20 @@ import {
   CATEGORY_TYPES,
   KAKEIBO_PILLARS,
   TRANSACTION_TYPES,
+  TRIP_ASSIGNMENTS,
   type Account,
   type Category,
   type CreateAccountInput,
   type CreateCategoryInput,
   type CreateTransactionInput,
+  type CreateTripInput,
   type Transaction,
+  type Trip,
+  type TripSummary,
   type UpdateAccountInput,
   type UpdateCategoryInput,
   type UpdateTransactionInput,
+  type UpdateTripInput,
   type WorkspaceBalances,
 } from '@kbuddy/types';
 import { PageQueryDto } from '@kbuddy/service-kit';
@@ -156,6 +161,8 @@ export class TransactionDto implements Transaction {
   origin!: Transaction['origin'];
   labels!: string[];
   goalId!: string | null;
+  tripId!: string | null;
+  tripAssignment!: Transaction['tripAssignment'];
   expenseItems!: { name: string; priceMinor: number; quantity: number }[];
   receipts!: { fileName: string; mimeType: string; sizeBytes: number }[];
   isReviewed!: boolean;
@@ -164,6 +171,177 @@ export class TransactionDto implements Transaction {
   createdBy!: string;
   createdAt!: string;
   updatedAt!: string;
+}
+
+export class TripPersonInputDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  id!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Matches(/^#[0-9a-fA-F]{6}$/)
+  avatarColor?: string;
+
+  @ApiPropertyOptional({ maxLength: 30 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(30)
+  contactPhone?: string | null;
+}
+
+export class TripDto implements Trip {
+  id!: string;
+  workspaceId!: string;
+  name!: string;
+  icon!: string | null;
+  startDate!: string;
+  endDate!: string;
+  budgetMinor!: number | null;
+  currency!: string | null;
+  color!: string;
+  notes!: string | null;
+  people!: Trip['people'];
+  createdAt!: string;
+  updatedAt!: string;
+}
+
+export class TripSummaryDto implements TripSummary {
+  tripId!: string;
+  spentByCurrency!: { currency: string; spentMinor: number }[];
+  transactionCount!: number;
+  categories!: { categoryId: string | null; name: string | null; spentMinor: number }[];
+}
+
+export class CreateTripDto implements CreateTripInput {
+  @ApiProperty({ minLength: 1, maxLength: 120 })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 16 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(16)
+  icon?: string | null;
+
+  @ApiProperty({ example: '2026-12-24' })
+  @IsString()
+  @Matches(DATE)
+  startDate!: string;
+
+  @ApiProperty({ example: '2027-01-05' })
+  @IsString()
+  @Matches(DATE)
+  endDate!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(0)
+  budgetMinor?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'INR' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Matches(/^#[0-9a-fA-F]{6}$/)
+  color!: string;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 4000 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(4000)
+  notes?: string | null;
+
+  @ApiPropertyOptional({ type: [TripPersonInputDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => TripPersonInputDto)
+  people?: TripPersonInputDto[];
+}
+
+export class UpdateTripDto implements UpdateTripInput {
+  @ApiPropertyOptional({ minLength: 1, maxLength: 120 })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name?: string;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 16 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(16)
+  icon?: string | null;
+
+  @ApiPropertyOptional({ example: '2026-12-24' })
+  @IsOptional()
+  @IsString()
+  @Matches(DATE)
+  startDate?: string;
+
+  @ApiPropertyOptional({ example: '2027-01-05' })
+  @IsOptional()
+  @IsString()
+  @Matches(DATE)
+  endDate?: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Transform(int)
+  @IsInt()
+  @Min(0)
+  budgetMinor?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 'INR' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currency?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Matches(/^#[0-9a-fA-F]{6}$/)
+  color?: string;
+
+  @ApiPropertyOptional({ nullable: true, maxLength: 4000 })
+  @IsOptional()
+  @Transform(emptyToNull)
+  @IsString()
+  @MaxLength(4000)
+  notes?: string | null;
+
+  @ApiPropertyOptional({ type: [TripPersonInputDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => TripPersonInputDto)
+  people?: TripPersonInputDto[];
 }
 
 export class BalancesDto implements WorkspaceBalances {
@@ -575,6 +753,21 @@ export class CreateTransactionDto implements CreateTransactionInput {
   @IsUUID()
   goalId?: string | null;
 
+  @ApiPropertyOptional({ nullable: true, description: 'Trip to count this transaction toward' })
+  @IsOptional()
+  @IsUUID()
+  tripId?: string | null;
+
+  @ApiPropertyOptional({
+    enum: TRIP_ASSIGNMENTS,
+    nullable: true,
+    description:
+      "Defaults to 'manual' when tripId is set; 'exempted' keeps the link but excludes from trip totals",
+  })
+  @IsOptional()
+  @IsIn([...TRIP_ASSIGNMENTS, null])
+  tripAssignment?: CreateTransactionInput['tripAssignment'];
+
   @ApiPropertyOptional({ type: [TransactionSplitInputDto] })
   @IsOptional()
   @IsArray()
@@ -660,6 +853,16 @@ export class UpdateTransactionDto implements UpdateTransactionInput {
   @IsUUID()
   goalId?: string | null;
 
+  @ApiPropertyOptional({ nullable: true, description: 'Trip to count this transaction toward' })
+  @IsOptional()
+  @IsUUID()
+  tripId?: string | null;
+
+  @ApiPropertyOptional({ enum: TRIP_ASSIGNMENTS, nullable: true })
+  @IsOptional()
+  @IsIn([...TRIP_ASSIGNMENTS, null])
+  tripAssignment?: UpdateTransactionInput['tripAssignment'];
+
   @ApiPropertyOptional({ type: [TransactionSplitInputDto] })
   @IsOptional()
   @IsArray()
@@ -709,6 +912,10 @@ export class ListTransactionsQueryDto extends PageQueryDto {
   @IsOptional()
   @IsUUID()
   categoryId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  tripId?: string;
 
   @IsOptional()
   @IsIn(TRANSACTION_TYPES)

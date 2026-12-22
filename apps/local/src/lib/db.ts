@@ -266,6 +266,8 @@ export function toTransaction(row: TransactionRow, splits: TransactionSplit[]): 
     origin: row.origin,
     labels: [],
     goalId: null,
+    tripId: null,
+    tripAssignment: null,
     expenseItems: [],
     receipts: [],
     isReviewed: false,

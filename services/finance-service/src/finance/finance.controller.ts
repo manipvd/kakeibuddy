@@ -22,12 +22,16 @@ import {
   CreateAccountDto,
   CreateCategoryDto,
   CreateTransactionDto,
+  CreateTripDto,
   ListTransactionsQueryDto,
   SpendingQueryDto,
   TransactionDto,
+  TripDto,
+  TripSummaryDto,
   UpdateAccountDto,
   UpdateCategoryDto,
   UpdateTransactionDto,
+  UpdateTripDto,
 } from './dto.js';
 
 import type { MonthSpending } from '@kbuddy/types';
@@ -201,6 +205,62 @@ export class FinanceController {
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
   ) {
     return this.finance.transactionReceipts(orgId, workspaceId, transactionId, bearer(request));
+  }
+
+  // -------------------------------------------------------------------- trips
+
+  @Get('trips')
+  @ApiOkResponse({ type: [TripDto] })
+  listTrips(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+  ) {
+    return this.finance.listTrips(orgId, workspaceId, bearer(request));
+  }
+
+  @Post('trips')
+  @ApiCreatedResponse({ type: TripDto })
+  createTrip(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Body() body: CreateTripDto,
+  ) {
+    return this.finance.createTrip(orgId, workspaceId, bearer(request), body);
+  }
+
+  @Patch('trips/:tripId')
+  @ApiOkResponse({ type: TripDto })
+  updateTrip(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @Body() body: UpdateTripDto,
+  ) {
+    return this.finance.updateTrip(orgId, workspaceId, tripId, bearer(request), body);
+  }
+
+  @Delete('trips/:tripId')
+  deleteTrip(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+  ) {
+    return this.finance.deleteTrip(orgId, workspaceId, tripId, bearer(request));
+  }
+
+  @Get('trips/:tripId/summary')
+  @ApiOkResponse({ type: TripSummaryDto })
+  tripSummary(
+    @Req() request: ServiceRequest,
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+  ) {
+    return this.finance.tripSummary(orgId, workspaceId, tripId, bearer(request));
   }
 
   // ------------------------------------------------------------------ spending

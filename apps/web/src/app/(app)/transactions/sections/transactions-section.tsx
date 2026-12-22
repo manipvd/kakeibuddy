@@ -10,6 +10,7 @@ import {
   type ReceiptImage,
   type Transaction,
   type TransactionType,
+  type Trip,
   type UpdateTransactionInput,
 } from '@kbuddy/types';
 import {
@@ -92,6 +93,9 @@ const transactionFormSchema = z
     ),
     isReviewed: z.boolean(),
     excludeFromStats: z.boolean(),
+    /** 'auto' = date-match, 'none' = unlink, otherwise a trip id. */
+    trip: z.string(),
+    tripExempt: z.boolean(),
   })
   .superRefine((values, ctx) => {
     if (!parseMinor(values.amount)) {
@@ -191,6 +195,8 @@ const toFormValues = (tx: Transaction | null): TransactionFormValues => ({
   })),
   isReviewed: tx?.isReviewed ?? false,
   excludeFromStats: tx?.excludeFromStats ?? false,
+  trip: tx?.tripId ?? (tx ? 'none' : 'auto'),
+  tripExempt: tx?.tripAssignment === 'exempted',
 });
 
 function TransactionForm({
@@ -200,6 +206,7 @@ function TransactionForm({
   accounts,
   categories,
   goals,
+  trips,
   onDone,
 }: {
   transaction: Transaction | null;
@@ -208,6 +215,7 @@ function TransactionForm({
   accounts: Account[];
   categories: Category[];
   goals: Goal[];
+  trips: Trip[];
   onDone: () => void;
 }) {
   const toast = useToast();
@@ -233,6 +241,8 @@ function TransactionForm({
   useEffect(() => {
     if (storedReceipts.data) setReceiptImages(storedReceipts.data);
   }, [storedReceipts.data]);
+  const tripChoice = useWatch({ control: form.control, name: 'trip' });
+  void tripChoice;
   const receiptsReady = !transaction || transaction.receipts.length === 0 || !!storedReceipts.data;
   const currency =
     accounts.find((a) => a.id === accountId)?.currency ?? accounts[0]?.currency ?? 'USD';
@@ -271,6 +281,21 @@ function TransactionForm({
                 quantity: Math.max(1, Math.floor(Number(i.quantity) || 1)),
               }))
           : [];
+      // Trip link: 'auto' lets the server date-match, 'none' unlinks,
+      // a trip id links manually ('exempted' keeps the link but skips trip totals).
+      const tripFields =
+        values.type === 'transfer'
+          ? {}
+          : values.trip === 'auto'
+            ? transaction
+              ? { tripId: null, tripAssignment: 'auto' as const }
+              : {}
+            : values.trip === 'none'
+              ? { tripId: null, tripAssignment: null }
+              : {
+                  tripId: values.trip,
+                  tripAssignment: values.tripExempt ? ('exempted' as const) : ('manual' as const),
+                };
       const shared = {
         amountMinor,
         occurredOn: values.occurredOn,
@@ -282,6 +307,7 @@ function TransactionForm({
         isReviewed: values.isReviewed,
         excludeFromStats: values.excludeFromStats,
         expenseItems,
+        ...tripFields,
         ...(receiptsReady && { receiptImages }),
         ...(values.type !== 'transfer' && { currency, splits: splitInputs ?? [] }),
       };
@@ -310,13 +336,16 @@ function TransactionForm({
       void queryClient.invalidateQueries({
         queryKey: queryKeys.finance.balances(orgId, workspaceId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.finance.trips(orgId, workspaceId),
+      });
       onDone();
     },
     onError: (error) => toast(errorMessage(error), { tone: 'danger' }),
   });
 
   const select = (
-    name: 'type' | 'accountId' | 'transferAccountId' | 'categoryId' | 'goalId',
+    name: 'type' | 'accountId' | 'transferAccountId' | 'categoryId' | 'goalId' | 'trip',
     label: string,
     options: { value: string; label: string }[],
     placeholder?: string,
@@ -469,6 +498,38 @@ function TransactionForm({
             ],
             type === 'savings' ? 'Pick a goal' : 'None',
             type === 'savings',
+          )}
+        </div>
+      )}
+      {type !== 'transfer' && trips.length > 0 && (
+        <div className="flex flex-col gap-3">
+          {select(
+            'trip',
+            'Trip',
+            [
+              { value: 'auto', label: 'Auto (by date)' },
+              { value: 'none', label: 'Not on a trip' },
+              ...trips.map((t) => ({
+                value: t.id,
+                label: `${t.icon ? `${t.icon} ` : ''}${t.name} (${t.startDate} → ${t.endDate})`,
+              })),
+            ],
+            'Auto (by date)',
+            false,
+          )}
+          {tripChoice !== 'auto' && tripChoice !== 'none' && (
+            <Controller
+              control={form.control}
+              name="tripExempt"
+              render={({ field }) => (
+                <SwitchField
+                  label="Exclude from trip totals"
+                  hint="Keeps the trip link but doesn't count toward its spend"
+                  checked={field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
           )}
         </div>
       )}
@@ -661,6 +722,11 @@ export function TransactionsSection() {
     queryFn: () => api.budget.goals(organizationId, workspaceId),
     enabled: !!organizationId && !!workspaceId,
   });
+  const trips = useQuery({
+    queryKey: queryKeys.finance.trips(organizationId, workspaceId),
+    queryFn: () => api.finance.trips(organizationId, workspaceId),
+    enabled: !!organizationId && !!workspaceId,
+  });
   const transactions = useInfiniteQuery({
     queryKey: queryKeys.finance.transactions(organizationId, workspaceId, filters),
     queryFn: ({ pageParam }) =>
@@ -731,6 +797,8 @@ export function TransactionsSection() {
   const accountName = (id: string) => accounts.data?.find((a) => a.id === id)?.name ?? 'Account';
   const categoryName = (id: string | null) =>
     id ? (categories.data?.find((c) => c.id === id)?.name ?? 'Category') : null;
+  const tripName = (id: string | null) =>
+    id ? (trips.data?.find((t) => t.id === id)?.name ?? 'Trip') : null;
 
   return (
     <>
@@ -838,6 +906,9 @@ export function TransactionsSection() {
                     {tx.goalId
                       ? ` · → ${goals.data?.find((g) => g.id === tx.goalId)?.name ?? 'goal'}`
                       : ''}
+                    {tx.tripId
+                      ? ` · ${tripName(tx.tripId)}${tx.tripAssignment === 'exempted' ? ' (excluded)' : ''}`
+                      : ''}
                     {tx.origin !== 'manual' ? ` · via ${tx.origin}` : ''}
                     {tx.receipts.length > 0
                       ? ` · ${tx.receipts.length} receipt${tx.receipts.length > 1 ? 's' : ''}`
@@ -896,6 +967,7 @@ export function TransactionsSection() {
             accounts={accounts.data ?? []}
             categories={categories.data ?? []}
             goals={goals.data ?? []}
+            trips={trips.data ?? []}
             onDone={() => setDialog({ open: false, transaction: null })}
           />
         )}

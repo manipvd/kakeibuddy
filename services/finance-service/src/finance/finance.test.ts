@@ -363,6 +363,116 @@ describe('finance service', () => {
     expect(spending.body.categories).toHaveLength(2);
   });
 
+  it('auto-assigns trip spend by date, backfills, and summarizes', async () => {
+    const categories = await api('get', '/categories').expect(200);
+    const groceries = categories.body.find((c: { name: string }) => c.name === 'Groceries');
+    const salary = categories.body.find((c: { name: string }) => c.name === 'Salary');
+
+    // Trip covering Dec 10–31. Creating it backfills the Dec-15 split expense.
+    const trip = await api('post', '/trips')
+      .send({
+        name: 'Goa trip',
+        icon: '🏖️',
+        startDate: '2026-12-10',
+        endDate: '2026-12-31',
+        budgetMinor: 50_000,
+        currency: 'USD',
+        people: [{ id: 'p1', name: 'Alex', avatarColor: '#123456' }],
+      })
+      .expect(201);
+    expect(trip.body).toMatchObject({ name: 'Goa trip', budgetMinor: 50_000 });
+    expect(trip.body.people[0].name).toBe('Alex');
+
+    const backfilled = await api('get', `/transactions?tripId=${trip.body.id}`).expect(200);
+    expect(backfilled.body.items.length).toBeGreaterThanOrEqual(1);
+    expect(
+      backfilled.body.items.every((i: { tripAssignment: string }) => i.tripAssignment === 'auto'),
+    ).toBe(true);
+
+    // New expense inside the range auto-attaches; income never does.
+    const auto = await api('post', '/transactions')
+      .send({
+        accountId: cashId,
+        categoryId: groceries.id,
+        type: 'expense',
+        amountMinor: 3_000,
+        occurredOn: '2026-12-20',
+      })
+      .expect(201);
+    expect(auto.body).toMatchObject({ tripId: trip.body.id, tripAssignment: 'auto' });
+
+    const income = await api('post', '/transactions')
+      .send({
+        accountId: cashId,
+        categoryId: salary.id,
+        type: 'income',
+        amountMinor: 9_999,
+        occurredOn: '2026-12-21',
+      })
+      .expect(201);
+    expect(income.body.tripId).toBeNull();
+
+    // Manual link counts even outside the date range; exempted is stored but skipped.
+    const manual = await api('post', '/transactions')
+      .send({
+        accountId: cashId,
+        type: 'expense',
+        amountMinor: 500,
+        occurredOn: '2026-12-05',
+        tripId: trip.body.id,
+      })
+      .expect(201);
+    expect(manual.body.tripAssignment).toBe('manual');
+
+    const exempt = await api('post', '/transactions')
+      .send({
+        accountId: cashId,
+        type: 'expense',
+        amountMinor: 1_000,
+        occurredOn: '2026-12-20',
+        tripId: trip.body.id,
+        tripAssignment: 'exempted',
+      })
+      .expect(201);
+    expect(exempt.body.tripAssignment).toBe('exempted');
+
+    const summary = await api('get', `/trips/${trip.body.id}/summary`).expect(200);
+    // Backfilled 12_000 (uncategorized) + 3_000 groceries + 500 manual; exempted 1_000 skipped.
+    expect(summary.body.spentByCurrency).toEqual([{ currency: 'USD', spentMinor: 15_500 }]);
+    expect(summary.body.transactionCount).toBe(3);
+    expect(summary.body.categories[0]).toMatchObject({ spentMinor: 12_500, categoryId: null });
+
+    // Moving an auto-linked expense out of range detaches it; manual survives.
+    await api('patch', `/transactions/${auto.body.id}`)
+      .send({ occurredOn: '2027-01-15' })
+      .expect(200);
+    const moved = await api('get', `/transactions?tripId=${trip.body.id}`).expect(200);
+    expect(moved.body.items.find((i: { id: string }) => i.id === auto.body.id)).toBeUndefined();
+
+    // Deleting the trip clears links on every transaction.
+    await api('delete', `/trips/${trip.body.id}`).expect(200);
+    const cleared = await api('get', `/transactions?from=2026-12-01&to=2026-12-31`).expect(200);
+    expect(cleared.body.items.every((i: { tripId: string | null }) => i.tripId === null)).toBe(
+      true,
+    );
+  });
+
+  it('rejects trips with inverted dates and unknown trip links', async () => {
+    await api('post', '/trips')
+      .send({ name: 'Bad', startDate: '2026-12-31', endDate: '2026-12-01' })
+      .expect(400);
+
+    await api('post', '/transactions')
+      .send({
+        accountId: cashId,
+        type: 'expense',
+        amountMinor: 100,
+        occurredOn: '2026-12-20',
+        tripId: '55555555-5555-4555-8555-555555555555',
+      })
+      .expect(404);
+  });
+
   it('refuses to delete an account that has transactions', async () => {
     const res = await api('delete', `/accounts/${cashId}`).expect(409);
     expect(res.body.error.code).toBe('ACCOUNT_IN_USE');

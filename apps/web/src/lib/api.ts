@@ -65,6 +65,10 @@ export const queryKeys = {
       ['finance', orgId, workspaceId, 'transactions', filters] as const,
     balances: (orgId: string, workspaceId: string) =>
       ['finance', orgId, workspaceId, 'balances'] as const,
+    trips: (orgId: string, workspaceId: string) =>
+      ['finance', orgId, workspaceId, 'trips'] as const,
+    tripSummary: (orgId: string, workspaceId: string, tripId: string) =>
+      ['finance', orgId, workspaceId, 'trips', tripId, 'summary'] as const,
   },
   budget: {
     budgets: (orgId: string, workspaceId: string, month: string) =>

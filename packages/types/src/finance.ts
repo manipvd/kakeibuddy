@@ -43,6 +43,55 @@ export const TRANSACTION_TYPES = [
 ] as const;
 export type TransactionType = (typeof TRANSACTION_TYPES)[number];
 
+/** How a transaction ended up on a trip: date-matched, picked by the user, or deliberately excluded. */
+export const TRIP_ASSIGNMENTS = ['auto', 'manual', 'exempted'] as const;
+export type TripAssignment = (typeof TRIP_ASSIGNMENTS)[number];
+
+/** A person travelling with the user — used for bill-split context on the trip. */
+export interface TripPerson {
+  id: string;
+  name: string;
+  avatarColor?: string;
+  contactPhone?: string;
+}
+
+export interface Trip {
+  id: string;
+  workspaceId: string;
+  name: string;
+  /** Emoji or short label shown on the trip badge. */
+  icon: string | null;
+  /** ISO dates (YYYY-MM-DD), server-local calendar days. */
+  startDate: string;
+  endDate: string;
+  budgetMinor: number | null;
+  currency: string | null;
+  color: string;
+  notes: string | null;
+  people: TripPerson[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Derived lifecycle state — computed from dates, never stored. */
+export type TripStatus = 'upcoming' | 'active' | 'completed';
+
+export function tripStatus(trip: Pick<Trip, 'startDate' | 'endDate'>, today: string): TripStatus {
+  if (today < trip.startDate) return 'upcoming';
+  if (today > trip.endDate) return 'completed';
+  return 'active';
+}
+
+/** Spend rollup for one trip — powers the trip detail screen. */
+export interface TripSummary {
+  tripId: string;
+  /** Net spend (expenses − refunds) per currency; exempted/excluded transactions are skipped. */
+  spentByCurrency: { currency: string; spentMinor: number }[];
+  transactionCount: number;
+  /** Expense totals per category, split-aware, sorted desc. */
+  categories: { categoryId: string | null; name: string | null; spentMinor: number }[];
+}
+
 export interface Account {
   id: string;
   workspaceId: string;
@@ -115,6 +164,10 @@ export interface Transaction {
   labels: string[];
   /** Budget-service goal this transaction contributes to, when set. */
   goalId: string | null;
+  /** Trip this transaction is counted toward, when set. */
+  tripId: string | null;
+  /** How the trip link was made — 'exempted' rows keep tripId but don't count toward the trip. */
+  tripAssignment: TripAssignment | null;
   /** Category-level breakdown for split transactions; empty otherwise. */
   splits: TransactionSplit[];
   /** Itemized receipt lines for expense/refund transactions. */
@@ -286,6 +339,8 @@ const transactionFields = z.object({
     .optional(),
   isReviewed: z.boolean().optional(),
   excludeFromStats: z.boolean().optional(),
+  tripId: z.string().uuid().nullish(),
+  tripAssignment: z.enum(TRIP_ASSIGNMENTS).nullish(),
   splits: z
     .array(
       z.object({
@@ -311,3 +366,53 @@ export const updateTransactionSchema = transactionFields
   .omit({ accountId: true, transferAccountId: true, type: true })
   .partial();
 export type UpdateTransactionInput = z.infer<typeof updateTransactionSchema>;
+
+const tripPersonSchema = z.object({
+  id: z.string().trim().min(1).max(60),
+  name: z.string().trim().min(1).max(120),
+  avatarColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
+  contactPhone: z.string().trim().max(30).nullish(),
+});
+
+const tripFields = z.object({
+  name: z.string().trim().min(1).max(120),
+  icon: z.string().trim().max(16).nullish(),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  budgetMinor: z.number().int().nonnegative().nullish(),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .nullish(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .default('#0f766e'),
+  notes: z.string().max(4000).nullish(),
+  people: z.array(tripPersonSchema).max(30).optional(),
+});
+
+export const createTripSchema = tripFields.refine((t) => t.endDate >= t.startDate, {
+  message: 'End date must be on or after the start date',
+});
+export type CreateTripInput = z.infer<typeof createTripSchema>;
+
+export const updateTripSchema = tripFields
+  .omit({ name: true, startDate: true, endDate: true })
+  .partial()
+  .extend({
+    name: z.string().trim().min(1).max(120).optional(),
+    startDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    endDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+  });
+// Date-order validation happens in the service against the merged row.
+export type UpdateTripInput = z.infer<typeof updateTripSchema>;

@@ -17,6 +17,7 @@ import {
   CreateOrganizationInput,
   CreateRecurringRuleInput,
   CreateTransactionInput,
+  CreateTripInput,
   CreateWorkspaceInput,
   CreatedInvitation,
   DeleteBudgetInput,
@@ -40,6 +41,8 @@ import {
   RequestPhoneChangeInput,
   RunRecurringResult,
   Transaction,
+  Trip,
+  TripSummary,
   UpdateAccountInput,
   UpdateCategoryInput,
   UpdateGoalInput,
@@ -50,6 +53,7 @@ import {
   UpdateRecurringRuleInput,
   UpdateSmtpSettingsInput,
   UpdateTransactionInput,
+  UpdateTripInput,
   UpdateWorkspaceInput,
   UpsertBudgetInput,
   UserProfile,
@@ -278,6 +282,7 @@ export function createApiClient(options: ApiClientOptions) {
         query?: PageQuery & {
           accountId?: string;
           categoryId?: string;
+          tripId?: string;
           type?: string;
           from?: string;
           to?: string;
@@ -311,6 +316,22 @@ export function createApiClient(options: ApiClientOptions) {
         request<ReceiptImage[]>(
           'GET',
           `${financeBase(orgId, workspaceId)}/transactions/${id(transactionId)}/receipts`,
+        ),
+
+      trips: (orgId: string, workspaceId: string) =>
+        request<Trip[]>('GET', `${financeBase(orgId, workspaceId)}/trips`),
+      createTrip: (orgId: string, workspaceId: string, input: CreateTripInput) =>
+        request<Trip>('POST', `${financeBase(orgId, workspaceId)}/trips`, { body: input }),
+      updateTrip: (orgId: string, workspaceId: string, tripId: string, input: UpdateTripInput) =>
+        request<Trip>('PATCH', `${financeBase(orgId, workspaceId)}/trips/${id(tripId)}`, {
+          body: input,
+        }),
+      deleteTrip: (orgId: string, workspaceId: string, tripId: string) =>
+        request<void>('DELETE', `${financeBase(orgId, workspaceId)}/trips/${id(tripId)}`),
+      tripSummary: (orgId: string, workspaceId: string, tripId: string) =>
+        request<TripSummary>(
+          'GET',
+          `${financeBase(orgId, workspaceId)}/trips/${id(tripId)}/summary`,
         ),
 
       balances: (orgId: string, workspaceId: string) =>
