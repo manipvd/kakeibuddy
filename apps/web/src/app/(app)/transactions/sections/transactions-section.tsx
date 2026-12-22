@@ -39,7 +39,7 @@ import {
   X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { EmptyState } from '@/components/common/empty-state';
@@ -208,6 +208,7 @@ function TransactionForm({
   categories,
   goals,
   trips,
+  payeeSuggestions,
   onDone,
 }: {
   transaction: Transaction | null;
@@ -217,10 +218,12 @@ function TransactionForm({
   categories: Category[];
   goals: Goal[];
   trips: Trip[];
+  payeeSuggestions: string[];
   onDone: () => void;
 }) {
   const toast = useToast();
   const queryClient = useQueryClient();
+  const payeeListId = useId();
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
     defaultValues: toFormValues(transaction),
@@ -480,7 +483,18 @@ function TransactionForm({
         />
         <FormTextField<TransactionFormValues> label="Date" name="occurredOn" type="date" required />
       </div>
-      <FormTextField<TransactionFormValues> label="Payee" name="payee" placeholder="Who was it?" />
+      <FormTextField<TransactionFormValues>
+        label="Payee"
+        name="payee"
+        placeholder="Who was it?"
+        list={payeeListId}
+        autoComplete="off"
+      />
+      <datalist id={payeeListId}>
+        {payeeSuggestions.map((p) => (
+          <option key={p} value={p} />
+        ))}
+      </datalist>
       {type !== 'transfer' && (
         <div className="grid grid-cols-2 gap-3">
           <FormTextField<TransactionFormValues>
@@ -765,6 +779,24 @@ export function TransactionsSection() {
     onError: (error) => toast(errorMessage(error), { tone: 'danger' }),
   });
 
+  const items = useMemo(
+    () => transactions.data?.pages.flatMap((p) => p.items) ?? [],
+    [transactions.data],
+  );
+  const payeeSuggestions = useMemo(() => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const tx of items) {
+      const p = tx.payee?.trim();
+      if (p && !seen.has(p.toLowerCase())) {
+        seen.add(p.toLowerCase());
+        out.push(p);
+        if (out.length >= 20) break;
+      }
+    }
+    return out;
+  }, [items]);
+
   const confirmDelete = (tx: Transaction) => {
     if (window.confirm('Delete this transaction? The account balance will be restored.')) {
       remove.mutate(tx.id);
@@ -794,7 +826,6 @@ export function TransactionsSection() {
     );
   }
 
-  const items = transactions.data?.pages.flatMap((p) => p.items) ?? [];
   const accountName = (id: string) => accounts.data?.find((a) => a.id === id)?.name ?? 'Account';
   const categoryName = (id: string | null) =>
     id ? (categories.data?.find((c) => c.id === id)?.name ?? 'Category') : null;
@@ -980,6 +1011,7 @@ export function TransactionsSection() {
             categories={categories.data ?? []}
             goals={goals.data ?? []}
             trips={trips.data ?? []}
+            payeeSuggestions={payeeSuggestions}
             onDone={() => setDialog({ open: false, transaction: null })}
           />
         )}
