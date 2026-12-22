@@ -117,12 +117,12 @@ export default function TransactionsScreen() {
           />
         }
         ListEmptyComponent={
-          transactions.isLoading ? null : (
+          transactions.isLoading ? undefined : (
             <Muted style={styles.empty}>No transactions match this filter.</Muted>
           )
         }
         ListFooterComponent={
-          transactions.isFetchingNextPage ? <Muted style={styles.footer}>Loading…</Muted> : null
+          transactions.isFetchingNextPage ? <Muted style={styles.footer}>Loading…</Muted> : undefined
         }
         renderItem={({ item }: { item: Transaction }) => {
           const account = accountById.get(item.accountId);
